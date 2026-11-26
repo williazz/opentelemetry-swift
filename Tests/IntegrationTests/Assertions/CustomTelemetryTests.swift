@@ -44,10 +44,14 @@ enum Scenario {
     case appStartUpdate = "app-start-update"
     case appStartReinstall = "app-start-reinstall"
     case appStartMincore = "app-start-mincore"
+    case hang
   }
 
   // Session config the runner passes to each launch.
   static let maxLifetimeSeconds: TimeInterval = 3
+
+  // How long the hang launch blocks the main thread.
+  static let hangDuration: TimeInterval = 1
 }
 
 final class CustomTelemetryTests: XCTestCase {
