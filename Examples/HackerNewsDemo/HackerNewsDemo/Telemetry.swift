@@ -13,6 +13,7 @@ import OpenTelemetrySdk
 import ResourceExtension
 import Sessions
 import URLSessionInstrumentation
+import Vitals
 
 enum TelemetryConfig {
   static let defaultServiceName = "HackerNewsDemo"
@@ -99,6 +100,8 @@ enum Telemetry {
     ]))
 
     SessionManagerProvider.register(sessionManager: SessionManager(configuration: TelemetryConfig.sessionConfig))
+    // Registered first, because CPU is measured from when the manager is created.
+    VitalsManagerProvider.register(vitalsManager: VitalsManager())
 
     // Captured once: endpoints edited in Settings only take effect on next
     // launch, so the exporters and the instrumentation filter must agree on
@@ -112,6 +115,7 @@ enum Telemetry {
       TracerProviderBuilder()
         .with(resource: resource)
         .add(spanProcessor: SessionSpanProcessor())
+        .add(spanProcessor: VitalsSpanProcessor())
         .add(spanProcessor: BatchSpanProcessor(spanExporter: spanExporter))
         .build()
     )
@@ -122,7 +126,11 @@ enum Telemetry {
       LoggerProviderBuilder()
         .with(resource: resource)
         .with(processors: [
-          SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
+          SessionLogRecordProcessor(
+            nextProcessor: VitalsLogRecordProcessor(
+              nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)
+            )
+          )
         ])
         .build()
     )
