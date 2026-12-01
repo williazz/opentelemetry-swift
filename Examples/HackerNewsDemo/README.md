@@ -22,7 +22,18 @@ Instrumentation used from this repo:
 Not yet available natively (tracked as `TODO` comments in `Telemetry.swift` and `SettingsView.swift`): app hang and UIKit/SwiftUI view instrumentation. The Settings rows that depend on these (Trigger App Hang) are shown grayed out with a "Coming soon" badge; the picker views stay in `SettingsView.swift` for when the instrumentations land.
 
 1. The `Home` tab is built entirely with UIKit, and each post/comment involved triggers a separate HTTP request.
-2. And the `Settings` tab is built with SwiftUI!
+2. The `Telemetry` tab shows what the SDK produced in this launch, with no collector needed.
+3. And the `Settings` tab is built with SwiftUI!
+
+## Telemetry tab
+
+`TimelineSpanProcessor` and `TimelineLogRecordProcessor` (in `TelemetryTimeline.swift`) copy every span and log record into an in-memory timeline as the SDK hands them to the exporters: spans when they start and again when they end, and log records after `SessionLogRecordProcessor` has stamped them. The timeline keeps the newest 500 entries.
+
+- The tab lists spans, logs and events, newest first, with a segment for each. Events are the log records with an event name, such as `session.start` and `device.crash`.
+- Tap an entry for its attributes, span events, and the other spans and logs of its trace on one time axis.
+- The `Floating telemetry bar` switch shows the latest span, log or event above every screen, sheets included. Tap the bar for the most recent entries, and `Open timeline` to jump to the tab, on the `Events` segment when the latest entry is an event.
+
+The tab shows what the SDK handed to its exporters, not what reached a collector, so exporter and OTLP encoding problems only show up in the collector.
 
 ## HackerNewsViewController
 

@@ -41,6 +41,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
   var screenStackBarWindow: UIWindow?
+  var telemetryBarWindow: UIWindow?
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = scene as? UIWindowScene else { return }
@@ -59,8 +60,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     settingsNavController.tabBarItem = UITabBarItem(title: nil, image: UIImage(systemName: "gearshape"), tag: 1)
     settingsNavController.interactivePopGestureRecognizer?.isEnabled = true
 
+    let timelineController = UIHostingController(rootView: TelemetryTimelineView())
+    timelineController.tabBarItem = UITabBarItem(title: nil, image: UIImage(systemName: "waveform.path.ecg"), tag: 2)
+
     let tabBarController = UITabBarController()
-    tabBarController.viewControllers = [homeNavController, settingsNavController]
+    tabBarController.viewControllers = [homeNavController, timelineController, settingsNavController]
+    TelemetryTimeline.shared.showTimeline = { [weak tabBarController] in
+      tabBarController?.selectedViewController = timelineController
+    }
     if IntegrationTestScenario.isEnabled {
       tabBarController.selectedViewController = settingsNavController
     }
@@ -68,6 +75,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     window?.rootViewController = tabBarController
     window?.makeKeyAndVisible()
     screenStackBarWindow = ScreenStackBarWindow(windowScene: windowScene)
+    telemetryBarWindow = TelemetryBarWindow(windowScene: windowScene)
     print("SceneDelegate: Window setup complete")
   }
 }
