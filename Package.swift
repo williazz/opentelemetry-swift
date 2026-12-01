@@ -92,6 +92,10 @@ let package = Package(
       targets: ["BaggagePropagationProcessor"]
     ),
     .library(name: "Sessions", targets: ["Sessions"]),
+    .library(name: "ScreenInstrumentation", targets: ["ScreenInstrumentation"]),
+    .library(name: "ScreenInstrumentationUIKit", targets: ["ScreenInstrumentationUIKit"]),
+    .library(name: "ScreenInstrumentationSwiftUI", targets: ["ScreenInstrumentationSwiftUI"]),
+    .library(name: "Users", targets: ["Users"]),
     .executable(name: "ConcurrencyContext", targets: ["ConcurrencyContext"]),
     .executable(name: "loggingTracer", targets: ["LoggingTracer"]),
     .executable(name: "StableMetricSample", targets: ["StableMetricSample"]),
@@ -259,11 +263,54 @@ let package = Package(
       exclude: ["README.md"]
     ),
     .target(
+      name: "Users",
+      dependencies: [
+        "OpenTelemetryApi",
+        "OpenTelemetrySdk",
+      ],
+      path: "Sources/Instrumentation/Users",
+      exclude: ["README.md", "img"]
+    ),
+    .target(
       name: "InstrumentationCommon",
       dependencies: [
         "OpenTelemetryApi"
       ],
       path: "Sources/Instrumentation/Common"
+    ),
+    .target(
+      name: "ScreenInstrumentation",
+      dependencies: [
+        "InstrumentationSemanticConventions",
+        "OpenTelemetryApi",
+        "OpenTelemetrySdk",
+        "Sessions",
+      ],
+      path: "Sources/Instrumentation/Screen/Core"
+    ),
+    .target(
+      name: "ScreenInstrumentationUIKit",
+      dependencies: [
+        "ScreenInstrumentation",
+        "InstrumentationCommon",
+        "InstrumentationSemanticConventions",
+        "OpenTelemetryApi",
+        "OpenTelemetrySdk",
+      ],
+      path: "Sources/Instrumentation/Screen/UIKit",
+      exclude: ["README.md", "img"]
+    ),
+    .target(
+      name: "ScreenInstrumentationSwiftUI",
+      dependencies: [
+        "ScreenInstrumentation",
+        "InstrumentationCommon",
+        "InstrumentationSemanticConventions",
+        "OpenTelemetryApi",
+        "OpenTelemetrySdk",
+      ],
+      path: "Sources/Instrumentation/Screen/SwiftUI",
+      exclude: ["README.md", "img"]
     ),
     .target(
       name: "InstrumentationSemanticConventions",
@@ -276,6 +323,20 @@ let package = Package(
         "OpenTelemetryApi",
         "OpenTelemetrySdk",
       ]
+    ),
+    .testTarget(
+      name: "ScreenTests",
+      dependencies: [
+        "SharedTestUtils",
+        "InstrumentationCommon",
+        "InstrumentationSemanticConventions",
+        "ScreenInstrumentation",
+        "ScreenInstrumentationUIKit",
+        "ScreenInstrumentationSwiftUI",
+        "OpenTelemetrySdk",
+        "Sessions",
+      ],
+      path: "Tests/InstrumentationTests/ScreenTests"
     ),
     .testTarget(
       name: "OpenTelemetryApiTests",
@@ -383,6 +444,14 @@ let package = Package(
       ],
       path: "Tests/InstrumentationTests/SessionTests"
     ),
+    .testTarget(
+      name: "UsersTests",
+      dependencies: [
+        "Users",
+        "OpenTelemetrySdk",
+      ],
+      path: "Tests/InstrumentationTests/UsersTests"
+    ),
     .executableTarget(
       name: "ConcurrencyContext",
       dependencies: [
@@ -474,6 +543,7 @@ extension Package {
           url: "https://github.com/kstenerud/KSCrash.git",
           .upToNextMinor(from: "2.6.0")
         ),
+        .package(url: "https://github.com/devicekit/DeviceKit.git", exact: "5.10.0"),
       ])
       products.append(contentsOf: [
         .library(name: "JaegerExporter", targets: ["JaegerExporter"]),
@@ -488,6 +558,7 @@ extension Package {
         .executable(name: "OTLPHTTPExporter", targets: ["OTLPHTTPExporter"]),
         .library(name: "SignPostIntegration", targets: ["SignPostIntegration"]),
         .library(name: "ResourceExtension", targets: ["ResourceExtension"]),
+        .library(name: "Vitals", targets: ["Vitals"]),
         .library(
           name: "MetricKitInstrumentation",
           targets: ["MetricKitInstrumentation"]
@@ -670,6 +741,26 @@ extension Package {
           path: "Tests/InstrumentationTests/SDKResourceExtensionTests"
         ),
         .target(
+          name: "Vitals",
+          dependencies: [
+            "OpenTelemetryApi",
+            "OpenTelemetrySdk",
+            "InstrumentationSemanticConventions",
+            .product(name: "DeviceKit", package: "DeviceKit"),
+          ],
+          path: "Sources/Instrumentation/Vitals",
+          exclude: ["README.md", "img"]
+        ),
+        .testTarget(
+          name: "VitalsTests",
+          dependencies: [
+            "Vitals",
+            "InstrumentationSemanticConventions",
+            "OpenTelemetrySdk",
+          ],
+          path: "Tests/InstrumentationTests/VitalsTests"
+        ),
+        .target(
           name: "MetricKitInstrumentation",
           dependencies: [
             "OpenTelemetrySdk"
@@ -748,6 +839,7 @@ extension Package {
           name: "AppLaunchInstrumentationCore",
           dependencies: [
             "OpenTelemetryApi",
+            "InstrumentationCommon",
             "InstrumentationSemanticConventions",
             "AppLaunchEnvironment",
           ],
@@ -768,6 +860,7 @@ extension Package {
           name: "AppLaunchInstrumentationTests",
           dependencies: [
             "AppLaunchInstrumentationCore",
+            "InstrumentationCommon",
             "MincoreLaunchInstrumentation",
             "InMemoryExporter",
             "OpenTelemetrySdk",

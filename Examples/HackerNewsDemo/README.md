@@ -12,15 +12,28 @@ Instrumentation used from this repo:
 
 - `URLSessionInstrumentation` - spans for every Hacker News API request
 - `Sessions` - session IDs on spans/logs plus session start/end events
-- `ResourceExtension` - device/OS/app resource attributes
+- `Users` - a persistent `user.hash` on every span and log, set from a raw identifier in Settings
+- `Vitals` - `process.cpu.utilization` with its numerator and denominator, `process.memory.usage` and, on a device, `hw.battery.charge`, with `thread.id` and `thread.is_main`, on every span and log
+- `ResourceExtension` - device/OS/process/app resource attributes
 - `Crash` - KSCrash crash reports, sent as `device.crash` logs on the next launch with the session the crash happened in
 - `MincoreLaunchInstrumentation` - an `app.start` span for every launch (`app.start.type` = `cold`, `warm` or `prewarmed`) and an `app.resume` span for every resume, each with a child span per phase, ending at the first frame
 - `OpenTelemetryProtocolExporterHTTP` - OTLP/HTTP trace and log export
 
-Not yet available natively (tracked as `TODO` comments in `Telemetry.swift` and `SettingsView.swift`): app hang, UIKit/SwiftUI view instrumentation, and a user ID manager. The Settings rows that depend on these (User ID, Trigger App Hang, CPU Test, Memory Test) are shown grayed out with a "Coming soon" badge; the picker views stay in `SettingsView.swift` for when the instrumentations land.
+Not yet available natively (tracked as `TODO` comments in `Telemetry.swift` and `SettingsView.swift`): app hang and UIKit/SwiftUI view instrumentation. The Settings rows that depend on these (Trigger App Hang) are shown grayed out with a "Coming soon" badge; the picker views stay in `SettingsView.swift` for when the instrumentations land.
 
 1. The `Home` tab is built entirely with UIKit, and each post/comment involved triggers a separate HTTP request.
-2. And the `Settings` tab is built with SwiftUI!
+2. The `Telemetry` tab shows what the SDK produced in this launch, with no collector needed.
+3. And the `Settings` tab is built with SwiftUI!
+
+## Telemetry tab
+
+`TimelineSpanProcessor` and `TimelineLogRecordProcessor` (in `TelemetryTimeline.swift`) copy every span and log record into an in-memory timeline as the SDK hands them to the exporters: spans when they start and again when they end, and log records after `SessionLogRecordProcessor` has stamped them. The timeline keeps the newest 500 entries.
+
+- The tab lists spans, logs and events, newest first, with a segment for each. Events are the log records with an event name, such as `session.start` and `device.crash`.
+- Tap an entry for its attributes, span events, and the other spans and logs of its trace on one time axis.
+- The `Floating telemetry bar` switch shows the latest span, log or event above every screen, sheets included. Tap the bar for the most recent entries, and `Open timeline` to jump to the tab, on the `Events` segment when the latest entry is an event.
+
+The tab shows what the SDK handed to its exporters, not what reached a collector, so exporter and OTLP encoding problems only show up in the collector.
 
 ## HackerNewsViewController
 
@@ -136,7 +149,9 @@ The Settings tab is primarily made with SwiftUI, though the root controller is m
 
 1. Click on Tap to configure for "Load Test" to generate custom logs and spans
 2. Click on "Trigger App Crash" to crash the app on purpose; the crash is reported as a `device.crash` log the next time the app launches
-3. "User ID", "Trigger App Hang", "CPU Test" and "Memory Test" are grayed out with a "Coming soon" badge until the matching instrumentation exists
+3. Click on "CPU Test" or "Memory Test" to load the CPU or allocate memory, ramping between the minimum and maximum you set; the sheet shows live values and progress, the test goes on after you close it, with its progress in a toast on every screen, and a log each second carries `process.cpu.utilization` and `process.memory.usage`
+4. See every attribute `Vitals` stamps, and the resource's `process.pid`, in "Vitals", updated each second; "unavailable" means the attribute is left off, as the battery is in the simulator
+5. "Trigger App Hang" is grayed out with a "Coming soon" badge until the matching instrumentation exists
 
 </td>
 <td width="300px" style="vertical-align: top;">
@@ -187,7 +202,13 @@ The Settings tab is primarily made with SwiftUI, though the root controller is m
 <tr>
 <td width="600px" style="vertical-align: top;">
 
-**UserIdEditorView** - You can edit your userId using this modal. Please keep in mind that if you manually set this user ID in production, then you could be storing personally identifiable information (PII) so it is recommended to hash these values.
+**UserIdEditorView** - Set the user in each way `Users` offers. It shows the live `user.hash`, and after each change the hash before and after, the hash a new span carries, and whether a raw identifier was stored.
+
+**Actions:**
+
+1. Enter an account ID, an email or both, and click on "Hash and Set" for `setRawUserHash`
+2. Enter a hash made elsewhere and click on "Set Hash" for `setUserHash`
+3. Click on "Reset" to sign out
 
 </td>
 <td width="300px" style="vertical-align: top;">

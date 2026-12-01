@@ -7,10 +7,13 @@ import MincoreLaunchInstrumentation
 import Crash
 import Foundation
 import KSCrashFilters
+import notify
 import OpenTelemetryApi
 import OpenTelemetryProtocolExporterHttp
 import OpenTelemetrySdk
+import ScreenInstrumentationSwiftUI
 import Sessions
+import SwiftUI
 import UIKit
 import URLSessionInstrumentation
 
@@ -83,9 +86,12 @@ enum IntegrationTestScenario {
   // Long enough for the first frame after an activation to be displayed and its `app.start` span to
   // end.
   static let firstFrameWait: TimeInterval = 2
-  // How long an interrupted activation blocks the main thread, so the runner can move the app to
-  // the background before its first frame is displayed.
-  static let interruptionBlock: TimeInterval = 5
+  // Posted by the runner once it has moved the app to the background, to end an interrupted
+  // activation's block of the main thread before its first frame is displayed. Keep in sync with
+  // Scripts/run-integration-tests.sh.
+  static let interruptionEndNotification = "io.opentelemetry.HackerNewsDemo.interruption-end"
+  // How long to block if the runner never posts it.
+  static let interruptionLimit: TimeInterval = 60
 
   enum Launch: String {
     // Fresh install. Exercises spans, logs, network and session expiry.
@@ -126,6 +132,10 @@ enum IntegrationTestScenario {
     // The simulator shares the Mac's page cache, so the type isn't predictable, but it must agree
     // with the span's sampled pages.
     case appStartMincore = "app-start-mincore"
+    // Drives a UIKit flow presented over the SwiftUI Settings tab, then a SwiftUI navigation stack
+    // presented over it, through every navigation type each front end detects. See
+    // ScreenNavigationScenario for the steps.
+    case screenNavigation = "screen-navigation"
   }
 
   // Default session timeout for the main launch: short enough that the
@@ -245,6 +255,10 @@ enum IntegrationTestScenario {
       }
     case .appStartBackground:
       signalReady(tracer: tracer, activations: 0)
+    case .screenNavigation:
+      DispatchQueue.main.asyncAfter(deadline: .now() + firstFrameWait) {
+        ScreenNavigationScenario.run { complete(tracer: tracer) }
+      }
     case .appStartResume, .appStartLateInstall, .appStartUpdate, .appStartReinstall, .appStartMincore:
       // Completed from `recordLifecycle` once the expected activations have been displayed.
       break
@@ -289,8 +303,7 @@ enum IntegrationTestScenario {
       guard let expectedActivations = appStartActivations[launch], activations <= expectedActivations else { return }
       let current = activations
       if interruptedActivation[launch] == current {
-        DispatchQueue.global().async { signalReady(tracer: tracer, activations: current) }
-        Thread.sleep(forTimeInterval: interruptionBlock)
+        blockUntilInterrupted { signalReady(tracer: tracer, activations: current) }
         return
       }
       DispatchQueue.global().asyncAfter(deadline: .now() + firstFrameWait) {
@@ -301,6 +314,16 @@ enum IntegrationTestScenario {
         }
       }
     }
+  }
+
+  // Listens before `ready` runs, so the runner's post can't be missed.
+  private static func blockUntilInterrupted(ready: @escaping () -> Void) {
+    let ended = DispatchSemaphore(value: 0)
+    var token: Int32 = NOTIFY_TOKEN_INVALID
+    notify_register_dispatch(interruptionEndNotification, &token, .global()) { _ in ended.signal() }
+    DispatchQueue.global().async(execute: ready)
+    _ = ended.wait(timeout: .now() + interruptionLimit)
+    notify_cancel(token)
   }
 
   private static func signalReady(tracer: Tracer, activations: Int) {
@@ -390,7 +413,10 @@ enum IntegrationTestScenario {
   }
 
   private static func runLogLimits(tracer: Tracer) {
-    let sessions = SessionManagerProvider.getInstance()
+    // A manager of its own, because any span the app starts meanwhile, such as a lifecycle marker,
+    // starts a session in the shared one.
+    let persistence = UserDefaultsSessionPersistence(userDefaults: .standard, namespace: logLimitsScope)
+    guard let sessions = try? SessionManager(configuration: sessionConfig, persistence: persistence) else { return }
     let original = sessions.getSession()
     let processor = SessionSamplingLogRecordProcessor(
       nextProcessor: SimpleLogRecordProcessor(logRecordExporter: OtlpHttpLogExporter(endpoint: TelemetryConfig.logsEndpoint)),
@@ -414,7 +440,6 @@ enum IntegrationTestScenario {
       zeroAttributeLogger.logRecordBuilder().setEventName(name)
         .setAttributes(original.samplingAttributes).emit()
     }
-    // Capture before the probe span intentionally starts the next session.
     let sessionCreated = sessions.peekSession() != nil
     let probe = span(tracer, probeSpanName)
     probe.setAttribute(key: sessionCreatedAttributeKey, value: sessionCreated)
@@ -430,5 +455,100 @@ enum IntegrationTestScenario {
     let span = builder.startSpan()
     span.setAttribute(key: launchAttributeKey, value: launch.rawValue)
     return span
+  }
+}
+
+// Drives one navigation of each type, one step at a time, far enough apart for the SwiftUI front
+// end to decide each pop. Keep the steps in sync with
+// Tests/IntegrationTests/Assertions/ScreenNavigationTests.swift.
+enum ScreenNavigationScenario {
+  static let stepInterval: TimeInterval = 1.5
+  static let swiftUIStep = Notification.Name("HackerNewsDemo.ScreenNavigationStep")
+
+  @MainActor
+  static func run(completion: @escaping () -> Void) {
+    guard let root = UIApplication.shared.connectedScenes
+      .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first else {
+      completion()
+      return
+    }
+
+    let list = NavProbeListViewController()
+    let flow = UINavigationController(rootViewController: list)
+    flow.modalPresentationStyle = .pageSheet
+    let swiftUISteps: [NavProbeView.Step] = [
+      .path([.detail]), .path([.detail, .author]), .path([]), .path([.detail]), .path([]),
+      .path([.detail]), .path([.author]), .path([.author, .detail]), .path([.login]),
+      .sheet(true), .sheet(false),
+    ]
+    let steps: [() -> Void] = [
+      // UIKit, presented over the SwiftUI Settings tab.
+      { root.present(flow, animated: false) },
+      { flow.pushViewController(NavProbeDetailViewController(), animated: false) },
+      { flow.pushViewController(NavProbeAuthorViewController(), animated: false) },
+      { flow.popToRootViewController(animated: false) },
+      { flow.pushViewController(NavProbeDetailViewController(), animated: false) },
+      { flow.popViewController(animated: false) },
+      { flow.pushViewController(NavProbeDetailViewController(), animated: false) },
+      { flow.setViewControllers([list, NavProbeAuthorViewController()], animated: false) },
+      { flow.setViewControllers([NavProbeLoginViewController()], animated: false) },
+      { flow.dismiss(animated: false) },
+      // SwiftUI, presented over Settings again.
+      { root.present(UIHostingController(rootView: NavProbeView()), animated: false) },
+    ] + swiftUISteps.map { step in
+      { NotificationCenter.default.post(name: swiftUIStep, object: step) }
+    }
+
+    for (index, step) in steps.enumerated() {
+      DispatchQueue.main.asyncAfter(deadline: .now() + stepInterval * Double(index), execute: step)
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + stepInterval * Double(steps.count + 1)) {
+      completion()
+    }
+  }
+}
+
+final class NavProbeListViewController: UIViewController {}
+final class NavProbeDetailViewController: UIViewController {}
+final class NavProbeAuthorViewController: UIViewController {}
+final class NavProbeLoginViewController: UIViewController {}
+
+struct NavProbeView: SwiftUI.View {
+  enum Route: String, Hashable {
+    case detail = "Probe Detail"
+    case author = "Probe Author"
+    case login = "Probe Login"
+  }
+
+  enum Step {
+    case path([Route])
+    case sheet(Bool)
+  }
+
+  @State private var path: [Route] = []
+  @State private var showsSheet = false
+
+  var body: some SwiftUI.View {
+    NavigationStack(path: $path) {
+      Text("Probe List")
+        .otelScreen("Probe List")
+        .navigationDestination(for: Route.self) { route in
+          Text(route.rawValue)
+            .otelScreen(route.rawValue)
+            .id(route)
+        }
+    }
+    .otelNavigationPath(path)
+    .sheet(isPresented: $showsSheet) {
+      Text("Probe Sheet").otelScreen("Probe Sheet")
+    }
+    .otelModal(showsSheet)
+    .onReceive(NotificationCenter.default.publisher(for: ScreenNavigationScenario.swiftUIStep)) { notification in
+      switch notification.object as? Step {
+      case let .path(newPath): path = newPath
+      case let .sheet(isPresented): showsSheet = isPresented
+      case nil: break
+      }
+    }
   }
 }
