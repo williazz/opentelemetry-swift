@@ -113,6 +113,7 @@ enum Telemetry {
         .with(resource: resource)
         .add(spanProcessor: SessionSpanProcessor())
         .add(spanProcessor: BatchSpanProcessor(spanExporter: spanExporter))
+        .add(spanProcessor: TimelineSpanProcessor())
         .build()
     )
 
@@ -122,7 +123,9 @@ enum Telemetry {
       LoggerProviderBuilder()
         .with(resource: resource)
         .with(processors: [
-          SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
+          SessionLogRecordProcessor(nextProcessor: TimelineLogRecordProcessor(
+            nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)
+          ))
         ])
         .build()
     )
