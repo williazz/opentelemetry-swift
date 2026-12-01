@@ -7,6 +7,7 @@ import UIKit
 import SwiftUI
 import Foundation
 import Sessions
+import Users
 import OpenTelemetryApi
 
 let artificialDelay: TimeInterval = 0.25
@@ -2116,7 +2117,7 @@ class SettingsViewController: UIViewController {
 
     guard let currentSession = SessionManagerProvider.getInstance().peekSession() else {
       sessionData = [
-        ("User ID", "nil"),
+        ("User Hash", UserManagerProvider.getInstance().userHash),
         ("Previous Session", "nil"),
         ("Current Session", "nil"),
         ("Session Expiry", "nil")
@@ -2126,12 +2127,12 @@ class SettingsViewController: UIViewController {
     }
 
     let expireTime = currentSession.expireTime
-    let userId = UserIdStore.getUID()
+    let userHash = UserManagerProvider.getInstance().userHash
     let timeToExpiry = expireTime.timeIntervalSinceNow
     let previousSessionId = SessionManagerProvider.getInstance().peekSession()?.previousId ?? "nil"
 
     sessionData = [
-      ("User ID", userId),
+      ("User Hash", userHash),
       ("Previous Session", previousSessionId),
       ("Current Session", currentSession.id),
       ("Session Expiry", "\(Int(timeToExpiry)) seconds")

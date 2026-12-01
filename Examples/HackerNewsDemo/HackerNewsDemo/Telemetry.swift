@@ -15,6 +15,7 @@ import ScreenInstrumentation
 import ScreenInstrumentationUIKit
 import Sessions
 import UIKit
+import Users
 import URLSessionInstrumentation
 
 enum TelemetryConfig {
@@ -134,6 +135,7 @@ enum Telemetry {
     var tracerProviderBuilder = TracerProviderBuilder()
       .with(resource: resource)
       .add(spanProcessor: SessionSpanProcessor())
+      .add(spanProcessor: UserSpanProcessor())
     if screenConfig.stampsSpans {
       tracerProviderBuilder = tracerProviderBuilder.add(spanProcessor: ScreenSpanProcessor())
     }
@@ -150,9 +152,13 @@ enum Telemetry {
       LoggerProviderBuilder()
         .with(resource: resource)
         .with(processors: [
-          SessionLogRecordProcessor(nextProcessor: screenConfig.stampsLogs
-            ? ScreenLogRecordProcessor(nextProcessor: logBatchProcessor)
-            : logBatchProcessor),
+          SessionLogRecordProcessor(
+            nextProcessor: UserLogRecordProcessor(
+              nextProcessor: screenConfig.stampsLogs
+                ? ScreenLogRecordProcessor(nextProcessor: logBatchProcessor)
+                : logBatchProcessor
+            )
+          ),
           ScreenStackLogRecordProcessor()
         ])
         .build()
@@ -189,7 +195,6 @@ enum Telemetry {
 
     // TODO: no app hang instrumentation
     // TODO: no UIKit/SwiftUI view instrumentation
-    // TODO: no user ID manager; see UserIdStore
   }
 }
 
@@ -337,19 +342,5 @@ enum ScreenConfigStore {
 
   static func save(_ values: Values) {
     UserDefaults.standard.set(try? JSONEncoder().encode(values), forKey: key)
-  }
-}
-
-// TODO: stand-in until a user ID instrumentation exists.
-// This only persists the value; nothing attaches it to telemetry.
-enum UserIdStore {
-  private static let key = "HackerNewsDemo.userId"
-
-  static func getUID() -> String {
-    UserDefaults.standard.string(forKey: key) ?? "nil"
-  }
-
-  static func setUID(_ uid: String) {
-    UserDefaults.standard.set(uid, forKey: key)
   }
 }

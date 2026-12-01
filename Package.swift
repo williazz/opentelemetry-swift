@@ -95,6 +95,7 @@ let package = Package(
     .library(name: "ScreenInstrumentation", targets: ["ScreenInstrumentation"]),
     .library(name: "ScreenInstrumentationUIKit", targets: ["ScreenInstrumentationUIKit"]),
     .library(name: "ScreenInstrumentationSwiftUI", targets: ["ScreenInstrumentationSwiftUI"]),
+    .library(name: "Users", targets: ["Users"]),
     .executable(name: "ConcurrencyContext", targets: ["ConcurrencyContext"]),
     .executable(name: "loggingTracer", targets: ["LoggingTracer"]),
     .executable(name: "StableMetricSample", targets: ["StableMetricSample"]),
@@ -260,6 +261,15 @@ let package = Package(
       ],
       path: "Sources/Instrumentation/Sessions",
       exclude: ["README.md"]
+    ),
+    .target(
+      name: "Users",
+      dependencies: [
+        "OpenTelemetryApi",
+        "OpenTelemetrySdk",
+      ],
+      path: "Sources/Instrumentation/Users",
+      exclude: ["README.md", "img"]
     ),
     .target(
       name: "InstrumentationCommon",
@@ -433,6 +443,14 @@ let package = Package(
         "OpenTelemetrySdk",
       ],
       path: "Tests/InstrumentationTests/SessionTests"
+    ),
+    .testTarget(
+      name: "UsersTests",
+      dependencies: [
+        "Users",
+        "OpenTelemetrySdk",
+      ],
+      path: "Tests/InstrumentationTests/UsersTests"
     ),
     .executableTarget(
       name: "ConcurrencyContext",
