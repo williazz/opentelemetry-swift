@@ -167,59 +167,73 @@ private struct TimelineEntryDetailView: View {
   let entryId: String
   @Binding var path: [String]
   @ObservedObject var timeline = TelemetryTimeline.shared
+  @AppStorage("HackerNewsDemo.TelemetryDetail.rawJSON") private var showsRawJSON = false
 
   var body: some View {
     if let entry = timeline.entries.first(where: { $0.id == entryId }) {
       List {
-        Section("Summary") {
-          field("name", entry.name)
-          field("scope", entry.scope)
-          field(entry.kind == .span ? "start" : "time", TimelineStyle.clock.string(from: entry.timestamp))
-          if entry.kind == .span {
-            field("duration", entry.duration.map(TimelineStyle.duration) ?? "in flight")
-            field("kind", entry.spanKind?.rawValue ?? "-")
-            field("status", entry.status.map(TimelineStyle.status) ?? "-")
-          } else {
-            field("severity", entry.severity?.description ?? "-")
-            if let body = entry.body { field("body", body) }
-          }
+        Section {
+          Toggle("Raw JSON", isOn: $showsRawJSON)
+            .font(.system(.caption, design: .monospaced))
         }
 
-        Section("Attributes (\(entry.attributes.count))") {
-          if entry.attributes.isEmpty {
-            Text("none").font(.system(.caption, design: .monospaced)).foregroundColor(.secondary)
+        if showsRawJSON {
+          Section("OTLP JSON") {
+            Text(entry.rawJSON)
+              .font(.system(.caption2, design: .monospaced))
+              .textSelection(.enabled)
           }
-          ForEach(entry.attributes, id: \.self) { field($0.key, $0.value) }
-        }
+        } else {
+          Section("Summary") {
+            field("name", entry.name)
+            field("scope", entry.scope)
+            field(entry.kind == .span ? "start" : "time", TimelineStyle.clock.string(from: entry.timestamp))
+            if entry.kind == .span {
+              field("duration", entry.duration.map(TimelineStyle.duration) ?? "in flight")
+              field("kind", entry.spanKind?.rawValue ?? "-")
+              field("status", entry.status.map(TimelineStyle.status) ?? "-")
+            } else {
+              field("severity", entry.severity?.description ?? "-")
+              if let body = entry.body { field("body", body) }
+            }
+          }
 
-        if !entry.events.isEmpty {
-          Section("Span events (\(entry.events.count))") {
-            ForEach(entry.events, id: \.self) { event in
-              VStack(alignment: .leading, spacing: 2) {
-                Text("\(TimelineStyle.clock.string(from: event.timestamp)) \(event.name)")
-                  .font(.system(.caption, design: .monospaced, weight: .semibold))
-                ForEach(event.attributes, id: \.self) { attribute in
-                  Text("\(attribute.key) = \(attribute.value)")
-                    .font(.system(.caption2, design: .monospaced))
-                    .foregroundColor(.secondary)
+          Section("Attributes (\(entry.attributes.count))") {
+            if entry.attributes.isEmpty {
+              Text("none").font(.system(.caption, design: .monospaced)).foregroundColor(.secondary)
+            }
+            ForEach(entry.attributes, id: \.self) { field($0.key, $0.value) }
+          }
+
+          if !entry.events.isEmpty {
+            Section("Span events (\(entry.events.count))") {
+              ForEach(entry.events, id: \.self) { event in
+                VStack(alignment: .leading, spacing: 2) {
+                  Text("\(TimelineStyle.clock.string(from: event.timestamp)) \(event.name)")
+                    .font(.system(.caption, design: .monospaced, weight: .semibold))
+                  ForEach(event.attributes, id: \.self) { attribute in
+                    Text("\(attribute.key) = \(attribute.value)")
+                      .font(.system(.caption2, design: .monospaced))
+                      .foregroundColor(.secondary)
+                  }
                 }
               }
             }
           }
-        }
 
-        if let traceId = entry.traceId {
-          Section("Trace") {
-            TraceWaterfall(entries: timeline.entries(inTrace: traceId), selectedId: entry.id) { id in
-              if id != entry.id { path.append(id) }
+          if let traceId = entry.traceId {
+            Section("Trace") {
+              TraceWaterfall(entries: timeline.entries(inTrace: traceId), selectedId: entry.id) { id in
+                if id != entry.id { path.append(id) }
+              }
             }
           }
-        }
 
-        Section("Context") {
-          field("trace id", entry.traceId ?? "-")
-          if let spanId = entry.spanId { field("span id", spanId) }
-          field(entry.kind == .span ? "parent" : "span", entry.parentSpanId ?? "-")
+          Section("Context") {
+            field("trace id", entry.traceId ?? "-")
+            if let spanId = entry.spanId { field("span id", spanId) }
+            field(entry.kind == .span ? "parent" : "span", entry.parentSpanId ?? "-")
+          }
         }
       }
       .navigationTitle(entry.kind == .span ? "Span" : entry.kind == .event ? "Event" : "Log record")

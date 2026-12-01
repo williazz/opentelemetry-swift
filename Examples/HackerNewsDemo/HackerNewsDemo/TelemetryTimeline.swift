@@ -5,7 +5,9 @@
 
 import Foundation
 import OpenTelemetryApi
+import OpenTelemetryProtocolExporterCommon
 import OpenTelemetrySdk
+import SwiftProtobuf
 
 /// One span or log record as the SDK handed it to the processors, kept for the in-app timeline.
 struct TimelineEntry: Identifiable, Equatable {
@@ -43,6 +45,8 @@ struct TimelineEntry: Identifiable, Equatable {
   let summary: String?
   let attributes: [Attribute]
   let events: [SpanEvent]
+  /// The record as OTLP/JSON, the shape a collector receives, with its resource and scope.
+  let rawJSON: String
 
   var isInFlight: Bool { kind == .span && endTime == nil }
 
@@ -73,6 +77,7 @@ struct TimelineEntry: Identifiable, Equatable {
     events = span.events.map {
       SpanEvent(timestamp: $0.timestamp, name: $0.name, attributes: Self.sorted($0.attributes))
     }
+    rawJSON = Self.otlpJSON(SpanAdapter.toProtoResourceSpans(spanDataList: [span]).first)
   }
 
   init(log: ReadableLogRecord) {
@@ -93,6 +98,7 @@ struct TimelineEntry: Identifiable, Equatable {
     summary = log.eventName == nil ? nil : body ?? Self.summary(log.attributes) ?? log.attributes["session.id"]?.description
     attributes = Self.sorted(log.attributes)
     events = []
+    rawJSON = Self.otlpJSON(LogRecordAdapter.toProtoResourceRecordLog(logRecordList: [log]).first)
   }
 
   private static func summary(_ attributes: [String: AttributeValue]) -> String? {
@@ -106,6 +112,35 @@ struct TimelineEntry: Identifiable, Equatable {
 
   private static func sorted(_ attributes: [String: AttributeValue]) -> [Attribute] {
     attributes.map { Attribute(key: $0.key, value: $0.value.description) }.sorted { $0.key < $1.key }
+  }
+
+  private static func otlpJSON(_ message: (some SwiftProtobuf.Message)?) -> String {
+    guard let message else { return "{}" }
+    do {
+      let object = try JSONSerialization.jsonObject(with: message.jsonUTF8Data())
+      let data = try JSONSerialization.data(
+        withJSONObject: hexIds(object),
+        options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+      )
+      return String(decoding: data, as: UTF8.self)
+    } catch {
+      return "Could not encode as JSON: \(error)"
+    }
+  }
+
+  /// OTLP/JSON writes trace and span ids as hex, where the protobuf JSON mapping writes base64.
+  private static func hexIds(_ value: Any) -> Any {
+    if let array = value as? [Any] { return array.map(hexIds) }
+    guard let object = value as? [String: Any] else { return value }
+    return object.reduce(into: [String: Any]()) { result, pair in
+      if ["traceId", "spanId", "parentSpanId"].contains(pair.key),
+         let base64 = pair.value as? String,
+         let bytes = Data(base64Encoded: base64) {
+        result[pair.key] = bytes.map { String(format: "%02x", $0) }.joined()
+      } else {
+        result[pair.key] = hexIds(pair.value)
+      }
+    }
   }
 }
 
