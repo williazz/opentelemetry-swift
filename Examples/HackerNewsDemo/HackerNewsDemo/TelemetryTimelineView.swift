@@ -55,52 +55,19 @@ private enum TimelineStyle {
   }
 }
 
-/// A tab of what this launch produced, newest first: the Telemetry tab lists spans and plain logs,
-/// the Events tab lists events, the log records that carry an event name.
+/// The Telemetry tab: every span, log record and event this launch produced, newest first.
 struct TelemetryTimelineView: View {
-  enum Mode {
-    case timeline
-    case events
-
-    var title: String {
-      switch self {
-      case .timeline: "Telemetry"
-      case .events: "Events"
-      }
-    }
-  }
-
-  enum Filter: String, CaseIterable, Identifiable {
-    case all = "All"
-    case spans = "Spans"
-    case logs = "Logs"
-
-    var id: String { rawValue }
-
-    func includes(_ entry: TimelineEntry) -> Bool {
-      switch self {
-      case .all: entry.kind != .event
-      case .spans: entry.kind == .span
-      case .logs: entry.kind == .log
-      }
-    }
-  }
-
-  let mode: Mode
   @ObservedObject var timeline = TelemetryTimeline.shared
-  @State private var filter = Filter.all
   @State private var path: [String] = []
 
   var body: some View {
     NavigationStack(path: $path) {
       List {
         Section {
-          if mode == .timeline {
-            Picker("Show", selection: $filter) {
-              ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
+          Picker("Show", selection: $timeline.filter) {
+            ForEach(TelemetryTimeline.Filter.allCases) { Text($0.rawValue).tag($0) }
           }
+          .pickerStyle(.segmented)
           Toggle(isOn: $timeline.isBarEnabled) {
             Text("Floating telemetry bar")
               .font(.system(.caption, design: .monospaced, weight: .medium))
@@ -111,9 +78,11 @@ struct TelemetryTimelineView: View {
         }
 
         Section {
-          let visible = timeline.entries.filter(includes)
+          let visible = timeline.entries.filter(timeline.filter.includes)
           if visible.isEmpty {
-            Text(emptyText)
+            Text(timeline.filter == .events
+              ? "No events yet. A new session emits session.start."
+              : "Nothing yet. Load stories or use Settings → Custom Span / Log.")
               .font(.system(.caption, design: .monospaced))
               .foregroundColor(.secondary)
           }
@@ -124,7 +93,7 @@ struct TelemetryTimelineView: View {
           }
         }
       }
-      .navigationTitle(mode.title)
+      .navigationTitle("Telemetry")
       .navigationDestination(for: String.self) { id in
         TimelineEntryDetailView(entryId: id, path: $path)
       }
@@ -140,30 +109,9 @@ struct TelemetryTimelineView: View {
     }
   }
 
-  private func includes(_ entry: TimelineEntry) -> Bool {
-    switch mode {
-    case .timeline: filter.includes(entry)
-    case .events: entry.kind == .event
-    }
-  }
-
-  private var emptyText: String {
-    switch mode {
-    case .timeline: "Nothing yet. Load stories or use Settings → Custom Span / Log."
-    case .events: "No events yet. A new session emits session.start."
-    }
-  }
-
   private var summary: String {
     let entries = timeline.entries
-    var text: String
-    switch mode {
-    case .timeline:
-      text = "\(entries.filter { $0.kind == .span }.count) spans · \(entries.filter { $0.kind == .log }.count) logs · \(timeline.inFlightCount) in flight"
-    case .events:
-      let events = entries.filter { $0.kind == .event }
-      text = "\(events.count) events · \(Set(events.map(\.name)).count) names"
-    }
+    var text = "\(entries.filter { $0.kind == .span }.count) spans · \(entries.filter { $0.kind == .log }.count) logs · \(entries.filter { $0.kind == .event }.count) events · \(timeline.inFlightCount) in flight"
     if timeline.droppedCount > 0 {
       text += " · \(timeline.droppedCount) oldest dropped"
     }
@@ -415,7 +363,8 @@ struct TelemetryBar: View {
           }
         }
         Button {
-          if let latest = timeline.latest { timeline.showEntries?(latest.entry.kind) }
+          if let latest = timeline.latest, latest.entry.kind == .event { timeline.filter = .events }
+          timeline.showTimeline?()
           withAnimation(.easeInOut(duration: 0.2)) { isExpanded = false }
         } label: {
           Label("Open timeline", systemImage: "list.bullet.rectangle")

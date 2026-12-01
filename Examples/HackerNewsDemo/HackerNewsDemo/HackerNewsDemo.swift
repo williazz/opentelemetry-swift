@@ -58,16 +58,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     settingsNavController.tabBarItem = UITabBarItem(title: nil, image: UIImage(systemName: "gearshape"), tag: 1)
     settingsNavController.interactivePopGestureRecognizer?.isEnabled = true
 
-    let timelineController = UIHostingController(rootView: TelemetryTimelineView(mode: .timeline))
+    let timelineController = UIHostingController(rootView: TelemetryTimelineView())
     timelineController.tabBarItem = UITabBarItem(title: nil, image: UIImage(systemName: "waveform.path.ecg"), tag: 2)
 
-    let eventsController = UIHostingController(rootView: TelemetryTimelineView(mode: .events))
-    eventsController.tabBarItem = UITabBarItem(title: nil, image: UIImage(systemName: "bolt"), tag: 3)
-
     let tabBarController = UITabBarController()
-    tabBarController.viewControllers = [homeNavController, timelineController, eventsController, settingsNavController]
-    TelemetryTimeline.shared.showEntries = { [weak tabBarController] kind in
-      tabBarController?.selectedViewController = kind == .event ? eventsController : timelineController
+    tabBarController.viewControllers = [homeNavController, timelineController, settingsNavController]
+    TelemetryTimeline.shared.showTimeline = { [weak tabBarController] in
+      tabBarController?.selectedViewController = timelineController
     }
     if IntegrationTestScenario.isEnabled {
       tabBarController.selectedViewController = settingsNavController

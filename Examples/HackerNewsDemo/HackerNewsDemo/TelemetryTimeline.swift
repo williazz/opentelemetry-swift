@@ -137,8 +137,29 @@ final class TelemetryTimeline: ObservableObject {
     didSet { UserDefaults.standard.set(isBarEnabled, forKey: Self.barEnabledKey) }
   }
 
-  /// Set by the scene so the floating bar can switch to the tab that lists an entry of this kind.
-  var showEntries: ((TimelineEntry.Kind) -> Void)?
+  enum Filter: String, CaseIterable, Identifiable {
+    case all = "All"
+    case spans = "Spans"
+    case logs = "Logs"
+    case events = "Events"
+
+    var id: String { rawValue }
+
+    func includes(_ entry: TimelineEntry) -> Bool {
+      switch self {
+      case .all: true
+      case .spans: entry.kind == .span
+      case .logs: entry.kind == .log
+      case .events: entry.kind == .event
+      }
+    }
+  }
+
+  /// The Telemetry tab's segment. Kept here so the floating bar can open the tab on events.
+  @Published var filter = Filter.all
+
+  /// Set by the scene so the floating bar can switch to the Telemetry tab.
+  var showTimeline: (() -> Void)?
 
   private init() {
     isBarEnabled = UserDefaults.standard.bool(forKey: Self.barEnabledKey)
