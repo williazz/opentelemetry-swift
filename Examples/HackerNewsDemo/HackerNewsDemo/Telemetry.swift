@@ -17,6 +17,7 @@ import Sessions
 import UIKit
 import Users
 import URLSessionInstrumentation
+import Vitals
 
 enum TelemetryConfig {
   static let defaultServiceName = "HackerNewsDemo"
@@ -122,6 +123,8 @@ enum Telemetry {
     ]))
 
     SessionManagerProvider.register(sessionManager: SessionManager(configuration: TelemetryConfig.sessionConfig))
+    // Registered first, because CPU is measured from when the manager is created.
+    VitalsManagerProvider.register(vitalsManager: VitalsManager())
 
     // Captured once: endpoints edited in Settings only take effect on next
     // launch, so the exporters and the instrumentation filter must agree on
@@ -136,6 +139,7 @@ enum Telemetry {
       .with(resource: resource)
       .add(spanProcessor: SessionSpanProcessor())
       .add(spanProcessor: UserSpanProcessor())
+      .add(spanProcessor: VitalsSpanProcessor())
     if screenConfig.stampsSpans {
       tracerProviderBuilder = tracerProviderBuilder.add(spanProcessor: ScreenSpanProcessor())
     }
@@ -154,9 +158,11 @@ enum Telemetry {
         .with(processors: [
           SessionLogRecordProcessor(
             nextProcessor: UserLogRecordProcessor(
-              nextProcessor: screenConfig.stampsLogs
-                ? ScreenLogRecordProcessor(nextProcessor: logBatchProcessor)
-                : logBatchProcessor
+              nextProcessor: VitalsLogRecordProcessor(
+                nextProcessor: screenConfig.stampsLogs
+                  ? ScreenLogRecordProcessor(nextProcessor: logBatchProcessor)
+                  : logBatchProcessor
+              )
             )
           ),
           ScreenStackLogRecordProcessor()
