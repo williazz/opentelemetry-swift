@@ -793,7 +793,8 @@ extension Package {
               condition: .whenTrait(PackageTraitName.crashReporting)
             ),
           ],
-          path: "Sources/Instrumentation/AppHang"
+          path: "Sources/Instrumentation/AppHang",
+          exclude: ["README.md", "img"]
         ),
         .testTarget(
           name: "AppHangTests",
