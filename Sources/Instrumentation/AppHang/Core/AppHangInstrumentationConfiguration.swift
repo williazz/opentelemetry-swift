@@ -17,6 +17,14 @@ public struct AppHangInstrumentationConfiguration: Sendable {
   /// only moment it says anything. `nil` means two thirds of `hangThreshold`.
   public var stackTraceThreshold: TimeInterval?
 
+  /// How long the main thread must stay busy for the hang to be reported as an ANR, an app not
+  /// responding, while it is still going on. An ANR is a `device.anr` log event emitted from the
+  /// watchdog thread and written to disk first, so it is still reported, by the next launch, if
+  /// the hang never ends because the user or the system kills the app. A hang reported as an ANR
+  /// is not reported again as a `device.hang` span if it does end. `nil` turns ANRs off. Five
+  /// seconds is the threshold Android's input dispatch ANR uses.
+  public var anrThreshold: TimeInterval? = 5
+
   /// How often the watchdog thread looks for an ongoing hang.
   public var pollInterval: TimeInterval = 0.1
 
@@ -73,6 +81,11 @@ extension AppHangInstrumentationConfiguration {
         report("`stackTraceThreshold` must not be above `hangThreshold`, so `hangThreshold` is used.")
         validated.stackTraceThreshold = validated.hangThreshold
       }
+    }
+
+    if let threshold = configuration.anrThreshold, !(threshold > validated.hangThreshold) {
+      report("`anrThreshold` must be above `hangThreshold`, so ANRs are not reported.")
+      validated.anrThreshold = nil
     }
 
     return validated

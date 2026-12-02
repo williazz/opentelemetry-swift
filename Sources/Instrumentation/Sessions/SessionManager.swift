@@ -86,12 +86,24 @@ public class SessionManager: @unchecked Sendable {
 
   /// Gets the session used by automatic signal processors.
   ///
-  /// Normal signal access follows `getSession()` and refreshes inactivity. If the sampler itself
-  /// emits telemetry while creating a session, there is no decision to attach yet; returning the
-  /// existing active session, or `nil`, avoids recursively creating the same session.
+  /// Normal signal access follows `getSession()` and refreshes inactivity, but doesn't wait for
+  /// another thread that holds the session lock, such as one persisting a reset. The signal takes
+  /// the current session as it is, without refreshing it, so a thread that must not block, like a
+  /// hang watchdog reporting while the main thread holds the lock, still delivers its telemetry.
+  /// That session can be the one the other thread is ending. Attribution waits only when there is
+  /// no session yet to take.
+  ///
+  /// If the sampler itself emits telemetry while creating a session, there is no decision to
+  /// attach yet; returning the existing active session, or `nil`, avoids recursively creating the
+  /// same session.
   func sessionForSignalAttribution() -> Session? {
     guard isCurrentThreadCreatingSession() else {
-      return getSession()
+      guard sessionMutationLock.try() else {
+        return peekSession() ?? getSession()
+      }
+      let activeSession = accessActiveSession(at: Date())?.session
+      sessionMutationLock.unlock()
+      return activeSession ?? getSession()
     }
     return sessionMutationLock.withLock {
       accessActiveSession(at: Date())?.session

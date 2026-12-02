@@ -129,6 +129,12 @@ enum IntegrationTestScenario {
     // Blocks the main thread for a fixed `hangDuration`, which AppHang must report as one
     // `device.hang` span with the main thread's stack trace.
     case hang
+    // Blocks the main thread until the runner kills the app, which AppHang must report as a
+    // `device.anr` event while the main thread is still blocked.
+    case anr
+    // Next launch, in a new session. Reports the ANR the killed launch stored, again, with the
+    // same `log.record.uid` and the hung launch's session.
+    case anrReport = "anr-report"
   }
 
   // How long the hang launch blocks the main thread. Four times the 250 ms threshold, so the
@@ -269,6 +275,28 @@ enum IntegrationTestScenario {
         // completion marker waits for both the hang and that handoff.
         Thread.sleep(forTimeInterval: hangDuration + 2)
         probe.end()
+        complete(tracer: tracer)
+      }
+    case .anr:
+      DispatchQueue.global().async {
+        waitUntilActive()
+        span(tracer, probeSpanName).end()
+        DispatchQueue.main.async {
+          while true {
+            Thread.sleep(forTimeInterval: 1)
+          }
+        }
+        // Past the 5 s `anrThreshold`, with time for the watchdog to report the ANR. The main
+        // thread never recovers, so the stored ANR is still on disk when the runner kills the app.
+        Thread.sleep(forTimeInterval: 7)
+        complete(tracer: tracer)
+      }
+    case .anrReport:
+      DispatchQueue.global().async {
+        span(tracer, probeSpanName).end()
+        // The stored ANR is reported asynchronously on install; give its log record time to
+        // reach the batch processor before signalling completion.
+        Thread.sleep(forTimeInterval: 2)
         complete(tracer: tracer)
       }
     }

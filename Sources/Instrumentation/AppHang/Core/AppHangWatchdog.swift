@@ -16,34 +16,40 @@ import OpenTelemetryApi
 /// Two threads do the work. The main thread's run loop observer marks when a pass of the run loop
 /// starts and ends, which is what says a hang happened and how long it lasted. A watchdog thread
 /// polls for a pass that is still running, and captures the main thread's stack trace while it is
-/// still blocked -- the only time that trace exists. Formatting the trace and recording the span
-/// also happen on the watchdog thread.
+/// still blocked -- the only time that trace exists. The same poll reports a hang that has lasted
+/// `anrThreshold` as an ANR. Formatting the trace, recording the span and reporting the ANR also
+/// happen on the watchdog thread.
 ///
 /// `@unchecked Sendable`: `mainThread` is written on the main thread before the first poll is
 /// scheduled, and read on the watchdog thread afterwards. `observer` and `lifecycleObservers` are
-/// only touched on the main thread and `timer` only on the watchdog queue, each from `start()`.
+/// only touched on the main thread, and `timer` and `pendingANR` only on the watchdog queue.
 /// All state the two threads share is in `HangDetector`, behind its lock.
 final class AppHangWatchdog: @unchecked Sendable {
   private let configuration: AppHangInstrumentationConfiguration
   private let detector: HangDetector
   private let recorder: HangRecorder
+  private let anrRecorder: ANRRecorder
   private let stackTraceReader: MainThreadStackTraceReader
   private let queue: DispatchQueue
 
   private var mainThread: MainThreadID = 0
   private var timer: DispatchSourceTimer?
+  /// The ANR still stored because the main thread hasn't recovered from it.
+  private var pendingANR: (startUptime: TimeInterval, uid: String)?
   private var observer: CFRunLoopObserver?
   private var lifecycleObservers: [NSObjectProtocol] = []
 
   init(configuration: AppHangInstrumentationConfiguration,
        detector: HangDetector,
        recorder: HangRecorder,
+       anrRecorder: ANRRecorder,
        stackTraceReader: MainThreadStackTraceReader,
        queue: DispatchQueue = DispatchQueue(label: AppHangInstrumentation.instrumentationScope,
                                             qos: .userInitiated)) {
     self.configuration = configuration
     self.detector = detector
     self.recorder = recorder
+    self.anrRecorder = anrRecorder
     self.stackTraceReader = stackTraceReader
     self.queue = queue
   }
@@ -71,7 +77,10 @@ final class AppHangWatchdog: @unchecked Sendable {
     observeRunLoop()
     observeLifecycle()
     // Dispatched after `mainThread` is set, so the first poll already has a thread to capture.
-    queue.async { self.startPolling() }
+    queue.async {
+      self.anrRecorder.replayStored()
+      self.startPolling()
+    }
   }
 
   /// Stops watching: the run loop observer, the poll timer and the lifecycle observers all go.
@@ -160,7 +169,10 @@ final class AppHangWatchdog: @unchecked Sendable {
     timer.schedule(deadline: .now() + configuration.pollInterval,
                    repeating: configuration.pollInterval,
                    leeway: .milliseconds(10))
-    timer.setEventHandler { [weak self] in self?.captureStackTraceIfHanging() }
+    timer.setEventHandler { [weak self] in
+      self?.captureStackTraceIfHanging()
+      self?.reportANRIfDue()
+    }
     timer.resume()
     self.timer = timer
   }
@@ -173,5 +185,22 @@ final class AppHangWatchdog: @unchecked Sendable {
       return
     }
     detector.record(stackTrace: stackTraceReader.capture(thread: mainThread), for: ongoing)
+  }
+
+  /// Reports the ongoing hang as an ANR once it has lasted `anrThreshold`, with a stack trace
+  /// taken now, and deletes the stored ANR once the main thread has moved on from it. The earlier
+  /// trace is the fallback, for a capture that fails.
+  private func reportANRIfDue() {
+    if let pendingANR, !detector.isBusy(since: pendingANR.startUptime) {
+      anrRecorder.recovered(uid: pendingANR.uid)
+      self.pendingANR = nil
+    }
+    guard let anr = detector.anrIsDue() else {
+      return
+    }
+    let stackTrace = stackTraceReader.capture(thread: mainThread) ?? anr.stackTrace
+    if let uid = anrRecorder.record(anr, stackTrace: stackTrace) {
+      pendingANR = (anr.startUptime, uid)
+    }
   }
 }

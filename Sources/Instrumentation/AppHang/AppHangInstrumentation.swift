@@ -5,6 +5,7 @@
 
 import Foundation
 import OpenTelemetryApi
+import Sessions
 
 /// Records each main-thread hang as a `device.hang` span, with the stack trace of the main
 /// thread taken while it was still blocked.
@@ -13,6 +14,10 @@ import OpenTelemetryApi
 /// default: for that long the app answered neither a touch nor a frame. The span runs from when
 /// the main thread started that work to when it finished, and carries `exception.type`,
 /// `exception.message` and `exception.stacktrace`.
+///
+/// A hang that lasts `anrThreshold`, 5 s by default, is reported as an ANR instead: a
+/// `device.anr` log event emitted while the main thread is still blocked, and stored on disk so
+/// the next launch reports it if the app never recovers.
 ///
 /// Install it as early as possible, from the main thread, after the `TracerProvider` is
 /// registered:
@@ -24,7 +29,7 @@ import OpenTelemetryApi
 /// The live stack trace needs the `CrashReporting` package trait, which brings in KSCrash;
 /// without it hangs are still reported, with their timing only. See the module README.
 public final class AppHangInstrumentation {
-  /// The instrumentation scope every `device.hang` span is reported in.
+  /// The instrumentation scope every `device.hang` span and `device.anr` event is reported in.
   public static let instrumentationScope = "io.opentelemetry.apphang"
 
   /// Whether the main thread is being watched.
@@ -58,6 +63,14 @@ public final class AppHangInstrumentation {
         recorder: HangRecorder(
           scope: instrumentationScope,
           stackTraceReader: reader,
+          isTraced: DebuggerDetection.isTraced,
+          recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
+        ),
+        anrRecorder: ANRRecorder(
+          scope: instrumentationScope,
+          stackTraceReader: reader,
+          store: ANRStore.applicationSupport(),
+          currentSession: { SessionManagerProvider.getInstance().peekSession() },
           isTraced: DebuggerDetection.isTraced,
           recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
         ),

@@ -26,7 +26,8 @@ groups:
       Nothing is recorded while the app is in the background, because the system suspends a
       backgrounded app mid-pass and the next `beforeWaiting` would report the suspension as part
       of the hang. Nothing is recorded while a debugger has the process traced either, because a
-      breakpoint stops the main thread.
+      breakpoint stops the main thread. A hang that lasts the ANR threshold is reported as a
+      `device.anr` event while it is still going on, and not as a span.
 
       `exception.stacktrace` is the main thread's stack in Apple's unsymbolicated report format,
       captured while the thread was still blocked, which is the only time those frames exist. It

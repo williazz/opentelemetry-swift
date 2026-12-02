@@ -199,6 +199,77 @@ final class HangDetectorTests: XCTestCase {
     XCTAssertNil(detector.willSleep()?.stackTrace, "the trace belongs to work that has finished")
   }
 
+  // MARK: - ANR
+
+  func testNoANRIsDueBelowTheANRThreshold() {
+    let detector = makeDetector()
+    detector.didWake()
+    clock.advance(4.999)
+    XCTAssertNil(detector.anrIsDue())
+  }
+
+  func testANRIsDueOnceWithTheHangsStartAndStackTrace() throws {
+    let detector = makeDetector()
+    let stackTrace = CapturedStackTrace(addresses: [0x1000], isTruncated: false)
+    clock.advance(1)
+    detector.didWake()
+    clock.advance(1)
+    let ongoing = try XCTUnwrap(detector.stackTraceIsDue())
+    detector.record(stackTrace: stackTrace, for: ongoing)
+    clock.advance(4)
+
+    let anr = try XCTUnwrap(detector.anrIsDue())
+
+    XCTAssertEqual(anr.start, clock.date(at: 1))
+    XCTAssertEqual(anr.startUptime, 1)
+    XCTAssertEqual(anr.duration, 5, accuracy: 0.000_001)
+    XCTAssertEqual(anr.stackTrace, stackTrace)
+    clock.advance(10)
+    XCTAssertNil(detector.anrIsDue(), "a hang is reported as an ANR once")
+  }
+
+  func testHangReportedAsAnANRIsNotRecordedAgainWhenItEnds() {
+    let detector = makeDetector()
+    detector.didWake()
+    clock.advance(5)
+    XCTAssertNotNil(detector.anrIsDue())
+    clock.advance(1)
+
+    XCTAssertNil(detector.willSleep())
+  }
+
+  func testHangThatEndsBeforeTheANRThresholdIsAHang() {
+    let detector = makeDetector()
+    detector.didWake()
+    clock.advance(4)
+    XCTAssertNil(detector.anrIsDue())
+
+    XCTAssertNotNil(detector.willSleep())
+  }
+
+  func testNoANRIsDueWhenANRsAreOff() {
+    configuration.anrThreshold = nil
+    let detector = makeDetector()
+    detector.didWake()
+    clock.advance(60)
+
+    XCTAssertNil(detector.anrIsDue())
+    XCTAssertNotNil(detector.willSleep())
+  }
+
+  func testMainThreadIsBusyUntilTheRunLoopPassEnds() throws {
+    let detector = makeDetector()
+    detector.didWake()
+    clock.advance(5)
+    let anr = try XCTUnwrap(detector.anrIsDue())
+    XCTAssertTrue(detector.isBusy(since: anr.startUptime))
+
+    _ = detector.willSleep()
+    XCTAssertFalse(detector.isBusy(since: anr.startUptime))
+    detector.didWake()
+    XCTAssertFalse(detector.isBusy(since: anr.startUptime), "a later pass is not the hang")
+  }
+
   // MARK: - Background
 
   func testHangInProgressIsDroppedWhenTheAppLeavesTheForeground() {

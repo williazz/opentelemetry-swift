@@ -73,4 +73,97 @@ final class HangTests: XCTestCase {
     let session = try XCTUnwrap(probe.span.attributes.string(Self.sessionIdKey))
     XCTAssertEqual(hang.span.attributes.string(Self.sessionIdKey), session)
   }
+
+  // MARK: - ANR
+
+  private static let anrEventName = "device.anr"
+  private static let uidKey = "log.record.uid"
+
+  private func anrs(_ launch: Scenario.Launch) -> [ExportedLog] {
+    OTLPOutput.launch(launch).logs.filter {
+      $0.scope.name == Self.scope && $0.record.eventName == Self.anrEventName
+    }
+  }
+
+  private func probe(_ launch: Scenario.Launch) throws -> ExportedSpan {
+    try XCTUnwrap(OTLPOutput.launch(launch).spans.first {
+      $0.span.name == Scenario.probeSpanName && $0.span.attributes.string(Scenario.launchAttributeKey) == launch.rawValue
+    }, "no probe span from the \(launch.rawValue) launch")
+  }
+
+  func testTheANRIsReportedWhileTheMainThreadIsBlocked() throws {
+    let reported = anrs(.anr)
+    XCTAssertEqual(reported.count, 1, "expected exactly one ANR for a main thread that never recovers")
+
+    let anr = try XCTUnwrap(reported.first)
+    XCTAssertEqual(anr.record.attributes.string(Self.exceptionTypeKey), "anr")
+    XCTAssertFalse(anr.record.attributes.string(Self.uidKey)?.isEmpty ?? true, "missing \(Self.uidKey)")
+    let stacktrace = try XCTUnwrap(anr.record.attributes.string(Self.exceptionStacktraceKey))
+    XCTAssertTrue(stacktrace.contains("Thread 0:"), stacktrace)
+    XCTAssertTrue(stacktrace.contains("libsystem_kernel.dylib"), stacktrace)
+    XCTAssertTrue(stacktrace.contains("HackerNewsDemo"), stacktrace)
+    XCTAssertEqual(anr.record.attributes.string(Self.sessionIdKey),
+                   try probe(.anr).span.attributes.string(Self.sessionIdKey))
+  }
+
+  func testTheANRIsNotReportedAgainAsAHang() {
+    let hangs = OTLPOutput.launch(.anr).spans.filter {
+      $0.scope.name == Self.scope && $0.span.name == Self.spanName && duration(of: $0) >= 5
+    }
+    XCTAssertTrue(hangs.isEmpty, "a hang reported as an ANR is not also a device.hang")
+  }
+
+  func testTheNextLaunchReportsTheStoredANRAsTheSameRecord() throws {
+    let live = try XCTUnwrap(anrs(.anr).first)
+    let replayed = anrs(.anrReport)
+    XCTAssertEqual(replayed.count, 1, "expected the stored ANR to be reported once by the next launch")
+
+    let anr = try XCTUnwrap(replayed.first)
+    XCTAssertEqual(anr.record.attributes.string(Self.uidKey), live.record.attributes.string(Self.uidKey))
+    XCTAssertEqual(anr.record.timeUnixNano, live.record.timeUnixNano)
+    XCTAssertEqual(anr.record.attributes.string(Self.exceptionStacktraceKey),
+                   live.record.attributes.string(Self.exceptionStacktraceKey))
+
+    let hungSession = try XCTUnwrap(probe(.anr).span.attributes.string(Self.sessionIdKey))
+    XCTAssertNotEqual(hungSession, try probe(.anrReport).span.attributes.string(Self.sessionIdKey),
+                      "the ANR must be reported from a different session to prove its session was kept")
+    XCTAssertEqual(anr.record.attributes.string(Self.sessionIdKey), hungSession)
+  }
+
+  // MARK: - Every other launch
+
+  /// The finite hangs the launches are known to produce, as "<launch> | <first frame in the app's
+  /// binary>". The demo app links the SDK statically, so that frame is in the app or the SDK.
+  private static let baselineHangs: Set<String> = []
+
+  func testNoOtherLaunchReportsAnANR() {
+    for launch in Scenario.Launch.allCases where launch != .anr && launch != .anrReport {
+      XCTAssertTrue(anrs(launch).isEmpty, "the \(launch.rawValue) launch reported an ANR")
+    }
+  }
+
+  func testEveryOtherHangIsInTheBaseline() {
+    let deliberate = Set(deliberateHangs().map(\.span.spanID))
+    let unexpected = Scenario.Launch.allCases
+      .flatMap { launch in
+        OTLPOutput.launch(launch).spans
+          .filter { $0.scope.name == Self.scope && $0.span.name == Self.spanName && !deliberate.contains($0.span.spanID) }
+          .map { "\(launch.rawValue) | \(Self.firstAppFrame(in: $0.span.attributes.string(Self.exceptionStacktraceKey) ?? ""))" }
+      }
+      .filter { !Self.baselineHangs.contains($0) }
+    XCTAssertTrue(unexpected.isEmpty, "hangs outside the baseline:\n" + Set(unexpected).sorted().joined(separator: "\n"))
+  }
+
+  /// The symbol of the first frame in the app's binary, without its offset, which is stable
+  /// across builds where an address is not. The demo reports hangs with symbol names on.
+  private static func firstAppFrame(in stacktrace: String) -> String {
+    let frame = stacktrace.split(separator: "\n").first { line in
+      line.split(separator: " ", omittingEmptySubsequences: true).dropFirst().first?.hasPrefix("HackerNewsDemo") == true
+    }
+    guard let frame, let open = frame.firstIndex(of: "("), let plus = frame.range(of: " + ", options: .backwards),
+          open < plus.lowerBound else {
+      return "no frame in the app"
+    }
+    return String(frame[frame.index(after: open) ..< plus.lowerBound])
+  }
 }

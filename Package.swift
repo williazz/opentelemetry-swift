@@ -780,6 +780,7 @@ extension Package {
           name: "AppHang",
           dependencies: [
             "OpenTelemetryApi",
+            "Sessions",
             "InstrumentationSemanticConventions",
             .product(
               name: "RecordingCore",
@@ -798,6 +799,7 @@ extension Package {
           name: "AppHangTests",
           dependencies: [
             "AppHang",
+            "Sessions",
             "InMemoryExporter",
             "SharedTestUtils",
             "OpenTelemetrySdk",

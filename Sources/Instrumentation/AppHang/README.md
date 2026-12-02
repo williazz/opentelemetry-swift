@@ -5,7 +5,8 @@ Status: development
 Records every stretch where the app's main thread stopped answering, with the stack trace of
 that thread taken while it was still blocked. `AppHangInstrumentation` reports each one as a
 `device.hang` span in the `io.opentelemetry.apphang` scope, named to pair with the `device.crash`
-event that [`Crash`](../Crash/README.md) reports.
+event that [`Crash`](../Crash/README.md) reports. A hang that lasts 5 s is reported instead as an
+[ANR](#anrs), a `device.anr` log event emitted while the main thread is still blocked.
 
 ```swift
 import AppHang
@@ -13,7 +14,8 @@ import AppHang
 AppHangInstrumentation.install()
 ```
 
-Install it from the main thread, as early as possible, after the `TracerProvider` is registered.
+Install it from the main thread, as early as possible, after the `TracerProvider` and
+`LoggerProvider` are registered.
 Supported on Apple platforms. The live stack trace needs the `CrashReporting` package trait; see
 [Without the trait](#without-the-trait).
 
@@ -193,11 +195,62 @@ convention for a hang, so `span.device_hang` is defined in this repository's
 the span name comes from the constant generated there. `device.hang` follows ADOT and pairs with
 this repository's `device.crash`.
 
+## ANRs
+
+A hang that lasts `anrThreshold`, 5 s by default, is reported as an ANR, an app not responding:
+a `device.anr` log event, emitted from the watchdog thread while the main thread is still
+blocked. A hang that long often ends with the user or the system killing the app, and a span that
+waits for the hang to end would then never be recorded. Five seconds is the point at which
+Android declares an ANR for an app that has not answered a touch, per
+[Android's ANR guide](https://developer.android.com/topic/performance/vitals/anr#:~:text=within%205%20seconds):
+
+> Input dispatching timed out: If your app has not responded to an input event (such as a key
+> press or screen touch) within 5 seconds.
+
+Each hang is reported once. A hang reported as an ANR is not reported again as a `device.hang`
+span if the main thread recovers.
+
+| Field | Value |
+| --- | --- |
+| Event name | `device.anr` |
+| Timestamp | When the main thread started the work it hung in |
+| Observed timestamp | When the hang was reported as an ANR |
+| `exception.type` | `anr` |
+| `exception.message` | Where the hang was, as for a hang |
+| `exception.stacktrace` | The main thread's frames when the ANR was reported, or the hang's earlier capture if that one fails |
+| `log.record.uid` | A UUID that identifies the ANR across launches |
+| `session.id`, `session.previous_id` | The session the hang happened in, if there was one |
+
+An ANR is a log record for the reason a crash is: it is reported at one moment, and possibly by the
+next launch. The event is defined in this repository's
+[federated registry](../SemanticConventions/README.md), in `model/swift/anr-events.yaml`.
+
+### Stored until the app recovers
+
+Before an ANR is emitted, it is written to
+`Library/Application Support/<bundle identifier>/io.opentelemetry.apphang/anr-<uid>.json`: to a
+temporary file, synced to disk with `fsync`, then renamed into place, so a kill leaves either the
+whole record or none. `UserDefaults` is not used, because it writes in the background and a kill
+can lose what it has not written. The file is deleted once the main thread finishes the hung pass
+of its run loop.
+
+An app killed during the hang leaves the file behind. The next launch emits it when the
+instrumentation is installed, unchanged, then deletes it. If the live record was exported before
+the kill, the same ANR arrives twice with the same `log.record.uid`, and a backend should drop the
+copy. If it was not, as when the kill came before the next batch export, the stored copy is the
+only one.
+
+The session is read when the ANR is reported, with `peekSession()`, which neither extends the
+session nor waits for it, and stored with the record. `SessionLogRecordProcessor` leaves a record
+that already carries `session.id` as it is, so a replayed ANR stays in the session it happened in
+rather than joining the session of the launch that reports it.
+
 ## Configuration
 
 | Option | Default | Notes |
 | --- | --- | --- |
 | `hangThreshold` | 0.25 s | How long the main thread must be busy for the hang to be recorded |
+| `anrThreshold` | 5 s | How long a hang must last to be reported as an ANR; `nil` turns ANRs off |
 | `stackTraceThreshold` | two thirds of `hangThreshold` | When the stack trace is captured, which must be before the hang is known to be one |
 | `pollInterval` | 0.1 s | How often the watchdog thread looks for an ongoing hang |
 | `capturesStackTrace` | `true` | Off leaves the hang's timing and drops `exception.stacktrace` |
@@ -207,7 +260,8 @@ this repository's `device.crash`.
 
 A value that would stop the instrumentation reporting anything, such as a threshold of zero, is
 replaced with the default and reported through `OpenTelemetry.instance.feedbackHandler`. A
-`stackTraceThreshold` above `hangThreshold` is lowered to it.
+`stackTraceThreshold` above `hangThreshold` is lowered to it. An `anrThreshold` that is not above
+`hangThreshold` turns ANRs off.
 
 ## Without the trait
 
@@ -224,11 +278,13 @@ instrumentation says so once, through `OpenTelemetry.instance.feedbackHandler`.
 
 ## Not recorded yet
 
-- **Terminations.** An app the system kills for hanging reports nothing: the span ends when the
-  main thread recovers, and it never does. KSCrash's watchdog monitor reports those on the next
-  launch, through `Crash`.
-- **Other threads.** A hang caused by waiting on another thread shows the wait, not what that
-  thread was doing.
+- **Kills before the ANR threshold.** A hang that ends in a kill before `anrThreshold` reports
+  nothing here: the span ends when the main thread recovers, and it never does. KSCrash's watchdog
+  monitor reports those on the next launch, through `Crash`.
+- **Other threads.** Only the main thread is watched. A hang caused by waiting on another thread
+  shows the wait, not what that thread was doing, and a deadlock between background threads is
+  reported as neither a hang nor an ANR. The integration suite catches one only when a launch
+  times out waiting for its completion marker.
 - **A hang metric.** Nothing counts hangs or sums the time lost to them. The spans carry enough
   for a backend to do both.
 - **Hang duration as an attribute.** The span's duration is the duration.

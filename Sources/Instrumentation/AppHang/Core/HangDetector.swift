@@ -9,13 +9,23 @@ import OpenTelemetryApi
 /// What the main thread's run loop and the watchdog thread agree about the hang in progress.
 ///
 /// The main thread calls `didWake()` and `willSleep()` from a run loop observer; the watchdog
-/// thread calls `stackTraceIsDue()` and `record(stackTrace:for:)`. Every call takes one
+/// thread calls `stackTraceIsDue()`, `record(stackTrace:for:)`, `anrIsDue()` and
+/// `isBusy(since:)`. Every call takes one
 /// uncontended mutex, so the two run loop calls add a lock and a comparison to each pass of the
 /// main run loop.
 final class HangDetector {
   /// A finished hang, ready to be recorded.
   struct Hang: Sendable {
     let start: Date
+    let duration: TimeInterval
+    let stackTrace: CapturedStackTrace?
+  }
+
+  /// A hang that has lasted `anrThreshold` and is still going on, ready to be reported as an ANR.
+  struct ANR: Sendable {
+    let start: Date
+    /// Identifies the hang, so the watchdog can tell when the main thread has moved on from it.
+    let startUptime: TimeInterval
     let duration: TimeInterval
     let stackTrace: CapturedStackTrace?
   }
@@ -31,6 +41,7 @@ final class HangDetector {
     let startUptime: TimeInterval
     var stackTrace: CapturedStackTrace?
     var isCapturing: Bool = false
+    var isANR: Bool = false
   }
 
   private let configuration: AppHangInstrumentationConfiguration
@@ -62,12 +73,12 @@ final class HangDetector {
   }
 
   /// The main run loop finished its work and is about to sleep. Returns the hang to record, if
-  /// the work took longer than `hangThreshold`.
+  /// the work took longer than `hangThreshold` and was not already reported as an ANR.
   func willSleep() -> Hang? {
     let endUptime = clock.uptime()
     return lock.withLock { () -> Hang? in
       defer { busy = nil }
-      guard let busy, isForeground else {
+      guard let busy, isForeground, !busy.isANR else {
         return nil
       }
       let duration = endUptime - busy.startUptime
@@ -108,6 +119,33 @@ final class HangDetector {
       busy.stackTrace = stackTrace
       self.busy = busy
     }
+  }
+
+  /// The hang to report as an ANR, or `nil` when ANRs are off, the main thread is responsive, the
+  /// hang is still shorter than `anrThreshold`, or it was already reported. The hang is marked as
+  /// an ANR, so `willSleep()` doesn't report it a second time as a hang if it ends.
+  func anrIsDue() -> ANR? {
+    guard let threshold = configuration.anrThreshold else {
+      return nil
+    }
+    let now = clock.uptime()
+    return lock.withLock { () -> ANR? in
+      guard var busy, isForeground, !busy.isANR else {
+        return nil
+      }
+      let duration = now - busy.startUptime
+      guard duration >= threshold else {
+        return nil
+      }
+      busy.isANR = true
+      self.busy = busy
+      return ANR(start: busy.start, startUptime: busy.startUptime, duration: duration, stackTrace: busy.stackTrace)
+    }
+  }
+
+  /// Whether the main thread is still in the pass of its run loop that started at `startUptime`.
+  func isBusy(since startUptime: TimeInterval) -> Bool {
+    lock.withLock { busy?.startUptime == startUptime }
   }
 
   /// The app left the foreground. The system suspends a backgrounded app, which stops the main
