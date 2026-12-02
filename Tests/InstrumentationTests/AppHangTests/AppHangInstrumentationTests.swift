@@ -93,6 +93,30 @@ final class AppHangInstrumentationTests: XCTestCase {
     XCTAssertNil(validated.anrThreshold)
   }
 
+  func testJitterIsOffByDefault() {
+    XCTAssertNil(AppHangInstrumentationConfiguration().jitterBusyRate)
+  }
+
+  func testJitterBusyRateOutsideZeroToOneTurnsJitterOff() {
+    for rate in [0, -0.5, 1.5, .nan] {
+      var configuration = AppHangInstrumentationConfiguration()
+      configuration.jitterBusyRate = rate
+
+      XCTAssertNil(AppHangInstrumentationConfiguration.validated(configuration).jitterBusyRate, "\(rate)")
+    }
+  }
+
+  func testJitterPeriodThatIsNotPositiveIsReplaced() {
+    var configuration = AppHangInstrumentationConfiguration()
+    configuration.jitterBusyRate = 0.5
+    configuration.jitterPeriod = 0
+
+    let validated = AppHangInstrumentationConfiguration.validated(configuration)
+
+    XCTAssertEqual(validated.jitterPeriod, 1)
+    XCTAssertEqual(validated.jitterBusyRate, 0.5)
+  }
+
   // MARK: - install()
 
   /// Installs the real instrumentation, which cannot be uninstalled, so it is configured to
@@ -328,6 +352,9 @@ final class AppHangInstrumentationTests: XCTestCase {
                                currentSession: { nil },
                                isTraced: DebuggerDetection.isTraced,
                                recordsHangsWhileTraced: configuration.recordsHangsWhileTraced),
+      jitterRecorder: JitterRecorder(scope: AppHangInstrumentation.instrumentationScope,
+                                     isTraced: DebuggerDetection.isTraced,
+                                     recordsHangsWhileTraced: configuration.recordsHangsWhileTraced),
       stackTraceReader: reader
     )
   }

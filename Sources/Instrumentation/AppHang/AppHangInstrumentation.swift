@@ -29,7 +29,8 @@ import Sessions
 /// The live stack trace needs the `CrashReporting` package trait, which brings in KSCrash;
 /// without it hangs are still reported, with their timing only. See the module README.
 public final class AppHangInstrumentation {
-  /// The instrumentation scope every `device.hang` span and `device.anr` event is reported in.
+  /// The instrumentation scope every `device.hang` span and `device.anr` and `device.jitter` event
+  /// is reported in.
   public static let instrumentationScope = "io.opentelemetry.apphang"
 
   /// Whether the main thread is being watched.
@@ -71,6 +72,11 @@ public final class AppHangInstrumentation {
           stackTraceReader: reader,
           store: ANRStore.applicationSupport(),
           currentSession: { SessionManagerProvider.getInstance().peekSession() },
+          isTraced: DebuggerDetection.isTraced,
+          recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
+        ),
+        jitterRecorder: JitterRecorder(
+          scope: instrumentationScope,
           isTraced: DebuggerDetection.isTraced,
           recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
         ),

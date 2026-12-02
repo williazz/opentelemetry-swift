@@ -47,6 +47,7 @@ enum Scenario {
     case hang
     case anr
     case anrReport = "anr-report"
+    case jitter
   }
 
   // Session config the runner passes to each launch.

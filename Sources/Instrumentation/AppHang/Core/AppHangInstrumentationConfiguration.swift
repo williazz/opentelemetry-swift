@@ -25,6 +25,15 @@ public struct AppHangInstrumentationConfiguration: Sendable {
   /// seconds is the threshold Android's input dispatch ANR uses.
   public var anrThreshold: TimeInterval? = 5
 
+  /// The share of `jitterPeriod` the main thread must spend busy, in run loop passes too short to
+  /// be hangs, for a `device.jitter` log event: 0.5 means half of it. Jitter is the stutter of
+  /// many short stalls that no single hang reports. `nil`, the default, turns jitter off.
+  public var jitterBusyRate: Double?
+
+  /// The rolling window `jitterBusyRate` is measured over. Sustained load reports about once per
+  /// period.
+  public var jitterPeriod: TimeInterval = 1
+
   /// How often the watchdog thread looks for an ongoing hang.
   public var pollInterval: TimeInterval = 0.1
 
@@ -83,6 +92,14 @@ extension AppHangInstrumentationConfiguration {
       }
     }
 
+    if !(configuration.jitterPeriod > 0) {
+      report("`jitterPeriod` must be a number of seconds above 0, so the default is used.")
+      validated.jitterPeriod = defaults.jitterPeriod
+    }
+    if let rate = configuration.jitterBusyRate, !(rate > 0 && rate <= 1) {
+      report("`jitterBusyRate` must be above 0 and at most 1, so jitter is not reported.")
+      validated.jitterBusyRate = nil
+    }
     if let threshold = configuration.anrThreshold, !(threshold > validated.hangThreshold) {
       report("`anrThreshold` must be above `hangThreshold`, so ANRs are not reported.")
       validated.anrThreshold = nil

@@ -9,10 +9,9 @@ import OpenTelemetryApi
 /// What the main thread's run loop and the watchdog thread agree about the hang in progress.
 ///
 /// The main thread calls `didWake()` and `willSleep()` from a run loop observer; the watchdog
-/// thread calls `stackTraceIsDue()`, `record(stackTrace:for:)`, `anrIsDue()` and
-/// `isBusy(since:)`. Every call takes one
-/// uncontended mutex, so the two run loop calls add a lock and a comparison to each pass of the
-/// main run loop.
+/// thread calls `stackTraceIsDue()`, `record(stackTrace:for:)`, `anrIsDue()`, `isBusy(since:)`
+/// and `jitterIsDue()`. Every call takes one uncontended mutex, so the two run loop calls add a
+/// lock, a comparison and, with jitter on, a few additions to each pass of the main run loop.
 final class HangDetector {
   /// A finished hang, ready to be recorded.
   struct Hang: Sendable {
@@ -28,6 +27,17 @@ final class HangDetector {
     let startUptime: TimeInterval
     let duration: TimeInterval
     let stackTrace: CapturedStackTrace?
+  }
+
+  /// The main thread spent at least `jitterBusyRate` of `jitterPeriod` in passes too short to be
+  /// hangs, ready to be recorded.
+  struct Jitter: Sendable {
+    /// When the pass that crossed the threshold ended.
+    let end: Date
+    let busyTime: TimeInterval
+    let passCount: Int
+    let busyRate: Double
+    let period: TimeInterval
   }
 
   /// The main thread is busy and the watchdog may capture its stack trace.
@@ -50,6 +60,9 @@ final class HangDetector {
   private var busy: Busy?
   /// Hangs are only recorded in the foreground. See `enteredBackground()`.
   private var isForeground: Bool
+  /// `nil` while jitter is off.
+  private var busyWindow: BusyWindow?
+  private var pendingJitter: Jitter?
 
   init(configuration: AppHangInstrumentationConfiguration,
        clock: HangClock = .system,
@@ -57,6 +70,7 @@ final class HangDetector {
     self.configuration = configuration
     self.clock = clock
     self.isForeground = isForeground
+    busyWindow = configuration.jitterBusyRate.map { _ in BusyWindow(period: configuration.jitterPeriod) }
   }
 
   /// The main run loop woke and started work.
@@ -73,7 +87,8 @@ final class HangDetector {
   }
 
   /// The main run loop finished its work and is about to sleep. Returns the hang to record, if
-  /// the work took longer than `hangThreshold` and was not already reported as an ANR.
+  /// the work took longer than `hangThreshold` and was not already reported as an ANR. Shorter
+  /// work counts toward jitter.
   func willSleep() -> Hang? {
     let endUptime = clock.uptime()
     return lock.withLock { () -> Hang? in
@@ -83,6 +98,7 @@ final class HangDetector {
       }
       let duration = endUptime - busy.startUptime
       guard duration >= configuration.hangThreshold else {
+        countTowardJitter(busy, duration: duration)
         return nil
       }
       return Hang(start: busy.start, duration: duration, stackTrace: busy.stackTrace)
@@ -143,6 +159,33 @@ final class HangDetector {
     }
   }
 
+  /// Adds a pass too short to be a hang to the busy window, and holds a `Jitter` for the watchdog
+  /// once the window reaches the threshold. The window is then emptied, so sustained load reports
+  /// about once per period. Call while holding `lock`.
+  private func countTowardJitter(_ busy: Busy, duration: TimeInterval) {
+    guard let busyRate = configuration.jitterBusyRate else {
+      return
+    }
+    busyWindow?.add(from: busy.startUptime, to: busy.startUptime + duration)
+    guard let window = busyWindow, window.busyTime >= busyRate * configuration.jitterPeriod else {
+      return
+    }
+    pendingJitter = Jitter(end: busy.start.addingTimeInterval(duration),
+                           busyTime: window.busyTime,
+                           passCount: window.passCount,
+                           busyRate: busyRate,
+                           period: configuration.jitterPeriod)
+    busyWindow?.clear()
+  }
+
+  /// The jitter to record, at most one per call, or `nil` when there is none.
+  func jitterIsDue() -> Jitter? {
+    lock.withLock {
+      defer { pendingJitter = nil }
+      return pendingJitter
+    }
+  }
+
   /// Whether the main thread is still in the pass of its run loop that started at `startUptime`.
   func isBusy(since startUptime: TimeInterval) -> Bool {
     lock.withLock { busy?.startUptime == startUptime }
@@ -156,6 +199,7 @@ final class HangDetector {
     lock.withLock {
       isForeground = false
       busy = nil
+      busyWindow?.clear()
     }
   }
 
@@ -166,6 +210,7 @@ final class HangDetector {
     lock.withLock {
       isForeground = true
       busy = nil
+      busyWindow?.clear()
     }
   }
 }

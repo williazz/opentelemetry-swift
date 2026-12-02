@@ -1,8 +1,8 @@
 # App Hang Instrumentation
 
-Status: experimental. Names may change in any release. `device.hang` and `device.anr` are at `development` stability in the federated registry, in [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml) and [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml).
+Status: experimental. Names may change in any release. `device.hang`, `device.anr` and `device.jitter` are at `development` stability in the federated registry, in [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml), [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml) and [`jitter-events.yaml`](../SemanticConventions/model/swift/jitter-events.yaml).
 
-The **`AppHangInstrumentation`** class reports when the app's main thread stops answering, with that thread's stack trace taken while it is still blocked. A hang the main thread recovers from is a [`device.hang`](#devicehang) span. A hang that lasts 5 s is reported while it is still going on, as a [`device.anr`](#deviceanr) event, and again by the next launch if the app is killed first.
+The **`AppHangInstrumentation`** class reports when the app's main thread stops answering, with that thread's stack trace taken while it is still blocked. A hang the main thread recovers from is a [`device.hang`](#devicehang) span. A hang that lasts 5 s is reported while it is still going on, as a [`device.anr`](#deviceanr) event, and again by the next launch if the app is killed first. Optionally, many short stalls that add up to a set share of a period are a [`device.jitter`](#devicejitter) event.
 
 ![Three passes of the main run loop that start alike at afterWaiting. The stack trace is captured at 0.17 s, two thirds of hangThreshold, and the pass becomes a hang at 0.25 s. A pass that ends at 1 s is one device.hang span. A pass still running at anrThreshold, 5 s, emits a device.anr event and stores it on disk; if the main thread recovers at 6 s, the file is deleted and no span is recorded. If the app is killed at 8 s, the file is kept and the next launch emits the same event, with the same log.record.uid.](img/hang-timeline.svg)
 
@@ -27,7 +27,7 @@ A hang is a pass of the main run loop that takes longer than `hangThreshold`, 25
 
 A `CFRunLoopObserver` on the main run loop reports `afterWaiting` when the loop wakes and `beforeWaiting` when it goes back to sleep. The span runs between the two. A thread sitting in `beforeWaiting` is idle rather than hung, so a quiet app records nothing. The observer watches `commonModes`, which includes the tracking mode a scroll or a menu runs in, so a hang during a gesture is seen too.
 
-The main thread does two things per pass: one `NSLock` acquisition and one comparison. Reporting the hang, formatting its stack trace and building the span all happen on the watchdog thread, so an app that has just recovered from a hang is handed no work on account of it.
+The main thread does two things per pass: one `NSLock` acquisition and one comparison. With [jitter](#jitter) on, it also adds the pass to a ring of ten buckets, under the same lock. Reporting the hang, formatting its stack trace and building the span all happen on the watchdog thread, so an app that has just recovered from a hang is handed no work on account of it.
 
 A hang is measured in wall-clock time, so a pass the scheduler suspends counts even though the app itself did little. That is on purpose: the user waited either way, and Apple's Hangs instrument, MetricKit's hang rate and OpenTelemetry Android's ANR detection measure the same thing. A `device.hang` means the main thread did not answer for that long, not that the app's code was at fault. The instrumentation cannot invent one:
 
@@ -75,6 +75,33 @@ The ANR is written to disk before it is emitted, and kept until the main thread 
 <dd>The session is read when the ANR is reported, with <code>peekSession()</code>, which neither extends the session nor waits for it, and stored with the record. <code>SessionLogRecordProcessor</code> leaves a record that already carries <code>session.id</code> as it is, so a replayed ANR stays in the session it happened in rather than joining the session of the launch that reports it.</dd>
 <dt>Opting out</dt>
 <dd>Set <code>anrThreshold</code> to <code>nil</code>. A hang of any length is then a <code>device.hang</code>, recorded only if it ends.</dd>
+</dl>
+
+### Jitter
+
+Jitter is many short stalls in a row, none long enough to be a hang: the stutter of a scroll that drops a frame every tenth of a second. It is off by default. Set `jitterBusyRate` to turn it on:
+
+```swift
+var configuration = AppHangInstrumentationConfiguration()
+configuration.jitterBusyRate = 0.5 // half of each 1 s jitterPeriod
+AppHangInstrumentation.install(configuration: configuration)
+```
+
+Each pass shorter than `hangThreshold` then adds its length to a rolling window of `jitterPeriod`. Once the window holds `jitterBusyRate` × `jitterPeriod` of busy time, the watchdog thread emits a [`device.jitter`](#devicejitter) event at its next poll, and the window is emptied, so sustained load reports about once per period.
+
+![Twelve passes of the main run loop, each 60 ms, one every 100 ms. Busy time in the window climbs by 60 ms per pass. At the end of the ninth pass, 0.86 s, it reaches 0.54 s, past the 0.5 s threshold, so a device.jitter event is emitted with busy_time 0.54 and pass_count 9, and the window is emptied. Passes after that start a new window.](img/jitter-window.svg)
+
+<dl>
+<dt>Busy time</dt>
+<dd>The wall-clock length of each pass, <code>afterWaiting</code> to <code>beforeWaiting</code>, as for a hang. The whole pass counts, not its excess over a budget as in web.dev's <a href="https://web.dev/articles/tbt#:~:text=The%20blocking%20time%20of%20a%20given%20long%20task">Total Blocking Time</a>: "The blocking time of a given long task is its duration in excess of 50 milliseconds."</dd>
+<dt>Hangs</dt>
+<dd>A pass of <code>hangThreshold</code> or longer is a <code>device.hang</code> and adds nothing, so one long hang never also reads as jitter.</dd>
+<dt>The window</dt>
+<dd>Ten buckets, each a tenth of <code>jitterPeriod</code>, allocated at install. A pass is split across the buckets it spans, and buckets that age out are emptied. The window is the current bucket and the nine before it, so it covers between nine and ten tenths of the period. An exact window would keep every pass, hundreds a second while scrolling.</dd>
+<dt>When nothing is counted</dt>
+<dd>As for hangs: before the app first becomes active, in the background and, unless <code>recordsHangsWhileTraced</code> is set, while a debugger is attached. The window is emptied when the app leaves the foreground and when it returns.</dd>
+<dt>Frames</dt>
+<dd>A busy pass need not drop a frame. OpenTelemetry's <code>app.jank</code> event counts slow frames instead, <a href="https://github.com/open-telemetry/semantic-conventions/blob/74f630629fbde60838dfd19aebe55bcfdd84dcad/docs/app/app-events.md#L163-L192">"substandard UI rendering performance"</a>, per period. <code>device.jitter</code> borrows its period, not its frame count, and is Swift-only while <code>app.jank</code> moves to the client-side conventions repository.</dd>
 </dl>
 
 ### The live stack trace
@@ -126,7 +153,7 @@ Those frames are a real hang: the demo app slept one second on the main thread, 
 
 <dl>
 <dt><code>instrumentationScope</code> <em>Read only</em></dt>
-<dd><code>io.opentelemetry.apphang</code>, the scope of every <code>device.hang</code> span and <code>device.anr</code> event.</dd>
+<dd><code>io.opentelemetry.apphang</code>, the scope of every <code>device.hang</code> span and <code>device.anr</code> and <code>device.jitter</code> event.</dd>
 <dt><code>isInstalled</code> <em>Read only</em></dt>
 <dd>Whether the main thread is being watched.</dd>
 </dl>
@@ -149,6 +176,10 @@ Those frames are a real hang: the demo app slept one second on the main thread, 
 <dd>How long a hang must last to be reported as an ANR, or <code>nil</code> for no ANRs. Default 5 s. A value not above <code>hangThreshold</code> turns ANRs off.</dd>
 <dt><code>stackTraceThreshold</code></dt>
 <dd>When the stack trace is captured, which must be before the hang is known to be one. Default <code>nil</code>, two thirds of <code>hangThreshold</code>. A value above <code>hangThreshold</code> is lowered to it.</dd>
+<dt><code>jitterBusyRate</code></dt>
+<dd>The share of <code>jitterPeriod</code> the main thread must spend in passes shorter than <code>hangThreshold</code> for a <code>device.jitter</code> event, above 0 and at most 1. Default <code>nil</code>, no jitter. A value outside that range turns jitter off.</dd>
+<dt><code>jitterPeriod</code></dt>
+<dd>The rolling window <code>jitterBusyRate</code> is measured over. Default 1 s. A value not above 0 is replaced with the default.</dd>
 <dt><code>pollInterval</code></dt>
 <dd>How often the watchdog thread looks for an ongoing hang. Default 0.1 s.</dd>
 <dt><code>capturesStackTrace</code></dt>
@@ -158,7 +189,7 @@ Those frames are a real hang: the demo app slept one second on the main thread, 
 <dt><code>includesSymbolNames</code></dt>
 <dd>Whether each frame also names the demangled symbol it falls in, as KSCrash's <code>symbolicatedSideBySide</code> style does. Default <code>false</code>, so a backend symbolicates from the app's dSYMs, as <code>Crash</code> does by default.</dd>
 <dt><code>recordsHangsWhileTraced</code></dt>
-<dd>Whether hangs and ANRs are recorded while a debugger is attached. Default <code>false</code>.</dd>
+<dd>Whether hangs, ANRs and jitter are recorded while a debugger is attached. Default <code>false</code>.</dd>
 </dl>
 
 A value that would stop the instrumentation reporting anything, such as a threshold of zero, is replaced with the default, and each replacement is reported through `OpenTelemetry.instance.feedbackHandler`.
@@ -195,6 +226,36 @@ One log record per hang that lasts `anrThreshold`, emitted while the main thread
 <dd>A UUID, the same on the live record and its replay.</dd>
 <dt><code>session.id</code>, <code>session.previous_id</code> <em>Conditionally required</em></dt>
 <dd>The session the hang happened in, if there was one, also on a replay.</dd>
+</dl>
+
+### `device.jitter`
+
+One log record each time the window reaches `jitterBusyRate` × `jitterPeriod`, emitted on the watchdog thread. Only with `jitterBusyRate` set.
+
+#### Event properties
+
+<dl>
+<dt>Event name</dt>
+<dd><code>device.jitter</code>.</dd>
+<dt>Instrumentation scope</dt>
+<dd><code>io.opentelemetry.apphang</code>.</dd>
+<dt>Timestamp</dt>
+<dd>When the pass that reached the threshold ended, at <code>beforeWaiting</code>.</dd>
+</dl>
+
+#### Attributes
+
+<dl>
+<dt><code>device.jitter.busy_time</code> <em>Required</em></dt>
+<dd>Seconds of busy time in the window, a double. At least the threshold.</dd>
+<dt><code>device.jitter.pass_count</code> <em>Required</em></dt>
+<dd>The passes that busy time was spent in, an int.</dd>
+<dt><code>device.jitter.busy_rate_threshold</code> <em>Required</em></dt>
+<dd><code>jitterBusyRate</code>, a double.</dd>
+<dt><code>device.jitter.period</code> <em>Required</em></dt>
+<dd><code>jitterPeriod</code> in seconds, a double.</dd>
+<dt><code>session.id</code>, <code>session.previous_id</code></dt>
+<dd>Added by <code>SessionLogRecordProcessor</code> when the app uses <a href="../Sessions/README.md"><code>Sessions</code></a>, as on any other log record.</dd>
 </dl>
 
 ## Spans
@@ -237,12 +298,14 @@ A hang is a span, not a log record, because it has a start, an end and a duratio
 
 ## Specifications
 
-Every attribute is an upstream OpenTelemetry convention. The span and the event are not: OpenTelemetry has no convention for a hang, so both are defined in this repository's [federated registry](../SemanticConventions/README.md). The span name is the generated constant; the event name is not generated, as for `device.crash`.
+OpenTelemetry has no convention for a hang, an ANR or jitter, so the span, both events and the `device.jitter.*` attributes are defined in this repository's [federated registry](../SemanticConventions/README.md). Every other attribute is an upstream convention. The span name and the `device.jitter.*` attribute names are generated constants; the event names are not generated, as for `device.crash`.
 
 | Name | Kind | Specification |
 | --- | --- | --- |
 | `device.hang` | Span | [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml), from ADOT Swift |
 | `device.anr` | Event | [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml), Swift only |
+| `device.jitter` | Event | [`jitter-events.yaml`](../SemanticConventions/model/swift/jitter-events.yaml), Swift only |
+| `device.jitter.busy_time`, `device.jitter.pass_count`, `device.jitter.busy_rate_threshold`, `device.jitter.period` | Attribute | [`registry.yaml`](../SemanticConventions/model/swift/registry.yaml), Swift only |
 | `exception.type`, `exception.message`, `exception.stacktrace` | Attribute | [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/exception/) |
 | `log.record.uid` | Attribute | [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/log/) |
 | `session.id`, `session.previous_id` | Attribute | [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/session/) |
@@ -275,6 +338,7 @@ Without UIKit's application state, on macOS and watchOS, recording starts at ins
 
 - [`Crash`](../Crash/README.md): `device.crash`, and KSCrash's watchdog monitor for hangs that end in a kill
 - [Sessions](../Sessions/README.md): the processors that stamp `session.id`, and why they don't wait for the session lock
-- [Integration tests](../../../Tests/IntegrationTests/README.md): the `hang`, `anr` and `anr-report` launches, and the hang baseline
+- [Integration tests](../../../Tests/IntegrationTests/README.md): the `hang`, `anr`, `anr-report` and `jitter` launches, and the hang baseline
 - [ADOT Swift hang detection](https://github.com/aws-observability/aws-otel-swift/pull/53): the design this module started from
 - [Android ANRs](https://developer.android.com/topic/performance/vitals/anr): where the 5 s threshold comes from
+- [OpenTelemetry Android slow rendering](https://github.com/open-telemetry/opentelemetry-android/blob/fa9e0f157ef49583e4fe96111200d566cff228f0/instrumentation/slowrendering/src/main/java/io/opentelemetry/android/instrumentation/slowrendering/EventJankReporter.kt#L20-L48): `app.jank`, one event per period, the frame-based counterpart of `device.jitter`

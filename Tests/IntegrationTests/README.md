@@ -93,7 +93,10 @@ repo work together inside a real iOS app. The flow is:
      be reported as one `device.anr` event while the main thread is blocked.
      `anr-report`, the next launch, must report the stored ANR again with the
      same `log.record.uid` and the hung launch's session.
-   No other launch may report an ANR, and every other `device.hang` must be in
+   - `jitter`: blocks the main thread for 60 ms of every 100 ms for two
+     seconds, which must be reported as at least one `device.jitter` event and
+     no `device.hang`.
+   No other launch may report an ANR or jitter, and every other `device.hang` must be in
    the baseline in `Assertions/HangTests.swift`, keyed by launch and the first
    frame in the app's binary, which holds the SDK too. A deadlock between
    background threads produces neither; a launch catches one only by timing out
