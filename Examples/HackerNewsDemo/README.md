@@ -15,7 +15,9 @@ Instrumentation used from this repo:
 - `ResourceExtension` - device/OS/app resource attributes
 - `Crash` - KSCrash crash reports, sent as `device.crash` logs on the next launch with the session the crash happened in
 - `MincoreLaunchInstrumentation` - an `app.start` span for every launch (`app.start.type` = `cold`, `warm` or `prewarmed`) and an `app.resume` span for every resume, each with a child span per phase, ending at the first frame
-- `OpenTelemetryProtocolExporterHTTP` - OTLP/HTTP trace and log export
+- `OpenTelemetryProtocolExporterHTTP` - OTLP/HTTP trace and log export, retrying transient failures with jittered exponential backoff
+
+Settings → Load Test generates logs and spans in bulk. Its Failure Injection section answers the next exports with a 503, a 429 with `Retry-After: 2`, or a 400 the collector never sent, and the Export Attempts table lists each attempt with its status and the wait since the previous one, so you can watch the exporters back off, honor `Retry-After`, and drop a rejected batch.
 
 Not yet available natively (tracked as `TODO` comments in `Telemetry.swift` and `SettingsView.swift`): app hang, UIKit/SwiftUI view instrumentation, and a user ID manager. The Settings rows that depend on these (User ID, Trigger App Hang, CPU Test, Memory Test) are shown grayed out with a "Coming soon" badge; the picker views stay in `SettingsView.swift` for when the instrumentations land.
 
