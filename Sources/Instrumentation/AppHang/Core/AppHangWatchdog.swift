@@ -17,8 +17,8 @@ import OpenTelemetryApi
 /// starts and ends, which is what says a hang happened and how long it lasted. A watchdog thread
 /// polls for a pass that is still running, and captures the main thread's stack trace while it is
 /// still blocked -- the only time that trace exists. The same poll reports a hang that has lasted
-/// `anrThreshold` as an ANR. Formatting the trace, recording the span and reporting the ANR also
-/// happen on the watchdog thread.
+/// `anrThreshold` as an ANR, and jitter the run loop observer has counted. Formatting the trace,
+/// recording the span and reporting the ANR and jitter also happen on the watchdog thread.
 ///
 /// `@unchecked Sendable`: `mainThread` is written on the main thread before the first poll is
 /// scheduled, and read on the watchdog thread afterwards. `observer` and `lifecycleObservers` are
@@ -29,6 +29,7 @@ final class AppHangWatchdog: @unchecked Sendable {
   private let detector: HangDetector
   private let recorder: HangRecorder
   private let anrRecorder: ANRRecorder
+  private let jitterRecorder: JitterRecorder
   private let stackTraceReader: MainThreadStackTraceReader
   private let queue: DispatchQueue
 
@@ -43,6 +44,7 @@ final class AppHangWatchdog: @unchecked Sendable {
        detector: HangDetector,
        recorder: HangRecorder,
        anrRecorder: ANRRecorder,
+       jitterRecorder: JitterRecorder,
        stackTraceReader: MainThreadStackTraceReader,
        queue: DispatchQueue = DispatchQueue(label: AppHangInstrumentation.instrumentationScope,
                                             qos: .userInitiated)) {
@@ -50,6 +52,7 @@ final class AppHangWatchdog: @unchecked Sendable {
     self.detector = detector
     self.recorder = recorder
     self.anrRecorder = anrRecorder
+    self.jitterRecorder = jitterRecorder
     self.stackTraceReader = stackTraceReader
     self.queue = queue
   }
@@ -172,6 +175,7 @@ final class AppHangWatchdog: @unchecked Sendable {
     timer.setEventHandler { [weak self] in
       self?.captureStackTraceIfHanging()
       self?.reportANRIfDue()
+      self?.reportJitterIfDue()
     }
     timer.resume()
     self.timer = timer
@@ -201,6 +205,12 @@ final class AppHangWatchdog: @unchecked Sendable {
     let stackTrace = stackTraceReader.capture(thread: mainThread) ?? anr.stackTrace
     if let uid = anrRecorder.record(anr, stackTrace: stackTrace) {
       pendingANR = (anr.startUptime, uid)
+    }
+  }
+
+  private func reportJitterIfDue() {
+    if let jitter = detector.jitterIsDue() {
+      jitterRecorder.record(jitter)
     }
   }
 }

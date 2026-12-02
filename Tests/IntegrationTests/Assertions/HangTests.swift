@@ -130,6 +130,38 @@ final class HangTests: XCTestCase {
     XCTAssertEqual(anr.record.attributes.string(Self.sessionIdKey), hungSession)
   }
 
+  // MARK: - Jitter
+
+  private static let jitterEventName = "device.jitter"
+
+  private func jitters(_ launch: Scenario.Launch) -> [ExportedLog] {
+    OTLPOutput.launch(launch).logs.filter {
+      $0.scope.name == Self.scope && $0.record.eventName == Self.jitterEventName
+    }
+  }
+
+  func testShortPassesAreReportedAsJitter() throws {
+    let probe = try probe(.jitter)
+    let during = jitters(.jitter).filter {
+      (probe.span.startTimeUnixNano ... probe.span.endTimeUnixNano).contains($0.record.timeUnixNano)
+    }
+    XCTAssertFalse(during.isEmpty, "expected a device.jitter for 2 s of 60% busy main thread")
+
+    for jitter in during {
+      let attributes = jitter.record.attributes
+      XCTAssertEqual(attributes.double("device.jitter.busy_rate_threshold"), 0.5)
+      XCTAssertEqual(attributes.double("device.jitter.period"), 1)
+      XCTAssertGreaterThanOrEqual(try XCTUnwrap(attributes.double("device.jitter.busy_time")), 0.5)
+      XCTAssertGreaterThan(try XCTUnwrap(attributes.int("device.jitter.pass_count")), 0)
+      XCTAssertEqual(attributes.string(Self.sessionIdKey), probe.span.attributes.string(Self.sessionIdKey))
+    }
+  }
+
+  func testShortPassesAreNotHangs() {
+    let hangs = OTLPOutput.launch(.jitter).spans.filter { $0.scope.name == Self.scope && $0.span.name == Self.spanName }
+    XCTAssertTrue(hangs.isEmpty, "a 60 ms pass is not a device.hang")
+  }
+
   // MARK: - Every other launch
 
   /// The finite hangs the launches are known to produce, as "<launch> | <first frame in the app's
@@ -143,6 +175,12 @@ final class HangTests: XCTestCase {
     "static (extension in UIKit):__C.UIApplicationDelegate.main() -> ()",
     "no frame in the app"
   ]
+
+  func testNoOtherLaunchReportsJitter() {
+    for launch in Scenario.Launch.allCases where launch != .jitter {
+      XCTAssertTrue(jitters(launch).isEmpty, "the \(launch.rawValue) launch reported jitter")
+    }
+  }
 
   func testNoOtherLaunchReportsAnANR() {
     for launch in Scenario.Launch.allCases where launch != .anr && launch != .anrReport {

@@ -96,6 +96,7 @@ enum TelemetryConfig {
     var config = AppHangInstrumentationConfiguration()
     config.includesSymbolNames = true
     config.recordsHangsWhileTraced = true
+    config.jitterBusyRate = 0.5
     return config
   }
 }

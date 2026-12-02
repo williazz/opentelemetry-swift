@@ -319,4 +319,106 @@ final class HangDetectorTests: XCTestCase {
 
     XCTAssertNil(detector.willSleep())
   }
+
+  // MARK: - Jitter
+
+  /// Runs `count` passes of the run loop, each busy for `busy` and starting `every` after the
+  /// last, and collects the jitter the watchdog would find after each one.
+  private func runPasses(_ detector: HangDetector, count: Int, busy: TimeInterval,
+                         every: TimeInterval = 0.1) -> [HangDetector.Jitter] {
+    var jitters: [HangDetector.Jitter] = []
+    for _ in 0 ..< count {
+      detector.didWake()
+      clock.advance(busy)
+      XCTAssertNil(detector.willSleep())
+      clock.advance(every - busy)
+      jitters += [detector.jitterIsDue()].compactMap { $0 }
+    }
+    return jitters
+  }
+
+  private func turnJitterOn(busyRate: Double = 0.5) {
+    configuration.jitterBusyRate = busyRate
+    configuration.jitterPeriod = 1
+  }
+
+  func testShortPassesThatReachTheBusyRateAreJitter() throws {
+    turnJitterOn()
+    let detector = makeDetector()
+
+    let jitters = runPasses(detector, count: 9, busy: 0.06)
+
+    let jitter = try XCTUnwrap(jitters.first)
+    XCTAssertEqual(jitters.count, 1)
+    XCTAssertEqual(jitter.passCount, 9)
+    XCTAssertEqual(jitter.busyTime, 0.54, accuracy: 0.000_001)
+    XCTAssertEqual(jitter.end.timeIntervalSince(clock.date(at: 0)), 0.86, accuracy: 0.000_001)
+    XCTAssertEqual(jitter.busyRate, 0.5)
+    XCTAssertEqual(jitter.period, 1)
+  }
+
+  func testShortPassesBelowTheBusyRateAreNoJitter() {
+    turnJitterOn()
+    let detector = makeDetector()
+
+    XCTAssertEqual(runPasses(detector, count: 30, busy: 0.04).count, 0)
+  }
+
+  func testSustainedLoadReportsOncePerPeriod() {
+    turnJitterOn()
+    let detector = makeDetector()
+
+    XCTAssertEqual(runPasses(detector, count: 30, busy: 0.06).count, 3)
+  }
+
+  func testJitterIsReportedOnce() {
+    turnJitterOn()
+    let detector = makeDetector()
+    _ = runPasses(detector, count: 9, busy: 0.06)
+
+    XCTAssertNil(detector.jitterIsDue())
+  }
+
+  func testAHangIsNotJitter() {
+    turnJitterOn(busyRate: 0.25)
+    let detector = makeDetector()
+    detector.didWake()
+    clock.advance(0.3)
+
+    XCTAssertNotNil(detector.willSleep())
+    XCTAssertNil(detector.jitterIsDue())
+  }
+
+  func testJitterIsOffUnlessConfigured() {
+    let detector = makeDetector()
+
+    XCTAssertEqual(runPasses(detector, count: 30, busy: 0.2).count, 0)
+  }
+
+  func testBusyTimeOlderThanThePeriodIsForgotten() {
+    turnJitterOn()
+    let detector = makeDetector()
+    _ = runPasses(detector, count: 5, busy: 0.06)
+    clock.advance(2)
+
+    XCTAssertEqual(runPasses(detector, count: 5, busy: 0.06).count, 0)
+  }
+
+  func testLeavingTheForegroundForgetsBusyTime() {
+    turnJitterOn()
+    let detector = makeDetector()
+    _ = runPasses(detector, count: 5, busy: 0.06)
+    detector.enteredBackground()
+    detector.enteringForeground()
+
+    XCTAssertEqual(runPasses(detector, count: 5, busy: 0.06).count, 0)
+  }
+
+  func testPassesInTheBackgroundAreNotJitter() {
+    turnJitterOn()
+    let detector = makeDetector()
+    detector.enteredBackground()
+
+    XCTAssertEqual(runPasses(detector, count: 30, busy: 0.09).count, 0)
+  }
 }

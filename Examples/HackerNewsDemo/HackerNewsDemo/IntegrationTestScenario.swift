@@ -139,11 +139,20 @@ enum IntegrationTestScenario {
     // Next launch, in a new session. Reports the ANR the killed launch stored, again, with the
     // same `log.record.uid` and the hung launch's session.
     case anrReport = "anr-report"
+    // Blocks the main thread in short passes, none a hang, for long enough that AppHang must
+    // report at least one `device.jitter` event.
+    case jitter
   }
 
   // How long the hang launch blocks the main thread. Four times the 250 ms threshold, so the
   // assertion on the span's duration needs no tolerance for a slow simulator.
   static let hangDuration: TimeInterval = 1
+
+  // The jitter launch's passes: 60 ms of work every 100 ms for 2 s, which is 60% busy against the
+  // demo's 50% `jitterBusyRate`, and each pass is well under the 250 ms hang threshold.
+  static let jitterPassDuration: TimeInterval = 0.06
+  static let jitterPassInterval: TimeInterval = 0.1
+  static let jitterPassCount = 20
 
   // Default session timeout for the main launch: short enough that the
   // scenario can let the first session expire and observe session.end /
@@ -293,6 +302,21 @@ enum IntegrationTestScenario {
         // Past the 5 s `anrThreshold`, with time for the watchdog to report the ANR. The main
         // thread never recovers, so the stored ANR is still on disk when the runner kills the app.
         Thread.sleep(forTimeInterval: 7)
+        complete(tracer: tracer)
+      }
+    case .jitter:
+      DispatchQueue.global().async {
+        waitUntilActive()
+        let probe = span(tracer, probeSpanName)
+        for _ in 0 ..< jitterPassCount {
+          DispatchQueue.main.async {
+            Thread.sleep(forTimeInterval: jitterPassDuration)
+          }
+          Thread.sleep(forTimeInterval: jitterPassInterval)
+        }
+        // Jitter is reported on the watchdog's next poll, a tenth of a second later.
+        Thread.sleep(forTimeInterval: 1)
+        probe.end()
         complete(tracer: tracer)
       }
     case .anrReport:

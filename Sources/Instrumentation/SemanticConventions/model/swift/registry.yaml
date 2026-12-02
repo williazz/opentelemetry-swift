@@ -342,3 +342,33 @@ groups:
           Named for the `__TEXT` segment, in capitals, not the `__text` section inside it: `__TEXT` holds
           the app's executable code together with its constant data, and residency can only be measured
           per page, which belongs to the segment because sections aren't page-aligned.
+  - id: registry.swift.device_jitter
+    type: attribute_group
+    brief: >
+      Attributes of a `device.jitter` event.
+    stability: development
+    attributes:
+      - id: device.jitter.busy_time
+        type: double
+        stability: development
+        brief: >
+          Seconds the main thread spent in run loop passes too short to be hangs, over the last
+          `device.jitter.period`.
+        note: >
+          Counted in tenths of the period, so the window behind it covers between nine and ten
+          tenths of `device.jitter.period`.
+      - id: device.jitter.pass_count
+        type: int
+        stability: development
+        brief: >
+          How many run loop passes `device.jitter.busy_time` was spent in.
+      - id: device.jitter.busy_rate_threshold
+        type: double
+        stability: development
+        brief: >
+          The share of `device.jitter.period` the app configured as jitter, from 0 to 1.
+      - id: device.jitter.period
+        type: double
+        stability: development
+        brief: >
+          The window, in seconds, `device.jitter.busy_time` is measured over.
