@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1270" height="1032" viewBox="0 0 1270 1032" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328">
+  <title>#1321 screen instrumentation: revision 3 to revision 4</title>
+  <desc>Three changes. 1: a screen backgrounded before its first frame used to record a time_to_first_draw span from load to a frame after its next appearance, counting background and idle time; revision 4 drops the read and records no span. 2: a subclass's customScreenName under a base class that adopts ScreenTrackingCustomization was never read, so the class name was reported; revision 4 removes the default and the subclass name is reported. 3: docs corrected to match the code, with no behaviour change.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/>
+    </marker>
+    <style>
+      .h1 { font-size: 24px; font-weight: 700; }
+      .h2 { font-size: 17px; font-weight: 700; }
+      .sub { fill: #57606a; }
+      .rev { font-weight: 700; font-size: 14px; }
+      .sha { font-family: SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #57606a; }
+      .mono { font-family: SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+      .tick { font-weight: 700; }
+      .bad { fill: #fbe3d6; stroke: #d55e00; stroke-width: 1.5; }
+      .badt { fill: #b34700; font-weight: 700; }
+      .good { fill: #e3f0fa; stroke: #0072b2; stroke-width: 1.5; }
+      .goodt { fill: #005a8c; font-weight: 700; }
+      .rule { stroke: #d0d7de; stroke-width: 1; }
+      .dots { stroke: #d0d7de; stroke-width: 1; stroke-dasharray: 2 4; }
+      .box { fill: #ffffff; stroke: #8c959f; stroke-width: 1.2; }
+      .screen { fill: #f3f4f6; stroke: #1f2328; stroke-width: 2; }
+      .th { fill: #57606a; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect width="1270" height="1032" fill="#ffffff"/>
+
+  <text x="40" y="44" class="h1">#1321 screen instrumentation: revision 3 → revision 4</text>
+  <text x="40" y="70" class="sub">Revision 3 is 2b3767d3. Revision 4 is 06f34357: 823ed13c plus a docs follow-up. Only Screen code, its tests and docs changed.</text>
+
+  <!-- 1. Time to first draw after an early background -->
+  <text x="40" y="114" class="h2">1. Time to first draw for a screen backgrounded before its first frame</text>
+  <text x="40" y="136" class="sub">Neither onAppear nor viewWillAppear(_:) runs on return to the foreground, so the cancelled read waited for the screen's next appearance.</text>
+
+  <line x1="250" y1="200" x2="1215" y2="200" stroke="#1f2328" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="1222" y="204" class="sub">time</text>
+
+  <g text-anchor="middle">
+    <line x1="290" y1="193" x2="290" y2="207" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="290" y="164" class="tick">screen loads</text>
+    <text x="290" y="182" class="mono sub">viewDidLoad · onAppear</text>
+
+    <line x1="455" y1="193" x2="455" y2="207" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="455" y="164" class="tick">app backgrounds</text>
+    <text x="455" y="182" class="mono sub">read cancelled</text>
+
+    <line x1="600" y1="193" x2="600" y2="207" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="600" y="164" class="tick">foreground</text>
+    <text x="600" y="182" class="mono sub">no callback</text>
+
+    <line x1="860" y1="193" x2="860" y2="207" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="860" y="164" class="tick">push, then pop back</text>
+    <text x="860" y="182" class="mono sub">viewWillAppear · onAppear</text>
+
+    <line x1="1080" y1="193" x2="1080" y2="207" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="1080" y="164" class="tick">frame displayed</text>
+    <text x="1080" y="182" class="mono sub">restarted read ends</text>
+  </g>
+
+  <rect x="455" y="210" width="145" height="16" fill="#eaeef2"/>
+  <text x="527" y="222" text-anchor="middle" font-size="11" class="sub">background</text>
+  <rect x="600" y="210" width="260" height="16" fill="#f6f8fa"/>
+  <text x="730" y="222" text-anchor="middle" font-size="11" class="sub">user stays on the screen, often minutes</text>
+
+  <text x="40" y="262" class="rev">Revision 3</text>
+  <text x="130" y="262" class="sha">2b3767d3</text>
+  <line x1="250" y1="257" x2="1215" y2="257" class="dots"/>
+  <rect x="290" y="243" width="790" height="28" rx="14" class="bad"/>
+  <text x="685" y="262" text-anchor="middle" class="badt">× time_to_first_draw runs from load to that frame, counting the background and idle time</text>
+
+  <text x="40" y="312" class="rev">Revision 4</text>
+  <text x="130" y="312" class="sha">06f34357</text>
+  <line x1="250" y1="307" x2="1215" y2="307" class="dots"/>
+  <rect x="360" y="293" width="190" height="28" rx="14" class="good"/>
+  <text x="455" y="312" text-anchor="middle" class="goodt">✓ read dropped · no span</text>
+
+  <text x="40" y="350" class="sub">This matches a screen that disappears before its first frame, which already recorded nothing. Both front ends changed; the two tests that asserted the old span now assert none.</text>
+
+  <line x1="40" y1="374" x2="1230" y2="374" class="rule"/>
+
+  <!-- 2. customScreenName under a customized base class -->
+  <text x="40" y="410" class="h2">2. customScreenName on a subclass of a customized view controller</text>
+  <text x="40" y="432" class="sub">A protocol-extension default is the witness for the class that adopts the protocol, so a subclass's own property was never read.</text>
+
+  <rect x="250" y="452" width="440" height="80" rx="4" class="box"/>
+  <text x="266" y="474" class="mono">class Base: UIViewController, ScreenTrackingCustomization</text>
+  <text x="295" y="496" class="mono sub">var tracksScreen: Bool { true }</text>
+  <text x="295" y="518" class="mono" fill="#005a8c">var customScreenName: String? { nil }</text>
+  <text x="612" y="518" font-size="11" fill="#005a8c">revision 4</text>
+  <g transform="translate(0,22)">
+  <line x1="470" y1="510" x2="470" y2="532" stroke="#8c959f" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="250" y="536" width="440" height="58" rx="4" class="screen"/>
+  <text x="266" y="558" class="mono">class CheckoutViewController: Base</text>
+  <text x="295" y="580" class="mono">override var customScreenName: String? { "Checkout" }</text>
+
+  <text x="730" y="474" class="th">Revision 3 resolves customScreenName to</text>
+  <text x="730" y="494" class="mono sub">the protocol extension's default, nil</text>
+  <text x="730" y="558" class="th">Revision 4 resolves it to</text>
+  <text x="730" y="578" class="mono sub">CheckoutViewController's override</text>
+
+  <text x="40" y="634" class="rev">Revision 3</text>
+  <text x="130" y="634" class="sha">2b3767d3</text>
+  <line x1="250" y1="629" x2="1215" y2="629" class="dots"/>
+  <rect x="250" y="615" width="360" height="28" rx="14" class="bad"/>
+  <text x="430" y="634" text-anchor="middle" class="badt">× app.screen.name = CheckoutViewController</text>
+
+  <text x="40" y="684" class="rev">Revision 4</text>
+  <text x="130" y="684" class="sha">06f34357</text>
+  <line x1="250" y1="679" x2="1215" y2="679" class="dots"/>
+  <rect x="250" y="665" width="250" height="28" rx="14" class="good"/>
+  <text x="375" y="684" text-anchor="middle" class="goodt">✓ app.screen.name = Checkout</text>
+
+  <text x="40" y="722" class="sub">The default is gone, as tracksScreen never had one. Adopters now declare customScreenName, returning nil for the class name. New test: testUsesASubclassesNameOverItsParentsCustomization.</text>
+
+  <line x1="40" y1="746" x2="1230" y2="746" class="rule"/>
+
+  <!-- 3. Docs -->
+  <text x="40" y="782" class="h2">3. Docs brought in line with the code</text>
+  <text x="40" y="804" class="sub">No behaviour change.</text>
+
+  <text x="40" y="836" class="th">Where</text>
+  <text x="330" y="836" class="th">Revision 3 said</text>
+  <text x="760" y="836" class="th">Revision 4 says</text>
+  <line x1="40" y1="845" x2="1230" y2="845" class="rule"/>
+
+  <text x="40" y="868">SwiftUI tab, first visit</text>
+  <text x="330" y="868" class="badt">× no type</text>
+  <text x="760" y="868" class="goodt">✓ push; a revisit carries no type</text>
+
+  <text x="40" y="896" class="mono">NavigationSequence</text>
+  <text x="330" y="896" class="badt">× taking a number touches only memory</text>
+  <text x="760" y="896" class="goodt">✓ the first number per session reads UserDefaults</text>
+
+  <text x="40" y="924" class="mono">docs/limits.md</text>
+  <text x="330" y="924" class="sub">—</text>
+  <text x="760" y="924" class="goodt">✓ iOS 18 SwiftUI pop_to lost in 1 of 6 runs</text>
+
+  <text x="40" y="952" class="mono">README.md</text>
+  <text x="330" y="952" class="sub">no Screen row</text>
+  <text x="760" y="952" class="goodt">✓ ScreenInstrumentation listed</text>
+
+  <line x1="40" y1="968" x2="1230" y2="968" class="rule"/>
+  <text x="40" y="992" class="sub">Verified on revision 4: 99 tests on macOS and 153 on an iPhone 18 Pro simulator pass; screen-navigation on Revyl passes on iOS 18.5 (three runs), 26.2, 26.5 and 27.0. × and ✓ mark the wrong and the fixed outcome.</text>
+  </g>
+</svg>
