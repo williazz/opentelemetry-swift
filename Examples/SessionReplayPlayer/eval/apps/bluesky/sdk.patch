@@ -1,0 +1,234 @@
+diff --git a/app.config.js b/app.config.js
+index 30410aa..38f8005 100644
+--- a/app.config.js
++++ b/app.config.js
+@@ -451,6 +451,10 @@ module.exports = function (_config) {
+         './plugins/withAndroidPreparedTextLayoutPlugin.js',
+         './plugins/withAndroidComposeVersion.js',
+         './plugins/withIOSWindowingControlStyle.js',
++        [
++          './plugins/sessionReplay/withSessionReplay.js',
++          {sdkRevision: 'aba1ea75c04b3b3cfb73c526428c09ca7996d483'},
++        ],
+         './plugins/shareExtension/withShareExtensions.js',
+         './plugins/notificationsExtension/withNotificationsExtension.js',
+         [
+diff --git a/plugins/sessionReplay/SessionReplayTelemetry.swift b/plugins/sessionReplay/SessionReplayTelemetry.swift
+new file mode 100644
+index 0000000..91c35b7
+--- /dev/null
++++ b/plugins/sessionReplay/SessionReplayTelemetry.swift
+@@ -0,0 +1,73 @@
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++
++/// Session replay for the OpenTelemetry Swift replay eval, set up as the HackerNewsDemo's
++/// Telemetry.swift sets it up, with the same settings read from the same places.
++enum SessionReplayTelemetry {
++  static let serviceName = "bluesky"
++
++  /// Reads one setting by name: the environment first, then the launch arguments, which iOS
++  /// registers in `UserDefaults` as `-name value` pairs.
++  static func setting(_ name: String) -> String? {
++    if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++      return value
++    }
++    guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++      return nil
++    }
++    return value
++  }
++
++  static let collectorBaseURL: URL = {
++    if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++      return url
++    }
++    return URL(string: "http://localhost:4318")!
++  }()
++
++  /// `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs` or `none`),
++  /// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or
++  /// `off`). Replay is on, with the instrumentation's privacy defaults, unless they say otherwise.
++  static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++  static var replayConfig: SessionReplayConfig {
++    let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++    let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++  }
++
++  nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++  static func start() {
++    let resource = Resource().merging(other: Resource(attributes: [
++      ResourceAttributes.serviceName.rawValue: .string(serviceName)
++    ]))
++
++    SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++    let logExporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"))
++    OpenTelemetry.registerLoggerProvider(loggerProvider:
++      LoggerProviderBuilder()
++        .with(resource: resource)
++        .with(processors: [
++          SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++        ])
++        .build()
++    )
++
++    SessionEventInstrumentation.install()
++
++    if replayEnabled {
++      MainActor.assumeIsolated {
++        let replay = SessionReplayInstrumentation(config: replayConfig)
++        replay.start()
++        sessionReplay = replay
++      }
++    }
++  }
++}
+diff --git a/plugins/sessionReplay/withSessionReplay.js b/plugins/sessionReplay/withSessionReplay.js
+new file mode 100644
+index 0000000..18a0c16
+--- /dev/null
++++ b/plugins/sessionReplay/withSessionReplay.js
+@@ -0,0 +1,134 @@
++const fs = require('fs')
++const path = require('path')
++const {
++  withAppDelegate,
++  withDangerousMod,
++  withXcodeProject,
++  IOSConfig,
++} = require('expo/config-plugins')
++
++const REPOSITORY_URL = 'https://github.com/williazz/opentelemetry-swift.git'
++const PRODUCTS = [
++  'OpenTelemetryApi',
++  'OpenTelemetrySdk',
++  'OpenTelemetryProtocolExporterHTTP',
++  'Sessions',
++  'SessionReplay',
++]
++const SOURCE_FILE = 'SessionReplayTelemetry.swift'
++const START_CALL = '    SessionReplayTelemetry.start()\n'
++
++function section(objects, isa) {
++  objects[isa] = objects[isa] || {}
++  return objects[isa]
++}
++
++function withSwiftPackage(config, revision) {
++  return withXcodeProject(config, config => {
++    const project = config.modResults
++    const objects = project.hash.project.objects
++    const projectName = config.modRequest.projectName
++    const [targetId, target] = IOSConfig.Target.findNativeTargetByName(project, projectName)
++
++    const references = section(objects, 'XCRemoteSwiftPackageReference')
++    let packageId = Object.keys(references).find(
++      key => !key.endsWith('_comment') && references[key].repositoryURL === `"${REPOSITORY_URL}"`,
++    )
++    if (!packageId) {
++      packageId = project.generateUuid()
++      references[`${packageId}_comment`] = 'XCRemoteSwiftPackageReference "opentelemetry-swift"'
++      const [, pbxProject] = Object.entries(IOSConfig.XcodeUtils.getProjectSection(project)).find(
++        ([key]) => !key.endsWith('_comment'),
++      )
++      pbxProject.packageReferences = pbxProject.packageReferences || []
++      pbxProject.packageReferences.push({
++        value: packageId,
++        comment: 'XCRemoteSwiftPackageReference "opentelemetry-swift"',
++      })
++    }
++    references[packageId] = {
++      isa: 'XCRemoteSwiftPackageReference',
++      repositoryURL: `"${REPOSITORY_URL}"`,
++      requirement: {kind: 'revision', revision},
++    }
++
++    const productDependencies = section(objects, 'XCSwiftPackageProductDependency')
++    const buildFiles = section(objects, 'PBXBuildFile')
++    const frameworksPhaseId = target.buildPhases.find(
++      phase => objects.PBXFrameworksBuildPhase[phase.value],
++    ).value
++    const frameworksPhase = objects.PBXFrameworksBuildPhase[frameworksPhaseId]
++    target.packageProductDependencies = target.packageProductDependencies || []
++    for (const product of PRODUCTS) {
++      const linked = target.packageProductDependencies.some(
++        dependency => productDependencies[dependency.value]?.productName === product,
++      )
++      if (linked) continue
++      const dependencyId = project.generateUuid()
++      productDependencies[dependencyId] = {
++        isa: 'XCSwiftPackageProductDependency',
++        package: packageId,
++        package_comment: 'XCRemoteSwiftPackageReference "opentelemetry-swift"',
++        productName: product,
++      }
++      productDependencies[`${dependencyId}_comment`] = product
++      target.packageProductDependencies.push({value: dependencyId, comment: product})
++
++      const buildFileId = project.generateUuid()
++      buildFiles[buildFileId] = {
++        isa: 'PBXBuildFile',
++        productRef: dependencyId,
++        productRef_comment: product,
++      }
++      buildFiles[`${buildFileId}_comment`] = `${product} in Frameworks`
++      frameworksPhase.files.push({value: buildFileId, comment: `${product} in Frameworks`})
++    }
++
++    if (!project.hasFile(`${projectName}/${SOURCE_FILE}`)) {
++      IOSConfig.XcodeUtils.addBuildSourceFileToGroup({
++        filepath: `${projectName}/${SOURCE_FILE}`,
++        groupName: projectName,
++        project,
++        targetUuid: targetId,
++      })
++    }
++    return config
++  })
++}
++
++function withSourceFile(config) {
++  return withDangerousMod(config, [
++    'ios',
++    async config => {
++      const destination = path.join(
++        config.modRequest.platformProjectRoot,
++        config.modRequest.projectName,
++        SOURCE_FILE,
++      )
++      fs.copyFileSync(path.join(__dirname, SOURCE_FILE), destination)
++      return config
++    },
++  ])
++}
++
++function withStartCall(config) {
++  return withAppDelegate(config, config => {
++    const contents = config.modResults.contents
++    if (contents.includes(START_CALL)) return config
++    const anchor = /didFinishLaunchingWithOptions launchOptions: [^\n]*\n\s*\) -> Bool \{\n/
++    if (!anchor.test(contents)) {
++      throw new Error('withSessionReplay: no didFinishLaunchingWithOptions in AppDelegate')
++    }
++    config.modResults.contents = contents.replace(anchor, match => match + START_CALL)
++    return config
++  })
++}
++
++module.exports = (config, {sdkRevision}) => {
++  if (!/^[0-9a-f]{40}$/.test(sdkRevision ?? '')) {
++    throw new Error('withSessionReplay: sdkRevision must be a full commit SHA')
++  }
++  config = withSourceFile(config)
++  config = withStartCall(config)
++  return withSwiftPackage(config, sdkRevision)
++}
