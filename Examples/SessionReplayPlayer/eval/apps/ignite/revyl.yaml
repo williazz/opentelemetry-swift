@@ -1,0 +1,19 @@
+# Build profile for the app checkout's .revyl/config.yaml (never committed there). Put the Revyl
+# app's id in app_id; the pilot's app is otel-replay-ignite.
+build:
+    framework: expo
+    profiles:
+        replay:
+            ios:
+                app_id: <revyl-app-id>
+                # Expo 55's AppDelegate has no scene delegate, which apps linked against the iOS 27
+                # SDK need, so build against the iOS 26 SDK; the app runs on the iOS 27 simulator.
+                # The default Xcode 27 image is untested.
+                image: ios-macos-26-xcode-26.6
+                timeout_seconds: 3600
+                setup_commands:
+                    - npm ci --legacy-peer-deps
+                    - if [ ! -d ios ]; then npx expo prebuild --platform ios --no-install; fi
+                build_commands:
+                    - cd ios && if [ ! -d Pods ]; then pod install; fi && xcodebuild -workspace IgniteDemo.xcworkspace -scheme IgniteDemo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build
+                output_path: ios/build/Build/Products/Release-iphonesimulator/IgniteDemo.app
