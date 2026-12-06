@@ -41,6 +41,8 @@
     }
 
     private static var entries: [ObjectIdentifier: Entry] = [:]
+    private static var rendererPathIndex: [ObjectIdentifier: Int] = [:]
+    private static var stringPaths: [ObjectIdentifier: [String]] = [:]
 
     /// The text runs of the host's last display list in paint order, or `nil` when it can't be read.
     static func textRuns(in host: UIView) -> [TextRun]? {
@@ -70,9 +72,12 @@
     }
 
     private static func updater(of host: UIView) -> AnyObject? {
-      for path in rendererPaths {
-        guard let renderer = descend(host, path), let updater = child(renderer, "renderer"),
+      let hostType = ObjectIdentifier(type(of: host))
+      let order = rendererPathIndex[hostType].map { known in [known] + rendererPaths.indices.filter { $0 != known } }
+      for index in order ?? Array(rendererPaths.indices) {
+        guard let renderer = descend(host, rendererPaths[index]), let updater = child(renderer, "renderer"),
               Mirror(reflecting: updater).displayStyle == .class else { continue }
+        rendererPathIndex[hostType] = index
         return updater as AnyObject
       }
       return nil
@@ -98,7 +103,7 @@
                 let kind = Mirror(reflecting: content).children.first,
                 let first = Mirror(reflecting: kind.value).children.first?.value else { continue }
           let ts = CACurrentMediaTime()
-          if kind.label == "text", let text = attributedString(in: first, depth: 0), text.length > 0 {
+          if kind.label == "text", let text = attributedString(in: first), text.length > 0 {
             runs.append(TextRun(frame: placed, text: text))
             ReplayWalkProfiler.shared?.span("dl:attr", ms: (CACurrentMediaTime() - ts) * 1000)
           } else if kind.label == "drawing", let drawing = first as? NSObject, let text = RenderBoxText.text(of: drawing) {
@@ -113,18 +118,40 @@
       }
     }
 
-    /// The first attributed string under a text content view: `text.storage` before iOS 27,
-    /// `text.string` since.
-    private static func attributedString(in value: Any, depth: Int) -> NSAttributedString? {
+    /// The attributed string under a text content view: `text.storage` before iOS 27, `text.string`
+    /// since. The path is found once per content type and then followed directly, because
+    /// reflecting a content view's other fields, its layout caches among them, costs milliseconds.
+    private static func attributedString(in value: Any) -> NSAttributedString? {
       if let string = value as? NSAttributedString { return string }
-      guard depth < 3 else { return nil }
-      var mirror: Mirror? = Mirror(reflecting: value)
-      while let current = mirror {
-        for element in current.children {
-          guard element.label != "cache", let found = unwrap(element.value) else { continue }
-          if let string = attributedString(in: found, depth: depth + 1) { return string }
+      let valueType = ObjectIdentifier(type(of: value))
+      if let path = stringPaths[valueType], let string = descend(value, path) as? NSAttributedString { return string }
+      guard let path = stringPath(in: value) else { return nil }
+      stringPaths[valueType] = path
+      ReplayWalkProfiler.shared?.span("dl:path:" + String(describing: type(of: value)).prefix(40) + ":" + path.joined(separator: "."), ms: 0)
+      return descend(value, path) as? NSAttributedString
+    }
+
+    /// The labels leading to the shallowest attributed string within three levels, searched breadth
+    /// first and without entering collections.
+    private static func stringPath(in root: Any) -> [String]? {
+      var level: [(value: Any, path: [String])] = [(root, [])]
+      for _ in 0 ..< 3 {
+        var next: [(value: Any, path: [String])] = []
+        for (value, path) in level {
+          var mirror: Mirror? = Mirror(reflecting: value)
+          while let current = mirror {
+            for element in current.children {
+              guard let label = element.label, label != "cache", let found = unwrap(element.value) else { continue }
+              if found is NSAttributedString { return path + [label] }
+              switch Mirror(reflecting: found).displayStyle {
+              case .collection?, .dictionary?, .set?: continue
+              default: next.append((found, path + [label]))
+              }
+            }
+            mirror = current.superclassMirror
+          }
         }
-        mirror = current.superclassMirror
+        level = next
       }
       return nil
     }
