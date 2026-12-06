@@ -3,10 +3,10 @@
     python demo/build_h2h.py --runs-csv <gap report>/runs.csv --app wikipedia=<runs dir> ... --out <site dir>
         [--v1-dist <@otel-session-replay/core dist>]
 
-The representative run of an arm is the one whose motion edge SSIM is closest to the arm's median: the
+The representative run of an arm is the one whose motion pixel diff is closest to the arm's median: the
 step viewer's for C0, V1's for C1. Motion segments are the C0 run's runs of motion samples, labelled by the
-scenario step they start in. Each cell's score is the median edge SSIM of the motion samples in its
-segment; the C1 run's segment is found through the matching scenario step. Writes data/h2h.json and
+scenario step they start in. Each cell's scores are the median pixel diff and edge SSIM of the motion
+samples in its segment; the C1 run's segment is found through the matching scenario step. Writes data/h2h.json and
 data/h2h/<app>/, linking logs and the C0 recording, and copies the V1 renderer to v1/ when given.
 """
 import argparse
@@ -47,9 +47,9 @@ def motion_kind(step: dict[str, Any]) -> str:
     return "push/pop"
 
 
-def samples(run_dir: str, viewer: str) -> list[tuple[float, bool, float]]:
+def samples(run_dir: str, viewer: str, metric: str) -> list[tuple[float, bool, float]]:
     with open(os.path.join(run_dir, "eval", f"motion-{viewer}.csv")) as f:
-        return [(float(r["app_ms"]), r["motion"] == "1", float(r["ssim_edges"])) for r in csv.DictReader(f) if r["ssim_edges"]]
+        return [(float(r["app_ms"]), r["motion"] == "1", float(r[metric])) for r in csv.DictReader(f) if r.get(metric)]
 
 
 def segments(points: list[tuple[float, bool, float]]) -> list[list[float]]:
@@ -73,9 +73,9 @@ def mapped(t: float, steps_from: list[dict[str, Any]], steps_to: list[dict[str, 
     return steps_to[i]["t_epoch_ms"] + t - steps_from[i]["t_epoch_ms"]
 
 
-def segment_ssim(points: list[tuple[float, bool, float]], start: float, end: float) -> float | None:
+def segment_median(points: list[tuple[float, bool, float]], start: float, end: float) -> float | None:
     values = [s for t, moving, s in points if moving and start <= t <= end]
-    return round(statistics.median(values), 3) if values else None
+    return round(statistics.median(values), 4) if values else None
 
 
 def link(source: str, target: str) -> None:
@@ -85,7 +85,7 @@ def link(source: str, target: str) -> None:
 
 
 def build_app(app: str, root: str, rows: list[dict[str, str]], out: str) -> dict[str, Any]:
-    ids = {"c0": representative(rows, app, "c0", "step_ssim_edges_motion"), "c1": representative(rows, app, "c1", "v1_ssim_edges_motion")}
+    ids = {"c0": representative(rows, app, "c0", "step_pixel_diff_motion"), "c1": representative(rows, app, "c1", "v1_pixel_diff_motion")}
     dirs = {arm: os.path.join(root, run_id) for arm, run_id in ids.items()}
     runs = {arm: json.load(open(os.path.join(d, "run.json"))) for arm, d in dirs.items()}
     summary = json.load(open(os.path.join(dirs["c0"], "eval", "summary.json")))
@@ -104,15 +104,17 @@ def build_app(app: str, root: str, rows: list[dict[str, str]], out: str) -> dict
     entry["video"] = f"data/h2h/{app}/recording.mp4"
     entry["videoStartEpochMs"] = summary["alignment"]["aligned_video_start_epoch_ms"]
     entry["endEpochMs"] = runs["c0"]["end_epoch_ms"]
-    step0, v1_0, v1_1 = samples(dirs["c0"], "step"), samples(dirs["c0"], "v1"), samples(dirs["c1"], "v1")
+    cells = {"c0v0": (dirs["c0"], "step"), "c0v1": (dirs["c0"], "v1"), "c1v1": (dirs["c1"], "v1")}
+    points = {(cell, metric): samples(d, viewer, metric) for cell, (d, viewer) in cells.items() for metric in ("ssim_edges", "pixel_diff")}
     steps0, steps1 = runs["c0"]["steps"], runs["c1"]["steps"]
     entry["segments"] = []
-    for start, end in segments(step0):
+    for start, end in segments(points[("c0v0", "ssim_edges")]):
         step = steps0[step_index(steps0, start)]
+        window = {"c0v0": (start, end), "c0v1": (start, end), "c1v1": (mapped(start, steps0, steps1), mapped(end, steps0, steps1))}
         entry["segments"].append({
             "kind": motion_kind(step), "step": step["name"], "startMs": start, "endMs": end,
-            "ssim": {"c0v0": segment_ssim(step0, start, end), "c0v1": segment_ssim(v1_0, start, end),
-                     "c1v1": segment_ssim(v1_1, mapped(start, steps0, steps1), mapped(end, steps0, steps1))},
+            **{key: {cell: segment_median(points[(cell, metric)], *window[cell]) for cell in cells}
+               for key, metric in (("ssim", "ssim_edges"), ("pixel", "pixel_diff"))},
         })
     return entry
 

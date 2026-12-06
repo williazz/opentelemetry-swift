@@ -15,6 +15,9 @@
   figcaption { color: #888; font-size: 12px; max-width: 30ch; }
   figcaption b { color: CanvasText; font-weight: 600; }
   .score { font-variant-numeric: tabular-nums; }
+  .stage { position: relative; }
+  .stage canvas.heat { position: absolute; inset: 0; pointer-events: none; display: none; }
+  body.heat .stage canvas.heat { display: block; }
   video, .stage { border: 1px solid #8884; border-radius: 20px; overflow: hidden; background: #fff; }
   canvas { display: block; }
   input[type=range] { flex: 1; min-width: 240px; }
@@ -34,18 +37,19 @@
   <label for="kind">Motion</label>
   <select id="kind"><option value="">all</option><option>push/pop</option><option>scroll</option><option>sheet</option><option>keyboard</option><option>tab</option><option>launch</option></select>
   <button id="play">Play</button>
+  <label><input type="checkbox" id="heatmap"> diff heatmap</label>
   <label for="speed">Speed</label><select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>
   <span id="clock" class="score">0.0 s</span>
 </header>
 <div class="row"><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"></div>
-<p id="legend">One clock drives every cell: the C0 run's app time. The C1 run is a separate run, aligned to it step by step. Scores are the median edge SSIM against the recording over the current motion segment's motion samples at 30 fps.</p>
+<p id="legend">One clock drives every cell: the C0 run's app time. The C1 run is a separate run, aligned to it step by step. Scores are medians over the current motion segment's motion samples at 30 fps: pixel diff, the share of pixels pixelmatch counts as different from the recording (lower is better), and edge SSIM (higher is better). The heatmap marks in vermilion the pixels that differ from the recording frame on screen, below the status bar; anti-aliased edges don't count.</p>
 <main>
-  <div><p id="legend">Motion segments · edge SSIM C0+V0, C0+V1, C1+V1</p><ul id="segments"></ul></div>
+  <div><p id="legend">Motion segments · pixel diff %, C0+V0 / C0+V1 / C1+V1</p><ul id="segments"></ul></div>
   <div id="grid">
     <figure><video id="video" muted playsinline preload="auto"></video><figcaption id="cap-rec"></figcaption></figure>
-    <figure><div class="stage"><canvas id="c0v0"></canvas></div><figcaption id="cap-c0v0"></figcaption></figure>
-    <figure><div class="stage"><canvas id="c0v1"></canvas></div><figcaption id="cap-c0v1"></figcaption></figure>
-    <figure><div class="stage"><canvas id="c1v1"></canvas></div><figcaption id="cap-c1v1"></figcaption></figure>
+    <figure><div class="stage"><canvas id="c0v0"></canvas><canvas class="heat" id="c0v0-heat"></canvas></div><figcaption id="cap-c0v0"></figcaption></figure>
+    <figure><div class="stage"><canvas id="c0v1"></canvas><canvas class="heat" id="c0v1-heat"></canvas></div><figcaption id="cap-c0v1"></figcaption></figure>
+    <figure><div class="stage"><canvas id="c1v1"></canvas><canvas class="heat" id="c1v1-heat"></canvas></div><figcaption id="cap-c1v1"></figcaption></figure>
   </div>
 </main>
 <script src="replay-player.js"></script>
@@ -103,9 +107,9 @@ function listSegments() {
     const li = document.createElement("li");
     li.dataset.index = i;
     const at = ((s.startMs - state.startMs) / 1000).toFixed(1);
-    const f = (v) => (v == null ? "–" : v.toFixed(2));
+    const f = (v) => (v == null ? "–" : (v * 100).toFixed(1));
     li.innerHTML = `<span><span class="kind">${s.kind}</span> ${s.step}<br><span class="nums">${at} s</span></span>` +
-      `<span class="nums" title="C0+V0 / C0+V1 / C1+V1">${f(s.ssim.c0v0)} ${f(s.ssim.c0v1)} ${f(s.ssim.c1v1)}</span>`;
+      `<span class="nums" title="pixel diff %, C0+V0 / C0+V1 / C1+V1">${f(s.pixel.c0v0)} ${f(s.pixel.c0v1)} ${f(s.pixel.c1v1)}</span>`;
     li.onclick = () => seek(s.startMs - 300);
     return li;
   }).filter(Boolean));
@@ -155,14 +159,81 @@ function draw() {
     const segment = app.segments[index];
     for (const cell of CELLS) {
       const id = cell.id === "c1v1" ? `C1 run ${app.runs.c1.id}` : `C0 run ${app.runs.c0.id}`;
-      const score = segment ? segment.ssim[cell.id] : null;
+      const pixel = segment ? segment.pixel[cell.id] : null, ssim = segment ? segment.ssim[cell.id] : null;
       $(`cap-${cell.id}`).innerHTML = `<b>${cell.title}</b> · ${id}<br><span class="score">` +
-        (segment ? `${segment.kind}, ${segment.step}: edge SSIM ${score == null ? "–" : score.toFixed(3)}` : "before the first motion") + "</span>";
+        (segment ? `${segment.kind}, ${segment.step}:<br>pixel diff ${pixel == null ? "–" : (pixel * 100).toFixed(1) + " %"} · ` +
+          `edge SSIM ${ssim == null ? "–" : ssim.toFixed(3)}` : "before the first motion") + "</span>";
     }
     for (const li of $("segments").children) li.classList.toggle("current", Number(li.dataset.index) === index);
   }
+  if (document.body.classList.contains("heat")) for (const cell of CELLS) heat($(cell.id), $(`${cell.id}-heat`), frame.viewport);
   $("scrub").value = video.currentTime;
   $("clock").textContent = `${((timeMs - state.startMs) / 1000).toFixed(1)} s`;
+}
+
+const STATUS_BAR_PT = 54, THRESHOLD = 0.1, MAX_DELTA = 35215 * THRESHOLD * THRESHOLD;
+const recordingCanvas = document.createElement("canvas");
+const yOf = (d, i) => d[i] * 0.29889531 + d[i + 1] * 0.58662247 + d[i + 2] * 0.11448223;
+
+// pixelmatch 5's colour test and anti-aliasing check (github.com/mapbox/pixelmatch, v5.3.0), as eval/pixel_diff.py.
+function differs(a, b, i) {
+  const dr = a[i] - b[i], dg = a[i + 1] - b[i + 1], db = a[i + 2] - b[i + 2];
+  const dy = dr * 0.29889531 + dg * 0.58662247 + db * 0.11448223;
+  const di = dr * 0.59597799 - dg * 0.2741761 - db * 0.32180189;
+  const dq = dr * 0.21147017 - dg * 0.52261711 + db * 0.31114694;
+  return 0.5053 * dy * dy + 0.299 * di * di + 0.1957 * dq * dq > MAX_DELTA;
+}
+function manySiblings(d, x, y, w, h) {
+  let zeroes = x === 0 || x === w - 1 || y === 0 || y === h - 1 ? 1 : 0;
+  const i = (y * w + x) * 4;
+  for (let nx = Math.max(x - 1, 0); nx <= Math.min(x + 1, w - 1); nx++)
+    for (let ny = Math.max(y - 1, 0); ny <= Math.min(y + 1, h - 1); ny++) {
+      if (nx === x && ny === y) continue;
+      const j = (ny * w + nx) * 4;
+      if (d[i] === d[j] && d[i + 1] === d[j + 1] && d[i + 2] === d[j + 2]) zeroes++;
+      if (zeroes > 2) return true;
+    }
+  return false;
+}
+function antialiased(d, x, y, w, h, other) {
+  let zeroes = x === 0 || x === w - 1 || y === 0 || y === h - 1 ? 1 : 0, min = 0, max = 0, minX, minY, maxX, maxY;
+  const centre = yOf(d, (y * w + x) * 4);
+  for (let nx = Math.max(x - 1, 0); nx <= Math.min(x + 1, w - 1); nx++)
+    for (let ny = Math.max(y - 1, 0); ny <= Math.min(y + 1, h - 1); ny++) {
+      if (nx === x && ny === y) continue;
+      const delta = centre - yOf(d, (ny * w + nx) * 4);
+      if (delta === 0) { if (++zeroes > 2) return false; }
+      else if (delta < min) { min = delta; minX = nx; minY = ny; }
+      else if (delta > max) { max = delta; maxX = nx; maxY = ny; }
+    }
+  if (min === 0 || max === 0) return false;
+  return (manySiblings(d, minX, minY, w, h) && manySiblings(other, minX, minY, w, h)) ||
+    (manySiblings(d, maxX, maxY, w, h) && manySiblings(other, maxX, maxY, w, h));
+}
+
+// Overlays, at viewport points, the pixels where a replay cell differs from the recording frame on screen.
+function heat(canvas, overlay, viewport) {
+  const w = Math.round(viewport.width), h = Math.round(viewport.height), top = STATUS_BAR_PT;
+  recordingCanvas.width = w; recordingCanvas.height = h;
+  const rc = recordingCanvas.getContext("2d", { willReadFrequently: true });
+  rc.drawImage(video, 0, 0, w, h);
+  const rec = rc.getImageData(0, 0, w, h).data;
+  rc.drawImage(canvas, 0, 0, w, h);
+  const rep = rc.getImageData(0, 0, w, h).data;
+  overlay.width = w; overlay.height = h;
+  overlay.style.width = canvas.style.width; overlay.style.height = canvas.style.height;
+  const oc = overlay.getContext("2d"), out = oc.createImageData(w, h);
+  let count = 0;
+  for (let y = top; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (!differs(rec, rep, i) || antialiased(rec, x, y, w, h, rep) || antialiased(rep, x, y, w, h, rec)) continue;
+      out.data[i] = 213; out.data[i + 1] = 94; out.data[i + 2] = 0; out.data[i + 3] = 170;
+      count++;
+    }
+  oc.putImageData(out, 0, 0);
+  oc.fillStyle = "rgba(0,0,0,0.65)"; oc.fillRect(6, h - 26, 132, 20);
+  oc.fillStyle = "#fff"; oc.font = "12px system-ui"; oc.fillText(`this frame: ${(100 * count / (w * (h - top))).toFixed(1)} % differ`, 12, h - 12);
 }
 
 function seek(timeMs) {
@@ -183,6 +254,7 @@ video.onended = () => { $("play").textContent = "Play"; };
 video.onseeked = draw;
 $("speed").onchange = (e) => { video.playbackRate = Number(e.target.value); };
 $("scrub").oninput = (e) => { video.currentTime = Number(e.target.value); draw(); };
+$("heatmap").onchange = (e) => { document.body.classList.toggle("heat", e.target.checked); draw(); };
 $("kind").onchange = () => { listSegments(); current = -2; draw(); };
 $("app").onchange = (e) => { const u = new URL(location); u.searchParams.set("app", apps[e.target.value].app); u.searchParams.delete("t"); history.replaceState(null, "", u); loadApp(Number(e.target.value)); };
 window.onresize = draw;
