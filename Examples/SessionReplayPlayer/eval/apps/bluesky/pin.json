@@ -1,0 +1,6 @@
+{
+ "repo": "https://github.com/bluesky-social/social-app.git",
+ "commit": "2d795887199711e0497721a37940d51ea6976952",
+ "architecture": "React Native 0.88.1, New Architecture (Fabric), Expo SDK 58",
+ "sdk_revision": "aba1ea75c04b3b3cfb73c526428c09ca7996d483"
+}

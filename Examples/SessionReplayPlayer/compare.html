@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session replay beside its recording</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; font: 14px -apple-system, system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  header, .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  main { display: flex; gap: 16px; align-items: flex-start; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  figcaption { color: #888; }
+  video, #stage { border: 1px solid #8884; border-radius: 24px; overflow: hidden; background: #fff; }
+  canvas { display: block; }
+  input[type=range] { flex: 1; min-width: 240px; }
+  #about { color: #888; max-width: 60ch; }
+</style>
+</head>
+<body>
+<header>
+  <label for="run">Run</label><select id="run"></select>
+  <button id="play">Play</button>
+  <select id="speed"><option>1</option><option>2</option><option>4</option></select>×
+  <span id="clock">0.0 s</span>
+</header>
+<div class="row"><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"></div>
+<p id="about"></p>
+<main>
+  <figure><video id="video" muted playsinline preload="auto"></video><figcaption>Screen recording</figcaption></figure>
+  <figure><div id="stage"><canvas id="screen"></canvas></div><figcaption>Replay rebuilt from OTLP logs</figcaption></figure>
+</main>
+<script src="replay-player.js"></script>
+<script>
+"use strict";
+// A manifest lists runs: {id, label, about, logs, video, videoStartEpochMs}. videoStartEpochMs is
+// the app-clock time of the recording's first frame, as the eval aligns it (touches + video latency).
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("screen"), ctx = canvas.getContext("2d");
+let runs = [], run = null, timeline = null, images = new Map();
+
+async function loadRun(index) {
+  run = runs[index];
+  $("about").textContent = run.about || "";
+  const records = ReplayPlayer.parseOtlpLogs(await (await fetch(run.logs)).text());
+  const sessions = ReplayPlayer.sessions(records);
+  timeline = ReplayPlayer.buildTimeline(records, run.sessionId || sessions[sessions.length - 1].id);
+  images = new Map();
+  await Promise.all([...timeline.resources].map(([key, r]) => new Promise((done) => {
+    const image = new Image();
+    image.onload = () => { images.set(key, image); done(); };
+    image.onerror = done;
+    image.src = `data:${r.mimeType};base64,${r.data}`;
+  })));
+  video.src = run.video;
+  await new Promise((done) => { video.onloadedmetadata = done; });
+  $("scrub").max = video.duration;
+  video.currentTime = Math.max(0, (timeline.frames[0].timeMs - run.videoStartEpochMs) / 1000);
+  draw();
+}
+
+function draw() {
+  if (!timeline) return;
+  const timeMs = run.videoStartEpochMs + video.currentTime * 1000;
+  const frame = ReplayPlayer.composeAt(timeline, timeMs) || timeline.frames[0];
+  const height = Math.min(window.innerHeight - 180, 900);
+  const scale = height / frame.viewport.height;
+  canvas.width = Math.round(frame.viewport.width * scale); canvas.height = Math.round(height);
+  video.style.height = `${canvas.height}px`;
+  ReplayPlayer.render(ctx, frame, { scale, images, touches: ReplayPlayer.touchesNear(timeline, timeMs, 400) });
+  $("scrub").value = video.currentTime;
+  $("clock").textContent = `${video.currentTime.toFixed(1)} s`;
+}
+
+function tick() {
+  draw();
+  if (!video.paused) requestAnimationFrame(tick);
+}
+
+$("play").onclick = () => {
+  if (video.paused) { video.play(); $("play").textContent = "Pause"; requestAnimationFrame(tick); }
+  else { video.pause(); $("play").textContent = "Play"; }
+};
+video.onended = () => { $("play").textContent = "Play"; };
+video.onseeked = draw;
+$("speed").onchange = (e) => { video.playbackRate = Number(e.target.value); };
+$("scrub").oninput = (e) => { video.currentTime = Number(e.target.value); };
+$("run").onchange = (e) => { video.pause(); $("play").textContent = "Play"; loadRun(Number(e.target.value)); };
+
+(async () => {
+  const params = new URLSearchParams(location.search);
+  if (params.get("manifest")) {
+    runs = await (await fetch(params.get("manifest"))).json();
+  } else {
+    runs = [{ id: "run", label: "run", logs: params.get("logs"), video: params.get("video"),
+              videoStartEpochMs: Number(params.get("start")) }];
+  }
+  $("run").innerHTML = runs.map((r, i) => `<option value="${i}">${r.label}</option>`).join("");
+  const wanted = Math.max(0, runs.findIndex((r) => r.id === params.get("run")));
+  $("run").value = wanted;
+  loadRun(wanted);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Build profile for .revyl/config.yaml in the Wikipedia checkout made by apply.sh (.revyl/ is
+# never committed). Set app_id to your Revyl app ("otel-replay-wikipedia"), then:
+#   revyl build --build-profile replay --platform ios --json
+# Xcode 27.1 is required: Wikipedia uses UITraitCollection.verticalBarEdge, which the default
+# 27.0 image lacks. Derived data stays outside the checkout because the app's SwiftLint build
+# phase lints every Swift file under it, package checkouts included, and fails on them.
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                build_commands:
+                    - xcodebuild -project Wikipedia.xcodeproj -scheme Wikipedia -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath "$HOME/wmf-derived-data" -skipPackagePluginValidation -skipMacroValidation build
+                    - rm -rf dist && mkdir -p dist && cp -R "$HOME/wmf-derived-data/Build/Products/Release-iphonesimulator/Wikipedia.app" dist/
+                    - cat Wikipedia.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: dist/Wikipedia.app

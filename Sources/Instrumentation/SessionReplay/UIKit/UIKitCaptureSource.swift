@@ -1,0 +1,565 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#if os(iOS)
+  import ObjectiveC
+  import UIKit
+
+  /// Walks the foreground scene's windows, views and their plain sublayers in paint order, and
+  /// turns what each draws into wireframes in screen points.
+  @MainActor
+  final class UIKitCaptureSource: ReplayCaptureSource {
+    private let config: SessionReplayConfig
+    private let touches: @MainActor ([ReplayTouch]) -> Void
+    private let clicks: @MainActor (ReplayClick) -> Void
+    private var nextId: Int64 = 1
+    private var keyboardFrame: CGRect?
+    private var wireframes: [CapturedWireframe] = []
+    private var images: [Int: UIImage] = [:]
+    private var visited = Set<ObjectIdentifier>()
+    /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
+    /// draw the same text don't also become text bars.
+    private var swiftUITextFrames: [CGRect] = []
+    /// The privacy in force at each level of the walk: the nearest view override, and the least
+    /// role text gets inside a text input, so a field's own labels can't reveal what it holds.
+    private var privacyScopes: [(override: ReplayPrivacyOverride?, minimumRole: CapturedWireframe.TextRole)] = []
+    /// The secure or sensitive text input being edited, while touches are dropped.
+    private weak var sensitiveEditor: UIView?
+    private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
+    private static let maximumDepth = 128
+    /// Animations and scroll views found in this walk, and the ones enclosing the current layer.
+    private var groups: [CapturedGroup] = []
+    private var groupStack: [Int] = []
+    /// Scroll views found in the last walk, sampled at display rate while they move.
+    private var scrollViews: [(id: Int64, view: Weak<UIScrollView>)] = []
+    private var lastOffsets: [Int64: CGPoint] = [:]
+    private var scrollSamples: [ReplayScrollSample] = []
+    private var displayLink: CADisplayLink?
+    private var stillTicks = 0
+    private static let maximumScrollSamples = 600
+    private static let stillTicksBeforeStop = 6
+    private var changeMonitor: ReplayChangeMonitor?
+    /// Called on the first layer change after each walk, when `walksOnChange` is on.
+    var onChange: (@MainActor () -> Void)?
+
+    /// Content drawn outside the app's view tree, by class name, and the label its placeholder gets.
+    private static let opaqueContent: [(name: String, label: String)] = [
+      ("WKWebView", "web"),
+      ("_UIRemoteView", "remote"),
+      ("SFSafariView", "web"),
+      ("MTKView", "metal"),
+      ("GLKView", "opengl"),
+      ("AVPlayerView", "video"),
+      ("SCNView", "scene"),
+      ("ARSCNView", "camera"),
+    ]
+    private let opaqueClasses: [(AnyClass, String)]
+
+    init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
+         clicks: @escaping @MainActor (ReplayClick) -> Void) {
+      self.config = config
+      self.touches = touches
+      self.clicks = clicks
+      opaqueClasses = Self.opaqueContent.compactMap { entry in NSClassFromString(entry.name).map { ($0, entry.label) } }
+      let center = NotificationCenter.default
+      for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
+        observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+          nonisolated(unsafe) let input = note.object as? UIView
+          MainActor.assumeIsolated { self?.editingBegan(input) }
+        })
+      }
+      for name in [UITextField.textDidEndEditingNotification, UITextView.textDidEndEditingNotification] {
+        observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+          nonisolated(unsafe) let input = note.object as? UIView
+          MainActor.assumeIsolated { self?.editingEnded(input) }
+        })
+      }
+      if config.walksOnChange || config.samplesScrolling {
+        changeMonitor = ReplayChangeMonitor { [weak self] in self?.layersChanged() }
+      }
+    }
+
+    private func layersChanged() {
+      if config.walksOnChange { onChange?() }
+      startScrollSampling()
+    }
+
+    // MARK: - Scroll sampling
+
+    private func startScrollSampling() {
+      guard config.samplesScrolling, displayLink == nil, !scrollViews.isEmpty else { return }
+      stillTicks = 0
+      let link = CADisplayLink(target: DisplayLinkTarget { [weak self] in self?.sampleScrolls() ?? false },
+                               selector: #selector(DisplayLinkTarget.tick(_:)))
+      link.add(to: .main, forMode: .common)
+      displayLink = link
+    }
+
+    /// Samples the offsets of scroll views that moved since the last tick; returns whether to keep
+    /// sampling.
+    private func sampleScrolls() -> Bool {
+      let now = Date()
+      var moved = false
+      for (id, reference) in scrollViews {
+        guard let view = reference.value, view.window != nil else { continue }
+        let offset = view.contentOffset
+        guard offset != lastOffsets[id] else { continue }
+        lastOffsets[id] = offset
+        moved = true
+        if scrollSamples.count < Self.maximumScrollSamples {
+          scrollSamples.append(ReplayScrollSample(containerId: id, timestamp: now, x: Double(offset.x), y: Double(offset.y)))
+        }
+      }
+      stillTicks = moved ? 0 : stillTicks + 1
+      guard stillTicks > Self.stillTicksBeforeStop else { return true }
+      displayLink = nil
+      return false
+    }
+
+    deinit {
+      observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    func editingBegan(_ input: UIView?) {
+      if let input, ReplaySensitiveText.isSensitive(input) { sensitiveEditor = input }
+    }
+
+    func editingEnded(_ input: UIView?) {
+      if input === sensitiveEditor { sensitiveEditor = nil }
+    }
+
+    /// Whether a touch on `view` is dropped: while a secure or sensitive input is editing, since
+    /// taps then may spell out what is typed, and on views hidden from replay.
+    func suppressesTouch(on view: UIView?) -> Bool {
+      if sensitiveEditor != nil { return true }
+      var current = view
+      while let candidate = current {
+        if candidate.sessionReplayPrivacy == .hide { return true }
+        current = candidate.superview
+      }
+      return false
+    }
+
+    func keyboardWillChange(to frame: CGRect?) {
+      keyboardFrame = frame
+    }
+
+    func capture() -> ReplayCapture? {
+      guard let scene = Self.foregroundScene() else { return nil }
+      let windows = scene.windows
+        .filter { !$0.isHidden && $0.alpha > 0.01 }
+        .sorted { $0.windowLevel.rawValue < $1.windowLevel.rawValue }
+      guard !windows.isEmpty else { return nil }
+      return capture(windows: windows, bounds: scene.coordinateSpace.bounds, scale: Double(scene.screen.scale))
+    }
+
+    /// Walks `windows`, bottom first, into one capture.
+    func capture(windows: [UIWindow], bounds: CGRect, scale: Double) -> ReplayCapture {
+      changeMonitor?.reset()
+      wireframes.removeAll(keepingCapacity: true)
+      groups.removeAll(keepingCapacity: true)
+      groupStack.removeAll(keepingCapacity: true)
+      scrollViews.removeAll(keepingCapacity: true)
+      privacyScopes.removeAll(keepingCapacity: true)
+      images.removeAll(keepingCapacity: true)
+      visited.removeAll(keepingCapacity: true)
+
+      for window in windows {
+        if config.recordsTouches, window.gestureRecognizers?.contains(where: { $0 is ReplayTouchRecognizer }) != true {
+          window.addGestureRecognizer(ReplayTouchRecognizer(onTouches: touches, onClick: clicks) { [weak self] view in
+            self?.suppressesTouch(on: view) ?? false
+          })
+        }
+        let layer = window.layer
+        walk(layer: layer, root: layer, origin: window.frame.origin, clip: window.frame, opacity: 1, depth: 0)
+      }
+      if let keyboardFrame, keyboardFrame.intersects(bounds) {
+        wireframes.append(CapturedWireframe(Wireframe(id: 0, kind: .keyboard, frame: Self.rect(keyboardFrame),
+                                                      background: ReplayColor(red: 209, green: 212, blue: 219),
+                                                      label: "keyboard")))
+      }
+
+      let keyWindow = windows.last(where: \.isKeyWindow) ?? windows.last
+      let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
+      var capture = ReplayCapture(viewport: viewport, screen: keyWindow.flatMap { Self.screenName(of: $0.rootViewController) },
+                                  wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
+      scrollSamples.removeAll(keepingCapacity: true)
+      if config.privacy.images == .content, !images.isEmpty {
+        let images = images
+        let maximumDimension = config.maximumImageDimension
+        capture.finish = { wireframes in ReplayImageEncoder.resources(for: images, in: &wireframes, maximumDimension: maximumDimension) }
+      }
+      return capture
+    }
+
+    // MARK: - Walking
+
+    private func walk(layer modelLayer: CALayer, root: CALayer, origin: CGPoint, clip: CGRect, opacity: Double, depth: Int) {
+      guard depth < Self.maximumDepth, !modelLayer.isHidden, modelLayer.opacity > 0.01,
+            visited.insert(ObjectIdentifier(modelLayer)).inserted else { return }
+      let view = modelLayer.delegate as? UIView
+      if let view, view.isHidden || view.alpha <= 0.01 { return }
+      let scoped = view.map(enterPrivacyScope) ?? false
+      defer { if scoped { privacyScopes.removeLast() } }
+      let layer = modelLayer.presentation() ?? modelLayer
+      let rootLayer = modelLayer.presentation() != nil ? (root.presentation() ?? root) : root
+      var frame = layer.convert(layer.bounds, to: rootLayer)
+      frame = frame.offsetBy(dx: origin.x, dy: origin.y)
+      let opacity = opacity * Double(layer.opacity)
+      let clipsChildren = modelLayer.masksToBounds
+      let visible = frame.intersection(clip)
+
+      var pushedGroups = 0
+      defer { groupStack.removeLast(pushedGroups) }
+      var ownGroup: Int?
+      if config.capturesAnimations, modelLayer.animationKeys()?.isEmpty == false {
+        let animations = ReplayAnimationReader.animations(on: modelLayer, anchor: CGPoint(x: frame.midX, y: frame.midY))
+        let subtree = animations.filter(\.movesSubtree)
+        let own = animations.filter { !$0.movesSubtree }
+        if !subtree.isEmpty {
+          groups.append(CapturedGroup(animations: subtree))
+          groupStack.append(groups.count - 1)
+          pushedGroups += 1
+        }
+        if !own.isEmpty {
+          groups.append(CapturedGroup(animations: own))
+          ownGroup = groups.count - 1
+          groupStack.append(groups.count - 1)
+          pushedGroups += 1
+        }
+      }
+
+      if !visible.isNull, !visible.isEmpty {
+        if let view, view.sessionReplayPrivacy == .hide {
+          append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
+                 background: ReplayColor(red: 230, green: 230, blue: 230), label: "hidden")
+          return
+        }
+        if let view, let label = opaqueLabel(for: view) {
+          append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
+                 background: ReplayColor(red: 230, green: 230, blue: 230), label: label)
+          return
+        }
+        if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
+          append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
+                 background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
+        } else {
+          drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
+        }
+        if let view {
+          if !Self.drawsTextAboveSubviews(view) { drawContent(of: view, frame: frame, clip: clip, opacity: opacity) }
+        } else {
+          drawContent(of: layer, owner: modelLayer, frame: frame, clip: clip, opacity: opacity)
+        }
+      } else if clipsChildren || view?.sessionReplayPrivacy == .hide {
+        return
+      }
+      if ownGroup != nil {
+        groupStack.removeLast()
+        pushedGroups -= 1
+      }
+      defer {
+        if let view, Self.drawsTextAboveSubviews(view), !visible.isNull, !visible.isEmpty {
+          drawContent(of: view, frame: frame, clip: clip, opacity: opacity)
+        }
+      }
+
+      guard let sublayers = modelLayer.sublayers, !sublayers.isEmpty else { return }
+      let childClip = clipsChildren ? clip.intersection(frame) : clip
+      if childClip.isNull || childClip.isEmpty { return }
+      if config.samplesScrolling, let scrollView = view as? UIScrollView, !(scrollView is UITextView) {
+        let id = identifier(of: scrollView)
+        let offset = scrollView.contentOffset
+        lastOffsets[id] = offset
+        scrollViews.append((id: id, view: Weak(scrollView)))
+        groups.append(CapturedGroup(scroll: ReplayScroll(containerId: id, x: Double(offset.x), y: Double(offset.y))))
+        groupStack.append(groups.count - 1)
+        pushedGroups += 1
+      }
+      let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0) : nil } ?? []
+      let mark = swiftUITextFrames.count
+      swiftUITextFrames.append(contentsOf: swiftUIText.map { $0.frame.offsetBy(dx: frame.minX, dy: frame.minY) })
+      for sublayer in sublayers {
+        walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
+      }
+      swiftUITextFrames.removeSubrange(mark...)
+      if let view, !swiftUIText.isEmpty {
+        drawSwiftUIText(swiftUIText, of: view, origin: frame.origin, clip: childClip, opacity: opacity)
+      }
+    }
+
+    /// Opens a privacy scope for a view that sets an override or holds input text; returns whether
+    /// it did, so the caller closes it after the view's subtree.
+    private func enterPrivacyScope(of view: UIView) -> Bool {
+      let inputRole: CapturedWireframe.TextRole? = switch view {
+      case let field as UITextField: ReplaySensitiveText.isSensitive(field) ? .secure : .input
+      case let textView as UITextView where textView.isEditable || ReplaySensitiveText.isSensitive(textView):
+        ReplaySensitiveText.isSensitive(textView) ? .secure : .input
+      default: nil
+      }
+      guard view.sessionReplayPrivacy != nil || inputRole != nil else { return false }
+      let outer = privacyScopes.last ?? (override: nil, minimumRole: .none)
+      privacyScopes.append((override: view.sessionReplayPrivacy ?? outer.override,
+                            minimumRole: max(outer.minimumRole, inputRole ?? .none)))
+      return true
+    }
+
+    /// Text fields and text views draw their text in private subviews above their background, so
+    /// their text wireframe goes after their subviews in paint order.
+    private static func drawsTextAboveSubviews(_ view: UIView) -> Bool {
+      view is UITextField || view is UITextView
+    }
+
+    private func opaqueLabel(for view: UIView) -> String? {
+      for (opaqueClass, label) in opaqueClasses where view.isKind(of: opaqueClass as AnyClass) { return label }
+      if view.layer is CAMetalLayer { return "metal" }
+      return nil
+    }
+
+    private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
+      guard layer.compositingFilter == nil, layer.filters?.isEmpty ?? true else { return }
+      let background = layer.backgroundColor.flatMap(Self.color)
+      let borderWidth = Double(layer.borderWidth)
+      let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
+      var fill = background?.isVisible == true ? background : nil
+      if fill == nil, let shape = layer as? CAShapeLayer, let color = shape.fillColor.flatMap(Self.color), color.isVisible, shape.path != nil {
+        fill = color
+      }
+      guard fill != nil || border?.isVisible == true else { return }
+      append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill,
+             borderColor: border, borderWidth: borderWidth, cornerRadius: Double(layer.cornerRadius))
+    }
+
+    private func drawContent(of view: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
+      switch view {
+      case let label as UILabel:
+        let value = label.attributedText?.string ?? label.text ?? ""
+        guard !value.isEmpty, let font = label.font else { return }
+        appendText(value, role: .display, for: view, frame: frame, clip: clip, opacity: opacity, color: label.textColor,
+                   font: font, alignment: label.textAlignment, top: false, lines: label.numberOfLines)
+      case let field as UITextField:
+        let value = field.text ?? ""
+        let font = field.font ?? .systemFont(ofSize: 17)
+        let textFrame = field.textRect(forBounds: field.bounds).offsetBy(dx: frame.minX, dy: frame.minY)
+        guard !value.isEmpty else { return }
+        appendText(value, role: ReplaySensitiveText.isSensitive(field) ? .secure : .input, for: view, frame: textFrame, clip: clip,
+                   opacity: opacity, color: field.textColor, font: font, alignment: field.textAlignment, top: false)
+      case let textView as UITextView:
+        let value = textView.text ?? ""
+        guard !value.isEmpty else { return }
+        let inset = textView.textContainerInset
+        let visibleText = CGRect(x: frame.minX + inset.left, y: frame.minY + inset.top - textView.contentOffset.y,
+                                 width: frame.width - inset.left - inset.right, height: textView.contentSize.height)
+        appendText(value, role: ReplaySensitiveText.isSensitive(textView) ? .secure : textView.isEditable ? .input : .display, for: view, frame: visibleText,
+                   clip: clip.intersection(frame), opacity: opacity, color: textView.textColor,
+                   font: textView.font ?? .systemFont(ofSize: 17), alignment: textView.textAlignment, top: true, lines: 0)
+      case let imageView as UIImageView:
+        guard let image = imageView.image else { return }
+        let tint = image.isSymbolImage ? Self.color(imageView.tintColor.cgColor) : nil
+        let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
+                           label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
+        if config.privacy.images == .content, let index { images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : image }
+      case let effect as UIVisualEffectView where effect.effect != nil:
+        append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
+               background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
+               cornerRadius: Double(max(effect.layer.cornerRadius, effect.contentView.layer.cornerRadius)))
+      case let toggle as UISwitch:
+        let on = toggle.isOn
+        let track = on ? (toggle.onTintColor ?? .systemGreen) : .systemGray5
+        append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
+               background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
+      default:
+        return
+      }
+    }
+
+    private func drawContent(of layer: CALayer, owner: CALayer, frame: CGRect, clip: CGRect, opacity: Double) {
+      if layer.contents != nil, Self.isSwiftUIDrawing(layer) {
+        // SwiftUI draws text, and some images, into a bitmap. Text its host's display list already
+        // gave is skipped; anything else stays a masked text bar sized to the layer.
+        if swiftUITextFrames.contains(where: { Self.overlap(of: frame, with: $0) > 0.5 }) { return }
+        let size = Double(min(34, max(9, frame.height * 0.7)))
+        let length = max(1, Int(Double(frame.width) / (size * 0.5)))
+        append(.text, for: owner, slot: 1, frame: frame, clip: clip, opacity: opacity,
+               text: ReplayText(value: nil, maskedLength: length, color: nil, fontSize: size,
+                                maximumLines: frame.height > size * 1.8 ? 0 : 1),
+               label: "drawn")
+        return
+      }
+      guard let textLayer = layer as? CATextLayer else { return }
+      let value = (textLayer.string as? String) ?? (textLayer.string as? NSAttributedString)?.string ?? ""
+      guard !value.isEmpty else { return }
+      let color = textLayer.foregroundColor.flatMap(Self.color)
+      append(.text, for: owner, slot: 1, frame: frame, clip: clip, opacity: opacity,
+             text: ReplayText(value: value, color: color, fontSize: Double(textLayer.fontSize)), role: .display)
+    }
+
+    /// Text runs from a SwiftUI host's display list, painted above the host's layers.
+    private func drawSwiftUIText(_ runs: [SwiftUIDisplayList.TextRun], of host: UIView, origin: CGPoint, clip: CGRect,
+                                 opacity: Double) {
+      let hostId = identifier(of: host)
+      for (index, run) in runs.enumerated() {
+        let attributes = run.text.attributes(at: 0, effectiveRange: nil)
+        let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
+        let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
+        let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
+        let frame = run.frame.offsetBy(dx: origin.x, dy: origin.y)
+        let wraps = frame.height > font.lineHeight * 1.5
+        let text = ReplayText(value: run.text.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
+                              isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                              alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
+                              isTopAligned: wraps, maximumLines: wraps ? 0 : 1)
+        append(.text, id: Self.swiftUITextIdBase | hostId << 24 | Int64(index & 0xFFFFFF), frame: frame, clip: clip,
+               opacity: opacity, text: text, role: .display)
+      }
+    }
+
+    /// SwiftUI text wireframes take ids above every view's, from the host's id and the run's paint order.
+    private static let swiftUITextIdBase: Int64 = 1 << 50
+
+    /// The share of `rect`'s area that `other` covers.
+    private static func overlap(of rect: CGRect, with other: CGRect) -> Double {
+      let area = rect.width * rect.height
+      guard area > 0 else { return 0 }
+      let shared = rect.intersection(other)
+      return shared.isNull ? 0 : Double(shared.width * shared.height / area)
+    }
+
+    private static func isSwiftUIDrawing(_ layer: CALayer) -> Bool {
+      NSStringFromClass(type(of: layer)).hasSuffix("CGDrawingLayer")
+    }
+
+    /// Views that draw a material: a sheet's card, a blur, or a floating bar's platter. They draw
+    /// through layer filters whose colours mean nothing alone, so replay paints a light material.
+    private static func materialCornerRadius(of view: UIView, frame: CGRect) -> Double? {
+      let name = NSStringFromClass(type(of: view))
+      if name.hasSuffix("_UIVisualEffectBackgroundView") { return Double(max(view.layer.cornerRadius, view.superview?.layer.cornerRadius ?? 0)) }
+      if name.hasSuffix("PlatterView") { return Double(frame.height / 2) }
+      return nil
+    }
+
+    private static func isSwiftUIHost(_ view: UIView) -> Bool {
+      NSStringFromClass(type(of: view)).contains("Hosting")
+    }
+
+    /// How a player fits an image into its frame: `fill` crops, `fit` letterboxes, none stretches.
+    private static func contentModeLabel(_ mode: UIView.ContentMode) -> String? {
+      switch mode {
+      case .scaleAspectFill: return "fill"
+      case .scaleAspectFit, .center: return "fit"
+      default: return nil
+      }
+    }
+
+    // MARK: - Wireframes
+
+    private func appendText(_ value: String, role: CapturedWireframe.TextRole, for view: UIView, frame: CGRect, clip: CGRect,
+                            opacity: Double, color: UIColor?, font: UIFont, alignment: NSTextAlignment, top: Bool,
+                            lines: Int = 1) {
+      let resolved = color?.resolvedColor(with: view.traitCollection)
+      let text = ReplayText(value: value, color: resolved.flatMap { Self.color($0.cgColor) }, fontSize: Double(font.pointSize),
+                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                            alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines)
+      append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, text: text, role: role)
+    }
+
+    @discardableResult
+    private func append(_ kind: Wireframe.Kind, for owner: AnyObject, slot: Int64, frame: CGRect, clip: CGRect, opacity: Double,
+                        background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
+                        cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
+                        role: CapturedWireframe.TextRole = .none) -> Int? {
+      append(kind, id: identifier(of: owner) * 8 + slot, frame: frame, clip: clip, opacity: opacity, background: background,
+             borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role)
+    }
+
+    @discardableResult
+    private func append(_ kind: Wireframe.Kind, id: Int64, frame: CGRect, clip: CGRect, opacity: Double,
+                        background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
+                        cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
+                        role: CapturedWireframe.TextRole = .none) -> Int? {
+      guard frame.width > 0, frame.height > 0 else { return nil }
+      let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
+                                clip: Self.rect(clip), background: background, borderColor: borderColor,
+                                borderWidth: borderWidth, cornerRadius: cornerRadius,
+                                opacity: (opacity * 100).rounded() / 100, text: text, label: label)
+      let scope = privacyScopes.last
+      let textRole = text == nil ? role : max(role, scope?.minimumRole ?? .none)
+      wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))
+      return wireframes.count - 1
+    }
+
+    private nonisolated(unsafe) static var identifierKey: UInt8 = 0
+
+    private func identifier(of owner: AnyObject) -> Int64 {
+      if let number = objc_getAssociatedObject(owner, &Self.identifierKey) as? NSNumber { return number.int64Value }
+      nextId += 1
+      objc_setAssociatedObject(owner, &Self.identifierKey, NSNumber(value: nextId), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+      return nextId
+    }
+
+    // MARK: - Conversions
+
+    static func rect(_ rect: CGRect) -> ReplayRect {
+      ReplayRect(x: Double(rect.minX), y: Double(rect.minY), width: Double(rect.width), height: Double(rect.height))
+    }
+
+    static func color(_ cgColor: CGColor) -> ReplayColor? {
+      guard let srgb = CGColorSpace(name: CGColorSpace.sRGB),
+            let converted = cgColor.converted(to: srgb, intent: .defaultIntent, options: nil),
+            let components = converted.components, components.count >= 3 else { return nil }
+      return ReplayColor(normalizedRed: Double(components[0]), green: Double(components[1]), blue: Double(components[2]),
+                         alpha: Double(components.count > 3 ? components[3] : converted.alpha))
+    }
+
+    private static func alignment(_ alignment: NSTextAlignment, in view: UIView) -> ReplayText.Alignment {
+      switch alignment {
+      case .center: return .center
+      case .right: return .right
+      case .natural, .justified:
+        return view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? .right : .left
+      default: return .left
+      }
+    }
+
+    static func foregroundScene() -> UIWindowScene? {
+      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      return scenes.first { $0.activationState == .foregroundActive } ?? scenes.first { $0.activationState == .foregroundInactive }
+    }
+
+    /// The type name of the view controller on top: presented, then the selected tab, then the top of
+    /// a navigation stack.
+    static func screenName(of root: UIViewController?) -> String? {
+      var current = root
+      var depth = 0
+      while let controller = current, depth < 32 {
+        depth += 1
+        if let presented = controller.presentedViewController, !presented.isBeingDismissed {
+          current = presented
+        } else if let tabs = controller as? UITabBarController, let selected = tabs.selectedViewController {
+          current = selected
+        } else if let navigation = controller as? UINavigationController, let top = navigation.topViewController {
+          current = top
+        } else {
+          break
+        }
+      }
+      return current.map { String(describing: type(of: $0)) }
+    }
+  }
+  final class Weak<Object: AnyObject> {
+    weak var value: Object?
+    init(_ value: Object) { self.value = value }
+  }
+
+  /// Forwards display-link ticks without the link retaining the capture source.
+  @MainActor
+  private final class DisplayLinkTarget: NSObject {
+    private let action: @MainActor () -> Bool
+    init(_ action: @escaping @MainActor () -> Bool) { self.action = action }
+    @objc func tick(_ link: CADisplayLink) {
+      if !action() { link.invalidate() }
+    }
+  }
+#endif

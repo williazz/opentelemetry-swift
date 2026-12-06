@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session replay player</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; font: 14px -apple-system, system-ui, sans-serif; }
+  body { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 16px; padding: 16px; }
+  #stage { border: 1px solid #8884; border-radius: 24px; overflow: hidden; background: #fff; }
+  canvas { display: block; }
+  aside { min-width: 280px; display: flex; flex-direction: column; gap: 10px; }
+  #drop { border: 2px dashed #8886; border-radius: 8px; padding: 12px; text-align: center; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  input[type=range] { flex: 1; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+  dt { color: #888; } dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  #log { font: 12px ui-monospace, monospace; max-height: 40vh; overflow: auto; border: 1px solid #8883; border-radius: 6px; padding: 6px; }
+  #log div.on { background: #0072B233; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="screen" width="390" height="844"></canvas></div>
+<aside>
+  <div id="drop">Drop an OTLP JSON logs file (one ExportLogsServiceRequest per line), or <input type="file" id="file"></div>
+  <div class="row"><label for="session">Session</label><select id="session"></select></div>
+  <div class="row"><button id="play">Play</button><select id="speed"><option>1</option><option>2</option><option>4</option></select>×
+    <label><input type="checkbox" id="outline"> outlines</label></div>
+  <div class="row"><input type="range" id="scrub" min="0" max="0" value="0"><span id="clock">0.0 s</span></div>
+  <dl id="facts"></dl>
+  <div id="log"></div>
+</aside>
+<script src="replay-player.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const canvas = $("screen"), ctx = canvas.getContext("2d");
+let records = [], timeline = null, images = new Map(), now = 0, playing = false, last = 0;
+
+async function load(text) {
+  records = ReplayPlayer.parseOtlpLogs(text);
+  const sessions = ReplayPlayer.sessions(records);
+  $("session").innerHTML = sessions.map((s) => `<option value="${s.id}">${s.id.slice(0, 8)}… ${(s.end - s.start) / 1000 | 0}s, ${s.records} records</option>`).join("");
+  const wanted = new URLSearchParams(location.search).get("session");
+  const chosen = sessions.find((s) => wanted && s.id.startsWith(wanted.toUpperCase())) || sessions[sessions.length - 1];
+  if (chosen) { $("session").value = chosen.id; select(chosen.id); }
+}
+
+async function select(id) {
+  timeline = ReplayPlayer.buildTimeline(records, id);
+  images = new Map();
+  await Promise.all([...timeline.resources].map(([key, r]) => new Promise((done) => {
+    const image = new Image();
+    image.onload = () => { images.set(key, image); done(); };
+    image.onerror = done;
+    image.src = `data:${r.mimeType};base64,${r.data}`;
+  })));
+  const frames = timeline.frames;
+  $("scrub").min = frames[0].timeMs; $("scrub").max = frames[frames.length - 1].timeMs;
+  now = frames[0].timeMs;
+  const bytes = frames.reduce((n, f) => n + f.bytes, 0);
+  const minutes = Math.max(1 / 60, (frames[frames.length - 1].timeMs - frames[0].timeMs) / 60000);
+  const lastStats = frames[frames.length - 1].stats, firstStats = frames[0].stats;
+  const mainMs = lastStats && firstStats ? (lastStats[1] - firstStats[1]) / 1000 : NaN;
+  const walks = lastStats && firstStats ? lastStats[0] - firstStats[0] : NaN;
+  $("facts").innerHTML = [
+    ["records", `${frames.length} (${frames.filter((f) => f.kind === "snapshot").length} snapshots)`],
+    ["body bytes", `${(bytes / 1024).toFixed(1)} KB, ${(bytes / 1024 / minutes).toFixed(1)} KB/min`],
+    ["main thread", `${mainMs.toFixed(1)} ms over ${walks} walks, ${(mainMs / minutes).toFixed(1)} ms/min`],
+    ["lost records", timeline.gaps.length ? timeline.gaps.map((g) => `${g[0]}→${g[1]}`).join(", ") : "none"],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("") + `<dt>screen</dt><dd id="scr"></dd>`;
+  $("log").innerHTML = frames.map((f, i) => `<div data-i="${i}" data-t="${f.timeMs}">#${f.sequence} ${f.kind} ${((f.timeMs - frames[0].timeMs) / 1000).toFixed(2)}s ${f.bytes}B</div>`).join("");
+  draw();
+}
+
+function draw() {
+  if (!timeline) return;
+  const frame = ReplayPlayer.composeAt(timeline, now);
+  if (!frame) return;
+  const scale = Math.min(1, (window.innerHeight - 40) / frame.viewport.height);
+  canvas.width = Math.round(frame.viewport.width * scale); canvas.height = Math.round(frame.viewport.height * scale);
+  ReplayPlayer.render(ctx, frame, { scale, images, touches: ReplayPlayer.touchesNear(timeline, now, 400) });
+  if ($("outline").checked) {
+    ctx.save(); ctx.scale(scale, scale); ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 0.5;
+    for (const w of frame.wireframes) ctx.strokeRect(...w.f);
+    ctx.restore();
+  }
+  $("scrub").value = now;
+  $("clock").textContent = `${((now - timeline.frames[0].timeMs) / 1000).toFixed(1)} s`;
+  $("scr").textContent = frame.screen || "";
+  for (const el of $("log").querySelectorAll(".on")) el.classList.remove("on");
+  const row = $("log").querySelector(`[data-i="${timeline.frames.indexOf(frame)}"]`);
+  if (row) { row.classList.add("on"); if (playing) row.scrollIntoView({ block: "nearest" }); }
+}
+
+function tick(t) {
+  if (!playing) return;
+  now += (t - last) * Number($("speed").value); last = t;
+  if (now >= Number($("scrub").max)) { now = Number($("scrub").max); playing = false; $("play").textContent = "Play"; }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+$("play").onclick = () => {
+  playing = !playing; $("play").textContent = playing ? "Pause" : "Play";
+  if (playing) { if (now >= Number($("scrub").max)) now = Number($("scrub").min); last = performance.now(); requestAnimationFrame(tick); }
+};
+$("scrub").oninput = (e) => { now = Number(e.target.value); draw(); };
+$("outline").onchange = draw;
+$("session").onchange = (e) => select(e.target.value);
+$("log").onclick = (e) => { const t = e.target.dataset.t; if (t) { now = Number(t); draw(); } };
+$("file").onchange = async (e) => load(await e.target.files[0].text());
+$("drop").ondragover = (e) => e.preventDefault();
+$("drop").ondrop = async (e) => { e.preventDefault(); load(await e.dataTransfer.files[0].text()); };
+const src = new URLSearchParams(location.search).get("src");
+if (src) fetch(src).then((r) => r.text()).then(load);
+</script>
+</body>
+</html>
