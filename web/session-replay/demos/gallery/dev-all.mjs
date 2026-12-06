@@ -7,7 +7,7 @@ const only = process.argv.slice(2);
 
 const children = [];
 function run(name, command, args) {
-  const child = spawn(command, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"], env: process.env });
+  const child = spawn(command, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NUXT_TELEMETRY_DISABLED: "1" } });
   const prefix = `[${name}] `;
   const forward = (stream, out) => {
     let buffer = "";

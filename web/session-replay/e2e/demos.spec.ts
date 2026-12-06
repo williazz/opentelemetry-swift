@@ -70,6 +70,14 @@ for (const demo of pages) {
   });
 }
 
+for (const id of ["next", "nuxt", "svelte"].filter((d) => !only || only.includes(d))) {
+  test(`${id} renders the element in server HTML`, async ({ request }) => {
+    const response = await request.get(`${GALLERY}/${id}/`);
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).toMatch(/<otel-session-replay[^>]*data-testid="replay"/);
+  });
+}
+
 test("pauses in a background tab and resumes when visible", async ({ page }) => {
   test.skip(!!only && !only.includes("static-server"));
   await page.goto("http://localhost:5180/");
