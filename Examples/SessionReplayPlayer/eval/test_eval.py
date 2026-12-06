@@ -226,6 +226,23 @@ def test_gap_cost_splits_bytes_by_motion_and_takes_the_walk_tail_per_interval():
     motion_bytes = sum(len(json.dumps(b).encode()) for b in bodies[:2])
     assert result["body_kb_per_min_motion"] == round(motion_bytes / 1024 / (0.5 / 60), 1)
     assert result["arm"] == "c1"
+    assert result["deferred_ms_max"] is None
+    assert result["turn_ms_max"] == 17.0
+
+
+def test_gap_cost_counts_deferred_turns_in_the_longest_main_thread_turn():
+    bodies = [{"v": 1, "ts": 1000, "st": [1, 2000, 2000, 0]}, {"v": 1, "ts": 2000, "st": [2, 24000, 5000, 18000]}]
+    records = [{"eventName": "session.replay.mutation", "body": {"stringValue": json.dumps(b)}} for b in bodies]
+    with tempfile.TemporaryDirectory() as directory:
+        run_dir = Path(directory)
+        (run_dir / "logs.jsonl").write_text(json.dumps({"resourceLogs": [{"scopeLogs": [{"logRecords": records}]}]}) + "\n")
+        (run_dir / "run.json").write_text(json.dumps({"run_id": "d", "arm": "after"}))
+        result = gap_cost.measure(run_dir)
+    assert result["walk_ms_max"] == 5.0
+    assert result["slow_walk_records"] == 0
+    assert result["deferred_ms_max"] == 18.0
+    assert result["turn_ms_max"] == 18.0
+    assert result["slow_turn_records"] == 1
 
 
 if __name__ == "__main__":
