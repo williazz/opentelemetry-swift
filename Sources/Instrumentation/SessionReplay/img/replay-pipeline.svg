@@ -35,7 +35,7 @@
     <text x="905" y="116">frames from logs</text>
   </g>
   <g fill="#b45f06" text-anchor="middle" font-size="12">
-    <text x="100" y="160">p50 1.6 ms per walk¹</text>
+    <text x="100" y="160">p50 1.31 ms per walk¹</text>
     <text x="265" y="160">no main-thread time</text>
     <text x="430" y="160">mutation or snapshot</text>
     <text x="745" y="160">every 5 s by default</text>
