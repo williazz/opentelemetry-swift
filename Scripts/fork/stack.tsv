@@ -27,3 +27,4 @@ branch	dev/session-replay	feat(sessionreplay): record logs-based ios session rep
 branch	dev/session-replay-viewer	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay
 patch	navfix
 patch	navhangfix
+patch	fossaguard
