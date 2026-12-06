@@ -17,6 +17,7 @@
 		DB286F502EC3007300F39808 /* Crash in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F4F2EC3007300F39808 /* Crash */; };
 		DB286F542EC3007300F39808 /* MincoreLaunchInstrumentation in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F532EC3007300F39808 /* MincoreLaunchInstrumentation */; };
 		DB286F562EC3007300F39808 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F552EC3007300F39808 /* SwiftProtobuf */; };
+		A17C4E022F10AA0100000002 /* AppHang in Frameworks */ = {isa = PBXBuildFile; productRef = A17C4E012F10AA0100000001 /* AppHang */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -62,6 +63,7 @@
 				DB286F502EC3007300F39808 /* Crash in Frameworks */,
 				DB286F542EC3007300F39808 /* MincoreLaunchInstrumentation in Frameworks */,
 				DB286F562EC3007300F39808 /* SwiftProtobuf in Frameworks */,
+				A17C4E022F10AA0100000002 /* AppHang in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +133,7 @@
 				DB286F4F2EC3007300F39808 /* Crash */,
 				DB286F532EC3007300F39808 /* MincoreLaunchInstrumentation */,
 				DB286F552EC3007300F39808 /* SwiftProtobuf */,
+				A17C4E012F10AA0100000001 /* AppHang */,
 			);
 			productName = HackerNewsDemo;
 			productReference = 306BC6982E00C6AA00F19E48 /* HackerNewsDemo.app */;
@@ -578,6 +581,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = DB286F572EC3007300F39808 /* XCRemoteSwiftPackageReference "swift-protobuf" */;
 			productName = SwiftProtobuf;
+		};
+		A17C4E012F10AA0100000001 /* AppHang */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
+			productName = AppHang;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
