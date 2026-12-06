@@ -3,8 +3,8 @@
 
     python eval/gap_cost.py <run_dir>
 
-Needs eval/motion-step.csv from motion_score.py, whose motion flags mark when the recording moved.
-Writes eval/gap-cost.json with:
+Body bytes by motion need eval/motion-step.csv from motion_score.py, whose motion flags mark when
+the recording moved; without it (replay off) they are left out. Writes eval/gap-cost.json with:
 
 - walk_ms_interval_p99: p99 over consecutive replay records of (walk µs added) / (walks added), the
   mean walk time in each interval. Records carry cumulative walk counters (`st`), not single walks,
@@ -46,10 +46,11 @@ def measure(run_dir: Path) -> dict:
     counters = sorted((b["ts"], b["st"]) for b in bodies if b["st"] and b["ts"])
     interval_ms = [(us1 - us0) / 1000 / (w1 - w0) for (_, (w0, us0)), (_, (w1, us1)) in zip(counters, counters[1:]) if w1 > w0]
 
-    samples = list(csv.DictReader((run_dir / "eval" / "motion-step.csv").open()))
+    motion_csv = run_dir / "eval" / "motion-step.csv"
+    samples = list(csv.DictReader(motion_csv.open())) if motion_csv.exists() else []
     times = [float(s["app_ms"]) for s in samples]
     flags = [s["motion"] == "1" for s in samples]
-    fps_interval_s = (times[-1] - times[0]) / 1000 / max(1, len(times) - 1)
+    fps_interval_s = (times[-1] - times[0]) / 1000 / max(1, len(times) - 1) if times else 0
     motion_minutes = sum(flags) * fps_interval_s / 60
     still_minutes = (len(flags) - sum(flags)) * fps_interval_s / 60
     motion_bytes = still_bytes = 0
