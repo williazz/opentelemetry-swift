@@ -101,6 +101,7 @@
     const frames = [];
     const resources = new Map();
     const gaps = [];
+    const scrollSamples = new Map();
     let state = null;
     let lastSequence = null;
     for (const record of own) {
@@ -111,14 +112,22 @@
         resources.set(body.id, { mimeType: body.mt, width: body.w, height: body.h, data: body.d });
         continue;
       }
+      const timeMs = body.ts || record.timeMs;
+      for (const [id, t, x, y] of body.ss || []) {
+        if (!scrollSamples.has(id)) scrollSamples.set(id, []);
+        scrollSamples.get(id).push([t, x, y]);
+      }
       if (record.eventName === EVENTS.snapshot) {
-        state = { viewport: { width: body.vp[0], height: body.vp[1], scale: body.vp[2] }, screen: body.scr || null, wireframes: body.wf };
+        state = { viewport: { width: body.vp[0], height: body.vp[1], scale: body.vp[2] }, screen: body.scr || null, wireframes: body.wf,
+                  animations: body.an || [], scrolls: body.sc || [] };
       } else if (record.eventName === EVENTS.mutation) {
         if (!state) continue;
         state = {
           viewport: body.vp ? { width: body.vp[0], height: body.vp[1], scale: body.vp[2] } : state.viewport,
           screen: "scr" in body ? body.scr : state.screen,
           wireframes: (body.add || body.rm || body.up) ? applyMutation(state.wireframes, body) : state.wireframes,
+          animations: state.animations.filter((a) => animationEnd(a) > timeMs).concat(body.an || []),
+          scrolls: body.sc || state.scrolls,
         };
       }
       frames.push({
@@ -131,7 +140,150 @@
         ...state,
       });
     }
-    return { frames, resources, gaps };
+    for (const samples of scrollSamples.values()) samples.sort((a, b) => a[0] - b[0]);
+    return { frames, resources, gaps, scrollSamples };
+  }
+
+  // When a declared animation stops changing; never for one that repeats forever.
+  function animationEnd(a) {
+    if (a.rc === -1) return Infinity;
+    return a.b + a.d * Math.max(1, a.rc || 1) * (a.ar ? 2 : 1);
+  }
+
+  function bezier(tf, u) {
+    const [x1, y1, x2, y2] = tf;
+    const at = (a, b, s) => 3 * a * s * (1 - s) * (1 - s) + 3 * b * s * s * (1 - s) + s * s * s;
+    let lo = 0, hi = 1, s = u;
+    for (let i = 0; i < 30; i += 1) {
+      const x = at(x1, x2, s);
+      if (Math.abs(x - u) < 1e-5) break;
+      if (x < u) lo = s; else hi = s;
+      s = (lo + hi) / 2;
+    }
+    return at(y1, y2, s);
+  }
+
+  // Core Animation's spring from 0 to 1, t in seconds: a damped oscillator with initial velocity v0.
+  function spring([mass, stiffness, damping, v0], t) {
+    const w0 = Math.sqrt(stiffness / mass);
+    const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+    if (zeta < 1) {
+      const wd = w0 * Math.sqrt(1 - zeta * zeta);
+      return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + ((zeta * w0 - v0) / wd) * Math.sin(wd * t));
+    }
+    if (zeta === 1) return 1 - Math.exp(-w0 * t) * (1 + (w0 - v0) * t);
+    const root = Math.sqrt(zeta * zeta - 1);
+    const r1 = -w0 * (zeta - root), r2 = -w0 * (zeta + root);
+    const c1 = (-v0 - r2) / (r1 - r2);
+    return 1 - (c1 * Math.exp(r1 * t) + (1 - c1) * Math.exp(r2 * t));
+  }
+
+  // A declared animation's value at timeMs, clamped to its active span.
+  function animationValue(a, timeMs) {
+    const iterations = a.rc === -1 ? Infinity : Math.max(1, a.rc || 1);
+    const span = iterations * (a.ar ? 2 : 1);
+    let local = a.d > 0 ? (timeMs - a.b) / a.d : 1;
+    local = Math.max(0, Math.min(span, local));
+    let k = Math.floor(local), u = local - k;
+    if (local === span && span > 0 && Number.isFinite(span)) { k = span - 1; u = 1; }
+    if (a.ar && k % 2 === 1) u = 1 - u;
+    const e = a.sp ? spring(a.sp, (u * a.d) / 1000) : a.tf ? bezier(a.tf, u) : u;
+    if (a.kf) {
+      const times = a.kt || a.kf.map((_, i) => i / (a.kf.length - 1));
+      let i = 0;
+      while (i < times.length - 2 && e > times[i + 1]) i += 1;
+      const w = times[i + 1] > times[i] ? (e - times[i]) / (times[i + 1] - times[i]) : 1;
+      return a.kf[i].map((v, j) => v + (a.kf[i + 1][j] - v) * Math.max(0, Math.min(1, w)));
+    }
+    return a.from.map((v, j) => v + (a.to[j] - v) * e);
+  }
+
+  function rgba(color) {
+    const v = parseInt(color.slice(0, 6), 16);
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255, color.length > 6 ? parseInt(color.slice(6, 8), 16) : 255];
+  }
+
+  function toHex(c) {
+    const b = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+    return b(c[0]) + b(c[1]) + b(c[2]) + (Math.round(c[3]) >= 255 ? "" : b(c[3]));
+  }
+
+  function inside(clip, frame) {
+    return clip[0] >= frame[0] && clip[1] >= frame[1] && clip[0] + clip[2] <= frame[0] + frame[2] && clip[1] + clip[3] <= frame[1] + frame[3];
+  }
+
+  // `layer` is the frame of the range's first wireframe, the animated layer; clips inside it move with it.
+  function applyAnimation(wf, a, now, then, layer) {
+    const f = wf.f.slice();
+    if (a.kp === "position" || a.kp === "transform.translation") {
+      const dx = now[0] - then[0], dy = now[1] - then[1];
+      f[0] += dx; f[1] += dy;
+      const cl = wf.cl && layer && inside(wf.cl, layer) ? [wf.cl[0] + dx, wf.cl[1] + dy, wf.cl[2], wf.cl[3]] : wf.cl;
+      return { ...wf, f, cl };
+    }
+    if (a.kp === "opacity") {
+      if (Math.abs(then[0]) < 1e-3) return wf;
+      return { ...wf, op: Math.max(0, Math.min(1, (wf.op === undefined ? 1 : wf.op) * (now[0] / then[0]))) };
+    }
+    if (a.kp === "transform.scale") {
+      const o = a.o || [f[0] + f[2] / 2, f[1] + f[3] / 2];
+      const sx = Math.abs(then[0]) < 1e-3 ? 1 : now[0] / then[0], sy = Math.abs(then[1]) < 1e-3 ? 1 : now[1] / then[1];
+      return { ...wf, f: [o[0] + (f[0] - o[0]) * sx, o[1] + (f[1] - o[1]) * sy, f[2] * sx, f[3] * sy] };
+    }
+    if (a.kp === "bounds.size") {
+      const dw = now[0] - then[0], dh = now[1] - then[1];
+      return { ...wf, f: [f[0] - dw / 2, f[1] - dh / 2, f[2] + dw, f[3] + dh] };
+    }
+    if (a.kp === "backgroundColor" && wf.bg) {
+      const c = rgba(wf.bg);
+      return { ...wf, bg: toHex(c.map((v, j) => v + now[j] - then[j])) };
+    }
+    if (a.kp === "cornerRadius") return { ...wf, cr: Math.max(0, (wf.cr || 0) + now[0] - then[0]) };
+    return wf;
+  }
+
+  function scrollOffsetAt(samples, timeMs) {
+    let lo = 0, hi = samples.length - 1, found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (samples[mid][0] <= timeMs) { found = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    if (found < 0) return null;
+    const a = samples[found], b = samples[found + 1];
+    if (!b) return a;
+    const w = (timeMs - a[0]) / Math.max(1, b[0] - a[0]);
+    return [timeMs, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+  }
+
+  // The frame on screen at timeMs, with declared animations and sampled scroll offsets played
+  // forward from the last record. Records without them step, as frameAt does.
+  function composeAt(timeline, timeMs) {
+    const frame = frameAt(timeline, timeMs);
+    if (!frame) return null;
+    const animations = (frame.animations || []);
+    const scrolls = frame.scrolls || [];
+    if (!animations.length && !scrolls.length) return frame;
+    let wireframes = frame.wireframes;
+    const indexOf = new Map(wireframes.map((wf, i) => [wf.id, i]));
+    const edit = (first, last, change) => {
+      const i0 = indexOf.get(first), i1 = indexOf.get(last);
+      if (i0 === undefined || i1 === undefined || i1 < i0) return;
+      if (wireframes === frame.wireframes) wireframes = wireframes.slice();
+      for (let i = i0; i <= i1; i += 1) wireframes[i] = change(wireframes[i]);
+    };
+    for (const [id, first, last, x, y] of scrolls) {
+      const offset = scrollOffsetAt((timeline.scrollSamples && timeline.scrollSamples.get(id)) || [], timeMs);
+      if (!offset || offset[0] <= frame.timeMs) continue;
+      const dx = x - offset[1], dy = y - offset[2];
+      if (dx || dy) edit(first, last, (wf) => ({ ...wf, f: [wf.f[0] + dx, wf.f[1] + dy, wf.f[2], wf.f[3]] }));
+    }
+    for (const a of animations) {
+      if (!a.from && !a.kf) continue;
+      const now = animationValue(a, timeMs), then = animationValue(a, frame.timeMs);
+      const layer = indexOf.has(a.id) ? frame.wireframes[indexOf.get(a.id)].f : null;
+      edit(a.id, a.n === undefined ? a.id : a.n, (wf) => applyAnimation(wf, a, now, then, layer));
+    }
+    return { ...frame, wireframes };
   }
 
   function frameAt(timeline, timeMs) {
@@ -303,5 +455,5 @@
     }
   }
 
-  return { EVENTS, parseOtlpLogs, sessions, buildTimeline, applyMutation, frameAt, touchesNear, render };
+  return { EVENTS, parseOtlpLogs, sessions, buildTimeline, applyMutation, frameAt, composeAt, animationValue, touchesNear, render };
 });

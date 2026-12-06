@@ -4,7 +4,10 @@
 //   node render.js logs.jsonl out/                 every frame the replay shows
 //   node render.js logs.jsonl out/ --every 500     one frame per 500 ms
 //   node render.js logs.jsonl out/ --at 1733450000123,1733450001000
+//   node render.js logs.jsonl out/ --at-file times.json    a JSON array of epoch ms
 //
+// Between records, declared animations and sampled scroll offsets play forward; --step shows each
+// record unchanged until the next, as players did before those existed.
 // Writes out/frames.json: for each PNG, the time it shows, the screen and the record it came from.
 const fs = require("fs");
 const path = require("path");
@@ -19,7 +22,7 @@ const Player = require("./replay-player.js");
 async function main() {
   const [input, outDir, ...rest] = process.argv.slice(2);
   if (!input || !outDir) {
-    console.error("usage: render.js <logs.jsonl> <out-dir> [--every ms | --at t1,t2] [--session id] [--scale n] [--no-touches]");
+    console.error("usage: render.js <logs.jsonl> <out-dir> [--every ms | --at t1,t2 | --at-file f] [--step] [--session id] [--scale n] [--no-touches]");
     process.exit(2);
   }
   const option = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
@@ -33,7 +36,8 @@ async function main() {
   for (const [id, r] of timeline.resources) images.set(id, await loadImage(Buffer.from(r.data, "base64")));
 
   let times;
-  if (option("--at")) times = option("--at").split(",").map(Number);
+  if (option("--at-file")) times = JSON.parse(fs.readFileSync(option("--at-file"), "utf8"));
+  else if (option("--at")) times = option("--at").split(",").map(Number);
   else if (option("--every")) {
     const step = Number(option("--every"));
     const start = timeline.frames[0].timeMs, end = timeline.frames[timeline.frames.length - 1].timeMs;
@@ -43,7 +47,7 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const index = [];
   for (const timeMs of times) {
-    const frame = Player.frameAt(timeline, timeMs);
+    const frame = rest.includes("--step") ? Player.frameAt(timeline, timeMs) : Player.composeAt(timeline, timeMs);
     if (!frame) { index.push({ timeMs, file: null }); continue; }
     const canvas = createCanvas(Math.round(frame.viewport.width * scale), Math.round(frame.viewport.height * scale));
     const touches = rest.includes("--no-touches") ? [] : Player.touchesNear(timeline, timeMs, 400);

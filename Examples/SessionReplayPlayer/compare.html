@@ -62,7 +62,7 @@ async function loadRun(index) {
 function draw() {
   if (!timeline) return;
   const timeMs = run.videoStartEpochMs + video.currentTime * 1000;
-  const frame = ReplayPlayer.frameAt(timeline, timeMs) || timeline.frames[0];
+  const frame = ReplayPlayer.composeAt(timeline, timeMs) || timeline.frames[0];
   const height = Math.min(window.innerHeight - 180, 900);
   const scale = height / frame.viewport.height;
   canvas.width = Math.round(frame.viewport.width * scale); canvas.height = Math.round(height);

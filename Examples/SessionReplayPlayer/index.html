@@ -75,7 +75,7 @@ async function select(id) {
 
 function draw() {
   if (!timeline) return;
-  const frame = ReplayPlayer.frameAt(timeline, now);
+  const frame = ReplayPlayer.composeAt(timeline, now);
   if (!frame) return;
   const scale = Math.min(1, (window.innerHeight - 40) / frame.viewport.height);
   canvas.width = Math.round(frame.viewport.width * scale); canvas.height = Math.round(frame.viewport.height * scale);
