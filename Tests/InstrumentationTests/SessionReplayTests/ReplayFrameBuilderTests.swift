@@ -123,4 +123,39 @@ final class ReplayFrameBuilderTests: XCTestCase {
 
     XCTAssertEqual(build(captured, maximum: 3).map(\.id), [8, 9, 10])
   }
+
+  func testGroupsBecomeRangesOfTheWireframesThatSurviveCulling() {
+    let now = Date(timeIntervalSince1970: 1_700_000_000)
+    let slide = ReplayAnimation(keyPath: .position, begin: now, duration: 0.35, from: [0, 0], to: [-390, 0])
+    let finished = ReplayAnimation(keyPath: .opacity, begin: now.addingTimeInterval(-1), duration: 0.2, from: [0], to: [1])
+    let groups = [CapturedGroup(animations: [slide, finished]),
+                  CapturedGroup(scroll: ReplayScroll(containerId: 9, x: 0, y: 120))]
+    let captured = [
+      CapturedWireframe(shape(1, 0, 0, 390, 844)),
+      CapturedWireframe(shape(2, 0, 2000, 10, 10), groups: [0]),
+      CapturedWireframe(label(3, "Row"), groups: [0, 1]),
+      CapturedWireframe(label(4, "Row", 10, 40), groups: [0, 1]),
+      CapturedWireframe(shape(5, 0, 800, 390, 44), groups: [0]),
+    ]
+
+    let built = ReplayFrameBuilder.frame(timestamp: now, viewport: phone, screen: nil, captured: captured, groups: groups,
+                                         privacy: .default, maximumWireframes: 100)
+
+    XCTAssertEqual(built.wireframes.map(\.id), [1, 3, 4, 5])
+    XCTAssertEqual(built.animations.map(\.range), [ReplayRange(first: 3, last: 5)])
+    XCTAssertEqual(built.animations.map(\.animation), [slide])
+    XCTAssertEqual(built.scrolls.map(\.range), [ReplayRange(first: 3, last: 4)])
+    XCTAssertEqual(built.scrolls.map(\.scroll), [ReplayScroll(containerId: 9, x: 0, y: 120)])
+  }
+
+  func testAGroupWithNoSurvivingWireframeIsDropped() {
+    let now = Date()
+    let groups = [CapturedGroup(animations: [ReplayAnimation(keyPath: .opacity, begin: now, duration: 1, from: [0], to: [1])])]
+    let captured = [CapturedWireframe(shape(1, 0, 2000, 10, 10), groups: [0])]
+
+    let built = ReplayFrameBuilder.frame(timestamp: now, viewport: phone, screen: nil, captured: captured, groups: groups,
+                                         privacy: .default, maximumWireframes: 100)
+
+    XCTAssertTrue(built.animations.isEmpty)
+  }
 }

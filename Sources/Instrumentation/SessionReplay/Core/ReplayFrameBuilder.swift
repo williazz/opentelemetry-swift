@@ -21,11 +21,15 @@ public struct CapturedWireframe: Sendable {
   public var textRole: TextRole
   /// The override of the nearest enclosing view that has one.
   public var privacyOverride: ReplayPrivacyOverride?
+  /// Indexes into `ReplayCapture.groups` of the groups this wireframe moves with.
+  public var groups: [Int]
 
-  public init(_ wireframe: Wireframe, textRole: TextRole = .none, privacyOverride: ReplayPrivacyOverride? = nil) {
+  public init(_ wireframe: Wireframe, textRole: TextRole = .none, privacyOverride: ReplayPrivacyOverride? = nil,
+              groups: [Int] = []) {
     self.wireframe = wireframe
     self.textRole = textRole
     self.privacyOverride = privacyOverride
+    self.groups = groups
   }
 }
 
@@ -36,12 +40,14 @@ enum ReplayFrameBuilder {
   static let maximumCovers = 64
 
   static func frame(timestamp: Date, viewport: ReplayViewport, screen: String?,
-                    captured: [CapturedWireframe], privacy: ReplayPrivacy, maximumWireframes: Int) -> ReplayFrame {
+                    captured: [CapturedWireframe], groups: [CapturedGroup] = [], privacy: ReplayPrivacy,
+                    maximumWireframes: Int) -> ReplayFrame {
     let screenRect = ReplayRect(x: 0, y: 0, width: viewport.width, height: viewport.height)
     var kept: [Wireframe] = []
     kept.reserveCapacity(min(captured.count, maximumWireframes))
     var covers: [ReplayRect] = []
     var seen = Set<Int64>()
+    var keptGroups: [[Int]] = []
 
     for item in captured.reversed() {
       guard seen.insert(item.wireframe.id).inserted else { continue }
@@ -57,9 +63,27 @@ enum ReplayFrameBuilder {
         covers.append(visible)
       }
       kept.append(wireframe)
+      keptGroups.append(item.groups)
       if kept.count >= maximumWireframes { break }
     }
-    return ReplayFrame(timestamp: timestamp, viewport: viewport, screen: screen, wireframes: kept.reversed())
+    kept.reverse()
+    keptGroups.reverse()
+    var ranges: [Int: ReplayRange] = [:]
+    for (index, memberships) in keptGroups.enumerated() {
+      let id = kept[index].id
+      for group in memberships {
+        if var range = ranges[group] { range.last = id; ranges[group] = range } else { ranges[group] = ReplayRange(first: id, last: id) }
+      }
+    }
+    var animations: [(range: ReplayRange, animation: ReplayAnimation)] = []
+    var scrolls: [(range: ReplayRange, scroll: ReplayScroll)] = []
+    for (index, group) in groups.enumerated() {
+      guard let range = ranges[index] else { continue }
+      animations += group.animations.filter { $0.end > timestamp }.map { (range: range, animation: $0) }
+      if let scroll = group.scroll { scrolls.append((range: range, scroll: scroll)) }
+    }
+    return ReplayFrame(timestamp: timestamp, viewport: viewport, screen: screen, wireframes: kept,
+                       animations: animations, scrolls: scrolls)
   }
 
   /// The length every secure text is sent as, whatever its real length, as Datadog's

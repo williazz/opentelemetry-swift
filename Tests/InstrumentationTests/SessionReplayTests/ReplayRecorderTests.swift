@@ -240,4 +240,95 @@ final class ReplayRecorderTests: XCTestCase {
 
     XCTAssertTrue(logs.records.isEmpty)
   }
+
+  private func moving(_ wireframes: [Wireframe], at seconds: TimeInterval, animation: ReplayAnimation? = nil,
+                      scrollY: Double? = nil) -> ReplayFrame {
+    var result = frame(wireframes, at: seconds)
+    if let animation { result.animations = [(range: ReplayRange(first: 2, last: 3), animation: animation)] }
+    if let scrollY { result.scrolls = [(range: ReplayRange(first: 2, last: 3), scroll: ReplayScroll(containerId: 7, x: 0, y: scrollY))] }
+    return result
+  }
+
+  func testAnAnimationIsDeclaredOnceAndRepeatedInSnapshots() throws {
+    let recorder = recorder(SessionReplayConfig(fullSnapshotInterval: 1))
+    let begin = Date(timeIntervalSince1970: 1_700_000_000.5)
+    let push = ReplayAnimation(keyPath: .position, begin: begin, duration: 3, from: [390, 0], to: [0, 0],
+                               timing: [0.25, 0.1, 0.25, 1])
+    let wireframes = [shape(1, 0, 0, 390, 844), label(2, "A"), label(3, "B", 10, 40)]
+    recorder.record(frame(wireframes))
+
+    var moved = wireframes
+    moved[1].frame.x = 200
+    recorder.record(moving(moved, at: 0.6, animation: push))
+    moved[1].frame.x = 100
+    recorder.record(moving(moved, at: 0.8, animation: push))
+    recorder.record(moving(moved, at: 2, animation: push))
+
+    XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent, ReplayConstants.mutationEvent,
+                                     ReplayConstants.mutationEvent, ReplayConstants.snapshotEvent])
+    let declared = try XCTUnwrap(logs.body(1)["an"] as? [[String: Any]])
+    XCTAssertEqual(declared.count, 1)
+    XCTAssertEqual(declared[0]["id"] as? Int, 2)
+    XCTAssertEqual(declared[0]["n"] as? Int, 3)
+    XCTAssertEqual(declared[0]["kp"] as? String, "position")
+    XCTAssertEqual(declared[0]["b"] as? Int, 1_700_000_000_500)
+    XCTAssertEqual(declared[0]["d"] as? Int, 3000)
+    XCTAssertEqual(declared[0]["from"] as? [Double], [390, 0])
+    XCTAssertEqual(declared[0]["tf"] as? [Double], [0.25, 0.1, 0.25, 1])
+    XCTAssertNil(try logs.body(2)["an"])
+    XCTAssertEqual((try logs.body(3)["an"] as? [Any])?.count, 1)
+  }
+
+  func testCoreAnimationForeverRepeatIsSentAsForever() throws {
+    let recorder = recorder(SessionReplayConfig(fullSnapshotInterval: 1))
+    let begin = Date(timeIntervalSince1970: 1_700_000_000.5)
+    let spinner = ReplayAnimation(keyPath: .opacity, begin: begin, duration: 1, from: [1], to: [0.2],
+                                  repeatCount: Double(Float.greatestFiniteMagnitude))
+    let wireframes = [shape(1, 0, 0, 390, 844), label(2, "A"), label(3, "B", 10, 40)]
+    recorder.record(frame(wireframes))
+
+    var dimmed = wireframes
+    dimmed[1].opacity = 0.5
+    recorder.record(moving(dimmed, at: 0.6, animation: spinner))
+    recorder.record(moving(dimmed, at: 60, animation: spinner))
+
+    XCTAssertTrue(spinner.repeatsForever)
+    XCTAssertEqual(spinner.end, .distantFuture)
+    let declared = try XCTUnwrap(logs.body(1)["an"] as? [[String: Any]])
+    XCTAssertEqual(declared.first?["rc"] as? Int, -1)
+    XCTAssertEqual((try logs.body(2)["an"] as? [[String: Any]])?.first?["rc"] as? Int, -1)
+  }
+
+  func testScrollOffsetsTravelWhenTheyChangeAndSamplesRideTheNextRecord() throws {
+    let recorder = recorder()
+    let wireframes = [shape(1, 0, 0, 390, 844), label(2, "A"), label(3, "B", 10, 40)]
+    recorder.record(moving(wireframes, at: 0, scrollY: 0))
+    recorder.addScrollSamples([
+      ReplayScrollSample(containerId: 7, timestamp: Date(timeIntervalSince1970: 1_700_000_000.016), x: 0, y: 4),
+      ReplayScrollSample(containerId: 7, timestamp: Date(timeIntervalSince1970: 1_700_000_000.033), x: 0, y: 9.5),
+    ])
+
+    var scrolled = wireframes
+    scrolled[1].frame.y -= 9.5
+    scrolled[2].frame.y -= 9.5
+    recorder.record(moving(scrolled, at: 0.25, scrollY: 9.5))
+
+    XCTAssertEqual(try logs.body(0)["sc"] as? [[Double]], [[7, 2, 3, 0, 0]])
+    let mutation = try logs.body(1)
+    XCTAssertEqual(mutation["sc"] as? [[Double]], [[7, 2, 3, 0, 9.5]])
+    XCTAssertEqual(mutation["ss"] as? [[Double]], [[7, 1_700_000_000_016, 0, 4], [7, 1_700_000_000_033, 0, 9.5]])
+  }
+
+  func testScrollSamplesFlushWhenTheScreenDidNotChange() throws {
+    let recorder = recorder()
+    let wireframes = [shape(1, 0, 0, 390, 844)]
+    recorder.record(frame(wireframes))
+    recorder.addScrollSamples([ReplayScrollSample(containerId: 7, timestamp: Date(timeIntervalSince1970: 1_700_000_000.1), x: 0, y: 3)])
+
+    XCTAssertFalse(recorder.record(frame(wireframes, at: 0.25)))
+    recorder.flushTouches(at: Date(timeIntervalSince1970: 1_700_000_000.25))
+
+    XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent, ReplayConstants.mutationEvent])
+    XCTAssertEqual(try logs.body(1)["ss"] as? [[Double]], [[7, 1_700_000_000_100, 0, 3]])
+  }
 }

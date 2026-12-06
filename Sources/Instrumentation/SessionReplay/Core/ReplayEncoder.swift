@@ -34,13 +34,18 @@ enum ReplayEncoder {
     json.openArray()
     for wireframe in frame.wireframes { json.element(); write(wireframe, to: &json) }
     json.closeArray()
+    write(animations: frame.animations, to: &json)
+    if !frame.scrolls.isEmpty { write(scrolls: frame.scrolls, to: &json) }
     json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros)])
     json.close()
     return json.output
   }
 
   static func mutation(_ mutation: WireframeMutation, timestamp: Date, screen: String??,
-                       viewport: ReplayViewport?, touches: [ReplayTouch], stats: ReplayCaptureStats) -> String {
+                       viewport: ReplayViewport?, touches: [ReplayTouch],
+                       animations: [(range: ReplayRange, animation: ReplayAnimation)] = [],
+                       scrolls: [(range: ReplayRange, scroll: ReplayScroll)]? = nil,
+                       scrollSamples: [ReplayScrollSample] = [], stats: ReplayCaptureStats) -> String {
     var json = JSONWriter()
     json.open()
     json.key("v"); json.int(version)
@@ -87,9 +92,78 @@ enum ReplayEncoder {
       }
       json.closeArray()
     }
+    write(animations: animations, to: &json)
+    if let scrolls { write(scrolls: scrolls, to: &json) }
+    if !scrollSamples.isEmpty {
+      json.key("ss")
+      json.openArray()
+      for sample in scrollSamples {
+        json.element()
+        json.openArray()
+        json.element(); json.int(sample.containerId)
+        json.element(); json.int(milliseconds(sample.timestamp))
+        json.element(); json.number(sample.x)
+        json.element(); json.number(sample.y)
+        json.closeArray()
+      }
+      json.closeArray()
+    }
     json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros)])
     json.close()
     return json.output
+  }
+
+  /// `an`: `{id, n, kp, b, d, from, to, kf, kt, tf, sp, rc, ar, o}` per animation, `id` to `n` being
+  /// the wireframes it moves.
+  private static func write(animations: [(range: ReplayRange, animation: ReplayAnimation)], to json: inout JSONWriter) {
+    guard !animations.isEmpty else { return }
+    json.key("an")
+    json.openArray()
+    for (range, animation) in animations {
+      json.element()
+      json.open()
+      json.key("id"); json.int(range.first)
+      json.key("n"); json.int(range.last)
+      json.key("kp"); json.string(animation.keyPath.rawValue)
+      json.key("b"); json.int(milliseconds(animation.begin))
+      json.key("d"); json.number(animation.duration * 1000, places: 0)
+      if let from = animation.from { json.key("from"); json.numbers(from, places: 2) }
+      if let to = animation.to { json.key("to"); json.numbers(to, places: 2) }
+      if let keyframes = animation.keyframes {
+        json.key("kf")
+        json.openArray()
+        for value in keyframes { json.element(); json.numbers(value, places: 2) }
+        json.closeArray()
+      }
+      if let keyTimes = animation.keyTimes { json.key("kt"); json.numbers(keyTimes, places: 3) }
+      if let timing = animation.timing { json.key("tf"); json.numbers(timing, places: 3) }
+      if let spring = animation.spring { json.key("sp"); json.numbers(spring, places: 2) }
+      if animation.repeatCount != 0 {
+        json.key("rc")
+        if animation.repeatsForever { json.int(-1) } else { json.number(animation.repeatCount, places: 2) }
+      }
+      if animation.autoreverses { json.key("ar"); json.int(1) }
+      if let anchor = animation.anchor { json.key("o"); json.numbers(anchor) }
+      json.close()
+    }
+    json.closeArray()
+  }
+
+  /// `sc`: `[containerId, first, last, x, y]` per scroll view.
+  private static func write(scrolls: [(range: ReplayRange, scroll: ReplayScroll)], to json: inout JSONWriter) {
+    json.key("sc")
+    json.openArray()
+    for (range, scroll) in scrolls {
+      json.element()
+      json.openArray()
+      json.element(); json.int(scroll.containerId)
+      json.element(); json.int(range.first)
+      json.element(); json.int(range.last)
+      json.element(); json.number(scroll.x)
+      json.element(); json.number(scroll.y)
+      json.closeArray()
+    }
+    json.closeArray()
   }
 
   static func resource(_ resource: ReplayResource) -> String {
@@ -205,6 +279,7 @@ struct JSONWriter {
     }
     let factor = pow(10, Double(places))
     let rounded = (value * factor).rounded() / factor
+    guard abs(rounded) < 1e15 else { output.append(String(format: "%.0f", rounded)); return }
     if rounded == rounded.rounded() {
       output.append(String(Int64(rounded)))
     } else {
@@ -213,9 +288,9 @@ struct JSONWriter {
     }
   }
 
-  mutating func numbers(_ values: [Double]) {
+  mutating func numbers(_ values: [Double], places: Int = 1) {
     openArray()
-    for value in values { element(); number(value) }
+    for value in values { element(); number(value, places: places) }
     closeArray()
   }
 

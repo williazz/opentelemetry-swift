@@ -29,6 +29,20 @@
     private weak var sensitiveEditor: UIView?
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
     private static let maximumDepth = 128
+    /// Animations and scroll views found in this walk, and the ones enclosing the current layer.
+    private var groups: [CapturedGroup] = []
+    private var groupStack: [Int] = []
+    /// Scroll views found in the last walk, sampled at display rate while they move.
+    private var scrollViews: [(id: Int64, view: Weak<UIScrollView>)] = []
+    private var lastOffsets: [Int64: CGPoint] = [:]
+    private var scrollSamples: [ReplayScrollSample] = []
+    private var displayLink: CADisplayLink?
+    private var stillTicks = 0
+    private static let maximumScrollSamples = 600
+    private static let stillTicksBeforeStop = 6
+    private var changeMonitor: ReplayChangeMonitor?
+    /// Called on the first layer change after each walk, when `walksOnChange` is on.
+    var onChange: (@MainActor () -> Void)?
 
     /// Content drawn outside the app's view tree, by class name, and the label its placeholder gets.
     private static let opaqueContent: [(name: String, label: String)] = [
@@ -62,6 +76,46 @@
           MainActor.assumeIsolated { self?.editingEnded(input) }
         })
       }
+      if config.walksOnChange || config.samplesScrolling {
+        changeMonitor = ReplayChangeMonitor { [weak self] in self?.layersChanged() }
+      }
+    }
+
+    private func layersChanged() {
+      if config.walksOnChange { onChange?() }
+      startScrollSampling()
+    }
+
+    // MARK: - Scroll sampling
+
+    private func startScrollSampling() {
+      guard config.samplesScrolling, displayLink == nil, !scrollViews.isEmpty else { return }
+      stillTicks = 0
+      let link = CADisplayLink(target: DisplayLinkTarget { [weak self] in self?.sampleScrolls() ?? false },
+                               selector: #selector(DisplayLinkTarget.tick(_:)))
+      link.add(to: .main, forMode: .common)
+      displayLink = link
+    }
+
+    /// Samples the offsets of scroll views that moved since the last tick; returns whether to keep
+    /// sampling.
+    private func sampleScrolls() -> Bool {
+      let now = Date()
+      var moved = false
+      for (id, reference) in scrollViews {
+        guard let view = reference.value, view.window != nil else { continue }
+        let offset = view.contentOffset
+        guard offset != lastOffsets[id] else { continue }
+        lastOffsets[id] = offset
+        moved = true
+        if scrollSamples.count < Self.maximumScrollSamples {
+          scrollSamples.append(ReplayScrollSample(containerId: id, timestamp: now, x: Double(offset.x), y: Double(offset.y)))
+        }
+      }
+      stillTicks = moved ? 0 : stillTicks + 1
+      guard stillTicks > Self.stillTicksBeforeStop else { return true }
+      displayLink = nil
+      return false
     }
 
     deinit {
@@ -103,7 +157,11 @@
 
     /// Walks `windows`, bottom first, into one capture.
     func capture(windows: [UIWindow], bounds: CGRect, scale: Double) -> ReplayCapture {
+      changeMonitor?.reset()
       wireframes.removeAll(keepingCapacity: true)
+      groups.removeAll(keepingCapacity: true)
+      groupStack.removeAll(keepingCapacity: true)
+      scrollViews.removeAll(keepingCapacity: true)
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
@@ -126,7 +184,8 @@
       let keyWindow = windows.last(where: \.isKeyWindow) ?? windows.last
       let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
       var capture = ReplayCapture(viewport: viewport, screen: keyWindow.flatMap { Self.screenName(of: $0.rootViewController) },
-                                  wireframes: wireframes)
+                                  wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
+      scrollSamples.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty {
         let images = images
         let maximumDimension = config.maximumImageDimension
@@ -151,6 +210,26 @@
       let opacity = opacity * Double(layer.opacity)
       let clipsChildren = modelLayer.masksToBounds
       let visible = frame.intersection(clip)
+
+      var pushedGroups = 0
+      defer { groupStack.removeLast(pushedGroups) }
+      var ownGroup: Int?
+      if config.capturesAnimations, modelLayer.animationKeys()?.isEmpty == false {
+        let animations = ReplayAnimationReader.animations(on: modelLayer, anchor: CGPoint(x: frame.midX, y: frame.midY))
+        let subtree = animations.filter(\.movesSubtree)
+        let own = animations.filter { !$0.movesSubtree }
+        if !subtree.isEmpty {
+          groups.append(CapturedGroup(animations: subtree))
+          groupStack.append(groups.count - 1)
+          pushedGroups += 1
+        }
+        if !own.isEmpty {
+          groups.append(CapturedGroup(animations: own))
+          ownGroup = groups.count - 1
+          groupStack.append(groups.count - 1)
+          pushedGroups += 1
+        }
+      }
 
       if !visible.isNull, !visible.isEmpty {
         if let view, view.sessionReplayPrivacy == .hide {
@@ -177,6 +256,10 @@
       } else if clipsChildren || view?.sessionReplayPrivacy == .hide {
         return
       }
+      if ownGroup != nil {
+        groupStack.removeLast()
+        pushedGroups -= 1
+      }
       defer {
         if let view, Self.drawsTextAboveSubviews(view), !visible.isNull, !visible.isEmpty {
           drawContent(of: view, frame: frame, clip: clip, opacity: opacity)
@@ -186,6 +269,15 @@
       guard let sublayers = modelLayer.sublayers, !sublayers.isEmpty else { return }
       let childClip = clipsChildren ? clip.intersection(frame) : clip
       if childClip.isNull || childClip.isEmpty { return }
+      if config.samplesScrolling, let scrollView = view as? UIScrollView, !(scrollView is UITextView) {
+        let id = identifier(of: scrollView)
+        let offset = scrollView.contentOffset
+        lastOffsets[id] = offset
+        scrollViews.append((id: id, view: Weak(scrollView)))
+        groups.append(CapturedGroup(scroll: ReplayScroll(containerId: id, x: Double(offset.x), y: Double(offset.y))))
+        groupStack.append(groups.count - 1)
+        pushedGroups += 1
+      }
       let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0) : nil } ?? []
       let mark = swiftUITextFrames.count
       swiftUITextFrames.append(contentsOf: swiftUIText.map { $0.frame.offsetBy(dx: frame.minX, dy: frame.minY) })
@@ -394,7 +486,7 @@
                                 opacity: (opacity * 100).rounded() / 100, text: text, label: label)
       let scope = privacyScopes.last
       let textRole = text == nil ? role : max(role, scope?.minimumRole ?? .none)
-      wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override))
+      wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))
       return wireframes.count - 1
     }
 
@@ -454,6 +546,20 @@
         }
       }
       return current.map { String(describing: type(of: $0)) }
+    }
+  }
+  final class Weak<Object: AnyObject> {
+    weak var value: Object?
+    init(_ value: Object) { self.value = value }
+  }
+
+  /// Forwards display-link ticks without the link retaining the capture source.
+  @MainActor
+  private final class DisplayLinkTarget: NSObject {
+    private let action: @MainActor () -> Bool
+    init(_ action: @escaping @MainActor () -> Bool) { self.action = action }
+    @objc func tick(_ link: CADisplayLink) {
+      if !action() { link.invalidate() }
     }
   }
 #endif

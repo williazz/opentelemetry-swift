@@ -73,6 +73,15 @@ public struct SessionReplayConfig: Sendable {
   /// such a pad from any other buttons. Even when on, touches are dropped while a secure or
   /// sensitive field is editing and on views hidden with `ReplayPrivacyOverride.hide`.
   public var recordsTouches: Bool
+  /// Whether a layer's layout, display or new animation brings the next walk forward, rather than
+  /// waiting for the next poll. Walks still keep `minimumInterval` apart and within the budget.
+  public var walksOnChange: Bool
+  /// Whether running Core Animation animations are sent as declarations a player can animate
+  /// between walks, rather than only sampled by walks.
+  public var capturesAnimations: Bool
+  /// Whether scroll views' content offsets are sampled at display rate while they move and sent
+  /// with the next record, so a player can scroll between walks.
+  public var samplesScrolling: Bool
 
   public init(sampleRate: Double = 1,
               privacy: ReplayPrivacy = .default,
@@ -82,7 +91,10 @@ public struct SessionReplayConfig: Sendable {
               fullSnapshotInterval: TimeInterval = 60,
               maximumWireframes: Int = 1500,
               maximumImageDimension: Int = 96,
-              recordsTouches: Bool = false) {
+              recordsTouches: Bool = false,
+              walksOnChange: Bool = true,
+              capturesAnimations: Bool = true,
+              samplesScrolling: Bool = true) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
     self.minimumInterval = max(0.05, minimumInterval)
@@ -92,6 +104,9 @@ public struct SessionReplayConfig: Sendable {
     self.maximumWireframes = max(1, maximumWireframes)
     self.maximumImageDimension = max(8, maximumImageDimension)
     self.recordsTouches = recordsTouches
+    self.walksOnChange = walksOnChange
+    self.capturesAnimations = capturesAnimations
+    self.samplesScrolling = samplesScrolling
   }
 
   public static let `default` = SessionReplayConfig()

@@ -12,13 +12,19 @@ public struct ReplayCapture: @unchecked Sendable {
   public var viewport: ReplayViewport
   public var screen: String?
   public var wireframes: [CapturedWireframe]
+  /// Animations and scroll views that move wireframes listing them in `CapturedWireframe.groups`.
+  public var groups: [CapturedGroup]
+  /// Scroll offsets sampled since the previous capture.
+  public var scrollSamples: [ReplayScrollSample]
   public var finish: ((inout [CapturedWireframe]) -> [ReplayResource])?
 
-  public init(viewport: ReplayViewport, screen: String?, wireframes: [CapturedWireframe],
-              finish: ((inout [CapturedWireframe]) -> [ReplayResource])? = nil) {
+  public init(viewport: ReplayViewport, screen: String?, wireframes: [CapturedWireframe], groups: [CapturedGroup] = [],
+              scrollSamples: [ReplayScrollSample] = [], finish: ((inout [CapturedWireframe]) -> [ReplayResource])? = nil) {
     self.viewport = viewport
     self.screen = screen
     self.wireframes = wireframes
+    self.groups = groups
+    self.scrollSamples = scrollSamples
     self.finish = finish
   }
 }
@@ -97,6 +103,17 @@ final class ReplayPipeline: @unchecked Sendable {
     if let delay { scheduleTick(after: delay) }
   }
 
+  /// Brings the next walk forward because a layer changed. Call it once per change burst: the
+  /// capture source clears its flag when it walks.
+  func changed() {
+    let now = uptime()
+    let delay: TimeInterval? = lock.withLock {
+      guard isRunning, scheduler.changed(at: now) else { return nil }
+      return scheduler.delay(from: now)
+    }
+    if let delay { scheduleTick(after: delay) }
+  }
+
   /// Emits a completed tap as a click event.
   func clicked(_ click: ReplayClick) {
     guard lock.withLock({ isRunning }) else { return }
@@ -124,8 +141,9 @@ final class ReplayPipeline: @unchecked Sendable {
       if var capture {
         let resources = capture.finish?(&capture.wireframes) ?? []
         let frame = ReplayFrameBuilder.frame(timestamp: timestamp, viewport: capture.viewport, screen: capture.screen,
-                                             captured: capture.wireframes, privacy: config.privacy,
+                                             captured: capture.wireframes, groups: capture.groups, privacy: config.privacy,
                                              maximumWireframes: config.maximumWireframes)
+        recorder.addScrollSamples(capture.scrollSamples)
         changed = recorder.record(frame, resources: resources, screenName: screenName)
       }
       if !changed { recorder.flushTouches(at: timestamp) }

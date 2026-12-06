@@ -19,6 +19,7 @@
       let source = UIKitCaptureSource(config: config, touches: { relay.forward($0) }, clicks: { relay.forward($0) })
       self.init(config: config, source: source, loggerProvider: loggerProvider, sessionManager: sessionManager)
       relay.instrumentation = self
+      source.onChange = { [weak self] in self?.pipeline.changed() }
       let center = NotificationCenter.default
       addObserver(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
         self?.pipeline.stop()

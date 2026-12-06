@@ -18,6 +18,7 @@ struct ReplayScheduler {
   private(set) var interval: TimeInterval
   private(set) var nextWalk: TimeInterval
   private var earliestWalk: TimeInterval
+  private var lastWalk: TimeInterval
 
   init(config: SessionReplayConfig, now: TimeInterval) {
     minimumInterval = config.minimumInterval
@@ -26,11 +27,13 @@ struct ReplayScheduler {
     interval = config.minimumInterval
     nextWalk = now
     earliestWalk = now
+    lastWalk = -.infinity
   }
 
   /// Records a walk that started at `start`, took `duration` seconds of main-thread time and found
   /// a change or not, and schedules the next one.
   mutating func walked(at start: TimeInterval, duration: TimeInterval, changed: Bool) {
+    lastWalk = start
     interval = changed ? minimumInterval : min(maximumInterval, interval * Self.backoff)
     earliestWalk = start + duration / mainThreadBudget
     nextWalk = max(start + interval, earliestWalk)
@@ -40,6 +43,16 @@ struct ReplayScheduler {
   mutating func touched(at now: TimeInterval) {
     interval = minimumInterval
     nextWalk = max(earliestWalk, min(nextWalk, now + Self.touchDelay))
+  }
+
+  /// Brings the next walk forward after the screen changed, no sooner than `minimumInterval` after
+  /// the last walk and the budget allow. Returns whether the next walk moved.
+  mutating func changed(at now: TimeInterval) -> Bool {
+    let target = max(earliestWalk, lastWalk + minimumInterval, now)
+    guard target < nextWalk else { return false }
+    interval = minimumInterval
+    nextWalk = target
+    return true
   }
 
   func delay(from now: TimeInterval) -> TimeInterval { max(0, nextWalk - now) }

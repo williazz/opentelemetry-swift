@@ -205,6 +205,136 @@ struct ReplayClick: Equatable, Sendable {
   var widgetId: String?
 }
 
+/// A Core Animation animation running when a frame was walked, so a player can animate between
+/// walks instead of stepping. A player draws each wireframe the animation moves at time t from
+/// what the frame holds at its own time t₀: `position` and `translation` add value(t) − value(t₀)
+/// to the frame's origin; `opacity` multiplies opacity by value(t) / value(t₀); `scale` scales the
+/// frame by value(t) / value(t₀) about `anchor`; `size`, `backgroundColor` and `cornerRadius` add
+/// value(t) − value(t₀) and apply only to the animated layer's own wireframes.
+public struct ReplayAnimation: Equatable, Sendable {
+  public enum KeyPath: String, Sendable {
+    /// `[x, y]` in points.
+    case position
+    /// `[width, height]` in points.
+    case size = "bounds.size"
+    /// `[opacity]`, 0...1.
+    case opacity
+    /// `[x, y]` in points.
+    case translation = "transform.translation"
+    /// `[x, y]` scale factors.
+    case scale = "transform.scale"
+    /// `[red, green, blue, alpha]`, 0...255.
+    case backgroundColor
+    /// `[radius]` in points.
+    case cornerRadius
+  }
+
+  public var keyPath: KeyPath
+  public var begin: Date
+  /// One iteration, in seconds; for a spring, its settling duration.
+  public var duration: TimeInterval
+  public var from: [Double]?
+  public var to: [Double]?
+  public var keyframes: [[Double]]?
+  public var keyTimes: [Double]?
+  /// Cubic Bézier control points `[c1x, c1y, c2x, c2y]`; `nil` is linear.
+  public var timing: [Double]?
+  /// `[mass, stiffness, damping, initialVelocity]` for a spring, which replaces `timing`.
+  public var spring: [Double]?
+  public var repeatCount: Double
+  public var autoreverses: Bool
+  /// The point `scale` scales about, in screen points.
+  public var anchor: [Double]?
+
+  public init(keyPath: KeyPath, begin: Date, duration: TimeInterval, from: [Double]? = nil, to: [Double]? = nil,
+              keyframes: [[Double]]? = nil, keyTimes: [Double]? = nil, timing: [Double]? = nil,
+              spring: [Double]? = nil, repeatCount: Double = 0, autoreverses: Bool = false, anchor: [Double]? = nil) {
+    self.keyPath = keyPath
+    self.begin = begin
+    self.duration = duration
+    self.from = from
+    self.to = to
+    self.keyframes = keyframes
+    self.keyTimes = keyTimes
+    self.timing = timing
+    self.spring = spring
+    self.repeatCount = repeatCount
+    self.autoreverses = autoreverses
+    self.anchor = anchor
+  }
+
+  /// Whether the animation moves the animated layer's whole subtree, rather than only its own
+  /// wireframes.
+  public var movesSubtree: Bool {
+    switch keyPath {
+    case .position, .translation, .opacity, .scale: true
+    case .size, .backgroundColor, .cornerRadius: false
+    }
+  }
+
+  /// Core Animation repeats forever at `Float.greatestFiniteMagnitude`, a finite count.
+  public var repeatsForever: Bool { !(repeatCount < 1e9) }
+
+  /// When the animation stops changing, repeats and reversal included; never for one that repeats
+  /// forever.
+  public var end: Date {
+    guard !repeatsForever else { return .distantFuture }
+    return begin.addingTimeInterval(duration * max(1, repeatCount) * (autoreverses ? 2 : 1))
+  }
+}
+
+/// What the capturer found moving wireframes as one: the animations of an ancestor layer, or a
+/// scroll view's content offset. Wireframes list the groups they belong to.
+public struct CapturedGroup: Equatable, Sendable {
+  public var animations: [ReplayAnimation]
+  /// The scroll view's wireframe identifier and content offset, in points.
+  public var scroll: ReplayScroll?
+
+  public init(animations: [ReplayAnimation] = [], scroll: ReplayScroll? = nil) {
+    self.animations = animations
+    self.scroll = scroll
+  }
+}
+
+/// A scroll view's content offset when a frame was walked.
+public struct ReplayScroll: Equatable, Sendable {
+  public var containerId: Int64
+  public var x: Double
+  public var y: Double
+
+  public init(containerId: Int64, x: Double, y: Double) {
+    self.containerId = containerId
+    self.x = x
+    self.y = y
+  }
+}
+
+/// A scroll view's content offset sampled between walks, at display rate while it moves.
+public struct ReplayScrollSample: Equatable, Sendable {
+  public var containerId: Int64
+  public var timestamp: Date
+  public var x: Double
+  public var y: Double
+
+  public init(containerId: Int64, timestamp: Date, x: Double, y: Double) {
+    self.containerId = containerId
+    self.timestamp = timestamp
+    self.x = x
+    self.y = y
+  }
+}
+
+/// A run of wireframes, contiguous in paint order from `first` to `last`, that move together.
+public struct ReplayRange: Equatable, Sendable {
+  public var first: Int64
+  public var last: Int64
+
+  public init(first: Int64, last: Int64) {
+    self.first = first
+    self.last = last
+  }
+}
+
 /// Everything visible on screen at one instant.
 public struct ReplayFrame: Equatable, Sendable {
   public var timestamp: Date
@@ -212,12 +342,27 @@ public struct ReplayFrame: Equatable, Sendable {
   /// The top view controller's type name, or another screen identity the capturer chose.
   public var screen: String?
   public var wireframes: [Wireframe]
+  /// Animations running when the frame was walked, each with the wireframes it moves.
+  public var animations: [(range: ReplayRange, animation: ReplayAnimation)]
+  /// Scroll views' offsets when the frame was walked, each with the wireframes it scrolls.
+  public var scrolls: [(range: ReplayRange, scroll: ReplayScroll)]
 
-  public init(timestamp: Date, viewport: ReplayViewport, screen: String?, wireframes: [Wireframe]) {
+  public init(timestamp: Date, viewport: ReplayViewport, screen: String?, wireframes: [Wireframe],
+              animations: [(range: ReplayRange, animation: ReplayAnimation)] = [],
+              scrolls: [(range: ReplayRange, scroll: ReplayScroll)] = []) {
     self.timestamp = timestamp
     self.viewport = viewport
     self.screen = screen
     self.wireframes = wireframes
+    self.animations = animations
+    self.scrolls = scrolls
+  }
+
+  public static func == (lhs: ReplayFrame, rhs: ReplayFrame) -> Bool {
+    lhs.timestamp == rhs.timestamp && lhs.viewport == rhs.viewport && lhs.screen == rhs.screen
+      && lhs.wireframes == rhs.wireframes
+      && lhs.animations.map(\.range) == rhs.animations.map(\.range) && lhs.animations.map(\.animation) == rhs.animations.map(\.animation)
+      && lhs.scrolls.map(\.range) == rhs.scrolls.map(\.range) && lhs.scrolls.map(\.scroll) == rhs.scrolls.map(\.scroll)
   }
 }
 

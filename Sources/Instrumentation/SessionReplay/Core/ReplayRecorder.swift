@@ -37,6 +37,8 @@ final class ReplayRecorder: @unchecked Sendable {
   private var lastSnapshot: Date = .distantPast
   private var sentResources: Set<String> = []
   private var pendingTouches: [ReplayTouch] = []
+  private var pendingScrollSamples: [ReplayScrollSample] = []
+  private var sentAnimations: Set<String> = []
   private var needsSnapshot = true
   private(set) var stats = ReplayCaptureStats()
 
@@ -55,6 +57,10 @@ final class ReplayRecorder: @unchecked Sendable {
   func addTouches(_ touches: [ReplayTouch]) {
     guard config.recordsTouches else { return }
     pendingTouches.append(contentsOf: touches)
+  }
+
+  func addScrollSamples(_ samples: [ReplayScrollSample]) {
+    pendingScrollSamples.append(contentsOf: samples)
   }
 
   /// Makes the next record a full snapshot, as after the app returns to the foreground.
@@ -86,6 +92,7 @@ final class ReplayRecorder: @unchecked Sendable {
   func record(_ frame: ReplayFrame, resources: [ReplayResource] = [], screenName: String? = nil) -> Bool {
     guard let session = activeSession() else {
       pendingTouches.removeAll()
+      pendingScrollSamples.removeAll()
       return false
     }
     lastScreenName = screenName
@@ -96,43 +103,74 @@ final class ReplayRecorder: @unchecked Sendable {
       }
     }
 
-    let touches = pendingTouches
-    pendingTouches.removeAll()
-
+    let motion = takeMotion()
     guard let last, !needsSnapshot, last.viewport == frame.viewport,
           frame.timestamp.timeIntervalSince(lastSnapshot) < config.fullSnapshotInterval else {
       emitSnapshot(frame, session: session)
-      if !touches.isEmpty { emitMutation(WireframeMutation(), frame: frame, touches: touches, session: session) }
+      if !motion.isEmpty { emitMutation(WireframeMutation(), frame: frame, motion: motion, session: session) }
       return true
     }
 
     let mutation = WireframeDiff.mutation(from: last.wireframes, to: frame.wireframes)
-    let changed = !mutation.isEmpty || last.screen != frame.screen
-    guard changed || !touches.isEmpty else { return false }
-    let mutationBody = mutationBody(mutation, frame: frame, touches: touches)
+    let animations = unsentAnimations(in: frame)
+    let scrollsChanged = !Self.sameScrolls(last, frame)
+    let changed = !mutation.isEmpty || last.screen != frame.screen || !animations.isEmpty || scrollsChanged
+    guard changed || !motion.isEmpty else { return false }
+    let mutationBody = mutationBody(mutation, frame: frame, motion: motion, animations: animations,
+                                    scrolls: scrollsChanged ? frame.scrolls : nil)
     let touchedShare = Double(mutation.additions.count + mutation.updates.count) / Double(max(1, frame.wireframes.count))
     if touchedShare > Self.snapshotThreshold {
       let snapshotBody = ReplayEncoder.snapshot(frame, stats: stats)
       if snapshotBody.utf8.count <= mutationBody.utf8.count {
         emitSnapshot(frame, body: snapshotBody, session: session)
-        if !touches.isEmpty { emitMutation(WireframeMutation(), frame: frame, touches: touches, session: session) }
+        if !motion.isEmpty { emitMutation(WireframeMutation(), frame: frame, motion: motion, session: session) }
         return true
       }
     }
+    markSent(animations)
     emit(ReplayConstants.mutationEvent, body: mutationBody, at: frame.timestamp, session: session)
     self.last = frame
     return changed
   }
 
-  /// Sends pending touches on their own, as when the screen has not changed since they began.
+  /// Sends pending touches and scroll samples on their own, as when the screen has not changed
+  /// since they began.
   func flushTouches(at timestamp: Date) {
-    guard !pendingTouches.isEmpty, let last, let session = activeSession() else { return }
+    guard !pendingTouches.isEmpty || !pendingScrollSamples.isEmpty, let last, let session = activeSession() else { return }
     var frame = last
     frame.timestamp = timestamp
-    let touches = pendingTouches
-    pendingTouches.removeAll()
-    emitMutation(WireframeMutation(), frame: frame, touches: touches, session: session)
+    emitMutation(WireframeMutation(), frame: frame, motion: takeMotion(), session: session)
     self.last = frame
+  }
+
+  private struct Motion {
+    var touches: [ReplayTouch]
+    var scrollSamples: [ReplayScrollSample]
+    var isEmpty: Bool { touches.isEmpty && scrollSamples.isEmpty }
+  }
+
+  private func takeMotion() -> Motion {
+    defer {
+      pendingTouches.removeAll()
+      pendingScrollSamples.removeAll()
+    }
+    return Motion(touches: pendingTouches, scrollSamples: pendingScrollSamples)
+  }
+
+  private static func animationKey(_ entry: (range: ReplayRange, animation: ReplayAnimation)) -> String {
+    "\(entry.range.first):\(entry.animation.keyPath.rawValue):\(ReplayEncoder.milliseconds(entry.animation.begin))"
+  }
+
+  private func unsentAnimations(in frame: ReplayFrame) -> [(range: ReplayRange, animation: ReplayAnimation)] {
+    frame.animations.filter { !sentAnimations.contains(Self.animationKey($0)) }
+  }
+
+  private func markSent(_ animations: [(range: ReplayRange, animation: ReplayAnimation)]) {
+    for entry in animations { sentAnimations.insert(Self.animationKey(entry)) }
+  }
+
+  private static func sameScrolls(_ lhs: ReplayFrame, _ rhs: ReplayFrame) -> Bool {
+    lhs.scrolls.map(\.range) == rhs.scrolls.map(\.range) && lhs.scrolls.map(\.scroll) == rhs.scrolls.map(\.scroll)
   }
 
   private func activeSession() -> ReplaySession? {
@@ -143,6 +181,7 @@ final class ReplayRecorder: @unchecked Sendable {
       sequence = 0
       last = nil
       sentResources.removeAll()
+      sentAnimations.removeAll()
       needsSnapshot = true
     }
     return sessionIsReplayed ? session : nil
@@ -150,20 +189,23 @@ final class ReplayRecorder: @unchecked Sendable {
 
   private func emitSnapshot(_ frame: ReplayFrame, body: String? = nil, session: ReplaySession) {
     emit(ReplayConstants.snapshotEvent, body: body ?? ReplayEncoder.snapshot(frame, stats: stats), at: frame.timestamp, session: session)
+    markSent(frame.animations)
     last = frame
     lastSnapshot = frame.timestamp
     needsSnapshot = false
   }
 
-  private func emitMutation(_ mutation: WireframeMutation, frame: ReplayFrame, touches: [ReplayTouch], session: ReplaySession) {
-    emit(ReplayConstants.mutationEvent, body: mutationBody(mutation, frame: frame, touches: touches), at: frame.timestamp,
+  private func emitMutation(_ mutation: WireframeMutation, frame: ReplayFrame, motion: Motion, session: ReplaySession) {
+    emit(ReplayConstants.mutationEvent, body: mutationBody(mutation, frame: frame, motion: motion), at: frame.timestamp,
          session: session)
   }
 
-  private func mutationBody(_ mutation: WireframeMutation, frame: ReplayFrame, touches: [ReplayTouch]) -> String {
+  private func mutationBody(_ mutation: WireframeMutation, frame: ReplayFrame, motion: Motion,
+                            animations: [(range: ReplayRange, animation: ReplayAnimation)] = [],
+                            scrolls: [(range: ReplayRange, scroll: ReplayScroll)]? = nil) -> String {
     let screen: String?? = last?.screen == frame.screen ? nil : .some(frame.screen)
-    return ReplayEncoder.mutation(mutation, timestamp: frame.timestamp, screen: screen, viewport: nil, touches: touches,
-                                  stats: stats)
+    return ReplayEncoder.mutation(mutation, timestamp: frame.timestamp, screen: screen, viewport: nil, touches: motion.touches,
+                                  animations: animations, scrolls: scrolls, scrollSamples: motion.scrollSamples, stats: stats)
   }
 
   private func emit(_ eventName: String, body: String, at timestamp: Date, session: ReplaySession) {
