@@ -48,7 +48,11 @@
       await new Promise((r) => (frame.onload = r));
       for (let i = 0; i < 100; i++) {
         const el = frame.contentDocument?.querySelector("otel-session-replay");
-        if (el && el.duration > 0) return el;
+        if (el && el.duration > 0) {
+          const top = el.getBoundingClientRect().top + (frame.contentWindow?.scrollY ?? 0);
+          el.style.height = `${Math.max(320, frame.clientHeight - top - 16)}px`;
+          return el;
+        }
         await sleep(100);
       }
       throw new Error(`${id}: replay did not load`);
