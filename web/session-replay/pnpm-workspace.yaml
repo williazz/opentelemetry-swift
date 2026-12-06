@@ -3,3 +3,6 @@ packages:
   - demos/*
 allowBuilds:
   esbuild: true
+  '@parcel/watcher': false
+  lmdb: false
+  msgpackr-extract: false
