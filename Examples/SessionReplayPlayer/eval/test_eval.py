@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fidelity as fx  # noqa: E402
 import gap_cost  # noqa: E402
+import pixel_diff  # noqa: E402
 import privacy_check  # noqa: E402
 
 SCREENS: dict = json.loads((Path(__file__).resolve().parent / "screens.json").read_text())["screens"]
@@ -240,3 +241,21 @@ if __name__ == "__main__":
     print(f"{len(tests) - failures}/{len(tests)} passed")
     sys.exit(1 if failures else 0)
 
+
+
+def test_pixel_diff_counts_a_changed_block_and_ignores_an_anti_aliased_edge():
+    white = np.full((40, 40, 3), 255, np.uint8)
+    block = white.copy()
+    block[10:20, 10:20] = 0
+    region = np.zeros((40, 40), bool)
+    region[10:20, 10:30] = True
+    result = pixel_diff.scores(white, block, region)
+    assert result["pixel_diff"] == 100 / 1600
+    assert result["pixel_diff_boxes"] == 0.5
+    assert result["mae_rgb_boxes"] == 127.5
+    edge = white.copy()
+    edge[:, 20:] = 0
+    softened = edge.copy()
+    softened[:, 20] = 128
+    assert pixel_diff.mismatch(edge, softened).sum() == 0
+    assert pixel_diff.scores(white, white)["pixel_diff"] == 0
