@@ -16,15 +16,12 @@
 pr	1343	fix(sdk): apply attribute limits to processor-added attributes	-	-
 pr	1352	fix(sessions): publish each session transition after its own save	-	-
 pr	1321	feat(screen): record navigations and first draw for swiftui/uikit	-	-
-# Pinned: demo/timeline 9e939da0..c52919e3 makes the screen-navigation
-# integration launch hang (fork CI runs 47610765312, 47616832579, 47616834641).
-pr	1340	feat(demo): show the app's own telemetry in hackernewsdemo	timeline	0abdcd4ade077319165296b7eb3ae1c0a5615442
+pr	1340	feat(demo): show the app's own telemetry in hackernewsdemo	timeline	-
 branch	doc/mincore-fields	docs(applaunch): add missing app launch and resume traits	-
 branch	feat/otlp-http-retries	feat(otlp-http): retry transient failures with jittered backoff	-
 branch	feat/hangs	feat(apphang): record main-thread hangs, jitter and anrs	hangs
 fold	dev/apphang-jitter	feat/hangs	jitter
 branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay
 branch	dev/session-replay-viewer	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay
-patch	navfix
 patch	navhangfix
 patch	fossaguard
