@@ -5,7 +5,7 @@
 **`<otel-session-replay>`** plays iOS session replay from OpenTelemetry logs on any web page: one script tag, no build step, no framework. Thin wrappers make it idiomatic in React, Vue, Svelte and Angular, and it renders on the server in Next.js, Nuxt and SvelteKit.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/williazz/opentelemetry-swift@2c0c5023/web/session-replay/embed/otel-session-replay.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/williazz/opentelemetry-swift@db860811/web/session-replay/embed/otel-session-replay.js"></script>
 <otel-session-replay src="session.json.gz"></otel-session-replay>
 ```
 
@@ -21,7 +21,7 @@ flowchart LR
   A["iOS app<br/>SessionReplay"]:::outside -- "OTLP logs<br/>session.replay.*" --> B["collector or store<br/>Loki, files, any OTLP sink"]:::outside
   B -- "otel-session-replay export" --> C["session.json.gz<br/>79 KB for 70 s"]:::step
   B -. "ReplayLoader<br/>pages by session.id" .-> E
-  C --> D["embed/otel-session-replay.js<br/>34.2 kB, 12.9 kB gzipped"]:::step
+  C --> D["embed/otel-session-replay.js<br/>34.1 kB, 12.9 kB gzipped"]:::step
   D --> E["&lt;otel-session-replay&gt;"]:::step
   E --> F["plain HTML"]:::outside
   E --> G["React · Next.js"]:::outside
@@ -36,8 +36,8 @@ flowchart LR
 
 | Package | What it is | Size (min) | Gzipped |
 | --- | --- | --- | --- |
-| [`embed/otel-session-replay.js`](embed/otel-session-replay.js) | The element and core in one self-contained ES module, committed for script-tag use | 34.2 kB | 12.9 kB |
-| [`@otel-session-replay/core`](packages/core/README.md) | Parse OTLP JSON and protobuf, group by `session.id`, apply snapshots and mutations, tween, clock, canvas renderer and the deterministic `renderAt`; the `otel-session-replay` CLI, which lists, exports and renders sessions to PNG | 21.3 kB | 8.3 kB |
+| [`embed/otel-session-replay.js`](embed/otel-session-replay.js) | The element and core in one self-contained ES module, committed for script-tag use | 34.1 kB | 12.9 kB |
+| [`@otel-session-replay/core`](packages/core/README.md) | Parse OTLP JSON and protobuf, group by `session.id`, apply snapshots and mutations, tween, clock, canvas renderer and the deterministic `renderAt`; the `otel-session-replay` CLI, which lists, exports and renders sessions to PNG | 21.1 kB | 8.2 kB |
 | [`@otel-session-replay/element`](packages/element/README.md) | The `<otel-session-replay>` custom element | 10.9 kB | 4.1 kB |
 | [`@otel-session-replay/react`](packages/react/README.md) | React 18 and 19 component | 2.0 kB | 0.9 kB |
 | [`@otel-session-replay/vue`](packages/vue/README.md) | Vue 3 component | 1.7 kB | 0.8 kB |
