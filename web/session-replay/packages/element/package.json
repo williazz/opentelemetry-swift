@@ -31,7 +31,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json && node build-embed.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
     "@otel-session-replay/core": "workspace:*"
