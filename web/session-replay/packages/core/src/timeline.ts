@@ -1,5 +1,6 @@
 import type { DeclaredAnimation } from "./animation.js";
 import type {
+  ClickRecord,
   Frame,
   MutationBody,
   ReplayRecord,
@@ -55,7 +56,10 @@ function bySequenceThenTime(a: ReplayRecord, b: ReplayRecord): number {
 export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: string): Timeline {
   const all = [...records];
   const id = sessionId ?? all.find((r) => r.kind !== "resource")?.sessionId ?? all[0]?.sessionId ?? "";
-  const own = all.filter((r) => r.sessionId === id).sort(bySequenceThenTime);
+  const own = all
+    .filter((r): r is Exclude<ReplayRecord, ClickRecord> => r.sessionId === id && r.kind !== "click")
+    .sort(bySequenceThenTime);
+  const clicks = all.filter((r): r is ClickRecord => r.sessionId === id && r.kind === "click");
   const frames: Frame[] = [];
   const touches: Touch[] = [];
   const animations: DeclaredAnimation[] = [];
@@ -71,10 +75,6 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
     if (record.kind === "resource") {
       const b = record.body;
       resources.set(b.id, { id: b.id, mimeType: b.mt, width: b.w, height: b.h, data: b.d });
-      continue;
-    }
-    if (record.kind === "click") {
-      touches.push({ timeMs: record.timeMs, phase: 2, x: record.body.x, y: record.body.y });
       continue;
     }
     if (record.kind === "snapshot") {
@@ -94,12 +94,39 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
     frames.push({ timeMs: record.timeMs, kind: record.kind, sequence: record.sequence, ...state });
   }
   frames.sort((a, b) => a.timeMs - b.timeMs);
+  touches.push(...clickTouches(clicks, frames, touches));
   touches.sort((a, b) => a.timeMs - b.timeMs);
   animations.sort((a, b) => a.b - b.b);
   const startMs = frames.length ? frames[0]!.timeMs : 0;
   const lastTouch = touches.length ? touches[touches.length - 1]!.timeMs : -Infinity;
   const endMs = frames.length ? Math.max(frames[frames.length - 1]!.timeMs, lastTouch) : 0;
   return { sessionId: id, startMs, endMs, frames, touches, resources, gaps, animations };
+}
+
+const CLICK_MATCH_MS = 150;
+const CLICK_MATCH_POINTS = 12;
+
+/**
+ * Turns click events into touch-up marks. Click coordinates are screen pixels, so they are divided by the
+ * scale of the frame showing at the click. A click that a body touch sample already marks is skipped.
+ */
+function clickTouches(clicks: ClickRecord[], frames: Frame[], samples: Touch[]): Touch[] {
+  const out: Touch[] = [];
+  for (const click of clicks) {
+    let frame: Frame | undefined;
+    for (const f of frames) {
+      if (f.timeMs > click.timeMs && frame) break;
+      frame = f;
+    }
+    const scale = frame?.viewport.scale || 1;
+    const x = click.body.x / scale;
+    const y = click.body.y / scale;
+    const marked = samples.some(
+      (t) => Math.abs(t.timeMs - click.timeMs) <= CLICK_MATCH_MS && Math.hypot(t.x - x, t.y - y) <= CLICK_MATCH_POINTS,
+    );
+    if (!marked) out.push({ timeMs: click.timeMs, phase: 2, x, y });
+  }
+  return out;
 }
 
 /** Returns the index of the last frame captured at or before `timeMs`, or -1 before the first. */

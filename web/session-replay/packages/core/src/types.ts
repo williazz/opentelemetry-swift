@@ -69,7 +69,7 @@ export interface ResourceBody {
   d: string;
 }
 
-/** A tap from an `app.screen.click` or `app.widget.click` event, in screen points. */
+/** A tap from an `app.screen.click` or `app.widget.click` event, in absolute screen pixels. */
 export interface ClickBody {
   x: number;
   y: number;

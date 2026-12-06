@@ -53,14 +53,27 @@ describe("buildTimeline", () => {
     expect(t.gaps).toEqual([[1, 4]]);
   });
 
-  it("prefers app.screen.name over the view controller name and reads click events as touches", () => {
-    const t = buildTimeline([
-      { ...snapshot(1000, [shape(1)], 0), screen: "home" },
-      { kind: "click", timeMs: 1100, sessionId: "s", body: { x: 10, y: 20 } },
-    ]);
+  it("prefers app.screen.name over the view controller name", () => {
+    const t = buildTimeline([{ ...snapshot(1000, [shape(1)], 0), screen: "home" }]);
     expect(t.frames[0]!.screen).toBe("home");
+  });
+
+  it("reads click events as touches, converting pixels to points by the frame's scale", () => {
+    const t = buildTimeline([
+      snapshot(1000, [shape(1)], 0),
+      { kind: "click", timeMs: 1100, sessionId: "s", body: { x: 30, y: 60 } },
+    ]);
     expect(t.touches).toEqual([{ timeMs: 1100, phase: 2, x: 10, y: 20 }]);
     expect(t.endMs).toBe(1100);
+  });
+
+  it("skips a click that a body touch sample already marks", () => {
+    const t = buildTimeline([
+      snapshot(1000, [shape(1)], 0, { tch: [[1090, 2, 10, 20]] }),
+      { kind: "click", timeMs: 1100, sessionId: "s", body: { x: 31, y: 61 } },
+      { kind: "click", timeMs: 1500, sessionId: "s", body: { x: 150, y: 300 } },
+    ]);
+    expect(t.touches.map((x) => [x.timeMs, x.x, x.y])).toEqual([[1090, 10, 20], [1500, 50, 100]]);
   });
 
   it("finds the frame showing at a time and the touches just before it", () => {

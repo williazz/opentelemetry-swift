@@ -65,7 +65,7 @@ export function toReplayRecords(logs: Iterable<OtlpLogRecord>): ReplayRecord[] {
       const x = Number(log.attributes["app.screen.coordinate.x"]);
       const y = Number(log.attributes["app.screen.coordinate.y"]);
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-      const widget = log.attributes["app.widget.name"] ?? log.attributes["app.widget.id"];
+      const widget = log.attributes["app.widget.id"];
       out.push({
         kind,
         timeMs,
