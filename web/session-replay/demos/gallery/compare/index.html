@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replay beside its Revyl recording</title>
+  <style>
+    :root { font: 14px/1.4 system-ui, -apple-system, sans-serif; color: #1b1b1b; background: #fff; }
+    body { margin: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; height: 100vh; box-sizing: border-box; }
+    header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    h1 { font-size: 18px; margin: 0 12px 0 0; }
+    #label { font-weight: 600; color: #0072B2; min-width: 90px; }
+    main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    figure { margin: 0; display: flex; flex-direction: column; min-height: 0; }
+    figcaption { color: #6e6e73; margin-bottom: 4px; }
+    video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #fff; }
+    iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+    button, select { font: inherit; padding: 3px 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Replay beside its Revyl recording</h1>
+    <select id="demo" aria-label="Framework"></select>
+    <button id="play" type="button">Play both</button>
+    <button id="tour" type="button">Tour every framework</button>
+    <span id="label"></span><span id="clock"></span>
+  </header>
+  <main>
+    <figure><figcaption>Revyl screen recording (H.264)</figcaption><video id="video" muted playsinline preload="auto" src="/recordings/v2-shown.mp4"></video></figure>
+    <figure><figcaption id="replay-caption">Replay rebuilt from OTLP logs</figcaption><iframe id="frame" title="Replay"></iframe></figure>
+  </main>
+  <script type="module">
+    import demos from "../demos.json";
+    import mapping from "../../../fixtures/replay-lab.recording.json";
+    const $ = (id) => document.getElementById(id);
+    const video = $("video"), frame = $("frame"), select = $("demo");
+    for (const d of demos) select.append(new Option(d.title, d.id));
+    const offsetS = (mapping.replayStartEpochMs - mapping.videoStartEpochMs) / 1000;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    async function load(id) {
+      const demo = demos.find((d) => d.id === id);
+      select.value = id;
+      $("label").textContent = demo.title;
+      $("replay-caption").textContent = `Replay rebuilt from OTLP logs: ${demo.title} (${demo.note})`;
+      frame.src = `/${id}/`;
+      await new Promise((r) => (frame.onload = r));
+      for (let i = 0; i < 100; i++) {
+        const el = frame.contentDocument?.querySelector("otel-session-replay");
+        if (el && el.duration > 0) {
+          const top = el.getBoundingClientRect().top + (frame.contentWindow?.scrollY ?? 0);
+          el.style.height = `${Math.max(320, frame.clientHeight - top - 16)}px`;
+          return el;
+        }
+        await sleep(100);
+      }
+      throw new Error(`${id}: replay did not load`);
+    }
+
+    async function playBoth(replay, fromS) {
+      replay.pause();
+      replay.playbackRate = 1;
+      replay.seek(fromS);
+      video.currentTime = fromS + offsetS;
+      await new Promise((r) => (video.onseeked = r));
+      await Promise.all([video.play(), replay.play()]);
+    }
+
+    setInterval(() => {
+      const replay = frame.contentDocument?.querySelector("otel-session-replay");
+      if (replay) $("clock").textContent = `session ${replay.currentTime.toFixed(1)} s · video ${(video.currentTime - offsetS).toFixed(1)} s`;
+    }, 200);
+
+    select.onchange = () => load(select.value);
+    $("play").onclick = async () => playBoth(await load(select.value), 0);
+    $("tour").onclick = async () => {
+      const segment = Number(new URLSearchParams(location.search).get("segment") ?? 24);
+      const from = Number(new URLSearchParams(location.search).get("from") ?? 24);
+      for (const d of demos) {
+        const replay = await load(d.id);
+        await playBoth(replay, from);
+        await sleep(segment * 1000);
+        video.pause();
+        replay.pause();
+      }
+    };
+    const initial = new URLSearchParams(location.search).get("demo") ?? "static";
+    load(initial);
+  </script>
+</body>
+</html>

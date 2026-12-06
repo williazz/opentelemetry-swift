@@ -1,0 +1,76 @@
+import { createCanvas } from "@napi-rs/canvas";
+import { describe, expect, it } from "vitest";
+import { renderAt } from "../src/render.js";
+import { parseReplayData } from "../src/source.js";
+import { buildTimeline } from "../src/timeline.js";
+import type { ReplayRecord } from "../src/types.js";
+import { fixtureBytes } from "./helpers.js";
+
+const timeline = buildTimeline(await parseReplayData(fixtureBytes("replay-lab.session.json.gz")));
+
+function pixels(timeMs: number, options = {}) {
+  const vp = timeline.frames[0]!.viewport;
+  const canvas = createCanvas(vp.width, vp.height);
+  const state = renderAt(canvas.getContext("2d") as never, timeline, timeMs, options);
+  return { state: state!, data: Buffer.from(canvas.getContext("2d").getImageData(0, 0, vp.width, vp.height).data) };
+}
+
+describe("renderAt", () => {
+  const animationFrames = timeline.frames.filter((f) => f.screen === "AnimationViewController");
+  const a = animationFrames[5]!;
+  const b = animationFrames[6]!;
+  const mid = (a.timeMs + b.timeMs) / 2;
+
+  it("draws the same pixels for the same time, with no clock involved", () => {
+    expect(pixels(mid).data.equals(pixels(mid).data)).toBe(true);
+  });
+
+  it("draws a tweened frame between two captured frames, and the captured frame when stepping", () => {
+    const tweened = pixels(mid);
+    expect(tweened.state.progress).toBeCloseTo(0.5, 1);
+    expect(tweened.data.equals(pixels(a.timeMs).data)).toBe(false);
+    expect(tweened.data.equals(pixels(b.timeMs).data)).toBe(false);
+    expect(pixels(mid, { tweenMs: 0 }).data.equals(pixels(a.timeMs).data)).toBe(true);
+  });
+
+  it("draws declared motion from presentation frames: a scale about its anchor and a clipped scroll", () => {
+    const records: ReplayRecord[] = [
+      {
+        kind: "snapshot",
+        timeMs: 1000,
+        sessionId: "s",
+        sequence: 0,
+        body: {
+          v: 1,
+          ts: 1000,
+          vp: [100, 100, 1],
+          wf: [
+            { id: 1, k: "s", f: [0, 0, 100, 100], bg: "ffffff" },
+            { id: 2, k: "s", f: [0, 40, 100, 20], cl: [0, 30, 100, 40], bg: "000000" },
+            { id: 3, k: "s", f: [10, 80, 10, 10], bg: "000000" },
+          ],
+          sc: [1, 2, 2, 0, 0],
+          an: [{ id: 3, kp: "transform.scale", b: 1000, d: 400, from: 1, to: 2, o: [10, 80] }],
+        },
+      },
+      {
+        kind: "mutation",
+        timeMs: 1500,
+        sessionId: "s",
+        sequence: 1,
+        body: { v: 1, ts: 1500, ss: [[1, 1100, 0, 0], [1, 1300, 0, 20]], sc: [1, 2, 2, 0, 20], up: [{ id: 2, f: [0, 20, 100, 20] }, { id: 3, f: [10, 80, 20, 20] }] },
+      },
+    ];
+    const t = buildTimeline(records);
+    const dark = (timeMs: number, x: number, y: number) => {
+      const canvas = createCanvas(100, 100);
+      const ctx = canvas.getContext("2d");
+      renderAt(ctx as never, t, timeMs, { touches: false });
+      return ctx.getImageData(x, y, 1, 1).data[0]! < 128;
+    };
+    expect([dark(1000, 50, 55), dark(1000, 50, 32)]).toEqual([true, false]);
+    expect([dark(1200, 50, 55), dark(1200, 50, 32)]).toEqual([false, true]);
+    expect([dark(1300, 50, 25), dark(1300, 50, 35)]).toEqual([false, true]);
+    expect([dark(1000, 25, 85), dark(1200, 22, 82), dark(1400, 25, 85)]).toEqual([false, true, true]);
+  });
+});
