@@ -1,0 +1,125 @@
+import type {
+  Frame,
+  MutationBody,
+  ReplayRecord,
+  ReplayResource,
+  Timeline,
+  Touch,
+  Viewport,
+  ViewportTuple,
+  Wireframe,
+} from "./types.js";
+
+function viewportOf(vp: ViewportTuple): Viewport {
+  return { width: vp[0], height: vp[1], scale: vp[2] };
+}
+
+/**
+ * Applies a mutation body to a wireframe list and returns the new list, leaving the input unchanged.
+ * Removals apply first, then additions in order (each after its `previousId`, or first when it is
+ * `null`), then updates, where a `null` value deletes the key.
+ */
+export function applyMutation(wireframes: readonly Wireframe[], body: Pick<MutationBody, "add" | "rm" | "up">): Wireframe[] {
+  const removed = new Set(body.rm ?? []);
+  const result = removed.size ? wireframes.filter((w) => !removed.has(w.id)) : wireframes.slice();
+  for (const [previousId, wf] of body.add ?? []) {
+    const index = previousId == null ? -1 : result.findIndex((w) => w.id === previousId);
+    result.splice(index + 1, 0, wf);
+  }
+  if (body.up?.length) {
+    const position = new Map(result.map((w, i) => [w.id, i]));
+    for (const update of body.up) {
+      const index = position.get(update.id);
+      if (index === undefined) continue;
+      const merged: Record<string, unknown> = { ...result[index] };
+      for (const [key, value] of Object.entries(update)) {
+        if (value === null) delete merged[key];
+        else merged[key] = value;
+      }
+      result[index] = merged as unknown as Wireframe;
+    }
+  }
+  return result;
+}
+
+function bySequenceThenTime(a: ReplayRecord, b: ReplayRecord): number {
+  if (a.sequence !== undefined && b.sequence !== undefined && a.sequence !== b.sequence) return a.sequence - b.sequence;
+  return a.timeMs - b.timeMs;
+}
+
+/**
+ * Replays one session's records into the frames it showed, in order, with its touches and images.
+ * Mutations before the first snapshot are dropped, since they have nothing to apply to.
+ */
+export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: string): Timeline {
+  const all = [...records];
+  const id = sessionId ?? all.find((r) => r.kind !== "resource")?.sessionId ?? all[0]?.sessionId ?? "";
+  const own = all.filter((r) => r.sessionId === id).sort(bySequenceThenTime);
+  const frames: Frame[] = [];
+  const touches: Touch[] = [];
+  const resources = new Map<string, ReplayResource>();
+  const gaps: [number, number][] = [];
+  let state: Omit<Frame, "timeMs" | "kind" | "sequence"> | null = null;
+  let lastSequence: number | undefined;
+  for (const record of own) {
+    if (record.sequence !== undefined) {
+      if (lastSequence !== undefined && record.sequence > lastSequence + 1) gaps.push([lastSequence, record.sequence]);
+      lastSequence = record.sequence;
+    }
+    if (record.kind === "resource") {
+      const b = record.body;
+      resources.set(b.id, { id: b.id, mimeType: b.mt, width: b.w, height: b.h, data: b.d });
+      continue;
+    }
+    if (record.kind === "click") {
+      touches.push({ timeMs: record.timeMs, phase: 2, x: record.body.x, y: record.body.y });
+      continue;
+    }
+    if (record.kind === "snapshot") {
+      const b = record.body;
+      state = { viewport: viewportOf(b.vp), screen: record.screen ?? b.scr ?? null, wireframes: b.wf };
+    } else {
+      if (!state) continue;
+      const b = record.body;
+      state = {
+        viewport: b.vp ? viewportOf(b.vp) : state.viewport,
+        screen: record.screen ?? ("scr" in b ? (b.scr ?? null) : state.screen),
+        wireframes: b.add || b.rm || b.up ? applyMutation(state.wireframes, b) : state.wireframes,
+      };
+    }
+    for (const [timeMs, phase, x, y] of record.body.tch ?? []) touches.push({ timeMs, phase, x, y });
+    frames.push({ timeMs: record.timeMs, kind: record.kind, sequence: record.sequence, ...state });
+  }
+  frames.sort((a, b) => a.timeMs - b.timeMs);
+  touches.sort((a, b) => a.timeMs - b.timeMs);
+  const startMs = frames.length ? frames[0]!.timeMs : 0;
+  const lastTouch = touches.length ? touches[touches.length - 1]!.timeMs : -Infinity;
+  const endMs = frames.length ? Math.max(frames[frames.length - 1]!.timeMs, lastTouch) : 0;
+  return { sessionId: id, startMs, endMs, frames, touches, resources, gaps };
+}
+
+/** Returns the index of the last frame captured at or before `timeMs`, or -1 before the first. */
+export function frameIndexAt(timeline: Timeline, timeMs: number): number {
+  const frames = timeline.frames;
+  let lo = 0;
+  let hi = frames.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid]!.timeMs <= timeMs) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found;
+}
+
+/** Returns the touches in the `windowMs` up to and including `timeMs`. */
+export function touchesNear(timeline: Timeline, timeMs: number, windowMs: number): Touch[] {
+  const out: Touch[] = [];
+  for (const t of timeline.touches) {
+    if (t.timeMs > timeMs) break;
+    if (t.timeMs > timeMs - windowMs) out.push(t);
+  }
+  return out;
+}
