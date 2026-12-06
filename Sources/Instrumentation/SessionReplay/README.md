@@ -25,7 +25,7 @@
 - `sampleRate`
   - : A `Double` in 0...1: the fraction of sessions replayed, decided once per `session.id`. Default `1`.
 - `privacy`
-  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`) and `images` (`.placeholder` or `.content`). Default `.all` and `.placeholder`. Secure text entry is always masked.
+  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`) and `images` (`.placeholder` or `.content`). Default `.all` and `.placeholder`. Secure text entry is always masked. See [Privacy](#privacy).
 - `minimumInterval`, `maximumInterval`
   - : The shortest and longest time between walks, in seconds. Default `0.25` and `2`. The interval grows by 1.5× while the screen stays unchanged and resets on a change or a touch.
 - `mainThreadBudget`
@@ -37,7 +37,7 @@
 - `maximumImageDimension`
   - : The longest edge of a captured image, in pixels, when `privacy.images` is `.content`. Default `96`.
 - `recordsTouches`
-  - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `true`.
+  - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `false`. See [Privacy](#privacy).
 
 ## Methods
 
@@ -49,6 +49,10 @@
   - : Records `ReplayTouch` samples, counts them as session activity, and brings the next walk forward. The UIKit initializer installs a recognizer that calls it.
 - [`requestSnapshot()`](Core/SessionReplayInstrumentation.swift)
   - : Makes the next record a full snapshot.
+- [`UIView.sessionReplayPrivacy`](UIKit/ReplayPrivacy+UIKit.swift)
+  - : A `ReplayPrivacyOverride` (`.mask`, `.unmask` or `.hide`) for a view and its subtree, or `nil` to inherit. iOS only.
+- [`View.sessionReplayPrivacy(_:)`](UIKit/ReplayPrivacyView.swift)
+  - : The same for a SwiftUI view. It hosts the content in a nested `UIHostingController` whose view carries the override, and forwards the environment. iOS 16 and later.
 
 ## Events
 
@@ -81,11 +85,29 @@ On the main thread, the walk visits each window's `CALayer` tree through present
 
 ### Privacy
 
-By default, replay masks all text, sending only its length, and draws images as placeholders. Secure text entry is masked whatever the setting. With `.content`, images are downscaled to `maximumImageDimension` and sent once per session.
+Masking happens on the device, on the capture queue, before a record is emitted. A masked string leaves only its length; an image left as a placeholder leaves only its frame.
+
+**Defaults.** All text is masked, images are placeholders, and touches are not recorded. Touches are off because exact tap positions on a custom PIN pad or keypad give its code away, and replay can't tell such a pad from other buttons. Datadog makes the same call with `touchPrivacyLevel: TouchPrivacyLevel = .hide` ([`SessionReplayConfiguration.swift`][dd-touch]).
+
+**Guarantees, whatever `privacy` says:**
+
+- Secure text is masked at a fixed length of 3, so it doesn't reveal its length. Secure means `isSecureTextEntry`, or a `textContentType` of `.password`, `.newPassword`, `.oneTimeCode`, `.creditCardNumber` or, on iOS 17 and later, any other credit-card type. SwiftUI `SecureField` is secure, and a `TextField` with one of these content types is too.
+- Everything inside an input, such as its placeholder label, takes the input's role, so `.inputs` masks it and a secure field masks it at fixed length.
+- `.mask` masks all text and images in a subtree. `.hide` draws the subtree as one placeholder labelled `hidden`, captures nothing inside it and drops touches on it. `.unmask` shows the subtree's text and, when `privacy.images` is `.content`, its images, but never secure text.
+- With `recordsTouches` on, touches are dropped while a secure field edits. The system keyboard renders out of process, so its key taps never reach the app's recognizer: in the privacy eval, three key taps typed `qwe` into the email field and replay recorded no touch sample or click for them, and a tap beside a one-time-code field while it edited was dropped ([privacy check](../../../Examples/SessionReplayPlayer/eval/README.md#privacy-check)).
+
+**Limits:**
+
+- Non-secure masked text keeps its length, which can identify short values.
+- Text that shows a secret outside an input, such as a label echoing a code, is display text. Mask it with `.mask` or `.hide`.
+- A custom PIN pad built from buttons is not an input. With touches on, its taps are recorded unless the pad is hidden with `.hide`.
+- Email addresses, phone numbers and postal addresses are not secure. Default masking covers them; `.inputs` and `.none` send them as typed. Datadog treats them as sensitive ([`UIView+SessionReplay.swift`][dd-sensitive]).
+- Screen names, view-controller class names and accessibility identifiers are sent as they are.
+- With `.content`, images are downscaled to `maximumImageDimension` and sent once per session, unmasked.
 
 ### Cost
 
-Measured over scripted runs on a Revyl iPhone 18 Pro Max simulator, iOS 27.0, with the HackerNewsDemo Release build (p50 [95 % CI]):
+Measured over scripted runs on a Revyl iPhone 18 Pro Max simulator, iOS 27.0, with the HackerNewsDemo Release build and touches recorded, which the eval needs for alignment (p50 [95 % CI]):
 
 | Arm | n | OTLP logs on the wire | Replay bodies, raw | App CPU | Main thread |
 | --- | --- | --- | --- | --- | --- |
@@ -111,6 +133,15 @@ func startReplay() -> SessionReplayInstrumentation {
 ```
 
 Call it after registering a logger provider with an exporter and once a window exists; records flow through that provider. Keep the returned instance alive. The [HackerNewsDemo](../../../Examples/HackerNewsDemo/HackerNewsDemo/Telemetry.swift) app shows a full setup.
+
+### Mask, unmask or hide one view
+
+```swift
+balanceLabel.sessionReplayPrivacy = .mask
+cardView.sessionReplayPrivacy = .hide
+
+Text(account.number).sessionReplayPrivacy(.hide)
+```
 
 ### Show text and images while testing
 
@@ -155,3 +186,6 @@ SwiftUI text was verified on iOS 27 and follows the renderer paths Datadog uses 
 - [Eval thesis](docs/eval/thesis.md) and [harness](../../../Examples/SessionReplayPlayer/eval/README.md)
 - [`Sessions`](../Sessions/README.md)
 - [Session replay player](../../../Examples/SessionReplayPlayer/)
+
+[dd-touch]: https://github.com/DataDog/dd-sdk-ios/blob/1d2a2917482c61928b81a753046de0de6531bdc9/DatadogSessionReplay/Sources/SessionReplayConfiguration.swift#L80
+[dd-sensitive]: https://github.com/DataDog/dd-sdk-ios/blob/1d2a2917482c61928b81a753046de0de6531bdc9/DatadogSessionReplay/Sources/Recorder/Utilities/UIView+SessionReplay.swift#L12-L20

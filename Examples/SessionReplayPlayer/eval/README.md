@@ -187,6 +187,17 @@ column. It never reports a mean. `runs.csv` also feeds the skill's `build_report
   failure but also the classifier's limit.
 - **Token sets, not counts.** Repeated words count once per frame.
 
+### Privacy check
+
+`privacy_check.py <run dir> --scenario ../drive/scenario-privacy.json` checks a run of the `privacy-v1` scenario, which opens the Replay Lab's UIKit and SwiftUI login screens, types on the system keyboard and taps beside a one-time-code field while it edits. It reads the scenario's `privacy` block and writes `eval/privacy.json`, exiting 1 on any failure:
+
+- `never_sent`: passwords, one-time codes, a card number and the text of `.mask` and `.hide` views. None may appear in any record, whatever the masking.
+- `sent_unmasked_when_masking_is_none`: the email addresses. They must appear when text masking is `none`, which shows the check would see a leak.
+- `typed_by_keyboard_taps`: the field text the key taps produce. With text masking `none`, seeing it proves the taps reached the keyboard.
+- `no_touches_during`: steps whose taps must leave no touch sample and no click: the key taps, which the out-of-process keyboard receives, and the tap while a sensitive field edits, which replay drops.
+
+Control steps, such as opening a screen, must record touches, so a run with touches off fails rather than passing vacuously.
+
 ## Examples
 
 ### Self-test on the synthetic fixture
