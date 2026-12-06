@@ -232,8 +232,10 @@ function heat(canvas, overlay, viewport) {
       count++;
     }
   oc.putImageData(out, 0, 0);
-  oc.fillStyle = "rgba(0,0,0,0.65)"; oc.fillRect(6, h - 26, 132, 20);
-  oc.fillStyle = "#fff"; oc.font = "12px system-ui"; oc.fillText(`this frame: ${(100 * count / (w * (h - top))).toFixed(1)} % differ`, 12, h - 12);
+  const label = `this frame: ${(100 * count / (w * (h - top))).toFixed(1)} % differ`;
+  oc.font = "12px system-ui";
+  oc.fillStyle = "rgba(0,0,0,0.65)"; oc.fillRect(6, h - 26, oc.measureText(label).width + 12, 20);
+  oc.fillStyle = "#fff"; oc.fillText(label, 12, h - 12);
 }
 
 function seek(timeMs) {
