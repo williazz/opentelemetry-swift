@@ -72,21 +72,30 @@
     static func textRuns(in host: UIView, budget: inout TimeInterval) -> [TextRun]? {
       let start = CACurrentMediaTime()
       defer { budget -= CACurrentMediaTime() - start }
+      let prof = ReplayWalkProfiler.shared
+      var t0 = start
+      func lap(_ name: String) { let t = CACurrentMediaTime(); prof?.span(name, ms: (t - t0) * 1000); t0 = t }
       let key = ObjectIdentifier(host)
       let cached = entries[key].flatMap { $0.host === host ? $0 : nil }
       let pending = reads[key].flatMap { $0.host === host ? $0 : nil }
-      guard budget > 0 else { return cached?.runs ?? pending?.runs }
+      guard budget > 0 else { prof?.span("dl:skipped", ms: 0); return cached?.runs ?? pending?.runs }
       let read: Read
       if let pending {
         read = pending
       } else {
-        guard let updater = cached?.updater ?? updater(of: host),
+        let found = cached?.updater ?? updater(of: host)
+        lap(cached == nil ? "dl:updaterLookup" : "dl:updaterCached")
+        guard let updater = found,
               let renderTime = child(updater, "lastTime").map({ String(describing: $0) }) else { return nil }
+        lap("dl:lastTime")
         if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
         guard let list = child(updater, "lastList"), let items = child(list, "items") else { return nil }
+        lap("dl:lastList")
         read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems)
       }
-      guard advance(read, until: start + budget) else {
+      let done = advance(read, until: start + budget)
+      lap(pending == nil ? "dl:advanceNew" : "dl:advanceResume")
+      guard done else {
         if reads.count >= maximumCachedHosts { reads = reads.filter { $0.value.host != nil } }
         reads[key] = read
         return cached?.runs ?? read.runs

@@ -170,7 +170,13 @@
       visited.removeAll(keepingCapacity: true)
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
 
+      let profiler = ReplayWalkProfiler.shared
+      profiler?.begin()
+      let walkStart = CACurrentMediaTime()
       for window in windows {
+        let windowStart = CACurrentMediaTime()
+        let windowNodes = visited.count
+        defer { profiler?.window(String(describing: type(of: window)), ms: (CACurrentMediaTime() - windowStart) * 1000, nodes: visited.count - windowNodes) }
         if config.recordsTouches, window.gestureRecognizers?.contains(where: { $0 is ReplayTouchRecognizer }) != true {
           window.addGestureRecognizer(ReplayTouchRecognizer(onTouches: touches, onClick: clicks) { [weak self] view in
             self?.suppressesTouch(on: view) ?? false
@@ -179,6 +185,7 @@
         let layer = window.layer
         walk(layer: layer, root: layer, origin: window.frame.origin, clip: window.frame, opacity: 1, depth: 0)
       }
+      profiler?.end(totalMs: (CACurrentMediaTime() - walkStart) * 1000, nodes: visited.count, wireframes: wireframes.count)
       if let keyboardFrame, keyboardFrame.intersects(bounds) {
         wireframes.append(CapturedWireframe(Wireframe(id: 0, kind: .keyboard, frame: Self.rect(keyboardFrame),
                                                       background: ReplayColor(red: 209, green: 212, blue: 219),
@@ -205,6 +212,16 @@
             visited.insert(ObjectIdentifier(modelLayer)).inserted else { return }
       let view = modelLayer.delegate as? UIView
       if let view, view.isHidden || view.alpha <= 0.01 { return }
+      let profiler = ReplayWalkProfiler.shared
+      let nodeStart = profiler == nil ? 0 : CACurrentMediaTime()
+      let nodesBefore = visited.count
+      defer {
+        if let profiler {
+          let name = view.map { String(describing: type(of: $0)) } ?? String(describing: type(of: modelLayer))
+          profiler.node(name, depth: depth, ms: (CACurrentMediaTime() - nodeStart) * 1000, nodes: visited.count - nodesBefore,
+                        frame: modelLayer.frame)
+        }
+      }
       let scoped = view.map(enterPrivacyScope) ?? false
       defer { if scoped { privacyScopes.removeLast() } }
       let layer = modelLayer.presentation() ?? modelLayer
@@ -252,10 +269,15 @@
         } else {
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
+        let contentStart = CACurrentMediaTime()
         if let view {
           if !Self.drawsTextAboveSubviews(view) { drawContent(of: view, frame: frame, clip: clip, opacity: opacity) }
         } else {
           drawContent(of: layer, owner: modelLayer, frame: frame, clip: clip, opacity: opacity)
+        }
+        if let profiler {
+          let ms = (CACurrentMediaTime() - contentStart) * 1000
+          if ms > 0.2 { profiler.span("content:" + (view.map { String(describing: type(of: $0)) } ?? String(describing: type(of: modelLayer))), ms: ms) }
         }
       } else if clipsChildren || view?.sessionReplayPrivacy == .hide {
         return
@@ -282,7 +304,11 @@
         groupStack.append(groups.count - 1)
         pushedGroups += 1
       }
+      let textStart = CACurrentMediaTime()
       let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0, budget: &swiftUITextBudget) : nil } ?? []
+      if let view, Self.isSwiftUIHost(view) {
+        ReplayWalkProfiler.shared?.span("textRuns:" + String(describing: type(of: view)), ms: (CACurrentMediaTime() - textStart) * 1000)
+      }
       let mark = swiftUITextFrames.count
       swiftUITextFrames.append(contentsOf: swiftUIText.map { $0.frame.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {
@@ -290,7 +316,9 @@
       }
       swiftUITextFrames.removeSubrange(mark...)
       if let view, !swiftUIText.isEmpty {
+        let drawStart = CACurrentMediaTime()
         drawSwiftUIText(swiftUIText, of: view, origin: frame.origin, clip: childClip, opacity: opacity)
+        profiler?.span("drawSwiftUIText", ms: (CACurrentMediaTime() - drawStart) * 1000)
       }
     }
 
