@@ -89,7 +89,22 @@ On the main thread, the walk visits each window's `CALayer` tree through present
 
 On iOS, a layer laying out, redrawing or gaining an animation requests a walk, as Datadog's recorder does ([`CALayerSwizzler`](https://github.com/DataDog/dd-sdk-ios/tree/1d2a2917482c61928b81a753046de0de6531bdc9/DatadogSessionReplay/Sources/Recorder/ScreenChangeMonitor)). The walk then reads each layer's animations and declares them once, and a display link samples a moving scroll view's offset each frame. A viewer that plays declared animations and samples, such as the example player's `composeAt`, draws motion between walks without more walks.
 
-These three switches are off by default. In a 190-run experiment across UIKit, SwiftUI, mixed, React Native and Flutter apps, they raised motion edge SSIM with a CI excluding 0 only on SwiftUI timelines (+0.044) and the HackerNewsDemo (+0.004). A tweening viewer on today's records recovered most of that gain with no device cost.
+These three switches are **experimental** and off by default. A 190-run experiment compared them against the default capture on five apps, n = 10 per arm, iPhone 18 Pro Max simulator, iOS 27. Edge SSIM against the recording in motion, change with 95 % CI:
+
+| App | Change |
+| --- | --- |
+| Ice Cubes (SwiftUI) | +0.044 [+0.031, +0.052] |
+| HackerNewsDemo | +0.004 [+0.001, +0.006] |
+| Wikipedia (UIKit) | +0.047 [−0.013, +0.071] |
+| Ignite (React Native) | +0.001 [−0.006, +0.007] |
+| Wonderous (Flutter) | −0.016 [−0.032, +0.000] |
+
+With all three on, cost stayed within about a point of the default:
+- Main-thread share rose by at most 0.07 points.
+- App CPU moved within ±1 point.
+- Replay bytes during motion rose 1.1–1.3×.
+
+Walking at the 0.05 s interval floor as well added 2.75 points of app CPU [1.85, 3.10] and 1.5× the motion bytes on HackerNewsDemo, without a measurable fidelity gain. A tweening viewer on default records recovered most of the gain at no device cost.
 
 ### What replay can't see
 
