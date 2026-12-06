@@ -204,7 +204,8 @@ let package = Package(
         "OpenTelemetrySdk",
         "OpenTelemetryProtocolExporterCommon",
       ],
-      path: "Sources/Exporters/OpenTelemetryProtocolHttp"
+      path: "Sources/Exporters/OpenTelemetryProtocolHttp",
+      exclude: ["README.md"]
     ),
     .target(
       name: "OpenTelemetryProtocolExporterGrpc",
