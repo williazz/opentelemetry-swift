@@ -22,6 +22,9 @@
     /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
     /// draw the same text don't also become text bars.
     private var swiftUITextFrames: [CGRect] = []
+    /// Seconds left in this walk for reading SwiftUI text; a read that runs out resumes next walk.
+    private var swiftUITextBudget: TimeInterval = 0
+    private static let swiftUITextBudgetPerWalk: TimeInterval = 0.006
     /// The privacy in force at each level of the walk: the nearest view override, and the least
     /// role text gets inside a text input, so a field's own labels can't reveal what it holds.
     private var privacyScopes: [(override: ReplayPrivacyOverride?, minimumRole: CapturedWireframe.TextRole)] = []
@@ -165,6 +168,7 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
+      swiftUITextBudget = Self.swiftUITextBudgetPerWalk
 
       for window in windows {
         if config.recordsTouches, window.gestureRecognizers?.contains(where: { $0 is ReplayTouchRecognizer }) != true {
@@ -278,7 +282,7 @@
         groupStack.append(groups.count - 1)
         pushedGroups += 1
       }
-      let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0) : nil } ?? []
+      let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0, budget: &swiftUITextBudget) : nil } ?? []
       let mark = swiftUITextFrames.count
       swiftUITextFrames.append(contentsOf: swiftUIText.map { $0.frame.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {

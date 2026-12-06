@@ -21,26 +21,52 @@
       window.isHidden = false
       defer { window.isHidden = true }
 
-      var runs: [SwiftUIDisplayList.TextRun] = []
-      let deadline = Date().addingTimeInterval(5)
-      while runs.count < 2, Date() < deadline {
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
-        CATransaction.flush()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
-        runs = SwiftUIDisplayList.textRuns(in: host.view) ?? []
-      }
+      let runs = read(host, budgetPerCall: 1)
 
-      XCTAssertEqual(runs.map(\.text.string), ["Replay title", "Second line of body text"])
-      let title = try XCTUnwrap(runs.first)
+      XCTAssertEqual(runs.texts.map(\.text.string), ["Replay title", "Second line of body text"])
+      let title = try XCTUnwrap(runs.texts.first)
       XCTAssertGreaterThan(title.frame.width, 50)
       XCTAssertLessThan(title.frame.width, 390)
-      XCTAssertGreaterThan(runs[1].frame.minY, title.frame.maxY)
+      XCTAssertGreaterThan(runs.texts[1].frame.minY, title.frame.maxY)
+    }
+
+    @MainActor
+    func testReadThatExceedsItsBudgetResumesOnLaterCalls() {
+      let host = UIHostingController(rootView: VStack(spacing: 8) {
+        ForEach(0 ..< 12, id: \.self) { Text("Row \($0)") }
+      })
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+
+      let runs = read(host, budgetPerCall: 0.000_001, until: 12)
+
+      XCTAssertEqual(runs.texts.map(\.text.string), (0 ..< 12).map { "Row \($0)" })
+      XCTAssertGreaterThan(runs.calls, 2)
     }
 
     @MainActor
     func testReturnsNilForPlainUIKitView() {
-      XCTAssertNil(SwiftUIDisplayList.textRuns(in: UIView()))
+      var budget: TimeInterval = 1
+      XCTAssertNil(SwiftUIDisplayList.textRuns(in: UIView(), budget: &budget))
+    }
+
+    @MainActor
+    private func read(_ host: UIViewController, budgetPerCall: TimeInterval, until count: Int = 2) -> (texts: [SwiftUIDisplayList.TextRun], calls: Int) {
+      var runs: [SwiftUIDisplayList.TextRun] = []
+      var calls = 0
+      let deadline = Date().addingTimeInterval(5)
+      while runs.count < count, Date() < deadline {
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        CATransaction.flush()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        var budget = budgetPerCall
+        runs = SwiftUIDisplayList.textRuns(in: host.view, budget: &budget) ?? []
+        calls += 1
+      }
+      return (runs, calls)
     }
   }
 #endif
