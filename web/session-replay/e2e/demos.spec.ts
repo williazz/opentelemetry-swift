@@ -33,7 +33,8 @@ for (const demo of pages) {
     test("renders frames, seeks, plays and changes speed without console errors", async ({ page }) => {
       const problems: string[] = [];
       page.on("console", (m) => {
-        if (m.type() === "error" || /hydrat/i.test(m.text())) problems.push(`${m.type()}: ${m.text()}`);
+        const hydrationTrouble = /hydrat/i.test(m.text()) && (m.type() === "warning" || /mismatch|didn't match|NG05/i.test(m.text()));
+        if (m.type() === "error" || hydrationTrouble) problems.push(`${m.type()}: ${m.text()}`);
       });
       page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
 
@@ -70,7 +71,7 @@ for (const demo of pages) {
   });
 }
 
-for (const id of ["next", "nuxt", "svelte"].filter((d) => !only || only.includes(d))) {
+for (const id of ["next", "nuxt", "svelte", "angular"].filter((d) => !only || only.includes(d))) {
   test(`${id} renders the element in server HTML`, async ({ request }) => {
     const response = await request.get(`${GALLERY}/${id}/`);
     expect(response.ok()).toBe(true);
