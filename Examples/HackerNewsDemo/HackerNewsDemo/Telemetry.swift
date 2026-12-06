@@ -4,6 +4,7 @@
  */
 
 import MincoreLaunchInstrumentation
+import Combine
 import Crash
 import Foundation
 import OpenTelemetryApi
@@ -138,6 +139,7 @@ enum Telemetry {
 
     let screenConfig = TelemetryConfig.screenConfig
     let spanExporter = OtlpHttpTraceExporter(endpoint: tracesEndpoint,
+                                             httpClient: ExportMonitor.shared.client(for: .spans),
                                              envVarHeaders: TelemetryConfig.exporterHeaders)
     var tracerProviderBuilder = TracerProviderBuilder()
       .with(resource: resource)
@@ -156,6 +158,7 @@ enum Telemetry {
     )
 
     let logExporter = OtlpHttpLogExporter(endpoint: logsEndpoint,
+                                          httpClient: ExportMonitor.shared.client(for: .logs),
                                           envVarHeaders: TelemetryConfig.exporterHeaders)
     let exportLogProcessor = TimelineLogRecordProcessor(
       nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)
@@ -268,6 +271,135 @@ final class ScopeSkippingLogRecordProcessor: LogRecordProcessor {
 
   func forceFlush(explicitTimeout: TimeInterval?) -> ExportResult {
     processor.forceFlush(explicitTimeout: explicitTimeout)
+  }
+}
+
+/// Records every OTLP export attempt for the Load Test screen, and can answer the next
+/// attempts with a failure the collector never sent, to show the exporters' retries.
+final class ExportMonitor: ObservableObject, @unchecked Sendable {
+  static let shared = ExportMonitor()
+  private static let maxAttempts = 200
+
+  enum Signal: String {
+    case logs
+    case spans
+  }
+
+  enum InjectedFailure: String, CaseIterable, Identifiable {
+    case unavailable = "503"
+    case throttled = "429 + Retry-After"
+    case badRequest = "400"
+
+    var id: String { rawValue }
+
+    var statusCode: Int {
+      switch self {
+      case .unavailable: return 503
+      case .throttled: return 429
+      case .badRequest: return 400
+      }
+    }
+
+    var headerFields: [String: String] {
+      self == .throttled ? ["Retry-After": "2"] : [:]
+    }
+  }
+
+  struct Attempt: Identifiable {
+    let id = UUID()
+    let signal: Signal
+    let startedAt: Date
+    let sincePreviousAttempt: TimeInterval?
+    let statusCode: Int?
+    let injected: Bool
+    let error: String?
+
+    var succeeded: Bool { statusCode.map { (200 ..< 300).contains($0) } ?? false }
+  }
+
+  @Published private(set) var attempts: [Attempt] = []
+
+  private let lock = NSLock()
+  private var injections: [Signal: (failure: InjectedFailure, remaining: Int)] = [:]
+  private var previousAttemptStart: [Signal: Date] = [:]
+
+  func client(for signal: Signal) -> HTTPClient {
+    MonitoredHTTPClient(signal: signal, monitor: self)
+  }
+
+  /// Answers the next `count` export attempts of each signal with `failure`.
+  func inject(_ failure: InjectedFailure, count: Int) {
+    lock.lock()
+    injections = [.logs: (failure, count), .spans: (failure, count)]
+    lock.unlock()
+  }
+
+  func clear() {
+    lock.lock()
+    previousAttemptStart = [:]
+    lock.unlock()
+    attempts = []
+  }
+
+  fileprivate func beginAttempt(_ signal: Signal) -> (startedAt: Date, sincePrevious: TimeInterval?, injected: InjectedFailure?) {
+    let now = Date()
+    lock.lock()
+    defer { lock.unlock() }
+    let sincePrevious = previousAttemptStart[signal].map { now.timeIntervalSince($0) }
+    previousAttemptStart[signal] = now
+    guard let injection = injections[signal], injection.remaining > 0 else {
+      return (now, sincePrevious, nil)
+    }
+    injections[signal] = (injection.failure, injection.remaining - 1)
+    return (now, sincePrevious, injection.failure)
+  }
+
+  fileprivate func record(_ attempt: Attempt) {
+    DispatchQueue.main.async {
+      self.attempts.append(attempt)
+      self.attempts.removeFirst(max(0, self.attempts.count - Self.maxAttempts))
+    }
+  }
+}
+
+/// Sends through `BaseHTTPClient` unless the monitor injects a failure, and records the outcome.
+private struct MonitoredHTTPClient: HTTPClient {
+  let signal: ExportMonitor.Signal
+  let monitor: ExportMonitor
+  let wrapped = BaseHTTPClient()
+
+  func send(request: URLRequest, completion: @escaping (Result<HTTPURLResponse, Error>) -> Void) {
+    let (startedAt, sincePrevious, injected) = monitor.beginAttempt(signal)
+    if let injected, let url = request.url,
+       let response = HTTPURLResponse(url: url, statusCode: injected.statusCode, httpVersion: "HTTP/1.1", headerFields: injected.headerFields) {
+      monitor.record(.init(signal: signal, startedAt: startedAt, sincePreviousAttempt: sincePrevious,
+                           statusCode: injected.statusCode, injected: true, error: nil))
+      completion(.success(response))
+      return
+    }
+    wrapped.send(request: request) { [signal, monitor] result in
+      let statusCode: Int?
+      let error: String?
+      switch result {
+      case let .success(response):
+        statusCode = response.statusCode
+        error = nil
+      case let .failure(failure as URLError):
+        statusCode = nil
+        error = "URLError \(failure.code.rawValue)"
+      case let .failure(failure):
+        let description = String(describing: failure)
+        statusCode = description.split(separator: " ").last.flatMap { Int($0) }
+        error = statusCode == nil ? description : nil
+      }
+      monitor.record(.init(signal: signal, startedAt: startedAt, sincePreviousAttempt: sincePrevious,
+                           statusCode: statusCode, injected: false, error: error))
+      completion(result)
+    }
+  }
+
+  func send(request: URLRequest) async throws -> HTTPURLResponse {
+    try await wrapped.send(request: request)
   }
 }
 

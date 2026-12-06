@@ -108,7 +108,6 @@ public final class OtlpHttpMetricExporter: MetricExporter, @unchecked Sendable {
   // MARK: - StableMetricsExporter
 
   public func export(metrics: [MetricData]) -> ExportResult {
-    var resultValue: ExportResult = .success
     let sendingMetrics = base.drainPending(adding: metrics)
     let body =
       Opentelemetry_Proto_Collector_Metrics_V1_ExportMetricsServiceRequest.with {
@@ -116,67 +115,47 @@ public final class OtlpHttpMetricExporter: MetricExporter, @unchecked Sendable {
           metricData: sendingMetrics)
       }
     exporterMetrics?.addSeen(value: sendingMetrics.count)
-    let timeout = min(TimeInterval.greatestFiniteMagnitude, base.config.timeout)
-    let semaphore = DispatchSemaphore(value: 0)
-    var request = base.createRequest(body: body, endpoint: base.endpoint)
-    request.timeoutInterval = timeout
-    base.httpClient.send(request: request) { [weak self] result in
-      switch result {
-      case .success:
-        self?.exporterMetrics?.addSuccess(value: sendingMetrics.count)
-      case let .failure(error):
-        self?.exporterMetrics?.addFailed(value: sendingMetrics.count)
-        self?.base.requeue(sendingMetrics)
-        OpenTelemetry.instance.feedbackHandler?("\(error)")
-        resultValue = .failure
-      }
-      semaphore.signal()
-    }
-
-    let waitResult = semaphore.wait(timeout: .now() + timeout)
-    if waitResult == .timedOut {
+    let request = base.createRequest(body: body, endpoint: base.endpoint)
+    switch base.send(request, timeout: base.config.timeout) {
+    case .success:
+      exporterMetrics?.addSuccess(value: sendingMetrics.count)
+      return .success
+    case let .failure(error, retryable):
       exporterMetrics?.addFailed(value: sendingMetrics.count)
+      if retryable {
+        base.requeue(sendingMetrics)
+      }
+      OpenTelemetry.instance.feedbackHandler?("\(error)")
       return .failure
     }
-    return resultValue
   }
 
   public func flush() -> ExportResult {
-    var exporterResult: ExportResult = .success
     let pendingMetrics = base.snapshotPending()
-    if !pendingMetrics.isEmpty {
-      let sentCount = pendingMetrics.count
-      let body =
-        Opentelemetry_Proto_Collector_Metrics_V1_ExportMetricsServiceRequest
-          .with {
-            $0.resourceMetrics = MetricsAdapter.toProtoResourceMetrics(
-              metricData: pendingMetrics)
-          }
-      let semaphore = DispatchSemaphore(value: 0)
-      var request = base.createRequest(body: body, endpoint: base.endpoint)
-      let timeout = min(TimeInterval.greatestFiniteMagnitude, base.config.timeout)
-      request.timeoutInterval = timeout
-      base.httpClient.send(request: request) { [weak self] result in
-        switch result {
-        case .success:
-          self?.exporterMetrics?.addSuccess(value: sentCount)
-          self?.base.dropFlushed(count: sentCount)
-        case let .failure(error):
-          self?.exporterMetrics?.addFailed(value: sentCount)
-          OpenTelemetry.instance.feedbackHandler?("\(error)")
-          exporterResult = .failure
-        }
-        semaphore.signal()
-      }
-
-      let waitResult = semaphore.wait(timeout: .now() + timeout)
-      if waitResult == .timedOut {
-        exporterMetrics?.addFailed(value: sentCount)
-        return .failure
-      }
+    guard !pendingMetrics.isEmpty else {
+      return .success
     }
-
-    return exporterResult
+    let sentCount = pendingMetrics.count
+    let body =
+      Opentelemetry_Proto_Collector_Metrics_V1_ExportMetricsServiceRequest
+        .with {
+          $0.resourceMetrics = MetricsAdapter.toProtoResourceMetrics(
+            metricData: pendingMetrics)
+        }
+    let request = base.createRequest(body: body, endpoint: base.endpoint)
+    switch base.send(request, timeout: base.config.timeout) {
+    case .success:
+      exporterMetrics?.addSuccess(value: sentCount)
+      base.dropFlushed(count: sentCount)
+      return .success
+    case let .failure(error, retryable):
+      exporterMetrics?.addFailed(value: sentCount)
+      if !retryable {
+        base.dropFlushed(count: sentCount)
+      }
+      OpenTelemetry.instance.feedbackHandler?("\(error)")
+      return .failure
+    }
   }
 
   public func shutdown() -> ExportResult {
