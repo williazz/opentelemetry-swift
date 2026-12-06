@@ -1,0 +1,39 @@
+{
+  "name": "@otel-session-replay/element",
+  "version": "0.1.0",
+  "description": "<otel-session-replay>: a custom element that plays OpenTelemetry session replay logs, for any web page or framework.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": [
+    "./dist/define.js",
+    "./dist/otel-session-replay.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./define": {
+      "types": "./dist/define.d.ts",
+      "default": "./dist/define.js"
+    },
+    "./embed": "./dist/otel-session-replay.js",
+    "./custom-elements.json": "./custom-elements.json",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "customElements": "custom-elements.json",
+  "files": [
+    "dist",
+    "custom-elements.json"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && node build-embed.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@otel-session-replay/core": "workspace:*"
+  }
+}
