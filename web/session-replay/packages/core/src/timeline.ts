@@ -59,12 +59,6 @@ function scrollPositions(sc: ScrollTuple | ScrollTuple[] | undefined): ScrollPos
   return tuples(sc, 5).map(([container, first, last, x, y]) => ({ container, first, last, x, y }));
 }
 
-function mergeScroll(current: ScrollPosition[] | undefined, changed: ScrollPosition[]): ScrollPosition[] | undefined {
-  if (!changed.length) return current;
-  const ids = new Set(changed.map((s) => s.container));
-  return [...(current ?? []).filter((s) => !ids.has(s.container)), ...changed];
-}
-
 function bySequenceThenTime(a: ReplayRecord, b: ReplayRecord): number {
   if (a.sequence !== undefined && b.sequence !== undefined && a.sequence !== b.sequence) return a.sequence - b.sequence;
   return a.timeMs - b.timeMs;
@@ -115,7 +109,7 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
         viewport: b.vp ? viewportOf(b.vp) : state.viewport,
         screen: record.screen ?? ("scr" in b ? (b.scr ?? null) : state.screen),
         wireframes: b.add || b.rm || b.up ? applyMutation(state.wireframes, b) : state.wireframes,
-        ...(state.scroll || b.sc ? { scroll: mergeScroll(state.scroll, scrollPositions(b.sc)) } : {}),
+        ...(b.sc ? { scroll: scrollPositions(b.sc) } : state.scroll ? { scroll: state.scroll } : {}),
       };
       for (const [container, ms, x, y] of tuples<ScrollSampleTuple>(b.ss, 4)) addOffset(container, ms, x, y);
     }

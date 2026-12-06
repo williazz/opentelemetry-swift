@@ -217,9 +217,17 @@ describe("scroll", () => {
     expect(at(t, 1500, 2).f[1]).toBe(-30);
   });
 
-  it("keeps other containers when a mutation changes one", () => {
-    const t = timeline({ wf, sc: [[1, 2, 2, 0, 0], [9, 3, 3, 0, 0]] }, [2000, { sc: [1, 2, 2, 0, 10] }]);
-    expect(t.frames[1]!.scroll).toEqual([{ container: 9, first: 3, last: 3, x: 0, y: 0 }, { container: 1, first: 2, last: 2, x: 0, y: 10 }]);
+  it("replaces the whole list when a mutation carries sc, and keeps it when it doesn't", () => {
+    const t = timeline({ wf, sc: [[1, 2, 2, 0, 0], [9, 3, 3, 0, 0]] }, [2000, {}], [3000, { sc: [[1, 2, 2, 0, 10]] }]);
+    expect(t.frames[1]!.scroll).toEqual(t.frames[0]!.scroll);
+    expect(t.frames[2]!.scroll).toEqual([{ container: 1, first: 2, last: 2, x: 0, y: 10 }]);
+  });
+
+  it("drops every container when a mutation's sc is empty", () => {
+    const t = timeline({ wf, sc: [[1, 2, 3, 0, 0]] }, [2000, { sc: [] }], [3000, {}]);
+    expect(t.frames[1]!.scroll).toEqual([]);
+    expect(t.frames[2]!.scroll).toEqual([]);
+    expect(at(t, 2500, 2).f).toEqual([0, 0, 100, 40]);
   });
 
   it("drops malformed tuples", () => {

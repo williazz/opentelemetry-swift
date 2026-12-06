@@ -52,7 +52,7 @@ export interface SnapshotBody {
   wf: Wireframe[];
   tch?: TouchSample[];
   an?: DeclaredAnimation[];
-  /** Scroll containers on screen, one tuple or a list. */
+  /** Every scroll container on screen. A single tuple is accepted. */
   sc?: ScrollTuple | ScrollTuple[];
   st?: [walks: number, walkMicros: number];
 }
@@ -67,7 +67,7 @@ export interface MutationBody {
   up?: WireframeUpdate[];
   tch?: TouchSample[];
   an?: DeclaredAnimation[];
-  /** Scroll containers whose offset or range changed, one tuple or a list. */
+  /** Every scroll container on screen, replacing the previous list, when any changed; `[]` when none remain. A single tuple is accepted. */
   sc?: ScrollTuple | ScrollTuple[];
   /** Scroll offsets sampled since the previous record, one tuple or a list. */
   ss?: ScrollSampleTuple | ScrollSampleTuple[];
