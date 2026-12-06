@@ -1,0 +1,191 @@
+# SessionReplay
+
+**Experimental**
+
+**`SessionReplayInstrumentation`**, in the `SessionReplay` library of OpenTelemetry Swift, records what an iOS app shows as wireframes in OpenTelemetry log records, so a player can rebuild each session's screens from logs alone, with no screenshots or screen recording.
+
+![Pipeline: the main thread walks windows, views and plain layers every 0.25 to 2 seconds, sooner after a touch, at a p50 of 2.12 ms per walk. A background capture queue masks text, culls hidden wireframes, diffs against the last frame and encodes JSON. The OpenTelemetry pipeline stamps resource and user attributes, batches, gzips and exports session.replay.snapshot, session.replay.mutation and session.replay.resource records over OTLP/HTTP every 5 seconds by default. A player rebuilds frames from the logs.](img/replay-pipeline.svg)
+
+## Constructor
+
+- [`SessionReplayInstrumentation(config:loggerProvider:sessionManager:)`](UIKit/SessionReplayInstrumentation+UIKit.swift) iOS only
+  - : Creates replay of the app's UIKit and SwiftUI windows. Call it on the main actor. `config` defaults to `SessionReplayConfig.default`, `loggerProvider` to `OpenTelemetry.instance.loggerProvider`, and `sessionManager` to `SessionManagerProvider.getInstance()`.
+- [`SessionReplayInstrumentation(config:source:loggerProvider:sessionManager:)`](Core/SessionReplayInstrumentation.swift)
+  - : Creates replay over a custom `ReplayCaptureSource`, such as one for another UI framework or a test double. Available on every platform the package builds for, Linux included.
+
+## Properties
+
+- [`SessionReplayInstrumentation.config`](Core/SessionReplayInstrumentation.swift) Read only
+  - : A `SessionReplayConfig`: sampling, privacy, walk interval and budget, snapshot interval and limits.
+- [`SessionReplayInstrumentation.isRunning`](Core/SessionReplayInstrumentation.swift) Read only
+  - : A `Bool`, `true` between `start()` and `stop()`.
+
+[`SessionReplayConfig`](Core/SessionReplayConfig.swift) has these properties:
+
+- `sampleRate`
+  - : A `Double` in 0...1: the fraction of sessions replayed, decided once per `session.id`. Default `1`.
+- `privacy`
+  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`) and `images` (`.placeholder` or `.content`). Default `.all` and `.placeholder`. Secure text entry is always masked. See [Privacy](#privacy).
+- `minimumInterval`, `maximumInterval`
+  - : The shortest and longest time between walks, in seconds. Default `0.25` and `2`. The interval grows by 1.5× while the screen stays unchanged and resets on a change or a touch.
+- `mainThreadBudget`
+  - : The largest share of main-thread time walks may take, 0...1. Default `0.02`. A slow walk stretches the interval until its cost fits.
+- `fullSnapshotInterval`
+  - : Seconds between full snapshots when mutations would otherwise continue. Default `60`.
+- `maximumWireframes`
+  - : The most wireframes one frame keeps, topmost first. Default `1500`.
+- `maximumImageDimension`
+  - : The longest edge of a captured image, in pixels, when `privacy.images` is `.content`. Default `96`.
+- `recordsTouches`
+  - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `false`. See [Privacy](#privacy).
+
+## Methods
+
+- [`start()`](Core/SessionReplayInstrumentation.swift)
+  - : Starts capturing. Call it once the app has a window. Capture pauses in the background and resumes with a full snapshot.
+- [`stop()`](Core/SessionReplayInstrumentation.swift)
+  - : Stops capturing. Records already emitted stay with the logger provider's processors.
+- [`recordTouches(_:)`](Core/SessionReplayInstrumentation.swift)
+  - : Records `ReplayTouch` samples, counts them as session activity, and brings the next walk forward. The UIKit initializer installs a recognizer that calls it.
+- [`requestSnapshot()`](Core/SessionReplayInstrumentation.swift)
+  - : Makes the next record a full snapshot.
+- [`UIView.sessionReplayPrivacy`](UIKit/ReplayPrivacy+UIKit.swift)
+  - : A `ReplayPrivacyOverride` (`.mask`, `.unmask` or `.hide`) for a view and its subtree, or `nil` to inherit. iOS only.
+- [`View.sessionReplayPrivacy(_:)`](UIKit/ReplayPrivacyView.swift)
+  - : The same for a SwiftUI view. It hosts the content in a nested `UIHostingController` whose view carries the override, and forwards the environment. iOS 16 and later.
+
+## Events
+
+Each record is an OpenTelemetry log record with an event name, emitted under the instrumentation scope `io.opentelemetry.sessionreplay`. Every record carries `session.id` from the `Sessions` module, `session.replay.format` = `"wireframe"`, `session.replay.version` = `1` and `session.replay.sequence`, a counter per process. Snapshots and mutations also carry `app.screen.name` when the `Screen` instrumentation is installed: replay listens for its screen-change notification by name, without depending on the module, and stamps the screen that was current when the frame was walked. `app.screen.id` is never set, because the `Screen` instrumentation doesn't announce one. Processors add resource and user attributes as for any other log.
+
+- `session.replay.snapshot`
+  - : A full frame. Body keys: `v` (format version), `ts` (epoch ms), `vp` (`[width, height, scale]` in points), `scr` (top view controller), `wf` (wireframes in paint order), `tch` (touch samples, `[epoch ms, phase, x, y]` with phase 0 down, 1 move, 2 up, for drawing gestures) and `st` (`[walks, cumulative walk µs]`).
+- `session.replay.mutation`
+  - : A diff against the previous frame: `add` (`[previousId, wireframe]` pairs), `rm` (ids) and `up` (id plus changed keys). Sent instead of a snapshot whenever it is smaller.
+- `session.replay.resource`
+  - : One image, only when `privacy.images` is `.content`: `id` (content hash), `mt`, `w`, `h` and `d` (base64). Each image is sent once per session; wireframes reference it by `im`.
+- `app.screen.click`
+  - : A completed tap, a touch that ends within 10 points of where it began, with no body. Attributes: `session.id`, `app.screen.coordinate.x` and `app.screen.coordinate.y` in absolute screen pixels, and `app.screen.name` when known. Emitted only while touches are recorded and the session is replayed.
+- `app.widget.click`
+  - : The same, instead of `app.screen.click`, when the tapped view, or the `UIControl` that contains it, has an `accessibilityIdentifier`, which becomes `app.widget.id`. `app.widget.name` is not set, because it would carry the view's visible text past masking.
+
+A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit.
+
+## Description
+
+### Capture
+
+On the main thread, the walk visits each window's `CALayer` tree through presentation layers, so animations are captured mid-flight. It reads frames, colours, corner radii and borders, and reads text from `UILabel`, `UITextField`, `UITextView` and `CATextLayer`. SwiftUI draws `Text` into bitmap layers, so for each hosting view the walk reads the display list SwiftUI last rendered, by reflection, and takes each text item's string, frame, font, colour and alignment. Text SwiftUI rasterizes under a filter, such as a sheet's vibrancy, comes from the glyph names in the RenderBox drawing's debug description. SwiftUI text is masked like any other text. Everything else runs on a serial background queue: masking, culling wireframes hidden behind opaque ones, de-duplication, diffing and JSON encoding.
+
+### What replay can't see
+
+- SwiftUI's display list is private. When its shape differs from what the reader expects, as it may in a future iOS, SwiftUI text falls back to sized bars labelled `lb: "drawn"`, as do SwiftUI drawings that aren't text, such as `Canvas` and chevrons. Glyph names the reader doesn't know become `?`.
+- The software keyboard, `WKWebView` and other remote views render out of process. Replay draws their frames as placeholders.
+- Custom `draw(_:)` content, Liquid Glass and other materials, shadows and attributed-string styling are approximated or absent.
+
+### Privacy
+
+Masking happens on the device, on the capture queue, before a record is emitted. A masked string leaves only its length; an image left as a placeholder leaves only its frame.
+
+**Defaults.** All text is masked, images are placeholders, and touches are not recorded. Touches are off because exact tap positions on a custom PIN pad or keypad give its code away, and replay can't tell such a pad from other buttons. Datadog makes the same call with `touchPrivacyLevel: TouchPrivacyLevel = .hide` ([`SessionReplayConfiguration.swift`][dd-touch]).
+
+**Guarantees, whatever `privacy` says:**
+
+- Secure text is masked at a fixed length of 3, so it doesn't reveal its length. Secure means `isSecureTextEntry`, or a `textContentType` of `.password`, `.newPassword`, `.oneTimeCode`, `.creditCardNumber` or, on iOS 17 and later, any other credit-card type. SwiftUI `SecureField` is secure, and a `TextField` with one of these content types is too.
+- Everything inside an input, such as its placeholder label, takes the input's role, so `.inputs` masks it and a secure field masks it at fixed length.
+- `.mask` masks all text and images in a subtree. `.hide` draws the subtree as one placeholder labelled `hidden`, captures nothing inside it and drops touches on it. `.unmask` shows the subtree's text and, when `privacy.images` is `.content`, its images, but never secure text.
+- With `recordsTouches` on, touches are dropped while a secure field edits. The system keyboard renders out of process, so its key taps never reach the app's recognizer: in the privacy eval, three key taps typed `qwe` into the email field and replay recorded no touch sample or click for them, and a tap beside a one-time-code field while it edited was dropped ([privacy check](../../../Examples/SessionReplayPlayer/eval/README.md#privacy-check)).
+
+**Limits:**
+
+- Non-secure masked text keeps its length, which can identify short values.
+- Text that shows a secret outside an input, such as a label echoing a code, is display text. Mask it with `.mask` or `.hide`.
+- A custom PIN pad built from buttons is not an input. With touches on, its taps are recorded unless the pad is hidden with `.hide`.
+- Email addresses, phone numbers and postal addresses are not secure. Default masking covers them; `.inputs` and `.none` send them as typed. Datadog treats them as sensitive ([`UIView+SessionReplay.swift`][dd-sensitive]).
+- Screen names, view-controller class names and accessibility identifiers are sent as they are.
+- With `.content`, images are downscaled to `maximumImageDimension` and sent once per session, unmasked.
+
+### Cost
+
+Measured over scripted runs on a Revyl iPhone 18 Pro Max simulator, iOS 27.0, with the HackerNewsDemo Release build and touches recorded, which the eval needs for alignment (p50 [95 % CI]):
+
+| Arm | n | OTLP logs on the wire | Replay bodies, raw | App CPU | Main thread |
+| --- | --- | --- | --- | --- | --- |
+| Text and images shown | 10 | 72 KB/min [70–73] | 182 KB/min [171–184] | 3.0 % [2.4–3.7] | 330 ms/min [300–377] |
+| Defaults (masked, placeholders) | 6 | 34 KB/min [32–36] | 119 KB/min [112–130] | 2.1 % [1.4–4.8] | 298 ms/min [287–408] |
+| Replay off | 10 | 452 B/min [444–455] | none | 1.9 % [1.5–3.1] | none |
+
+A walk takes a p50 of 2.12 ms [1.91–2.66], and walking uses 0.55 % of main-thread time. Reading SwiftUI display lists added 0.81 ms per walk [0.60–1.08] over the 1.31 ms before it. Most of that is reflection metadata SwiftUI's private types build once per process, 35–64 ms each the first time a type is read; after that, reads cost about 0.27 ms per walk in a pilot run with timing counters. The 83-second scripted runs amortize it poorly. The Revyl H.264 recording of the same runs is 20.0 MB/min [19.6–20.4]. The [eval](../../../Examples/SessionReplayPlayer/eval/README.md) scores replay fidelity against that recording, frame by frame.
+
+## Examples
+
+### Record a UIKit or SwiftUI app
+
+```swift
+import SessionReplay
+
+@MainActor
+func startReplay() -> SessionReplayInstrumentation {
+  let replay = SessionReplayInstrumentation(config: SessionReplayConfig(sampleRate: 0.1))
+  replay.start()
+  return replay
+}
+```
+
+Call it after registering a logger provider with an exporter and once a window exists; records flow through that provider. Keep the returned instance alive. The [HackerNewsDemo](../../../Examples/HackerNewsDemo/HackerNewsDemo/Telemetry.swift) app shows a full setup.
+
+### Mask, unmask or hide one view
+
+```swift
+balanceLabel.sessionReplayPrivacy = .mask
+cardView.sessionReplayPrivacy = .hide
+
+Text(account.number).sessionReplayPrivacy(.hide)
+```
+
+### Show text and images while testing
+
+```swift
+let replay = SessionReplayInstrumentation(
+  config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content))
+)
+```
+
+### Play a session back
+
+```bash
+cd Examples/SessionReplayPlayer && npm ci
+node render.js logs.jsonl frames/ --every 500
+```
+
+`render.js` reads OTLP JSON export requests, one per line, and writes one PNG every 500 ms of session time. `index.html` plays the same file in a browser, and `compare.html` plays it beside the session's screen recording. See the [player README](../../../Examples/SessionReplayPlayer/README.md).
+
+## Specifications
+
+| Part | Source |
+| --- | --- |
+| Log record, event name, body | [OpenTelemetry Logs Data Model](https://github.com/open-telemetry/opentelemetry-specification/blob/v1.51.0/specification/logs/data-model.md) |
+| `session.id` | [Semantic conventions: session](https://github.com/open-telemetry/semantic-conventions/blob/v1.38.0/docs/registry/attributes/session.md) |
+| `session.replay.*` names | Not standardized; a proposal to the client-side SIG. See [Design chosen](docs/research.md#design-chosen-for-sessionreplay). |
+| `app.screen.click`, `app.widget.click`, `app.screen.*`, `app.widget.id` | [Semantic conventions, moved to the client-side registry](https://github.com/open-telemetry/semantic-conventions/blob/c5d086c70a51511cc290d562e1fb884a4cad9696/model/app/deprecated/events-deprecated.yaml#L55-L114) |
+| Wireframe body | This module, format version `1`, modelled on rrweb and PostHog mobile wireframes ([research](docs/research.md)) |
+
+## Compatibility
+
+| Platform | UIKit capture | Pipeline (`source:` initializer) |
+| --- | --- | --- |
+| iOS 15+ | Yes | Yes |
+| macOS, tvOS, watchOS, visionOS | No | Yes |
+| Linux | No | Yes |
+
+SwiftUI text was verified on iOS 27 and follows the renderer paths Datadog uses back to iOS 17. On other versions it may fall back to bars.
+
+## Related
+
+- [Research: iOS session replay without screen recording](docs/research.md)
+- [Eval thesis](docs/eval/thesis.md) and [harness](../../../Examples/SessionReplayPlayer/eval/README.md)
+- [`Sessions`](../Sessions/README.md)
+- [Session replay player](../../../Examples/SessionReplayPlayer/)
+
+[dd-touch]: https://github.com/DataDog/dd-sdk-ios/blob/1d2a2917482c61928b81a753046de0de6531bdc9/DatadogSessionReplay/Sources/SessionReplayConfiguration.swift#L80
+[dd-sensitive]: https://github.com/DataDog/dd-sdk-ios/blob/1d2a2917482c61928b81a753046de0de6531bdc9/DatadogSessionReplay/Sources/Recorder/Utilities/UIView+SessionReplay.swift#L12-L20

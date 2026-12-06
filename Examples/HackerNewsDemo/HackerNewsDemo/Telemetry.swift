@@ -14,6 +14,7 @@ import OpenTelemetryProtocolExporterHttp
 import OpenTelemetrySdk
 import ResourceExtension
 import ScreenInstrumentation
+import SessionReplay
 import Sessions
 import Users
 import UIKit
@@ -103,6 +104,19 @@ enum TelemetryConfig {
     IntegrationTestScenario.isEnabled ? IntegrationTestScenario.crashConfig : .default
   }
 
+  /// Session replay settings, read once at launch from the environment or launch arguments:
+  /// `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs` or `none`)
+  /// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or
+  /// `off`). Replay is on, with the instrumentation's privacy defaults, unless they say otherwise.
+  static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
+
+  static var replayConfig: SessionReplayConfig {
+    let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
+    let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
+    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
+    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
+  }
+
   // The demo itself keeps the instrumentation default; integration launches
   // choose it with `--httpSemanticConvention`.
   static var httpSemanticConvention: HTTPSemanticConvention {
@@ -123,12 +137,17 @@ enum TelemetryConfig {
 
 enum Telemetry {
   nonisolated(unsafe) private static var urlSessionInstrumentation: URLSessionInstrumentation?
+  nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
 
   /// The scopes of telemetry about an earlier time, which the Vitals and Screen processors would
   /// stamp with readings and the screen from now: launch spans start in the past, and a crash is
   /// reported on the next launch.
   /// Spelled out because neither instrumentation exports its scope name.
   private static let scopesAboutThePast: Set<String> = ["io.opentelemetry.lifecycle", "io.opentelemetry.kscrash"]
+
+  /// Scopes the Vitals log processor leaves alone: the past, and replay, whose records are frequent
+  /// enough that per-record readings would cost more bytes than they explain.
+  private static let scopesWithoutVitals = scopesAboutThePast.union([ReplayConstants.instrumentationScope])
 
   @MainActor
   static func start() {
@@ -177,7 +196,7 @@ enum Telemetry {
     )
     let vitalsLogProcessor = ScopeSkippingLogRecordProcessor(
       VitalsLogRecordProcessor(nextProcessor: exportLogProcessor),
-      skipping: scopesAboutThePast,
+      skipping: scopesWithoutVitals,
       nextProcessor: exportLogProcessor
     )
     OpenTelemetry.registerLoggerProvider(loggerProvider:
@@ -221,6 +240,16 @@ enum Telemetry {
       },
       semanticConvention: TelemetryConfig.httpSemanticConvention
     ))
+
+    // Started here, before the first window: it walks nothing until a scene is in the
+    // foreground, and its first record in each session is a full snapshot.
+    if TelemetryConfig.replayEnabled && !IntegrationTestScenario.isEnabled {
+      MainActor.assumeIsolated {
+        let replay = SessionReplayInstrumentation(config: TelemetryConfig.replayConfig)
+        replay.start()
+        sessionReplay = replay
+      }
+    }
 
     // Installed from didFinishLaunching, on the main thread, so the run loop observer is in
     // place for the first hang. Hangs are reported through the TracerProvider registered above.

@@ -1,0 +1,239 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import Foundation
+
+/// A rectangle in screen points, rounded to whole points on the wire.
+public struct ReplayRect: Equatable, Sendable {
+  public var x: Double
+  public var y: Double
+  public var width: Double
+  public var height: Double
+
+  public init(x: Double, y: Double, width: Double, height: Double) {
+    self.x = x
+    self.y = y
+    self.width = width
+    self.height = height
+  }
+
+  public var isEmpty: Bool { width <= 0 || height <= 0 }
+  public var maxX: Double { x + width }
+  public var maxY: Double { y + height }
+  public var area: Double { isEmpty ? 0 : width * height }
+
+  public func intersection(_ other: ReplayRect) -> ReplayRect {
+    let x0 = max(x, other.x), y0 = max(y, other.y)
+    let x1 = min(maxX, other.maxX), y1 = min(maxY, other.maxY)
+    guard x1 > x0, y1 > y0 else { return ReplayRect(x: x0, y: y0, width: 0, height: 0) }
+    return ReplayRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+  }
+
+  public func contains(_ other: ReplayRect) -> Bool {
+    other.x >= x && other.y >= y && other.maxX <= maxX && other.maxY <= maxY
+  }
+
+  /// The rectangle as it travels: whole points, so sub-point animation jitter does not count as change.
+  public var rounded: ReplayRect {
+    let x0 = x.rounded(), y0 = y.rounded()
+    return ReplayRect(x: x0, y: y0, width: (maxX).rounded() - x0, height: (maxY).rounded() - y0)
+  }
+}
+
+/// An sRGB colour with alpha, each channel 0...255.
+public struct ReplayColor: Equatable, Sendable {
+  public var red: UInt8
+  public var green: UInt8
+  public var blue: UInt8
+  public var alpha: UInt8
+
+  public init(red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8 = 255) {
+    self.red = red
+    self.green = green
+    self.blue = blue
+    self.alpha = alpha
+  }
+
+  /// Builds a colour from 0...1 channels, clamping each.
+  public init(normalizedRed red: Double, green: Double, blue: Double, alpha: Double) {
+    func byte(_ value: Double) -> UInt8 { UInt8(max(0, min(255, (value * 255).rounded()))) }
+    self.init(red: byte(red), green: byte(green), blue: byte(blue), alpha: byte(alpha))
+  }
+
+  public var isVisible: Bool { alpha > 2 }
+  public var isOpaque: Bool { alpha == 255 }
+
+  /// `RRGGBBAA`, or `RRGGBB` when opaque.
+  public var hex: String {
+    let rgb = String(format: "%02x%02x%02x", red, green, blue)
+    return isOpaque ? rgb : rgb + String(format: "%02x", alpha)
+  }
+}
+
+/// The text a wireframe draws, or how much text masking hid.
+public struct ReplayText: Equatable, Sendable {
+  public enum Alignment: String, Sendable {
+    case left = "l", center = "c", right = "r"
+  }
+
+  /// The text itself, or `nil` when masked.
+  public var value: String?
+  /// The number of characters masking replaced; `0` when the text is shown.
+  public var maskedLength: Int
+  public var color: ReplayColor?
+  public var fontSize: Double
+  public var isBold: Bool
+  public var alignment: Alignment
+  /// Whether the text starts at the top of the frame, as in a text view, instead of being centred.
+  public var isTopAligned: Bool
+  /// The most lines the text wraps to; `0` means no limit.
+  public var maximumLines: Int
+
+  public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
+              isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1) {
+    self.value = value
+    self.maskedLength = maskedLength
+    self.color = color
+    self.fontSize = fontSize
+    self.isBold = isBold
+    self.alignment = alignment
+    self.isTopAligned = isTopAligned
+    self.maximumLines = max(0, maximumLines)
+  }
+}
+
+/// One drawable box of a replay frame. Frames are flat lists of wireframes in paint order,
+/// each positioned in screen points, so a player needs no view tree to draw them.
+public struct Wireframe: Equatable, Sendable {
+  public enum Kind: String, Sendable {
+    /// A filled or bordered rectangle.
+    case shape = "s"
+    /// Text, shown or masked.
+    case text = "t"
+    /// An image, drawn from a resource when one was captured or as a placeholder otherwise.
+    case image = "i"
+    /// Content the SDK cannot see into, such as a web view, a remote view or a Metal layer.
+    case placeholder = "p"
+    /// The software keyboard, which draws out of process.
+    case keyboard = "k"
+  }
+
+  public var id: Int64
+  public var kind: Kind
+  public var frame: ReplayRect
+  /// The visible part of `frame`, when ancestors clip it.
+  public var clip: ReplayRect?
+  public var background: ReplayColor?
+  public var borderColor: ReplayColor?
+  public var borderWidth: Double
+  public var cornerRadius: Double
+  public var opacity: Double
+  public var text: ReplayText?
+  /// The resource identifier of the captured image, when images are captured.
+  public var imageId: String?
+  /// What a placeholder stands for, such as `web` or `remote`.
+  public var label: String?
+
+  public init(id: Int64, kind: Kind, frame: ReplayRect, clip: ReplayRect? = nil,
+              background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
+              cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
+              imageId: String? = nil, label: String? = nil) {
+    self.id = id
+    self.kind = kind
+    self.frame = frame
+    self.clip = clip
+    self.background = background
+    self.borderColor = borderColor
+    self.borderWidth = borderWidth
+    self.cornerRadius = cornerRadius
+    self.opacity = opacity
+    self.text = text
+    self.imageId = imageId
+    self.label = label
+  }
+
+  /// The part of the screen the wireframe paints.
+  public var visibleFrame: ReplayRect { clip.map { frame.intersection($0) } ?? frame }
+
+  /// Whether the wireframe paints every pixel of its visible frame with an opaque colour.
+  public var coversVisibleFrame: Bool {
+    guard kind == .shape || kind == .keyboard, opacity >= 1, cornerRadius <= 0 else { return false }
+    return background?.isOpaque ?? (kind == .keyboard)
+  }
+}
+
+/// The viewport a frame was captured in.
+public struct ReplayViewport: Equatable, Sendable {
+  public var width: Double
+  public var height: Double
+  public var scale: Double
+
+  public init(width: Double, height: Double, scale: Double) {
+    self.width = width
+    self.height = height
+    self.scale = scale
+  }
+}
+
+/// One touch sample.
+public struct ReplayTouch: Equatable, Sendable {
+  public enum Phase: Int, Sendable {
+    case down = 0, move = 1, up = 2
+  }
+
+  public var timestamp: Date
+  public var phase: Phase
+  public var x: Double
+  public var y: Double
+
+  public init(timestamp: Date, phase: Phase, x: Double, y: Double) {
+    self.timestamp = timestamp
+    self.phase = phase
+    self.x = x
+    self.y = y
+  }
+}
+
+/// A completed tap, in absolute screen pixels as `app.screen.click` requires.
+struct ReplayClick: Equatable, Sendable {
+  var timestamp: Date
+  var x: Int
+  var y: Int
+  /// The tapped view's accessibility identifier, which makes the tap an `app.widget.click`.
+  var widgetId: String?
+}
+
+/// Everything visible on screen at one instant.
+public struct ReplayFrame: Equatable, Sendable {
+  public var timestamp: Date
+  public var viewport: ReplayViewport
+  /// The top view controller's type name, or another screen identity the capturer chose.
+  public var screen: String?
+  public var wireframes: [Wireframe]
+
+  public init(timestamp: Date, viewport: ReplayViewport, screen: String?, wireframes: [Wireframe]) {
+    self.timestamp = timestamp
+    self.viewport = viewport
+    self.screen = screen
+    self.wireframes = wireframes
+  }
+}
+
+/// An image captured once per session and referenced by wireframes through its identifier.
+public struct ReplayResource: Equatable, Sendable {
+  public var id: String
+  public var mimeType: String
+  public var width: Int
+  public var height: Int
+  public var data: Data
+
+  public init(id: String, mimeType: String, width: Int, height: Int, data: Data) {
+    self.id = id
+    self.mimeType = mimeType
+    self.width = width
+    self.height = height
+    self.data = data
+  }
+}
