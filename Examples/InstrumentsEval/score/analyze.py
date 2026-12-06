@@ -70,6 +70,8 @@ def number(value):
 
 
 def signpost_kind(row):
+    if row.get("retimed") == "True":
+        return "explicit start and end time"
     if row.get("backdated") == "True":
         return "explicit start time"
     if row.get("concurrent") == "True":

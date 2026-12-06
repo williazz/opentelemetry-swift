@@ -105,7 +105,9 @@ N["resume.outcomes"] = collections.Counter(p.get("outcome") for p in pairs if p[
 N["background"] = collections.Counter(p.get("otel_background_event") for p in pairs if p["signal"] == "background")
 # Navigation
 rows = [("time_to_first_draw end vs first commit", put("nav.ttfd_end", col("navigation", "ttfd_end_err_ms")), BLUE, "o"),
-        ("navigation event after the step", put("nav.lag", col("navigation", "o_nav_lag_ms")), ORANGE, "s")]
+        ] + [(f"navigation event after a {t}", put(f"nav.lag.{t}", col("navigation", "o_nav_lag_ms", o_nav_type=t)), ORANGE, "s")
+             for t in ("push", "replace", "reset", "modal", "pop", "pop_to", "dismiss")]
+put("nav.lag", col("navigation", "o_nav_lag_ms"))
 charts.strip(f"{C}/navigation.svg", "Screen instrumentation against Core Animation commits (ms)", "First-draw end error and navigation event lag per scripted step.", "ms", rows, clip=(0, 600))
 N["nav.events"] = collections.Counter(p.get("o_nav_events") for p in pairs if p["signal"] == "navigation")
 N["nav.by_type"] = {t: stats.summary(col("navigation", "o_nav_lag_ms", o_nav_type=t)).get("p50") for t in {p.get("o_nav_type") for p in pairs if p["signal"] == "navigation"}}

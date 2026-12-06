@@ -25,7 +25,7 @@ def nice(lo, hi, n=6):
 
 def strip(path, title, desc, unit, rows, clip=None, digits=1):
     """rows: list of (label, values, color, shape). shape 'o' circle or 's' square."""
-    W, L, R, RH, T = 800, 260, 170, 28, 38
+    W, L, R, RH, T = 860, 250, 250, 28, 38
     H = T + RH * len(rows) + 40
     allv = [v for _, vs, _, _ in rows for v in vs]
     if not allv:
@@ -40,7 +40,7 @@ def strip(path, title, desc, unit, rows, clip=None, digits=1):
     X = lambda v: L + (W - L - R) * (min(max(v, lo), hi) - lo) / (hi - lo)
     pid = "".join(ch for ch in os.path.basename(path) if ch.isalnum())
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" class="br" aria-labelledby="{pid}t {pid}d">',
-           STYLE, f'<title id="{pid}t">{title}</title>', f'<desc id="{pid}d">{desc} Each dot is one pair; the tick is the p50 and the shaded bar its 95 % order-statistic confidence interval, also printed on the right as p50 [low to high].</desc>',
+           STYLE, f'<title id="{pid}t">{title}</title>', f'<desc id="{pid}d">{desc} Each dot is one pair (above 200 pairs, 200 evenly spaced quantiles); the tick is the p50 and the shaded bar its 95 % order-statistic confidence interval, also printed on the right as p50 [low to high].</desc>',
            '<rect width="100%" height="100%" fill="var(--card,#fff)"/>',
            f'<text class="bt" x="0" y="16" font-weight="600">{title}</text>']
     v = lo
@@ -59,10 +59,11 @@ def strip(path, title, desc, unit, rows, clip=None, digits=1):
         med, clo, chi = s["p50"], s.get("ci_low"), s.get("ci_high")
         if clo is not None:
             out.append(f'<rect fill="{color}" opacity=".22" x="{X(clo):.1f}" y="{y - 7:.1f}" width="{max(X(chi) - X(clo), 2):.1f}" height="14" rx="3"/>')
-        clipped = 0
-        for k, val in enumerate(sorted(values)):
-            if val < lo or val > hi:
-                clipped += 1
+        clipped = sum(val < lo or val > hi for val in values)
+        shown = sorted(values)
+        if len(shown) > 200:
+            shown = [stats.percentile(shown, i / 199) for i in range(200)]
+        for k, val in enumerate(shown):
             cy = y + ((k % 3) - 1) * 3
             if shape == "s":
                 out.append(f'<rect fill="{color}" opacity=".75" x="{X(val) - 2.5:.1f}" y="{cy - 2.5:.1f}" width="5" height="5"/>')
