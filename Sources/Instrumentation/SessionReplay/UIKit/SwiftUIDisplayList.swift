@@ -104,22 +104,31 @@
         prepare(host, type: hostType)
         return nil
       }
+      let prof = ReplayWalkProfiler.shared
+      var t0 = start
+      func lap(_ name: String) { let t = CACurrentMediaTime(); prof?.span(name, ms: (t - t0) * 1000); t0 = t }
       let key = ObjectIdentifier(host)
       let cached = entries[key].flatMap { $0.host === host ? $0 : nil }
       let pending = reads[key].flatMap { $0.host === host ? $0 : nil }
-      guard budget > 0 else { return cached?.runs ?? pending?.runs }
+      guard budget > 0 else { prof?.span("dl:skipped", ms: 0); return cached?.runs ?? pending?.runs }
       let read: Read
       if let pending {
         read = pending
       } else {
-        guard let updater = cached?.updater ?? updater(of: host),
+        let found = cached?.updater ?? updater(of: host)
+        lap(cached == nil ? "dl:updaterLookup" : "dl:updaterCached")
+        guard let updater = found,
               let renderTime = child(updater, "lastTime").map({ String(describing: $0) }) else { return nil }
+        lap("dl:lastTime")
         if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
         guard let list = child(updater, "lastList"), let items = child(list, "items") else { return nil }
+        lap("dl:lastList")
         read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems,
                     learnsStringPaths: false)
       }
-      guard advance(read, until: start + budget) else {
+      let done = advance(read, until: start + budget)
+      lap(pending == nil ? "dl:advanceNew" : "dl:advanceResume")
+      guard done else {
         if reads.count >= maximumCachedHosts { reads = reads.filter { $0.value.host != nil } }
         reads[key] = read
         return cached?.runs ?? read.runs
@@ -238,7 +247,10 @@
         if progressed, CACurrentMediaTime() >= deadline { return false }
         read.lists[read.lists.count - 1].next += 1
         read.remainingItems -= 1
+        let itemStart = CACurrentMediaTime()
         visit(list.items[list.next], origin: list.origin, in: read)
+        let itemMs = (CACurrentMediaTime() - itemStart) * 1000
+        if itemMs > 1 { ReplayWalkProfiler.shared?.span(read.learnsStringPaths ? "dl:itemDeferred" : "dl:itemWalk", ms: itemMs) }
         progressed = true
       }
       return true
