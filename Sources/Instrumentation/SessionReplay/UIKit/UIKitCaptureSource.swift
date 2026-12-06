@@ -23,8 +23,6 @@
     /// draw the same text don't also become text bars.
     private var swiftUITextFrames: [CGRect] = []
     /// Seconds left in this walk for reading SwiftUI text; a read that runs out resumes next walk.
-    private var swiftUITextBudget: TimeInterval = 0
-    private static let swiftUITextBudgetPerWalk: TimeInterval = 0.006
     /// The privacy in force at each level of the walk: the nearest view override, and the least
     /// role text gets inside a text input, so a field's own labels can't reveal what it holds.
     private var privacyScopes: [(override: ReplayPrivacyOverride?, minimumRole: CapturedWireframe.TextRole)] = []
@@ -44,7 +42,8 @@
     private static let maximumScrollSamples = 600
     private static let stillTicksBeforeStop = 6
     private var changeMonitor: ReplayChangeMonitor?
-    /// Called on the first layer change after each walk, when `walksOnChange` is on.
+    /// Called on the first layer change after each walk, when `walksOnChange` is on, and when
+    /// SwiftUI text read after a walk changed.
     var onChange: (@MainActor () -> Void)?
 
     /// Content drawn outside the app's view tree, by class name, and the label its placeholder gets.
@@ -82,6 +81,7 @@
       if config.walksOnChange || config.samplesScrolling {
         changeMonitor = ReplayChangeMonitor { [weak self] in self?.layersChanged() }
       }
+      SwiftUIDisplayList.onRunsChanged = { [weak self] in self?.onChange?() }
     }
 
     private func layersChanged() {
@@ -168,7 +168,6 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
-      swiftUITextBudget = Self.swiftUITextBudgetPerWalk
 
       for window in windows {
         if config.recordsTouches, window.gestureRecognizers?.contains(where: { $0 is ReplayTouchRecognizer }) != true {
@@ -187,8 +186,10 @@
 
       let keyWindow = windows.last(where: \.isKeyWindow) ?? windows.last
       let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
+      let deferred = SwiftUIDisplayList.takeDeferredWork()
       var capture = ReplayCapture(viewport: viewport, screen: keyWindow.flatMap { Self.screenName(of: $0.rootViewController) },
-                                  wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
+                                  wireframes: wireframes, groups: groups, scrollSamples: scrollSamples,
+                                  deferredMainThreadMicros: deferred.micros, slowestDeferredMicros: deferred.slowestMicros)
       scrollSamples.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty {
         let images = images
@@ -282,7 +283,7 @@
         groupStack.append(groups.count - 1)
         pushedGroups += 1
       }
-      let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0, budget: &swiftUITextBudget) : nil } ?? []
+      let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0) : nil } ?? []
       let mark = swiftUITextFrames.count
       swiftUITextFrames.append(contentsOf: swiftUIText.map { $0.frame.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {

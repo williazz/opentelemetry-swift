@@ -21,7 +21,7 @@
       window.isHidden = false
       defer { window.isHidden = true }
 
-      let runs = read(host, budgetPerCall: 1)
+      let runs = read(host)
 
       XCTAssertEqual(runs.texts.map(\.text.string), ["Replay title", "Second line of body text"])
       let title = try XCTUnwrap(runs.texts.first)
@@ -31,7 +31,7 @@
     }
 
     @MainActor
-    func testReadThatExceedsItsBudgetResumesOnLaterCalls() {
+    func testReadThatExceedsItsTurnBudgetResumesInLaterTurns() {
       let host = UIHostingController(rootView: VStack(spacing: 8) {
         ForEach(0 ..< 12, id: \.self) { Text("Row \($0)") }
       })
@@ -40,20 +40,48 @@
       window.isHidden = false
       defer { window.isHidden = true }
 
-      let runs = read(host, budgetPerCall: 0.000_001, until: 12)
+      let budget = SwiftUIDisplayList.readerTurnBudget
+      SwiftUIDisplayList.readerTurnBudget = 0.000_001
+      defer { SwiftUIDisplayList.readerTurnBudget = budget }
+      _ = SwiftUIDisplayList.takeDeferredWork()
+
+      let runs = read(host, until: 12)
 
       XCTAssertEqual(runs.texts.map(\.text.string), (0 ..< 12).map { "Row \($0)" })
-      XCTAssertGreaterThan(runs.calls, 2)
+      XCTAssertGreaterThan(SwiftUIDisplayList.takeDeferredWork().turns, 12)
+    }
+
+    @MainActor
+    func testReadsRunAfterTheCallAndReportChangedText() {
+      let host = UIHostingController(rootView: FirstReadProbe())
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      host.view.layoutIfNeeded()
+      CATransaction.flush()
+      _ = SwiftUIDisplayList.takeDeferredWork()
+      var changes = 0
+      let onRunsChanged = SwiftUIDisplayList.onRunsChanged
+      SwiftUIDisplayList.onRunsChanged = { changes += 1 }
+      defer { SwiftUIDisplayList.onRunsChanged = onRunsChanged }
+
+      let first = SwiftUIDisplayList.textRuns(in: host.view)
+      let runs = read(host, until: 1)
+
+      XCTAssertNil(first)
+      XCTAssertEqual(runs.texts.map(\.text.string), ["Deferred probe"])
+      XCTAssertGreaterThanOrEqual(changes, 1)
+      XCTAssertGreaterThan(SwiftUIDisplayList.takeDeferredWork().micros, 0)
     }
 
     @MainActor
     func testReturnsNilForPlainUIKitView() {
-      var budget: TimeInterval = 1
-      XCTAssertNil(SwiftUIDisplayList.textRuns(in: UIView(), budget: &budget))
+      XCTAssertNil(SwiftUIDisplayList.textRuns(in: UIView()))
     }
 
     @MainActor
-    private func read(_ host: UIViewController, budgetPerCall: TimeInterval, until count: Int = 2) -> (texts: [SwiftUIDisplayList.TextRun], calls: Int) {
+    private func read(_ host: UIViewController, until count: Int = 2) -> (texts: [SwiftUIDisplayList.TextRun], calls: Int) {
       var runs: [SwiftUIDisplayList.TextRun] = []
       var calls = 0
       let deadline = Date().addingTimeInterval(5)
@@ -62,11 +90,16 @@
         host.view.layoutIfNeeded()
         CATransaction.flush()
         RunLoop.main.run(until: Date().addingTimeInterval(0.01))
-        var budget = budgetPerCall
-        runs = SwiftUIDisplayList.textRuns(in: host.view, budget: &budget) ?? []
+        runs = SwiftUIDisplayList.textRuns(in: host.view) ?? []
         calls += 1
       }
       return (runs, calls)
+    }
+  }
+
+  private struct FirstReadProbe: View {
+    var body: some View {
+      Text("Deferred probe")
     }
   }
 #endif

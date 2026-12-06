@@ -42,15 +42,13 @@
 
     /// A read in progress: the item lists entered so far, innermost last.
     private final class Read {
-      weak var host: UIView?
       let updater: AnyObject
       let renderTime: String
       var lists: [(items: [Any], next: Int, origin: CGPoint)]
       var runs: [TextRun] = []
       var remainingItems: Int
 
-      init(host: UIView, updater: AnyObject, renderTime: String, items: [Any], maximumItems: Int) {
-        self.host = host
+      init(updater: AnyObject, renderTime: String, items: [Any], maximumItems: Int) {
         self.updater = updater
         self.renderTime = renderTime
         lists = [(items, 0, .zero)]
@@ -58,44 +56,153 @@
       }
     }
 
+    /// One host waiting to be read, and how far its read has come.
+    private final class Job {
+      weak var host: UIView?
+      let key: ObjectIdentifier
+      var updater: AnyObject?
+      var renderTime: String?
+      var read: Read?
+
+      init(host: UIView) {
+        self.host = host
+        key = ObjectIdentifier(host)
+      }
+    }
+
+    /// A reflection step's stage and the type it reflects.
+    private struct StepKind: Hashable {
+      let stage: Int
+      let type: ObjectIdentifier
+    }
+
+    /// Main-thread work done outside walks since it was last taken.
+    struct DeferredWork: Equatable {
+      var micros = 0
+      var slowestMicros = 0
+      var turns = 0
+    }
+
     private static var entries: [ObjectIdentifier: Entry] = [:]
-    private static var reads: [ObjectIdentifier: Read] = [:]
     private static var rendererPathIndex: [ObjectIdentifier: Int] = [:]
     private static var stringPaths: [ObjectIdentifier: [String]] = [:]
     private static let knownStringPaths = [["text", "storage"], ["text", "string"]]
+    private static var jobs: [Job] = []
+    private static var queued: Set<ObjectIdentifier> = []
+    private static var readerScheduled = false
+    /// Reflection steps, by stage and type, last seen to take under `lightStepLimit`.
+    private static var lightSteps: Set<StepKind> = []
+    private static let lightStepLimit: CFTimeInterval = 0.001
+    private static var deferredWork = DeferredWork()
+    private static let readerDelay: TimeInterval = 0.02
+    static var readerTurnBudget: TimeInterval = 0.004
+    /// Called after a reader turn in which some host's runs changed, so a walk can pick them up.
+    static var onRunsChanged: (@MainActor () -> Void)?
 
-    /// The text runs of the host's last display list in paint order, or `nil` when it can't be read.
+    /// Returns and clears the main-thread work done in reader turns.
+    static func takeDeferredWork() -> DeferredWork {
+      defer { deferredWork = DeferredWork() }
+      return deferredWork
+    }
+
+    /// The text runs last read from the host's display list in paint order, or `nil` before the
+    /// first read finishes or when the host can't be read. Queues the host to be read again.
     ///
-    /// Reflecting a display list costs tens of milliseconds on a large or newly seen SwiftUI view,
-    /// so a read spends at most `budget` seconds, less what it takes, and resumes on the next call.
-    /// Until it completes, the host's previous runs stand in, or the runs read so far.
-    static func textRuns(in host: UIView, budget: inout TimeInterval) -> [TextRun]? {
-      let start = CACurrentMediaTime()
-      defer { budget -= CACurrentMediaTime() - start }
+    /// Reading never happens in the caller's turn. Reflection is slow and can't be split below
+    /// one call: a type's first reflection resolves runtime metadata in up to 16 ms, and a large
+    /// display list takes tens of milliseconds. Reads run in later main-queue turns of about
+    /// `readerTurnBudget` each, one reflection step at a time, and the reader calls
+    /// `onRunsChanged` when they change what a host shows.
+    static func textRuns(in host: UIView) -> [TextRun]? {
       let key = ObjectIdentifier(host)
-      let cached = entries[key].flatMap { $0.host === host ? $0 : nil }
-      let pending = reads[key].flatMap { $0.host === host ? $0 : nil }
-      guard budget > 0 else { return cached?.runs ?? pending?.runs }
-      let read: Read
-      if let pending {
-        read = pending
-      } else {
-        guard let updater = cached?.updater ?? updater(of: host),
-              let renderTime = child(updater, "lastTime").map({ String(describing: $0) }) else { return nil }
-        if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
-        guard let list = child(updater, "lastList"), let items = child(list, "items") else { return nil }
-        read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems)
+      if queued.insert(key).inserted {
+        jobs.append(Job(host: host))
+        scheduleReader()
       }
-      guard advance(read, until: start + budget) else {
-        if reads.count >= maximumCachedHosts { reads = reads.filter { $0.value.host != nil } }
-        reads[key] = read
-        return cached?.runs ?? read.runs
+      return entries[key].flatMap { $0.host === host ? $0.runs : nil }
+    }
+
+    private static func scheduleReader() {
+      guard !readerScheduled else { return }
+      readerScheduled = true
+      DispatchQueue.main.asyncAfter(deadline: .now() + readerDelay) {
+        MainActor.assumeIsolated {
+          let start = CACurrentMediaTime()
+          readerScheduled = false
+          let changed = readTurn(until: start + readerTurnBudget)
+          let micros = Int(((CACurrentMediaTime() - start) * 1_000_000).rounded())
+          deferredWork.micros += micros
+          deferredWork.slowestMicros = max(deferredWork.slowestMicros, micros)
+          deferredWork.turns += 1
+          if !jobs.isEmpty { scheduleReader() }
+          if changed { onRunsChanged?() }
+        }
       }
-      reads[key] = nil
+    }
+
+    /// Takes reflection steps until `deadline` passes after at least one. A step not yet seen to be
+    /// light, such as a type's first reflection, only ever starts a turn. Returns whether a host's
+    /// runs changed.
+    private static func readTurn(until deadline: CFTimeInterval) -> Bool {
+      var changed = false
+      var stepped = false
+      while let job = jobs.first {
+        let kind = stepKind(of: job)
+        if stepped, CACurrentMediaTime() >= deadline || kind.map({ !lightSteps.contains($0) }) == true { break }
+        stepped = true
+        let start = CACurrentMediaTime()
+        let result = step(job, until: deadline)
+        if let kind {
+          if CACurrentMediaTime() - start < lightStepLimit { lightSteps.insert(kind) } else { lightSteps.remove(kind) }
+        }
+        guard let finished = result else { continue }
+        jobs.removeFirst()
+        queued.remove(job.key)
+        changed = changed || finished
+      }
+      return changed
+    }
+
+    /// The stage and type of the job's next step, or `nil` for reading items, whose cost the
+    /// deadline bounds.
+    private static func stepKind(of job: Job) -> StepKind? {
+      guard job.read == nil, let host = job.host else { return nil }
+      guard let updater = job.updater else { return StepKind(stage: 0, type: ObjectIdentifier(type(of: host))) }
+      return StepKind(stage: job.renderTime == nil ? 1 : 2, type: ObjectIdentifier(type(of: updater)))
+    }
+
+    /// Takes one step of a job: find the updater, read its render time, open its display list, or
+    /// read items until `deadline`. Returns `nil` while the job has steps left, else whether the
+    /// host's runs changed.
+    private static func step(_ job: Job, until deadline: CFTimeInterval) -> Bool? {
+      guard let host = job.host else { return false }
+      let cached = entries[job.key].flatMap { $0.host === host ? $0 : nil }
+      if let read = job.read {
+        guard advance(read, until: deadline) else { return nil }
+        return store(read, for: host, replacing: cached)
+      }
+      guard let updater = job.updater else {
+        guard let found = cached?.updater ?? Self.updater(of: host) else { return false }
+        job.updater = found
+        return nil
+      }
+      guard let renderTime = job.renderTime else {
+        guard let found = child(updater, "lastTime").map({ String(describing: $0) }) else { return false }
+        if let cached, cached.updater === updater, cached.renderTime == found { return false }
+        job.renderTime = found
+        return nil
+      }
+      guard let list = child(updater, "lastList"), let items = child(list, "items") else { return false }
+      job.read = Read(updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems)
+      return nil
+    }
+
+    private static func store(_ read: Read, for host: UIView, replacing previous: Entry?) -> Bool {
       if entries.count >= maximumCachedHosts { entries = entries.filter { $0.value.host != nil } }
       if entries.count >= maximumCachedHosts { entries.removeAll() }
-      entries[key] = Entry(host: host, updater: read.updater, renderTime: read.renderTime, runs: read.runs)
-      return read.runs
+      entries[ObjectIdentifier(host)] = Entry(host: host, updater: read.updater, renderTime: read.renderTime, runs: read.runs)
+      guard let previous, previous.runs.count == read.runs.count else { return true }
+      return zip(previous.runs, read.runs).contains { $0.frame != $1.frame || !$0.text.isEqual(to: $1.text) }
     }
 
     private static func updater(of host: UIView) -> AnyObject? {

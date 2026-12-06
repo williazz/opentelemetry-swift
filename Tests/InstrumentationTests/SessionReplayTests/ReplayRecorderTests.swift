@@ -159,8 +159,21 @@ final class ReplayRecorderTests: XCTestCase {
     recorder.countWalk(mainThreadMicros: 500)
     recorder.record(frame([shape(1, 0, 0, 390, 800)], at: 1))
 
-    XCTAssertEqual(try logs.body(0)["st"] as? [Int], [2, 2000, 1200])
-    XCTAssertEqual(try logs.body(1)["st"] as? [Int], [3, 2500, 500])
+    XCTAssertEqual(try logs.body(0)["st"] as? [Int], [2, 2000, 1200, 0])
+    XCTAssertEqual(try logs.body(1)["st"] as? [Int], [3, 2500, 500, 0])
+  }
+
+  func testDeferredTurnsCountInMainThreadTimeAndReportTheirLongestPerRecord() throws {
+    let recorder = recorder()
+    recorder.countWalk(mainThreadMicros: 1000)
+    recorder.countDeferredWork(mainThreadMicros: 9000, slowestMicros: 6000)
+
+    recorder.record(frame([shape(1, 0, 0, 390, 844)]))
+    recorder.countWalk(mainThreadMicros: 700)
+    recorder.record(frame([shape(1, 0, 0, 390, 800)], at: 1))
+
+    XCTAssertEqual(try logs.body(0)["st"] as? [Int], [1, 10000, 1000, 6000])
+    XCTAssertEqual(try logs.body(1)["st"] as? [Int], [2, 10700, 700, 0])
   }
 
   func testSnapshotsAndMutationsCarryTheAnnouncedScreenNameAndResourcesDoNot() {

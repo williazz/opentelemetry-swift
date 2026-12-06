@@ -17,15 +17,22 @@ public struct ReplayCapture: @unchecked Sendable {
   /// Scroll offsets sampled since the previous capture.
   public var scrollSamples: [ReplayScrollSample]
   public var finish: ((inout [CapturedWireframe]) -> [ReplayResource])?
+  /// Main-thread time the source spent outside walks since the previous capture, in microseconds.
+  public var deferredMainThreadMicros: Int
+  /// The longest of those main-thread turns, in microseconds.
+  public var slowestDeferredMicros: Int
 
   public init(viewport: ReplayViewport, screen: String?, wireframes: [CapturedWireframe], groups: [CapturedGroup] = [],
-              scrollSamples: [ReplayScrollSample] = [], finish: ((inout [CapturedWireframe]) -> [ReplayResource])? = nil) {
+              scrollSamples: [ReplayScrollSample] = [], finish: ((inout [CapturedWireframe]) -> [ReplayResource])? = nil,
+              deferredMainThreadMicros: Int = 0, slowestDeferredMicros: Int = 0) {
     self.viewport = viewport
     self.screen = screen
     self.wireframes = wireframes
     self.groups = groups
     self.scrollSamples = scrollSamples
     self.finish = finish
+    self.deferredMainThreadMicros = deferredMainThreadMicros
+    self.slowestDeferredMicros = slowestDeferredMicros
   }
 }
 
@@ -137,6 +144,7 @@ final class ReplayPipeline: @unchecked Sendable {
     let screenName = currentScreenName()
     captureQueue.async { [self] in
       recorder.countWalk(mainThreadMicros: micros)
+      if let capture { recorder.countDeferredWork(mainThreadMicros: capture.deferredMainThreadMicros, slowestMicros: capture.slowestDeferredMicros) }
       var changed = false
       if var capture {
         let resources = capture.finish?(&capture.wireframes) ?? []

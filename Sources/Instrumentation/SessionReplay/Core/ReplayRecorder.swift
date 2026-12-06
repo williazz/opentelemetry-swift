@@ -55,6 +55,12 @@ final class ReplayRecorder: @unchecked Sendable {
     stats.slowestWalkMicros = max(stats.slowestWalkMicros, mainThreadMicros)
   }
 
+  /// Counts main-thread work the capture source did outside walks.
+  func countDeferredWork(mainThreadMicros: Int, slowestMicros: Int) {
+    stats.mainThreadMicros += mainThreadMicros
+    stats.slowestDeferredMicros = max(stats.slowestDeferredMicros, slowestMicros)
+  }
+
   func addTouches(_ touches: [ReplayTouch]) {
     guard config.recordsTouches else { return }
     pendingTouches.append(contentsOf: touches)
@@ -226,6 +232,9 @@ final class ReplayRecorder: @unchecked Sendable {
       .setAttributes(attributes)
       .emit()
     sequence += 1
-    if eventName != ReplayConstants.resourceEvent { stats.slowestWalkMicros = 0 }
+    if eventName != ReplayConstants.resourceEvent {
+      stats.slowestWalkMicros = 0
+      stats.slowestDeferredMicros = 0
+    }
   }
 }

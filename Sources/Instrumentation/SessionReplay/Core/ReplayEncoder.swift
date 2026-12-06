@@ -10,15 +10,18 @@ import Foundation
 public struct ReplayCaptureStats: Equatable, Sendable {
   /// View-tree walks since replay started in this process.
   public var walks: Int
-  /// Main-thread time those walks took, in microseconds.
+  /// Main-thread time capture took, walks and deferred turns, in microseconds.
   public var mainThreadMicros: Int
   /// The longest single walk since the previous record, in microseconds.
   public var slowestWalkMicros: Int
+  /// The longest main-thread turn outside a walk since the previous record, in microseconds.
+  public var slowestDeferredMicros: Int
 
-  public init(walks: Int = 0, mainThreadMicros: Int = 0, slowestWalkMicros: Int = 0) {
+  public init(walks: Int = 0, mainThreadMicros: Int = 0, slowestWalkMicros: Int = 0, slowestDeferredMicros: Int = 0) {
     self.walks = walks
     self.mainThreadMicros = mainThreadMicros
     self.slowestWalkMicros = slowestWalkMicros
+    self.slowestDeferredMicros = slowestDeferredMicros
   }
 }
 
@@ -39,7 +42,8 @@ enum ReplayEncoder {
     json.closeArray()
     write(animations: frame.animations, to: &json)
     if !frame.scrolls.isEmpty { write(scrolls: frame.scrolls, to: &json) }
-    json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros), Double(stats.slowestWalkMicros)])
+    json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros), Double(stats.slowestWalkMicros),
+                                    Double(stats.slowestDeferredMicros)])
     json.close()
     return json.output
   }
@@ -111,7 +115,8 @@ enum ReplayEncoder {
       }
       json.closeArray()
     }
-    json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros), Double(stats.slowestWalkMicros)])
+    json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros), Double(stats.slowestWalkMicros),
+                                    Double(stats.slowestDeferredMicros)])
     json.close()
     return json.output
   }
