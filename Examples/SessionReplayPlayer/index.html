@@ -41,7 +41,9 @@ async function load(text) {
   records = ReplayPlayer.parseOtlpLogs(text);
   const sessions = ReplayPlayer.sessions(records);
   $("session").innerHTML = sessions.map((s) => `<option value="${s.id}">${s.id.slice(0, 8)}… ${(s.end - s.start) / 1000 | 0}s, ${s.records} records</option>`).join("");
-  if (sessions.length) select(sessions[sessions.length - 1].id);
+  const wanted = new URLSearchParams(location.search).get("session");
+  const chosen = sessions.find((s) => wanted && s.id.startsWith(wanted.toUpperCase())) || sessions[sessions.length - 1];
+  if (chosen) { $("session").value = chosen.id; select(chosen.id); }
 }
 
 async function select(id) {
