@@ -2,6 +2,7 @@ import {
   DEFAULT_MAX_TWEEN_MS,
   PlaybackClock,
   buildTimeline,
+  isReplayLoader,
   listSessions,
   playbackStateAt,
   readReplaySource,
@@ -313,7 +314,8 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     if (name === "src") {
       if (this.#source === null) this.load();
     } else if (name === "session-id") {
-      this.#rebuild(true);
+      if (isReplayLoader(this.source)) this.load();
+      else this.#rebuild(true);
     } else if (name === "speed") {
       const rate = Number(value);
       if (rate > 0 && rate !== this.#rate) this.playbackRate = rate;
