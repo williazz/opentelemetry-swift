@@ -1,0 +1,161 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#if os(iOS)
+  import UIKit
+
+  /// Reads the text a SwiftUI hosting view last drew, from its renderer's display list.
+  ///
+  /// SwiftUI draws `Text` into layer contents, so the layer tree carries no string. The hosting
+  /// view keeps the display list it last rendered, whose text items hold the resolved
+  /// `NSAttributedString` and its frame. None of this is public API: the reader reaches it by
+  /// reflection along the paths SwiftUI has used since iOS 17, and returns `nil` when the shape
+  /// differs, so a future SwiftUI degrades replay to text bars instead of failing.
+  @MainActor
+  enum SwiftUIDisplayList {
+    struct TextRun {
+      /// In the hosting view's coordinates.
+      let frame: CGRect
+      let text: NSAttributedString
+    }
+
+    private static let rendererPaths = [["_base", "viewGraph", "renderer"], ["_base", "renderer"], ["renderer"]]
+    private static let maximumItems = 4000
+    private static let maximumCachedHosts = 512
+
+    /// The runs last read from a host, valid while its view updater's last render time is unchanged.
+    private final class Entry {
+      weak var host: UIView?
+      weak var updater: AnyObject?
+      let renderTime: String
+      let runs: [TextRun]
+
+      init(host: UIView, updater: AnyObject, renderTime: String, runs: [TextRun]) {
+        self.host = host
+        self.updater = updater
+        self.renderTime = renderTime
+        self.runs = runs
+      }
+    }
+
+    private static var entries: [ObjectIdentifier: Entry] = [:]
+
+    /// The text runs of the host's last display list in paint order, or `nil` when it can't be read.
+    static func textRuns(in host: UIView) -> [TextRun]? {
+      let key = ObjectIdentifier(host)
+      let cached = entries[key].flatMap { $0.host === host ? $0 : nil }
+      guard let updater = cached?.updater ?? updater(of: host),
+            let renderTime = child(updater, "lastTime").map({ String(describing: $0) }) else { return nil }
+      if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
+      guard let list = child(updater, "lastList"), child(list, "items") != nil else { return nil }
+      var runs: [TextRun] = []
+      var budget = maximumItems
+      collect(list, origin: .zero, depth: 0, budget: &budget, into: &runs)
+      if entries.count >= maximumCachedHosts { entries = entries.filter { $0.value.host != nil } }
+      if entries.count >= maximumCachedHosts { entries.removeAll() }
+      entries[key] = Entry(host: host, updater: updater, renderTime: renderTime, runs: runs)
+      return runs
+    }
+
+    private static func updater(of host: UIView) -> AnyObject? {
+      for path in rendererPaths {
+        guard let renderer = descend(host, path), let updater = child(renderer, "renderer"),
+              Mirror(reflecting: updater).displayStyle == .class else { continue }
+        return updater as AnyObject
+      }
+      return nil
+    }
+
+    private static func collect(_ list: Any, origin: CGPoint, depth: Int, budget: inout Int, into runs: inout [TextRun]) {
+      guard depth < 32, let items = child(list, "items") else { return }
+      for item in Mirror(reflecting: items).children {
+        budget -= 1
+        guard budget > 0 else { return }
+        guard let frame = child(item.value, "frame") as? CGRect,
+              let value = child(item.value, "value"),
+              let payload = Mirror(reflecting: value).children.first else { continue }
+        let placed = frame.offsetBy(dx: origin.x, dy: origin.y)
+        switch payload.label {
+        case "effect":
+          let parts = Array(Mirror(reflecting: payload.value).children)
+          guard parts.count == 2 else { continue }
+          collect(parts[1].value, origin: placed.origin, depth: depth + 1, budget: &budget, into: &runs)
+        case "content":
+          guard let content = child(payload.value, "value"),
+                let kind = Mirror(reflecting: content).children.first,
+                let first = Mirror(reflecting: kind.value).children.first?.value else { continue }
+          if kind.label == "text", let text = attributedString(in: first, depth: 0), text.length > 0 {
+            runs.append(TextRun(frame: placed, text: text))
+          } else if kind.label == "drawing", let drawing = first as? NSObject, let text = RenderBoxText.text(of: drawing) {
+            runs.append(TextRun(frame: placed, text: text))
+          }
+        default:
+          continue
+        }
+      }
+    }
+
+    /// The first attributed string under a text content view: `text.storage` before iOS 27,
+    /// `text.string` since.
+    private static func attributedString(in value: Any, depth: Int) -> NSAttributedString? {
+      if let string = value as? NSAttributedString { return string }
+      guard depth < 3 else { return nil }
+      var mirror: Mirror? = Mirror(reflecting: value)
+      while let current = mirror {
+        for element in current.children {
+          guard element.label != "cache", let found = unwrap(element.value) else { continue }
+          if let string = attributedString(in: found, depth: depth + 1) { return string }
+        }
+        mirror = current.superclassMirror
+      }
+      return nil
+    }
+
+    static func descend(_ value: Any, _ path: [String]) -> Any? {
+      path.reduce(Optional(value)) { current, label in current.flatMap { child($0, label) } }
+    }
+
+    static func child(_ value: Any, _ label: String) -> Any? {
+      var mirror: Mirror? = Mirror(reflecting: value)
+      while let current = mirror {
+        if let found = current.children.first(where: { $0.label == label }) { return unwrap(found.value) }
+        mirror = current.superclassMirror
+      }
+      return nil
+    }
+
+    private static func unwrap(_ value: Any) -> Any? {
+      let mirror = Mirror(reflecting: value)
+      guard mirror.displayStyle == .optional else { return value }
+      return mirror.children.first.flatMap { unwrap($0.value) }
+    }
+  }
+
+  /// Text SwiftUI rasterizes through RenderBox, such as text under a vibrancy filter, read from the
+  /// glyph names in the drawing's debug description. Results are cached per drawing object, which
+  /// SwiftUI keeps while the content is unchanged.
+  @MainActor
+  enum RenderBoxText {
+    private static var cache: [ObjectIdentifier: (drawing: NSObject, text: NSAttributedString?)] = [:]
+    private static let cacheLimit = 256
+
+    static func text(of drawing: NSObject) -> NSAttributedString? {
+      let key = ObjectIdentifier(drawing)
+      if let hit = cache[key], hit.drawing === drawing { return hit.text }
+      guard NSStringFromClass(type(of: drawing)).hasSuffix("DisplayListContents") else { return nil }
+      let text = parse(drawing.debugDescription)
+      if cache.count >= cacheLimit { cache.removeAll(keepingCapacity: true) }
+      cache[key] = (drawing, text)
+      return text
+    }
+
+    private static func parse(_ description: String) -> NSAttributedString? {
+      guard let glyphs = RenderBoxGlyphText(debugDescription: description) else { return nil }
+      let size = CGFloat(glyphs.fontSize)
+      return NSAttributedString(string: glyphs.text,
+                                attributes: [.font: glyphs.isBold ? UIFont.boldSystemFont(ofSize: size) : UIFont.systemFont(ofSize: size)])
+    }
+  }
+#endif

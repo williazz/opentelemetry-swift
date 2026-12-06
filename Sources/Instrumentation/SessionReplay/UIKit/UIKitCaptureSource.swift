@@ -18,6 +18,9 @@
     private var wireframes: [CapturedWireframe] = []
     private var images: [Int: UIImage] = [:]
     private var visited = Set<ObjectIdentifier>()
+    /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
+    /// draw the same text don't also become text bars.
+    private var swiftUITextFrames: [CGRect] = []
     private static let maximumDepth = 128
 
     /// Content drawn outside the app's view tree, by class name, and the label its placeholder gets.
@@ -124,10 +127,16 @@
       guard let sublayers = modelLayer.sublayers, !sublayers.isEmpty else { return }
       let childClip = clipsChildren ? clip.intersection(frame) : clip
       if childClip.isNull || childClip.isEmpty { return }
+      let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0) : nil } ?? []
+      let mark = swiftUITextFrames.count
+      swiftUITextFrames.append(contentsOf: swiftUIText.map { $0.frame.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {
         walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
       }
-      if let view, Self.isSwiftUIHost(view) { drawAccessibilityText(of: view, clip: childClip, opacity: opacity) }
+      swiftUITextFrames.removeSubrange(mark...)
+      if let view, !swiftUIText.isEmpty {
+        drawSwiftUIText(swiftUIText, of: view, origin: frame.origin, clip: childClip, opacity: opacity)
+      }
     }
 
     /// Text fields and text views draw their text in private subviews above their background, so
@@ -201,8 +210,9 @@
 
     private func drawContent(of layer: CALayer, owner: CALayer, frame: CGRect, clip: CGRect, opacity: Double) {
       if layer.contents != nil, Self.isSwiftUIDrawing(layer) {
-        // SwiftUI draws text, and some images, into a bitmap with no string to read. Replay keeps the
-        // box as masked text sized to it, which is all the layer tree tells.
+        // SwiftUI draws text, and some images, into a bitmap. Text its host's display list already
+        // gave is skipped; anything else stays a masked text bar sized to the layer.
+        if swiftUITextFrames.contains(where: { Self.overlap(of: frame, with: $0) > 0.5 }) { return }
         let size = Double(min(34, max(9, frame.height * 0.7)))
         let length = max(1, Int(Double(frame.width) / (size * 0.5)))
         append(.text, for: owner, slot: 1, frame: frame, clip: clip, opacity: opacity,
@@ -219,46 +229,35 @@
              text: ReplayText(value: value, color: color, fontSize: Double(textLayer.fontSize)), role: .display)
     }
 
-    /// SwiftUI draws most text into layer contents, with no string the walk can read. Its
-    /// accessibility elements carry the strings and their frames, so text comes from those.
-    private func drawAccessibilityText(of host: UIView, clip: CGRect, opacity: Double) {
-      let elements = Self.accessibilityChildren(of: host)
-      guard !elements.isEmpty else { return }
-      var pending = elements
-      var visited = 0
-      var drawn = Set<String>()
-      while !pending.isEmpty, visited < 512 {
-        let element = pending.removeFirst()
-        visited += 1
-        guard let object = element as? NSObject else { continue }
-        if !(object is UIView) {
-          pending.append(contentsOf: Self.accessibilityChildren(of: object))
-        }
-        guard !(object is UIView) else { continue }
-        let traits = object.accessibilityTraits
-        let label = object.accessibilityLabel ?? ""
-        let value = object.accessibilityValue ?? ""
-        let text = traits.contains(.adjustable) || label.isEmpty ? value : label
-        guard !text.isEmpty, !traits.contains(.image) else { continue }
-        let screenFrame = object.accessibilityFrame
-        guard !screenFrame.isEmpty,
-              drawn.insert("\(text)|\(Int(screenFrame.minX))|\(Int(screenFrame.minY))").inserted else { continue }
-        let frame = host.window.map { $0.convert(screenFrame, from: nil).offsetBy(dx: $0.frame.minX, dy: $0.frame.minY) } ?? screenFrame
-        let size = min(34, max(11, frame.height * 0.6))
-        append(.text, for: object, slot: 1, frame: frame, clip: clip, opacity: opacity,
-               text: ReplayText(value: text, color: traits.contains(.button) ? Self.color(host.tintColor.cgColor) : nil,
-                                fontSize: Double(size), isBold: traits.contains(.header)),
-               role: .display)
+    /// Text runs from a SwiftUI host's display list, painted above the host's layers.
+    private func drawSwiftUIText(_ runs: [SwiftUIDisplayList.TextRun], of host: UIView, origin: CGPoint, clip: CGRect,
+                                 opacity: Double) {
+      let hostId = identifier(of: host)
+      for (index, run) in runs.enumerated() {
+        let attributes = run.text.attributes(at: 0, effectiveRange: nil)
+        let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
+        let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
+        let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
+        let frame = run.frame.offsetBy(dx: origin.x, dy: origin.y)
+        let wraps = frame.height > font.lineHeight * 1.5
+        let text = ReplayText(value: run.text.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
+                              isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                              alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
+                              isTopAligned: wraps, maximumLines: wraps ? 0 : 1)
+        append(.text, id: Self.swiftUITextIdBase | hostId << 24 | Int64(index & 0xFFFFFF), frame: frame, clip: clip,
+               opacity: opacity, text: text, role: .display)
       }
     }
 
-    /// The container's accessibility children, through either form of the informal
-    /// `UIAccessibilityContainer` protocol; SwiftUI answers the counted form.
-    private static func accessibilityChildren(of container: NSObject) -> [Any] {
-      if let elements = container.accessibilityElements, !elements.isEmpty { return elements }
-      let count = container.accessibilityElementCount()
-      guard count > 0, count != NSNotFound else { return [] }
-      return (0 ..< min(count, 512)).compactMap { container.accessibilityElement(at: $0) }
+    /// SwiftUI text wireframes take ids above every view's, from the host's id and the run's paint order.
+    private static let swiftUITextIdBase: Int64 = 1 << 50
+
+    /// The share of `rect`'s area that `other` covers.
+    private static func overlap(of rect: CGRect, with other: CGRect) -> Double {
+      let area = rect.width * rect.height
+      guard area > 0 else { return 0 }
+      let shared = rect.intersection(other)
+      return shared.isNull ? 0 : Double(shared.width * shared.height / area)
     }
 
     private static func isSwiftUIDrawing(_ layer: CALayer) -> Bool {
@@ -304,8 +303,17 @@
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
                         role: CapturedWireframe.TextRole = .none) -> Int? {
+      append(kind, id: identifier(of: owner) * 8 + slot, frame: frame, clip: clip, opacity: opacity, background: background,
+             borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role)
+    }
+
+    @discardableResult
+    private func append(_ kind: Wireframe.Kind, id: Int64, frame: CGRect, clip: CGRect, opacity: Double,
+                        background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
+                        cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
+                        role: CapturedWireframe.TextRole = .none) -> Int? {
       guard frame.width > 0, frame.height > 0 else { return nil }
-      let wireframe = Wireframe(id: identifier(of: owner) * 8 + slot, kind: kind, frame: Self.rect(frame),
+      let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
                                 opacity: (opacity * 100).rounded() / 100, text: text, label: label)
