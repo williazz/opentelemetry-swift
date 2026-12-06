@@ -1,0 +1,9 @@
+{
+  "session": "replay-lab.session.json.gz",
+  "revylSessionId": "1b53872d-7df8-468c-86be-e8faaff836f7",
+  "revylSessionUrl": "https://app.revyl.ai/sessions/1b53872d-7df8-468c-86be-e8faaff836f7",
+  "touchAnchorEpochMs": 1796546525072,
+  "videoLatencyMs": 1047.8,
+  "videoStartEpochMs": 1796546524024.2,
+  "replayStartEpochMs": 1796546526905
+}

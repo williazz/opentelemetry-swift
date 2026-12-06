@@ -1,4 +1,4 @@
-import { readFileSync, existsSync, createReadStream } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 
@@ -7,6 +7,7 @@ const demos: { id: string; port: number | null }[] = JSON.parse(readFileSync(her
 const embed = here("../../packages/element/dist/otel-session-replay.js");
 const staticPage = here("../static/index.html");
 const fixtures = here("../../fixtures/");
+const recordings = process.env.REPLAY_RECORDINGS_DIR ?? `${process.env.HOME}/.capy/work/fixture/runs`;
 
 function plainHtmlDemo(): Plugin {
   return {
@@ -31,6 +32,21 @@ function plainHtmlDemo(): Plugin {
           if (!existsSync(file) || file.includes("..")) return next();
           res.writeHead(200, { "content-type": "application/gzip" });
           createReadStream(file).pipe(res);
+        } else if (path?.startsWith("/recordings/") && path.endsWith(".mp4")) {
+          const run = path.slice("/recordings/".length, -".mp4".length);
+          const file = `${recordings}/${run}/recording.mp4`;
+          if (!/^[\w-]+$/.test(run) || !existsSync(file)) return next();
+          const size = statSync(file).size;
+          const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range ?? "");
+          if (range) {
+            const start = range[1] ? Number(range[1]) : 0;
+            const end = range[2] ? Number(range[2]) : size - 1;
+            res.writeHead(206, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${size}`, "content-length": end - start + 1 });
+            createReadStream(file, { start, end }).pipe(res);
+          } else {
+            res.writeHead(200, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": size });
+            createReadStream(file).pipe(res);
+          }
         } else next();
       });
     },
@@ -44,5 +60,6 @@ for (const demo of demos) {
 
 export default defineConfig({
   plugins: [plainHtmlDemo()],
+  build: { rollupOptions: { input: { main: here("./index.html"), compare: here("./compare/index.html") } } },
   server: { host: "0.0.0.0", port: 5173, strictPort: true, allowedHosts: true, proxy },
 });
