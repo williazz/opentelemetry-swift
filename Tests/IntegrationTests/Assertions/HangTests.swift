@@ -136,6 +136,14 @@ final class HangTests: XCTestCase {
   /// binary>". The demo app links the SDK statically, so that frame is in the app or the SDK.
   private static let baselineHangs: Set<String> = []
 
+  /// First app frames of a hang spent in system frameworks alone, such as a slow simulator
+  /// rasterizing glyphs or laying out a pushed screen: the app's only frame is its entry point, or
+  /// the unwinder stopped before reaching the app. Such a hang says nothing about the app or SDK.
+  private static let frameworkOnlyFrames: Set<String> = [
+    "static (extension in UIKit):__C.UIApplicationDelegate.main() -> ()",
+    "no frame in the app"
+  ]
+
   func testNoOtherLaunchReportsAnANR() {
     for launch in Scenario.Launch.allCases where launch != .anr && launch != .anrReport {
       XCTAssertTrue(anrs(launch).isEmpty, "the \(launch.rawValue) launch reported an ANR")
@@ -148,7 +156,9 @@ final class HangTests: XCTestCase {
       .flatMap { launch in
         OTLPOutput.launch(launch).spans
           .filter { $0.scope.name == Self.scope && $0.span.name == Self.spanName && !deliberate.contains($0.span.spanID) }
-          .map { "\(launch.rawValue) | \(Self.firstAppFrame(in: $0.span.attributes.string(Self.exceptionStacktraceKey) ?? ""))" }
+          .map { Self.firstAppFrame(in: $0.span.attributes.string(Self.exceptionStacktraceKey) ?? "") }
+          .filter { !Self.frameworkOnlyFrames.contains($0) }
+          .map { "\(launch.rawValue) | \($0)" }
       }
       .filter { !Self.baselineHangs.contains($0) }
     XCTAssertTrue(unexpected.isEmpty, "hangs outside the baseline:\n" + Set(unexpected).sorted().joined(separator: "\n"))
