@@ -1,0 +1,63 @@
+Activity_Monitor	tables=7	nonempty=0		Error] Activity monitoring service not available on this device.
+Advanced_Graphics_Statistics	tables=3	nonempty=0		Error] The graphics instruments do not support the current device
+Allocations	tables=2	nonempty=2	thread-info:3674 process-info:1193	
+Audio_Client	tables=8	nonempty=3	tick:104 thread-info:3650 process-info:1192	
+Audio_Server	tables=15	nonempty=4	tick:104 time-info:1 thread-info:3650 process-info:1192	
+Audio_Statistics	tables=9	nonempty=3	time-info:1 thread-info:3810 process-info:1197	
+CPU_Counters	tables=0	nonempty=0		Error] This device does not support CPU Hardware Counters.
+CPU_Profiler	tables=0	nonempty=0		Error] This device does not support CPU Hardware Counters.
+Core_AI	tables=4	nonempty=2	thread-info:4094 process-info:1218	
+Core_Animation_Activity	tables=7	nonempty=7	kdebug:3824 coreanimation-layer-interval:724 coreanimation-context-summary:136 kdebug:3824 coreanimation-context-interval:130 thread-info:3834 process-info:1221	
+Core_Animation_Commits	tables=6	nonempty=5	coreanimation-commit-summary:14 coreanimation-commit-interval:14 thread-info:3806 process-info:1229 kdebug:517	
+Core_Animation_FPS	tables=4	nonempty=0		Error] The graphics instruments do not support the current device
+Core_Animation_Server	tables=7	nonempty=6	kdebug:8264 time-info:1 tick:1041 thread-info:3743 process-info:1222 coreanimation-server-interval:67	
+Core_ML	tables=6	nonempty=3	kdebug:57819 thread-info:4158 process-info:1212	
+Data_Faults	tables=6	nonempty=3	thread-info:4187 process-info:1212 kdebug:1	
+Data_Fetches	tables=5	nonempty=2	thread-info:4149 process-info:1211	
+Data_Saves	tables=5	nonempty=2	thread-info:4113 process-info:1211	
+Disk_I_O_Latency	tables=13	nonempty=12	FsSyscall:8012 tick:1046 RawVirtualfilesystemCalls:9616 DiskIoLatencyAverages:1045 syscall-name-map:3262 kdebug:517901 kdebug:517901 kdebug:517901 kdebug:517901 process-info:1211 thread-info:3667 VnodeToPaths:5105	
+Disk_Usage	tables=7	nonempty=7	kdebug:33691 DiskIoRoutines:1 kdebug:33691 VnodeToPaths:5122 tick:1048 thread-info:3769 process-info:1218	
+Display	tables=34	nonempty=19	time-info:1 metal-command-buffer-completed:132 tick:1039 process-info:1228 kdebug:81238 kdebug:81238 kdebug:81238 kdebug:81238 metal-command-buffer-frame-assignment:132 kdebug:81238 kdebug:81238 kdebug:81238 kdebug:81238 kdebug:81238 kdebug:81238 metal-gpu-inf	
+Filesystem_Activity	tables=10	nonempty=10	RawVirtualfilesystemCalls:9772 VnodeToPaths:5118 syscall-name-map:3262 kdebug:529887 kdebug:529887 kdebug:529887 thread-info:3639 process-info:1211 FileDescriptorTimeSlices:476 FsSyscall:8166	
+Filesystem_Suggestions	tables=13	nonempty=12	FsSyscall:8191 tick:1051 RawVirtualfilesystemCalls:9800 syscall-name-map:3262 DetectedFsAntipatterns:1 kdebug:511318 kdebug:511318 kdebug:511318 kdebug:511318 process-info:1748 thread-info:5725 VnodeToPaths:5114	
+Foundation_Models	tables=12	nonempty=4	os-signpost:197 os-signpost:197 process-info:1230 thread-info:4103	
+Foveated_Streaming_Statistics	tables=0	nonempty=0		Error] The Foveated Streaming Statistics instrument is not supported on the Simulator.
+Frame_Lifetimes	tables=11	nonempty=8	kdebug:8467 kdebug:8467 tick:1040 thread-info:3778 kdebug:8467 kdebug:8467 time-info:1 process-info:1229	
+GCD_Performance	tables=4	nonempty=4	gcd-perf-event:164 thread-info:5678 process-info:1522 kdebug:164	
+GPU	tables=39	nonempty=21	time-info:1 metal-command-buffer-completed:126 metal-gpu-submission-to-command-buffer-id:3628 process-info:1532 kdebug:71122 kdebug:71122 kdebug:71122 kdebug:71122 metal-command-buffer-frame-assignment:126 kdebug:71122 kdebug:71122 kdebug:71122 kdebug:71122 kd	
+HTTP_Traffic	tables=15	nonempty=2	thread-info:5013 process-info:1518	
+Hangs	tables=12	nonempty=8	kdebug:2052 kdebug:2052 kdebug:2052 kdebug:2052 kdebug:2052 thread-info:4566 process-info:1518 runloop-events:342	
+Hitches	tables=0	nonempty=0		Error] Hitches is not supported on this platform.
+Leaks	tables=2	nonempty=2	thread-info:4601 process-info:1536	
+Location_Energy_Model	tables=0	nonempty=0		Error] This device does not support Location energy tracing.
+Metal_Application	tables=52	nonempty=28	visual-chain:2113 metal-visual-highlight-chain-app:65 metal-command-buffer-completed:132 time-info:1 metal-driver-event-intervals:380 metal-object-dependency-chain-driver:130 metal-application-event-interval:65 metal-driver-intervals:2048 process-info:1557 kde	
+Metal_GPU_Counters	tables=8	nonempty=2	thread-info:4600 process-info:1536	
+Metal_Performance_Overview	tables=22	nonempty=2	process-info:1536 thread-info:4558	
+Metal_Resource_Events	tables=19	nonempty=12	kdebug:93756 kdebug:93756 kdebug-strings:24 thread-info:4577 process-info:1536 time-info:1 metal-wired-sysmem-level-interval:986 kdebug:93756 kdebug:93756 kdebug:93756 kdebug:93756 kdebug:93756	
+Network_Connections	tables=7	nonempty=0		Error] Recording of 'Network Connections' is not supported in the Simulator.
+Neural_Engine	tables=5	nonempty=2	thread-info:4679 process-info:1554	
+Points_of_Interest	tables=10	nonempty=2	thread-info:5108 process-info:1544	
+Power_Profiler	tables=0	nonempty=0		Error] The Power Profiler instrument is not supported on the Simulator.
+Processor_Trace	tables=0	nonempty=0		Error] revyl-45422ed8 does not have a CPU that supports Processor Trace.
+RealityKit_Frames	tables=0	nonempty=0		Error] The RealityKit Frames instrument is not supported on iOS Simulator. Record on visionOS instead.
+RealityKit_Metrics	tables=0	nonempty=0		Error] The RealityKit Metrics instrument is not supported on iOS Simulator. Record on visionOS instead.
+Run_Loops	tables=0	nonempty=0		Error] The Run Loops instrument is not supported on iOS Simulator. Record on iOS, iPadOS, macOS, tvOS, visionOS, or watchOS instead.
+Sampler	tables=3	nonempty=3	thread-info:4609 process-info:1538 userspace-time-samples:59528	
+SceneKit_Application	tables=5	nonempty=2	process-info:1536 thread-info:4622	
+SwiftUI	tables=12	nonempty=2	process-info:1558 thread-info:4838	
+Swift_Actors	tables=19	nonempty=14	thread-info:5074 SwiftTasksInfoTable:1 process-info:1536 tick:108 kdebug:1585 SwiftActorQueueSize:3 SwiftTaskStateTable:4 kdebug-strings:1566 os-signpost:8 os-signpost:8 os-signpost:8 os-signpost:8 SwiftTaskCollectionlessStateTable:4 SwiftActorCount:1	
+Swift_Executors	tables=20	nonempty=15	SwiftTasksInfoTable:1 os-signpost:8 process-info:1570 kdebug:1586 os-signpost:8 os-signpost:8 os-signpost:8 SwiftTaskCollectionlessStateTable:4 SwiftActorQueueSize:3 thread-info:5306 SwiftTaskStateTable:4 SwiftDomainsQueueSizeCount:3 SwiftParallelRunningTasks:	
+Swift_Tasks	tables=25	nonempty=17	SwiftTasksInfoTable:1 os-signpost:8 os-signpost:8 os-signpost:8 os-signpost:8 SwiftTaskCreationEvent:1 SwiftTaskCollectionlessStateTable:4 kdebug:1584 process-info:1548 SwiftTotalTaskCountAll:2 thread-info:5130 SwiftTaskStateTable:4 SwiftRunningTaskCountAll:3 	
+System_Call_Trace	tables=5	nonempty=5	syscall:245804 syscall-name-map:3262 thread-info:4711 process-info:1559 kdebug:491626	
+System_Load	tables=10	nonempty=6	SystemLoadIntervals:1038 tick:1039 thread-info:4588 thread-snapshot:4394 process-info:1550 thread-state:10334	
+Thermal_State	tables=5	nonempty=4	device-thermal-state-intervals:1 thread-info:5121 process-info:1548 kdebug:53	
+Thread_Activity	tables=1	nonempty=1	ThreadActivity:554387	
+Time_Profiler	tables=0	nonempty=0		
+VM_Tracker	tables=2	nonempty=2	thread-info:4733 process-info:1563	
+View_Body__Legacy_	tables=6	nonempty=6	os-signpost:62 kdebug-strings:120 process-info:1570 thread-info:5150 swiftui-body-interval:44 kdebug:332	
+View_Properties__Legacy_	tables=6	nonempty=6	os-signpost:62 process-info:1572 swiftui-link-event:56 thread-info:5191 swiftui-link-state:56 kdebug:332	
+Virtual_Memory_Trace	tables=4	nonempty=4	virtual-memory:26228 thread-info:4656 process-info:1553 kdebug:52456	
+dyld_Activity	tables=5	nonempty=5	kdebug-strings:214 thread-info:4658 dyld-activity-interval:470 process-info:1554 kdebug:1126	
+os_log	tables=4	nonempty=4	os-log-arg:10035 thread-info:4644 os-log:1865 process-info:1553	
+os_signpost	tables=5	nonempty=5	os-signpost-arg:199 OSSignpostIntervals:83 os-signpost:213 thread-info:4595 process-info:1553	
+stdout_stderr	tables=3	nonempty=3	thread-info:4581 stdouterr-output:1 process-info:1553	
