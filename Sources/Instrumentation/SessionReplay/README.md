@@ -67,11 +67,11 @@ A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb}`. Kind `k` is `s` 
 
 ### Capture
 
-On the main thread, the walk visits each window's `CALayer` tree through presentation layers, so animations are captured mid-flight. It reads frames, colours, corner radii and borders, and reads text from `UILabel`, `UITextField`, `UITextView` and `CATextLayer`. Everything else runs on a serial background queue: masking, culling wireframes hidden behind opaque ones, de-duplication, diffing and JSON encoding.
+On the main thread, the walk visits each window's `CALayer` tree through presentation layers, so animations are captured mid-flight. It reads frames, colours, corner radii and borders, and reads text from `UILabel`, `UITextField`, `UITextView` and `CATextLayer`. SwiftUI draws `Text` into bitmap layers, so for each hosting view the walk reads the display list SwiftUI last rendered, by reflection, and takes each text item's string, frame, font, colour and alignment. Text SwiftUI rasterizes under a filter, such as a sheet's vibrancy, comes from the glyph names in the RenderBox drawing's debug description. SwiftUI text is masked like any other text. Everything else runs on a serial background queue: masking, culling wireframes hidden behind opaque ones, de-duplication, diffing and JSON encoding.
 
 ### What replay can't see
 
-- SwiftUI `Text` draws into bitmap layers with no string and no accessibility element reachable from the hosting view. Replay draws each as a sized bar labelled `lb: "drawn"`.
+- SwiftUI's display list is private. When its shape differs from what the reader expects, as it may in a future iOS, SwiftUI text falls back to sized bars labelled `lb: "drawn"`, as do SwiftUI drawings that aren't text, such as `Canvas` and chevrons. Glyph names the reader doesn't know become `?`.
 - The software keyboard, `WKWebView` and other remote views render out of process. Replay draws their frames as placeholders.
 - Custom `draw(_:)` content, Liquid Glass and other materials, shadows and attributed-string styling are approximated or absent.
 
@@ -85,11 +85,11 @@ Measured over scripted runs on a Revyl iPhone 18 Pro Max simulator, iOS 27.0, wi
 
 | Arm | n | OTLP logs on the wire | Replay bodies, raw | App CPU | Main thread |
 | --- | --- | --- | --- | --- | --- |
-| Text and images shown | 10 | 71 KB/min [67–72] | 174 KB/min [167–177] | 2.3 % [2.0–3.2] | 215 ms/min [213–219] |
-| Defaults (masked, placeholders) | 6 | 34 KB/min [33–35] | 119 KB/min [115–122] | 1.8 % [1.6–2.1] | 213 ms/min [196–229] |
-| Replay off | 10 | 446 B/min [431–452] | none | 1.5 % [1.1–2.2] | none |
+| Text and images shown | 10 | 72 KB/min [70–73] | 182 KB/min [171–184] | 3.0 % [2.4–3.7] | 330 ms/min [300–377] |
+| Defaults (masked, placeholders) | 6 | 34 KB/min [32–36] | 119 KB/min [112–130] | 2.1 % [1.4–4.8] | 298 ms/min [287–408] |
+| Replay off | 10 | 452 B/min [444–455] | none | 1.9 % [1.5–3.1] | none |
 
-A walk takes a p50 of 1.31 ms [1.29–1.47], and walking uses 0.36 % of main-thread time. The Revyl H.264 recording of the same runs is 20.5 MB/min [20.2–20.7]. The [eval](../../../Examples/SessionReplayPlayer/eval/README.md) scores replay fidelity against that recording, frame by frame.
+A walk takes a p50 of 2.12 ms [1.91–2.66], and walking uses 0.55 % of main-thread time. Reading SwiftUI display lists added 0.81 ms per walk [0.60–1.08] over the 1.31 ms before it. Most of that is reflection metadata SwiftUI's private types build once per process, 35–64 ms each the first time a type is read; after that, reads cost about 0.27 ms per walk in a pilot run with timing counters. The 83-second scripted runs amortize it poorly. The Revyl H.264 recording of the same runs is 20.0 MB/min [19.6–20.4]. The [eval](../../../Examples/SessionReplayPlayer/eval/README.md) scores replay fidelity against that recording, frame by frame.
 
 ## Examples
 
@@ -141,6 +141,8 @@ node render.js logs.jsonl frames/ --every 500
 | iOS 15+ | Yes | Yes |
 | macOS, tvOS, watchOS, visionOS | No | Yes |
 | Linux | No | Yes |
+
+SwiftUI text was verified on iOS 27 and follows the renderer paths Datadog uses back to iOS 17. On other versions it may fall back to bars.
 
 ## Related
 
