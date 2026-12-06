@@ -36,6 +36,12 @@
   - : The most wireframes one frame keeps, topmost first. Default `1500`.
 - `maximumImageDimension`
   - : The longest edge of a captured image, in pixels, when `privacy.images` is `.content`. Default `96`.
+- `walksOnChange`
+  - : Whether a layer laying out, redrawing or gaining an animation brings the next walk forward, still no sooner than `minimumInterval` after the last walk and within `mainThreadBudget`. Default `true`.
+- `capturesAnimations`
+  - : Whether Core Animation animations in flight are declared in records (`an`) so a viewer can play them between walks. Default `true`.
+- `samplesScrolling`
+  - : Whether a scroll view's offset is sampled every display frame while it moves (`ss`), up to 600 samples per scroll. Default `true`.
 - `recordsTouches`
   - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `false`. See [Privacy](#privacy).
 
@@ -59,9 +65,9 @@
 Each record is an OpenTelemetry log record with an event name, emitted under the instrumentation scope `io.opentelemetry.sessionreplay`. Every record carries `session.id` from the `Sessions` module, `session.replay.format` = `"wireframe"`, `session.replay.version` = `1` and `session.replay.sequence`, a counter per process. Snapshots and mutations also carry `app.screen.name` when the `Screen` instrumentation is installed: replay listens for its screen-change notification by name, without depending on the module, and stamps the screen that was current when the frame was walked. `app.screen.id` is never set, because the `Screen` instrumentation doesn't announce one. Processors add resource and user attributes as for any other log.
 
 - `session.replay.snapshot`
-  - : A full frame. Body keys: `v` (format version), `ts` (epoch ms), `vp` (`[width, height, scale]` in points), `scr` (top view controller), `wf` (wireframes in paint order), `tch` (touch samples, `[epoch ms, phase, x, y]` with phase 0 down, 1 move, 2 up, for drawing gestures) and `st` (`[walks, cumulative walk µs]`).
+  - : A full frame. Body keys: `v` (format version), `ts` (epoch ms), `vp` (`[width, height, scale]` in points), `scr` (top view controller), `wf` (wireframes in paint order), `tch` (touch samples, `[epoch ms, phase, x, y]` with phase 0 down, 1 move, 2 up, for drawing gestures) `an`, `sc` and `ss` (see below) and `st` (`[walks, cumulative walk µs]`).
 - `session.replay.mutation`
-  - : A diff against the previous frame: `add` (`[previousId, wireframe]` pairs), `rm` (ids) and `up` (id plus changed keys). Sent instead of a snapshot whenever it is smaller.
+  - : A diff against the previous frame: `add` (`[previousId, wireframe]` pairs), `rm` (ids) and `up` (id plus changed keys), plus animations not sent before (`an`), the whole `sc` list when an offset changed, and new scroll samples (`ss`). Sent instead of a snapshot whenever it is smaller.
 - `session.replay.resource`
   - : One image, only when `privacy.images` is `.content`: `id` (content hash), `mt`, `w`, `h` and `d` (base64). Each image is sent once per session; wireframes reference it by `im`.
 - `app.screen.click`
@@ -71,11 +77,17 @@ Each record is an OpenTelemetry log record with an event name, emitted under the
 
 A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit.
 
+An animation in `an` is `{id, n, kp, b, d, from, to, kf, kt, tf, sp, rc, ar, o}`. It moves wireframes `id` through `n` in paint order. `kp` is `position`, `translation`, `scale`, `opacity`, `bounds.size`, `backgroundColor` or `cornerRadius`; `b` is its begin in epoch ms and `d` its duration in ms. Values come as `from` and `to`, or keyframes `kf` at times `kt`, eased by a cubic Bézier `tf` or a spring `sp` (`[mass, stiffness, damping, velocity]`). `rc` is the repeat count, `-1` for forever, `ar` marks autoreverse and `o` is the point `scale` scales about. The frame `f` of each wireframe is where the walk saw it at `ts`, so a viewer applies the change since `ts`: position and translation add `value(t) − value(ts)`, opacity and scale multiply by `value(t) / value(ts)`, and size, colour and radius change only the animated layer's own wireframes. Clips inside the animated layer move with it.
+
+`sc` lists each scroll container's offset as `[containerId, first, last, x, y]`, where `first` through `last` are the wireframes it scrolls. `ss` holds samples `[containerId, epoch ms, x, y]` taken between walks; a viewer interpolates them and shifts the container's wireframes by the difference from the offset in `sc`.
+
 ## Description
 
 ### Capture
 
 On the main thread, the walk visits each window's `CALayer` tree through presentation layers, so animations are captured mid-flight. It reads frames, colours, corner radii and borders, and reads text from `UILabel`, `UITextField`, `UITextView` and `CATextLayer`. SwiftUI draws `Text` into bitmap layers, so for each hosting view the walk reads the display list SwiftUI last rendered, by reflection, and takes each text item's string, frame, font, colour and alignment. Text SwiftUI rasterizes under a filter, such as a sheet's vibrancy, comes from the glyph names in the RenderBox drawing's debug description. SwiftUI text is masked like any other text. Everything else runs on a serial background queue: masking, culling wireframes hidden behind opaque ones, de-duplication, diffing and JSON encoding.
+
+On iOS, a layer laying out, redrawing or gaining an animation requests a walk, as Datadog's recorder does ([`CALayerSwizzler`](https://github.com/DataDog/dd-sdk-ios/tree/1d2a2917482c61928b81a753046de0de6531bdc9/DatadogSessionReplay/Sources/Recorder/ScreenChangeMonitor)). The walk then reads each layer's animations and declares them once, and a display link samples a moving scroll view's offset each frame. A viewer that plays declared animations and samples, such as the example player's `composeAt`, draws motion between walks without more walks.
 
 ### What replay can't see
 
