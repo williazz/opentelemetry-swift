@@ -1,0 +1,276 @@
+import type { Animator } from "./animation.js";
+import { touchesNear } from "./timeline.js";
+import { playbackStateAt, type PlaybackState } from "./tween.js";
+import type { Timeline, Touch, Wireframe } from "./types.js";
+
+/** The subset of `CanvasRenderingContext2D` the renderer draws with, so Node canvases work too. */
+export type Canvas2D = Pick<
+  CanvasRenderingContext2D,
+  | "save" | "restore" | "scale" | "translate" | "beginPath" | "closePath" | "moveTo" | "lineTo" | "arc" | "arcTo"
+  | "rect" | "clip" | "fill" | "stroke" | "fillRect" | "strokeRect" | "clearRect" | "fillText" | "measureText" | "drawImage"
+  | "fillStyle" | "strokeStyle" | "lineWidth" | "globalAlpha" | "font" | "textAlign" | "textBaseline"
+>;
+
+export interface RenderOptions {
+  /** Device pixels per screen point. Default `1`. */
+  scale?: number;
+  /** Decoded images by resource id; wireframes whose image is missing draw a placeholder. */
+  images?: ReadonlyMap<string, CanvasImageSource>;
+  /** Touches to mark, with `nowMs` to age them. */
+  touches?: readonly Touch[];
+  nowMs?: number;
+  /** How long a touch mark stays, in milliseconds. Default `700`. */
+  touchMs?: number;
+  /** Outline every wireframe, for debugging. */
+  outlines?: boolean;
+  /** Colour of the touch marks. Default Okabe–Ito blue, `#0072B2`. */
+  touchColor?: string;
+}
+
+export const DEFAULT_TOUCH_MS = 700;
+
+const FONT = '-apple-system, "SF Pro Text", "Helvetica Neue", Inter, Helvetica, Arial, sans-serif';
+
+/** Converts `RRGGBB` or `RRGGBBAA` hex into a CSS colour. */
+export function cssColor(color: string | undefined, fallback = "transparent"): string {
+  if (!color) return fallback;
+  if (color.length === 6) return "#" + color;
+  if (color.length !== 8) return fallback;
+  const a = parseInt(color.slice(6, 8), 16) / 255;
+  return `rgba(${parseInt(color.slice(0, 2), 16)},${parseInt(color.slice(2, 4), 16)},${parseInt(color.slice(4, 6), 16)},${a.toFixed(3)})`;
+}
+
+function roundRect(ctx: Canvas2D, x: number, y: number, w: number, h: number, r: number | undefined): void {
+  const radius = Math.max(0, Math.min(r ?? 0, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function wrap(ctx: Canvas2D, text: string, width: number): string[] {
+  const lines: string[] = [];
+  const emit = (input: string) => {
+    let line = input;
+    while (line.length > 1 && ctx.measureText(line).width > width) {
+      let cut = line.length - 1;
+      while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > width) cut--;
+      lines.push(line.slice(0, cut));
+      line = line.slice(cut);
+    }
+    lines.push(line);
+  };
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(/(\s+)/)) {
+      const next = line + word;
+      if (!line || ctx.measureText(next).width <= width) {
+        line = next;
+        continue;
+      }
+      emit(line.trimEnd());
+      line = word.trimStart();
+    }
+    emit(line);
+  }
+  return lines;
+}
+
+function drawText(ctx: Canvas2D, wf: Wireframe, x: number, y: number, w: number, h: number): void {
+  const t = wf.t!;
+  const size = t.s || 17;
+  ctx.font = `${t.b ? "600 " : ""}${size}px ${FONT}`;
+  ctx.textBaseline = "middle";
+  const lineHeight = size * 1.2;
+  if (t.v === undefined) {
+    const charWidth = size * 0.5;
+    let remaining = (t.m || 0) * charWidth;
+    const lines = Math.max(1, Math.min(Math.ceil(remaining / Math.max(1, w)), Math.floor(h / lineHeight) || 1));
+    const top = t.top ? y + 4 : y + (h - lines * lineHeight) / 2;
+    ctx.fillStyle = "rgba(142,142,147,0.45)";
+    for (let i = 0; i < lines; i++) {
+      const width = Math.min(w, remaining);
+      const left = t.a === "c" ? x + (w - width) / 2 : t.a === "r" ? x + w - width : x;
+      roundRect(ctx, left, top + i * lineHeight + lineHeight * 0.2, width, lineHeight * 0.6, 3);
+      ctx.fill();
+      remaining -= width;
+    }
+    return;
+  }
+  ctx.fillStyle = cssColor(t.c, "#000000");
+  ctx.textAlign = t.a === "c" ? "center" : t.a === "r" ? "right" : "left";
+  const anchor = t.a === "c" ? x + w / 2 : t.a === "r" ? x + w : x;
+  const maxLines = t.ln === undefined ? 1 : t.ln;
+  const oneLine = String(t.v).replace(/\n/g, " ");
+  let lines = maxLines === 1 ? [oneLine] : wrap(ctx, String(t.v), w + 1);
+  const fit = Math.max(1, Math.floor((h + size * 0.3) / lineHeight));
+  const limit = maxLines === 0 ? fit : Math.min(maxLines, fit);
+  if (limit === 1 && !t.top) lines = [oneLine];
+  const shown = t.top ? lines : lines.slice(0, limit);
+  const top = t.top ? y + 8 : y + (h - shown.length * lineHeight) / 2;
+  shown.forEach((line, i) => ctx.fillText(line, anchor, top + lineHeight * (i + 0.5)));
+}
+
+function drawImage(ctx: Canvas2D, image: CanvasImageSource, x: number, y: number, w: number, h: number, mode: string | undefined): void {
+  const size = image as { width: number; height: number };
+  const iw = size.width;
+  const ih = size.height;
+  if ((mode !== "fill" && mode !== "fit") || !iw || !ih) {
+    ctx.drawImage(image, x, y, w, h);
+    return;
+  }
+  const scale = mode === "fill" ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore();
+}
+
+function placeholder(ctx: Canvas2D, x: number, y: number, w: number, h: number, fill: string, label: string | null, cross: boolean): void {
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, y, w, h);
+  if (cross) {
+    ctx.strokeStyle = "rgba(0,0,0,0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y + h);
+    ctx.moveTo(x + w, y);
+    ctx.lineTo(x, y + h);
+    ctx.stroke();
+  }
+  if (label && w > 40 && h > 16) {
+    ctx.fillStyle = "#6e6e73";
+    ctx.font = `13px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2);
+  }
+}
+
+/** Draws one wireframe in screen points. */
+export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap<string, CanvasImageSource>): void {
+  const [x, y, w, h] = wf.f;
+  if (!(w > 0 && h > 0)) return;
+  const opacity = wf.op ?? 1;
+  if (opacity <= 0.001) return;
+  ctx.save();
+  if (wf.cl) {
+    ctx.beginPath();
+    ctx.rect(wf.cl[0], wf.cl[1], wf.cl[2], wf.cl[3]);
+    ctx.clip();
+  }
+  ctx.globalAlpha = opacity;
+  if (wf.k === "s") {
+    if (wf.bg) {
+      ctx.fillStyle = cssColor(wf.bg);
+      roundRect(ctx, x, y, w, h, wf.cr);
+      ctx.fill();
+    }
+    if (wf.bw && wf.bc) {
+      ctx.strokeStyle = cssColor(wf.bc);
+      ctx.lineWidth = wf.bw;
+      roundRect(ctx, x, y, w, h, wf.cr);
+      ctx.stroke();
+    }
+  } else if (wf.k === "t" && wf.t) {
+    drawText(ctx, wf, x, y, w, h);
+  } else if (wf.k === "i") {
+    const image = wf.im ? images?.get(wf.im) : undefined;
+    if (image) drawImage(ctx, image, x, y, w, h, wf.lb);
+    else if (wf.lb === "icon") {
+      ctx.fillStyle = cssColor(wf.bg, "#8e8e93");
+      roundRect(ctx, x + w * 0.15, y + h * 0.15, w * 0.7, h * 0.7, Math.min(w, h) * 0.2);
+      ctx.fill();
+    } else placeholder(ctx, x, y, w, h, "#e5e5ea", null, true);
+  } else if (wf.k === "p") {
+    placeholder(ctx, x, y, w, h, "#e5e5ea", wf.lb || "hidden", true);
+  } else if (wf.k === "k") {
+    placeholder(ctx, x, y, w, h, cssColor(wf.bg, "#d1d4db"), "keyboard", false);
+  }
+  ctx.restore();
+}
+
+/** Marks touches as rings that grow and fade over `touchMs`. */
+export function drawTouches(ctx: Canvas2D, touches: readonly Touch[], nowMs: number, touchMs = DEFAULT_TOUCH_MS, color = "#0072B2"): void {
+  for (const t of touches) {
+    const age = nowMs - t.timeMs;
+    if (age < 0 || age > touchMs) continue;
+    const p = age / touchMs;
+    ctx.save();
+    ctx.globalAlpha = 1 - p;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, 12 + 14 * p, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.3 * (1 - p);
+    ctx.fill();
+    ctx.globalAlpha = 1 - p;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** Draws a playback state, scaled by `options.scale`, from the canvas origin. */
+export function renderState(ctx: Canvas2D, state: Pick<PlaybackState, "viewport" | "wireframes">, options: RenderOptions = {}): void {
+  const scale = options.scale ?? 1;
+  const vp = state.viewport;
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, vp.width, vp.height);
+  ctx.beginPath();
+  ctx.rect(0, 0, vp.width, vp.height);
+  ctx.clip();
+  for (const wf of state.wireframes) drawWireframe(ctx, wf, options.images);
+  if (options.outlines) {
+    ctx.strokeStyle = "rgba(213,94,0,0.6)";
+    ctx.lineWidth = 0.5;
+    for (const wf of state.wireframes) ctx.strokeRect(wf.f[0], wf.f[1], wf.f[2], wf.f[3]);
+  }
+  if (options.touches?.length && options.nowMs !== undefined) {
+    drawTouches(ctx, options.touches, options.nowMs, options.touchMs, options.touchColor);
+  }
+  ctx.restore();
+}
+
+export interface RenderAtOptions {
+  /** Device pixels per screen point. Default `1`. */
+  scale?: number;
+  /** Decoded images by resource id. */
+  images?: ReadonlyMap<string, CanvasImageSource>;
+  /** Longest tween between frames, in milliseconds; `0` steps. Default `DEFAULT_MAX_TWEEN_MS` (450). */
+  tweenMs?: number;
+  /** Animators run after tweening. Default `[declaredAnimator]`. */
+  animators?: readonly Animator[];
+  /** Draw touch marks. Default `true`. */
+  touches?: boolean;
+  outlines?: boolean;
+}
+
+/**
+ * Draws exactly what `<otel-session-replay>` shows at `timeMs` (epoch milliseconds): the tweened state with
+ * declared animations and touch marks, from the canvas origin, at `viewport × scale` pixels. It depends only
+ * on its arguments, never on a clock or animation frame, so the same call gives the same pixels in a browser
+ * and in Node. Returns the state drawn, or `null` when the timeline has no frames.
+ */
+export function renderAt(ctx: Canvas2D, timeline: Timeline, timeMs: number, options: RenderAtOptions = {}): PlaybackState | null {
+  const state = playbackStateAt(timeline, timeMs, { maxTweenMs: options.tweenMs, animators: options.animators });
+  if (!state) return null;
+  renderState(ctx, state, {
+    scale: options.scale,
+    images: options.images,
+    touches: options.touches === false ? [] : touchesNear(timeline, timeMs, DEFAULT_TOUCH_MS),
+    nowMs: timeMs,
+    outlines: options.outlines,
+  });
+  return state;
+}
