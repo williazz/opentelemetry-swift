@@ -16,7 +16,7 @@
                      loggerProvider: LoggerProvider = OpenTelemetry.instance.loggerProvider,
                      sessionManager: SessionManager? = nil) {
       let relay = TouchRelay()
-      let source = UIKitCaptureSource(config: config) { relay.forward($0) }
+      let source = UIKitCaptureSource(config: config, touches: { relay.forward($0) }, clicks: { relay.forward($0) })
       self.init(config: config, source: source, loggerProvider: loggerProvider, sessionManager: sessionManager)
       relay.instrumentation = self
       let center = NotificationCenter.default
@@ -42,5 +42,6 @@
   private final class TouchRelay {
     weak var instrumentation: SessionReplayInstrumentation?
     func forward(_ touches: [ReplayTouch]) { instrumentation?.recordTouches(touches) }
+    func forward(_ click: ReplayClick) { instrumentation?.recordClick(click) }
   }
 #endif

@@ -13,6 +13,7 @@ public final class SessionReplayInstrumentation: @unchecked Sendable {
   public let config: SessionReplayConfig
   let pipeline: ReplayPipeline
   private let sessionManager: SessionManager
+  private let screenName: ReplayScreenName
   private var observers: [NSObjectProtocol] = []
   private let lock = NSLock()
   private var running = false
@@ -28,8 +29,11 @@ public final class SessionReplayInstrumentation: @unchecked Sendable {
     let logger = loggerProvider.loggerBuilder(instrumentationScopeName: ReplayConstants.instrumentationScope)
       .setInstrumentationVersion(Self.instrumentationVersion)
       .build()
+    let screenName = ReplayScreenName()
+    self.screenName = screenName
     pipeline = ReplayPipeline(config: config, source: source, logger: logger,
-                              currentSession: { Self.replaySession(of: sessionManager.peekSession()) })
+                              currentSession: { Self.replaySession(of: sessionManager.peekSession()) },
+                              currentScreenName: { screenName.current })
   }
 
   static let instrumentationVersion = "0.1.0"
@@ -63,6 +67,11 @@ public final class SessionReplayInstrumentation: @unchecked Sendable {
     let sessionManager = sessionManager
     pipeline.captureQueue.async { _ = sessionManager.getSession() }
     pipeline.touched(touches)
+  }
+
+  func recordClick(_ click: ReplayClick) {
+    guard isRunning else { return }
+    pipeline.clicked(click)
   }
 
   /// Makes the next record a full snapshot.

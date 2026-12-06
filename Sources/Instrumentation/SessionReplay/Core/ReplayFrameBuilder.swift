@@ -8,19 +8,24 @@ import Foundation
 /// A wireframe as the capturer found it, before masking.
 public struct CapturedWireframe: Sendable {
   /// What kind of text a wireframe carries, which decides how masking treats it.
-  public enum TextRole: Sendable {
+  public enum TextRole: Int, Comparable, Sendable {
     case none
     case display
     case input
     case secure
+
+    public static func < (lhs: TextRole, rhs: TextRole) -> Bool { lhs.rawValue < rhs.rawValue }
   }
 
   public var wireframe: Wireframe
   public var textRole: TextRole
+  /// The override of the nearest enclosing view that has one.
+  public var privacyOverride: ReplayPrivacyOverride?
 
-  public init(_ wireframe: Wireframe, textRole: TextRole = .none) {
+  public init(_ wireframe: Wireframe, textRole: TextRole = .none, privacyOverride: ReplayPrivacyOverride? = nil) {
     self.wireframe = wireframe
     self.textRole = textRole
+    self.privacyOverride = privacyOverride
   }
 }
 
@@ -47,7 +52,7 @@ enum ReplayFrameBuilder {
       if visible.isEmpty { continue }
       wireframe.clip = clip.contains(wireframe.frame) ? nil : clip
       if covers.contains(where: { $0.contains(visible) }) { continue }
-      mask(&wireframe, role: item.textRole, privacy: privacy)
+      mask(&wireframe, role: item.textRole, override: item.privacyOverride, privacy: privacy)
       if wireframe.coversVisibleFrame, covers.count < maximumCovers, visible.area >= 64 {
         covers.append(visible)
       }
@@ -57,18 +62,26 @@ enum ReplayFrameBuilder {
     return ReplayFrame(timestamp: timestamp, viewport: viewport, screen: screen, wireframes: kept.reversed())
   }
 
-  static func mask(_ wireframe: inout Wireframe, role: CapturedWireframe.TextRole, privacy: ReplayPrivacy) {
-    if privacy.images == .placeholder { wireframe.imageId = nil }
+  /// The length every secure text is sent as, whatever its real length, as Datadog's
+  /// fixed-length obfuscator does for sensitive fields.
+  static let secureMaskedLength = 3
+
+  static func mask(_ wireframe: inout Wireframe, role: CapturedWireframe.TextRole, override: ReplayPrivacyOverride? = nil,
+                   privacy: ReplayPrivacy) {
+    let forcesMask = override == .mask || override == .hide
+    if privacy.images == .placeholder || forcesMask { wireframe.imageId = nil }
     guard var text = wireframe.text, let value = text.value else { return }
     let masked: Bool
-    switch role {
-    case .secure: masked = true
-    case .input: masked = privacy.text != .none
-    case .display, .none: masked = privacy.text == .all
+    switch (role, override) {
+    case (.secure, _): masked = true
+    case (_, .mask), (_, .hide): masked = true
+    case (_, .unmask): masked = false
+    case (.input, nil): masked = privacy.text != .none
+    case (.display, nil), (.none, nil): masked = privacy.text == .all
     }
     guard masked else { return }
     text.value = nil
-    text.maskedLength = value.count
+    text.maskedLength = role == .secure ? secureMaskedLength : value.count
     wireframe.text = text
   }
 }

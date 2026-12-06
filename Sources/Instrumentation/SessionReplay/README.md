@@ -4,7 +4,7 @@
 
 **`SessionReplayInstrumentation`**, in the `SessionReplay` library of OpenTelemetry Swift, records what an iOS app shows as wireframes in OpenTelemetry log records, so a player can rebuild each session's screens from logs alone, with no screenshots or screen recording.
 
-![Pipeline: the main thread walks windows, views and plain layers every 0.25 to 2 seconds, sooner after a touch, at a p50 of 1.31 ms per walk. A background capture queue masks text, culls hidden wireframes, diffs against the last frame and encodes JSON. The OpenTelemetry pipeline stamps resource and user attributes, batches, gzips and exports app.replay.snapshot, app.replay.mutation and app.replay.resource records over OTLP/HTTP every 5 seconds by default. A player rebuilds frames from the logs.](img/replay-pipeline.svg)
+![Pipeline: the main thread walks windows, views and plain layers every 0.25 to 2 seconds, sooner after a touch, at a p50 of 2.12 ms per walk. A background capture queue masks text, culls hidden wireframes, diffs against the last frame and encodes JSON. The OpenTelemetry pipeline stamps resource and user attributes, batches, gzips and exports session.replay.snapshot, session.replay.mutation and session.replay.resource records over OTLP/HTTP every 5 seconds by default. A player rebuilds frames from the logs.](img/replay-pipeline.svg)
 
 ## Constructor
 
@@ -37,7 +37,7 @@
 - `maximumImageDimension`
   - : The longest edge of a captured image, in pixels, when `privacy.images` is `.content`. Default `96`.
 - `recordsTouches`
-  - : Whether touch samples ride along in records. Default `true`.
+  - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `true`.
 
 ## Methods
 
@@ -52,14 +52,18 @@
 
 ## Events
 
-Each record is an OpenTelemetry log record with an event name, emitted under the instrumentation scope `io.opentelemetry.sessionreplay`. Every record carries `session.id` from the `Sessions` module, `app.replay.format` = `"wireframe"`, `app.replay.version` = `1` and `app.replay.sequence`, a counter per process. Processors add resource and user attributes as for any other log.
+Each record is an OpenTelemetry log record with an event name, emitted under the instrumentation scope `io.opentelemetry.sessionreplay`. Every record carries `session.id` from the `Sessions` module, `session.replay.format` = `"wireframe"`, `session.replay.version` = `1` and `session.replay.sequence`, a counter per process. Snapshots and mutations also carry `app.screen.name` when the `Screen` instrumentation is installed: replay listens for its screen-change notification by name, without depending on the module, and stamps the screen that was current when the frame was walked. `app.screen.id` is never set, because the `Screen` instrumentation doesn't announce one. Processors add resource and user attributes as for any other log.
 
-- `app.replay.snapshot`
-  - : A full frame. Body keys: `v` (format version), `ts` (epoch ms), `vp` (`[width, height, scale]` in points), `scr` (top view controller), `wf` (wireframes in paint order), `tch` (touches) and `st` (`[walks, cumulative walk µs]`).
-- `app.replay.mutation`
+- `session.replay.snapshot`
+  - : A full frame. Body keys: `v` (format version), `ts` (epoch ms), `vp` (`[width, height, scale]` in points), `scr` (top view controller), `wf` (wireframes in paint order), `tch` (touch samples, `[epoch ms, phase, x, y]` with phase 0 down, 1 move, 2 up, for drawing gestures) and `st` (`[walks, cumulative walk µs]`).
+- `session.replay.mutation`
   - : A diff against the previous frame: `add` (`[previousId, wireframe]` pairs), `rm` (ids) and `up` (id plus changed keys). Sent instead of a snapshot whenever it is smaller.
-- `app.replay.resource`
+- `session.replay.resource`
   - : One image, only when `privacy.images` is `.content`: `id` (content hash), `mt`, `w`, `h` and `d` (base64). Each image is sent once per session; wireframes reference it by `im`.
+- `app.screen.click`
+  - : A completed tap, a touch that ends within 10 points of where it began, with no body. Attributes: `session.id`, `app.screen.coordinate.x` and `app.screen.coordinate.y` in absolute screen pixels, and `app.screen.name` when known. Emitted only while touches are recorded and the session is replayed.
+- `app.widget.click`
+  - : The same, instead of `app.screen.click`, when the tapped view, or the `UIControl` that contains it, has an `accessibilityIdentifier`, which becomes `app.widget.id`. `app.widget.name` is not set, because it would carry the view's visible text past masking.
 
 A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit.
 
@@ -123,7 +127,7 @@ cd Examples/SessionReplayPlayer && npm ci
 node render.js logs.jsonl frames/ --every 500
 ```
 
-`render.js` reads OTLP JSON export requests, one per line, and writes one PNG every 500 ms of session time. `index.html` plays the same file in a browser.
+`render.js` reads OTLP JSON export requests, one per line, and writes one PNG every 500 ms of session time. `index.html` plays the same file in a browser, and `compare.html` plays it beside the session's screen recording. See the [player README](../../../Examples/SessionReplayPlayer/README.md).
 
 ## Specifications
 
@@ -131,7 +135,8 @@ node render.js logs.jsonl frames/ --every 500
 | --- | --- |
 | Log record, event name, body | [OpenTelemetry Logs Data Model](https://github.com/open-telemetry/opentelemetry-specification/blob/v1.51.0/specification/logs/data-model.md) |
 | `session.id` | [Semantic conventions: session](https://github.com/open-telemetry/semantic-conventions/blob/v1.38.0/docs/registry/attributes/session.md) |
-| `app.replay.*` names | Not standardized. `app.*` belongs to the client-side semantic conventions; see [Design chosen](docs/research.md#design-chosen-for-sessionreplay). |
+| `session.replay.*` names | Not standardized; a proposal to the client-side SIG. See [Design chosen](docs/research.md#design-chosen-for-sessionreplay). |
+| `app.screen.click`, `app.widget.click`, `app.screen.*`, `app.widget.id` | [Semantic conventions, moved to the client-side registry](https://github.com/open-telemetry/semantic-conventions/blob/c5d086c70a51511cc290d562e1fb884a4cad9696/model/app/deprecated/events-deprecated.yaml#L55-L114) |
 | Wireframe body | This module, format version `1`, modelled on rrweb and PostHog mobile wireframes ([research](docs/research.md)) |
 
 ## Compatibility

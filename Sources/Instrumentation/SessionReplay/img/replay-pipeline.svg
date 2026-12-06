@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="13">
   <title id="t">How one walk becomes a replay frame</title>
-  <desc id="d">Phases left to right: a scheduled walk of the view tree on the main thread; masking, culling, diffing and encoding on a background queue; the log record processors that stamp session.id; the batch processor and OTLP/HTTP exporter; and a player that rebuilds frames from the exported logs. The emit boundary is marked with the three event names app.replay.snapshot, app.replay.mutation and app.replay.resource. Only the walk runs on the main thread.</desc>
+  <desc id="d">Phases left to right: a scheduled walk of the view tree on the main thread; masking, culling, diffing and encoding on a background queue; the log record processors that stamp session.id; the batch processor and OTLP/HTTP exporter; and a player that rebuilds frames from the exported logs. The emit boundary is marked with the three event names session.replay.snapshot, session.replay.mutation and session.replay.resource. Only the walk runs on the main thread.</desc>
   <rect width="1000" height="300" fill="#ffffff"/>
   <g fill="none" stroke="#b45f06" stroke-dasharray="4 3">
     <path d="M20 58 V44 H180 V58"/>
@@ -35,7 +35,7 @@
     <text x="905" y="116">frames from logs</text>
   </g>
   <g fill="#b45f06" text-anchor="middle" font-size="12">
-    <text x="100" y="160">p50 1.31 ms per walk¹</text>
+    <text x="100" y="160">p50 2.12 ms per walk¹</text>
     <text x="265" y="160">no main-thread time</text>
     <text x="430" y="160">mutation or snapshot</text>
     <text x="745" y="160">every 5 s by default</text>
@@ -47,9 +47,9 @@
   </g>
   <g fill="#b45f06" font-family="Menlo, monospace" font-size="12">
     <text x="20" y="206">every 0.25–2 s, sooner after a touch²</text>
-    <text x="515" y="206" text-anchor="middle">app.replay.snapshot</text>
-    <text x="515" y="222" text-anchor="middle">app.replay.mutation</text>
-    <text x="515" y="238" text-anchor="middle">app.replay.resource</text>
+    <text x="515" y="206" text-anchor="middle">session.replay.snapshot</text>
+    <text x="515" y="222" text-anchor="middle">session.replay.mutation</text>
+    <text x="515" y="238" text-anchor="middle">session.replay.resource</text>
   </g>
   <g font-size="12" fill="#000000">
     <line x1="660" y1="200" x2="690" y2="200" stroke="#000000"/><text x="696" y="204">main thread</text>

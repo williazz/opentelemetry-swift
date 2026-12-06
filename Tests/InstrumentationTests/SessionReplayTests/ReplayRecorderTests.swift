@@ -125,7 +125,7 @@ final class ReplayRecorderTests: XCTestCase {
   }
 
   func testTouchesOnAnUnchangedScreenTravelAlone() throws {
-    let recorder = recorder()
+    let recorder = recorder(SessionReplayConfig(recordsTouches: true))
     recorder.record(frame([shape(1, 0, 0, 390, 844)]))
     recorder.addTouches([ReplayTouch(timestamp: Date(timeIntervalSince1970: 1_700_000_001), phase: .down, x: 5, y: 6)])
 
@@ -158,5 +158,86 @@ final class ReplayRecorderTests: XCTestCase {
     recorder.record(frame([shape(1, 0, 0, 390, 844)]))
 
     XCTAssertEqual(try logs.body(0)["st"] as? [Int], [2, 2000])
+  }
+
+  func testSnapshotsAndMutationsCarryTheAnnouncedScreenNameAndResourcesDoNot() {
+    let recorder = recorder(SessionReplayConfig(privacy: ReplayPrivacy(images: .content)))
+    let resource = ReplayResource(id: "img1", mimeType: "image/png", width: 1, height: 1, data: Data([0]))
+    var image = Wireframe(id: 9, kind: .image, frame: ReplayRect(x: 0, y: 0, width: 40, height: 40))
+    image.imageId = "img1"
+
+    recorder.record(frame([image]), resources: [resource], screenName: "Settings")
+    image.frame.y = 10
+    recorder.record(frame([image], at: 1), screenName: "Settings")
+
+    let key = SemanticConventions.App.screenName.rawValue
+    XCTAssertEqual(logs.eventNames, [ReplayConstants.resourceEvent, ReplayConstants.snapshotEvent, ReplayConstants.mutationEvent])
+    XCTAssertEqual(logs.records.map { $0.attributes[key] }, [nil, .string("Settings"), .string("Settings")])
+  }
+
+  func testRecordsOmitTheScreenNameWhenNoneWasAnnounced() {
+    let recorder = recorder()
+
+    recorder.record(frame([shape(1, 0, 0, 390, 844)]))
+
+    XCTAssertNil(logs.records[0].attributes[SemanticConventions.App.screenName.rawValue])
+  }
+
+  func testATapOnAnIdentifiedViewIsAWidgetClick() {
+    let recorder = recorder(SessionReplayConfig(recordsTouches: true))
+    let at = Date(timeIntervalSince1970: 1_700_000_002)
+
+    recorder.click(ReplayClick(timestamp: at, x: 330, y: 1269, widgetId: "submit"), screenName: "Checkout")
+
+    XCTAssertEqual(logs.eventNames, [ReplayConstants.widgetClickEvent])
+    let record = logs.records[0]
+    XCTAssertEqual(record.timestamp, at)
+    XCTAssertEqual(record.attributes[SemanticConventions.App.widgetId.rawValue], .string("submit"))
+    XCTAssertEqual(record.attributes[SemanticConventions.App.screenCoordinateX.rawValue], .int(330))
+    XCTAssertEqual(record.attributes[SemanticConventions.App.screenCoordinateY.rawValue], .int(1269))
+    XCTAssertEqual(record.attributes[SemanticConventions.App.screenName.rawValue], .string("Checkout"))
+    XCTAssertEqual(record.attributes[SemanticConventions.Session.id.rawValue], .string("session-a"))
+    XCTAssertNil(record.attributes[ReplayConstants.sequenceAttribute])
+  }
+
+  func testATapElsewhereIsAScreenClickThatLeavesTheReplaySequenceAlone() {
+    let recorder = recorder(SessionReplayConfig(recordsTouches: true))
+
+    recorder.click(ReplayClick(timestamp: Date(timeIntervalSince1970: 1_700_000_001), x: 12, y: 99, widgetId: nil), screenName: nil)
+    recorder.record(frame([shape(1, 0, 0, 390, 844)]))
+
+    XCTAssertEqual(logs.eventNames, [ReplayConstants.screenClickEvent, ReplayConstants.snapshotEvent])
+    XCTAssertNil(logs.records[0].attributes[SemanticConventions.App.widgetId.rawValue])
+    XCTAssertNil(logs.records[0].attributes[SemanticConventions.App.screenName.rawValue])
+    XCTAssertEqual(logs.records[1].attributes[ReplayConstants.sequenceAttribute], .int(0))
+  }
+
+  func testTouchesAndClicksAreOffByDefault() {
+    let recorder = recorder()
+    recorder.record(frame([shape(1, 0, 0, 390, 844)]))
+    recorder.addTouches([ReplayTouch(timestamp: Date(timeIntervalSince1970: 1_700_000_001), phase: .down, x: 5, y: 6)])
+
+    recorder.flushTouches(at: Date(timeIntervalSince1970: 1_700_000_001.2))
+    recorder.click(ReplayClick(timestamp: Date(), x: 1, y: 1, widgetId: nil), screenName: nil)
+
+    XCTAssertFalse(SessionReplayConfig().recordsTouches)
+    XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent])
+  }
+
+  func testNoClicksAreEmittedWhenTouchesAreOff() {
+    let recorder = recorder(SessionReplayConfig(recordsTouches: false))
+
+    recorder.click(ReplayClick(timestamp: Date(), x: 1, y: 1, widgetId: nil), screenName: nil)
+
+    XCTAssertTrue(logs.records.isEmpty)
+  }
+
+  func testNoClicksAreEmittedForAnUnreplayedSession() {
+    box.session = ReplaySession(id: "session-b", isSampled: false)
+    let recorder = recorder(SessionReplayConfig(recordsTouches: true))
+
+    recorder.click(ReplayClick(timestamp: Date(), x: 1, y: 1, widgetId: nil), screenName: nil)
+
+    XCTAssertTrue(logs.records.isEmpty)
   }
 }

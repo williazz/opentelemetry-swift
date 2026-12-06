@@ -13,6 +13,7 @@
   final class UIKitCaptureSource: ReplayCaptureSource {
     private let config: SessionReplayConfig
     private let touches: @MainActor ([ReplayTouch]) -> Void
+    private let clicks: @MainActor (ReplayClick) -> Void
     private var nextId: Int64 = 1
     private var keyboardFrame: CGRect?
     private var wireframes: [CapturedWireframe] = []
@@ -21,6 +22,12 @@
     /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
     /// draw the same text don't also become text bars.
     private var swiftUITextFrames: [CGRect] = []
+    /// The privacy in force at each level of the walk: the nearest view override, and the least
+    /// role text gets inside a text input, so a field's own labels can't reveal what it holds.
+    private var privacyScopes: [(override: ReplayPrivacyOverride?, minimumRole: CapturedWireframe.TextRole)] = []
+    /// The secure or sensitive text input being edited, while touches are dropped.
+    private weak var sensitiveEditor: UIView?
+    private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
     private static let maximumDepth = 128
 
     /// Content drawn outside the app's view tree, by class name, and the label its placeholder gets.
@@ -36,10 +43,49 @@
     ]
     private let opaqueClasses: [(AnyClass, String)]
 
-    init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void) {
+    init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
+         clicks: @escaping @MainActor (ReplayClick) -> Void) {
       self.config = config
       self.touches = touches
+      self.clicks = clicks
       opaqueClasses = Self.opaqueContent.compactMap { entry in NSClassFromString(entry.name).map { ($0, entry.label) } }
+      let center = NotificationCenter.default
+      for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
+        observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+          nonisolated(unsafe) let input = note.object as? UIView
+          MainActor.assumeIsolated { self?.editingBegan(input) }
+        })
+      }
+      for name in [UITextField.textDidEndEditingNotification, UITextView.textDidEndEditingNotification] {
+        observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+          nonisolated(unsafe) let input = note.object as? UIView
+          MainActor.assumeIsolated { self?.editingEnded(input) }
+        })
+      }
+    }
+
+    deinit {
+      observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    func editingBegan(_ input: UIView?) {
+      if let input, ReplaySensitiveText.isSensitive(input) { sensitiveEditor = input }
+    }
+
+    func editingEnded(_ input: UIView?) {
+      if input === sensitiveEditor { sensitiveEditor = nil }
+    }
+
+    /// Whether a touch on `view` is dropped: while a secure or sensitive input is editing, since
+    /// taps then may spell out what is typed, and on views hidden from replay.
+    func suppressesTouch(on view: UIView?) -> Bool {
+      if sensitiveEditor != nil { return true }
+      var current = view
+      while let candidate = current {
+        if candidate.sessionReplayPrivacy == .hide { return true }
+        current = candidate.superview
+      }
+      return false
     }
 
     func keyboardWillChange(to frame: CGRect?) {
@@ -52,14 +98,21 @@
         .filter { !$0.isHidden && $0.alpha > 0.01 }
         .sorted { $0.windowLevel.rawValue < $1.windowLevel.rawValue }
       guard !windows.isEmpty else { return nil }
-      let bounds = scene.coordinateSpace.bounds
+      return capture(windows: windows, bounds: scene.coordinateSpace.bounds, scale: Double(scene.screen.scale))
+    }
+
+    /// Walks `windows`, bottom first, into one capture.
+    func capture(windows: [UIWindow], bounds: CGRect, scale: Double) -> ReplayCapture {
       wireframes.removeAll(keepingCapacity: true)
+      privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
 
       for window in windows {
         if config.recordsTouches, window.gestureRecognizers?.contains(where: { $0 is ReplayTouchRecognizer }) != true {
-          window.addGestureRecognizer(ReplayTouchRecognizer(onTouches: touches))
+          window.addGestureRecognizer(ReplayTouchRecognizer(onTouches: touches, onClick: clicks) { [weak self] view in
+            self?.suppressesTouch(on: view) ?? false
+          })
         }
         let layer = window.layer
         walk(layer: layer, root: layer, origin: window.frame.origin, clip: window.frame, opacity: 1, depth: 0)
@@ -71,8 +124,7 @@
       }
 
       let keyWindow = windows.last(where: \.isKeyWindow) ?? windows.last
-      let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height),
-                                    scale: Double(scene.screen.scale))
+      let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
       var capture = ReplayCapture(viewport: viewport, screen: keyWindow.flatMap { Self.screenName(of: $0.rootViewController) },
                                   wireframes: wireframes)
       if config.privacy.images == .content, !images.isEmpty {
@@ -90,6 +142,8 @@
             visited.insert(ObjectIdentifier(modelLayer)).inserted else { return }
       let view = modelLayer.delegate as? UIView
       if let view, view.isHidden || view.alpha <= 0.01 { return }
+      let scoped = view.map(enterPrivacyScope) ?? false
+      defer { if scoped { privacyScopes.removeLast() } }
       let layer = modelLayer.presentation() ?? modelLayer
       let rootLayer = modelLayer.presentation() != nil ? (root.presentation() ?? root) : root
       var frame = layer.convert(layer.bounds, to: rootLayer)
@@ -99,6 +153,11 @@
       let visible = frame.intersection(clip)
 
       if !visible.isNull, !visible.isEmpty {
+        if let view, view.sessionReplayPrivacy == .hide {
+          append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
+                 background: ReplayColor(red: 230, green: 230, blue: 230), label: "hidden")
+          return
+        }
         if let view, let label = opaqueLabel(for: view) {
           append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
                  background: ReplayColor(red: 230, green: 230, blue: 230), label: label)
@@ -115,7 +174,7 @@
         } else {
           drawContent(of: layer, owner: modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
-      } else if clipsChildren {
+      } else if clipsChildren || view?.sessionReplayPrivacy == .hide {
         return
       }
       defer {
@@ -137,6 +196,22 @@
       if let view, !swiftUIText.isEmpty {
         drawSwiftUIText(swiftUIText, of: view, origin: frame.origin, clip: childClip, opacity: opacity)
       }
+    }
+
+    /// Opens a privacy scope for a view that sets an override or holds input text; returns whether
+    /// it did, so the caller closes it after the view's subtree.
+    private func enterPrivacyScope(of view: UIView) -> Bool {
+      let inputRole: CapturedWireframe.TextRole? = switch view {
+      case let field as UITextField: ReplaySensitiveText.isSensitive(field) ? .secure : .input
+      case let textView as UITextView where textView.isEditable || ReplaySensitiveText.isSensitive(textView):
+        ReplaySensitiveText.isSensitive(textView) ? .secure : .input
+      default: nil
+      }
+      guard view.sessionReplayPrivacy != nil || inputRole != nil else { return false }
+      let outer = privacyScopes.last ?? (override: nil, minimumRole: .none)
+      privacyScopes.append((override: view.sessionReplayPrivacy ?? outer.override,
+                            minimumRole: max(outer.minimumRole, inputRole ?? .none)))
+      return true
     }
 
     /// Text fields and text views draw their text in private subviews above their background, so
@@ -177,7 +252,7 @@
         let font = field.font ?? .systemFont(ofSize: 17)
         let textFrame = field.textRect(forBounds: field.bounds).offsetBy(dx: frame.minX, dy: frame.minY)
         guard !value.isEmpty else { return }
-        appendText(value, role: field.isSecureTextEntry ? .secure : .input, for: view, frame: textFrame, clip: clip,
+        appendText(value, role: ReplaySensitiveText.isSensitive(field) ? .secure : .input, for: view, frame: textFrame, clip: clip,
                    opacity: opacity, color: field.textColor, font: font, alignment: field.textAlignment, top: false)
       case let textView as UITextView:
         let value = textView.text ?? ""
@@ -185,7 +260,7 @@
         let inset = textView.textContainerInset
         let visibleText = CGRect(x: frame.minX + inset.left, y: frame.minY + inset.top - textView.contentOffset.y,
                                  width: frame.width - inset.left - inset.right, height: textView.contentSize.height)
-        appendText(value, role: textView.isEditable ? .input : .display, for: view, frame: visibleText,
+        appendText(value, role: ReplaySensitiveText.isSensitive(textView) ? .secure : textView.isEditable ? .input : .display, for: view, frame: visibleText,
                    clip: clip.intersection(frame), opacity: opacity, color: textView.textColor,
                    font: textView.font ?? .systemFont(ofSize: 17), alignment: textView.textAlignment, top: true, lines: 0)
       case let imageView as UIImageView:
@@ -317,7 +392,9 @@
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
                                 opacity: (opacity * 100).rounded() / 100, text: text, label: label)
-      wireframes.append(CapturedWireframe(wireframe, textRole: role))
+      let scope = privacyScopes.last
+      let textRole = text == nil ? role : max(role, scope?.minimumRole ?? .none)
+      wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override))
       return wireframes.count - 1
     }
 

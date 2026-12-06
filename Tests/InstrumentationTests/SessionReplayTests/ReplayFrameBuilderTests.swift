@@ -36,6 +36,36 @@ final class ReplayFrameBuilderTests: XCTestCase {
     XCTAssertEqual(result.map(\.text?.value), [nil, "typed"])
   }
 
+  func testSecureTextIsSentAtAFixedLengthWhateverItsLength() {
+    let result = build([CapturedWireframe(label(1, "a"), textRole: .secure),
+                        CapturedWireframe(label(2, "correct horse battery staple", 10, 40), textRole: .secure)],
+                       privacy: ReplayPrivacy(text: .none))
+
+    XCTAssertEqual(result.map(\.text?.value), [nil, nil])
+    XCTAssertEqual(result.map(\.text?.maskedLength), [3, 3])
+  }
+
+  func testAMaskOverrideMasksTextAndImagesWhateverTheConfiguration() {
+    var image = Wireframe(id: 3, kind: .image, frame: ReplayRect(x: 0, y: 100, width: 40, height: 40))
+    image.imageId = "abc"
+    let result = build([CapturedWireframe(label(1, "Balance $12"), textRole: .display, privacyOverride: .mask),
+                        CapturedWireframe(label(2, "typed", 10, 40), textRole: .input, privacyOverride: .mask),
+                        CapturedWireframe(image, privacyOverride: .mask)],
+                       privacy: ReplayPrivacy(text: .none, images: .content))
+
+    XCTAssertEqual(result.map(\.text?.value), [nil, nil, nil])
+    XCTAssertEqual(result.map(\.text?.maskedLength), [11, 5, nil])
+    XCTAssertNil(result[2].imageId)
+  }
+
+  func testAnUnmaskOverrideShowsTextButNeverSecureText() {
+    let result = build([CapturedWireframe(label(1, "Welcome"), textRole: .display, privacyOverride: .unmask),
+                        CapturedWireframe(label(2, "typed", 10, 40), textRole: .input, privacyOverride: .unmask),
+                        CapturedWireframe(label(3, "hunter2", 10, 70), textRole: .secure, privacyOverride: .unmask)])
+
+    XCTAssertEqual(result.map(\.text?.value), ["Welcome", "typed", nil])
+  }
+
   func testPlaceholderImagesDropTheirResource() {
     var image = Wireframe(id: 1, kind: .image, frame: ReplayRect(x: 0, y: 0, width: 40, height: 40))
     image.imageId = "abc"

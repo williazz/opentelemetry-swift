@@ -33,6 +33,7 @@ final class ReplayRecorder: @unchecked Sendable {
   private var sessionIsReplayed = false
   private var sequence = 0
   private var last: ReplayFrame?
+  private var lastScreenName: String?
   private var lastSnapshot: Date = .distantPast
   private var sentResources: Set<String> = []
   private var pendingTouches: [ReplayTouch] = []
@@ -61,13 +62,33 @@ final class ReplayRecorder: @unchecked Sendable {
     needsSnapshot = true
   }
 
-  /// Records `frame` and returns whether it differed from the previous one.
+  /// Emits a completed tap as `app.widget.click` when the tapped view has an identifier, and as
+  /// `app.screen.click` otherwise.
+  func click(_ click: ReplayClick, screenName: String?) {
+    guard config.recordsTouches, let session = activeSession() else { return }
+    var attributes: [String: AttributeValue] = [
+      SemanticConventions.Session.id.rawValue: .string(session.id),
+      SemanticConventions.App.screenCoordinateX.rawValue: .int(click.x),
+      SemanticConventions.App.screenCoordinateY.rawValue: .int(click.y),
+    ]
+    if let widgetId = click.widgetId { attributes[SemanticConventions.App.widgetId.rawValue] = .string(widgetId) }
+    if let screenName { attributes[SemanticConventions.App.screenName.rawValue] = .string(screenName) }
+    logger.logRecordBuilder()
+      .setEventName(click.widgetId == nil ? ReplayConstants.screenClickEvent : ReplayConstants.widgetClickEvent)
+      .setTimestamp(click.timestamp)
+      .setAttributes(attributes)
+      .emit()
+  }
+
+  /// Records `frame` and returns whether it differed from the previous one. `screenName`, the
+  /// Screen instrumentation's current screen when the frame was walked, becomes `app.screen.name`.
   @discardableResult
-  func record(_ frame: ReplayFrame, resources: [ReplayResource] = []) -> Bool {
+  func record(_ frame: ReplayFrame, resources: [ReplayResource] = [], screenName: String? = nil) -> Bool {
     guard let session = activeSession() else {
       pendingTouches.removeAll()
       return false
     }
+    lastScreenName = screenName
     if config.privacy.images == .content {
       for resource in resources where !sentResources.contains(resource.id) {
         sentResources.insert(resource.id)
@@ -146,16 +167,20 @@ final class ReplayRecorder: @unchecked Sendable {
   }
 
   private func emit(_ eventName: String, body: String, at timestamp: Date, session: ReplaySession) {
+    var attributes: [String: AttributeValue] = [
+      SemanticConventions.Session.id.rawValue: .string(session.id),
+      ReplayConstants.formatAttribute: .string(ReplayConstants.format),
+      ReplayConstants.versionAttribute: .int(ReplayEncoder.version),
+      ReplayConstants.sequenceAttribute: .int(sequence),
+    ]
+    if eventName != ReplayConstants.resourceEvent, let lastScreenName {
+      attributes[SemanticConventions.App.screenName.rawValue] = .string(lastScreenName)
+    }
     logger.logRecordBuilder()
       .setEventName(eventName)
       .setTimestamp(timestamp)
       .setBody(.string(body))
-      .setAttributes([
-        SemanticConventions.Session.id.rawValue: .string(session.id),
-        ReplayConstants.formatAttribute: .string(ReplayConstants.format),
-        ReplayConstants.versionAttribute: .int(ReplayEncoder.version),
-        ReplayConstants.sequenceAttribute: .int(sequence),
-      ])
+      .setAttributes(attributes)
       .emit()
     sequence += 1
   }

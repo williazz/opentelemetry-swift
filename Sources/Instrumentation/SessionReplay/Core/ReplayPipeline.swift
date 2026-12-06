@@ -38,6 +38,7 @@ final class ReplayPipeline: @unchecked Sendable {
   private let source: ReplayCaptureSource
   private let recorder: ReplayRecorder
   private let uptime: @Sendable () -> TimeInterval
+  private let currentScreenName: @Sendable () -> String?
   private let scheduleOnMain: @Sendable (TimeInterval, @escaping @Sendable @MainActor () -> Void) -> Void
   private let lock = NSLock()
   private var scheduler: ReplayScheduler
@@ -46,6 +47,7 @@ final class ReplayPipeline: @unchecked Sendable {
 
   init(config: SessionReplayConfig, source: ReplayCaptureSource, logger: Logger,
        currentSession: @escaping @Sendable () -> ReplaySession?,
+       currentScreenName: @escaping @Sendable () -> String? = { nil },
        captureQueue: DispatchQueue = DispatchQueue(label: "io.opentelemetry.sessionreplay.capture", qos: .utility),
        uptime: @escaping @Sendable () -> TimeInterval = ReplayPipeline.systemUptime,
        scheduleOnMain: @escaping @Sendable (TimeInterval, @escaping @Sendable @MainActor () -> Void) -> Void = ReplayPipeline.mainQueueSchedule) {
@@ -53,6 +55,7 @@ final class ReplayPipeline: @unchecked Sendable {
     self.source = source
     self.captureQueue = captureQueue
     self.uptime = uptime
+    self.currentScreenName = currentScreenName
     self.scheduleOnMain = scheduleOnMain
     recorder = ReplayRecorder(config: config, logger: logger, currentSession: currentSession)
     scheduler = ReplayScheduler(config: config, now: uptime())
@@ -94,6 +97,13 @@ final class ReplayPipeline: @unchecked Sendable {
     if let delay { scheduleTick(after: delay) }
   }
 
+  /// Emits a completed tap as a click event.
+  func clicked(_ click: ReplayClick) {
+    guard lock.withLock({ isRunning }) else { return }
+    let screenName = currentScreenName()
+    captureQueue.async { [recorder] in recorder.click(click, screenName: screenName) }
+  }
+
   /// Makes the next record a full snapshot.
   func requestSnapshot() {
     captureQueue.async { [recorder] in recorder.requestSnapshot() }
@@ -107,6 +117,7 @@ final class ReplayPipeline: @unchecked Sendable {
     let duration = uptime() - start
     let micros = Int((duration * 1_000_000).rounded())
     let timestamp = Date()
+    let screenName = currentScreenName()
     captureQueue.async { [self] in
       recorder.countWalk(mainThreadMicros: micros)
       var changed = false
@@ -115,7 +126,7 @@ final class ReplayPipeline: @unchecked Sendable {
         let frame = ReplayFrameBuilder.frame(timestamp: timestamp, viewport: capture.viewport, screen: capture.screen,
                                              captured: capture.wireframes, privacy: config.privacy,
                                              maximumWireframes: config.maximumWireframes)
-        changed = recorder.record(frame, resources: resources)
+        changed = recorder.record(frame, resources: resources, screenName: screenName)
       }
       if !changed { recorder.flushTouches(at: timestamp) }
       let delay: TimeInterval? = lock.withLock {

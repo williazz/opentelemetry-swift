@@ -57,6 +57,29 @@ final class SessionReplayInstrumentationTests: XCTestCase {
     }
   }
 
+  func testAWalkAndATapCarryTheScreenNameReadOnTheMainThread() throws {
+    try MainActor.assumeIsolated {
+      let logs = RecordedLogs()
+      let manager = try SessionManager(persistence: MemoryPersistence())
+      _ = manager.getSession()
+      let source = ScriptedSource()
+      source.frames = [[CapturedWireframe(shape(1, 0, 0, 390, 844))]]
+      let pipeline = ReplayPipeline(config: SessionReplayConfig(recordsTouches: true), source: source, logger: logs.logger,
+                                    currentSession: { SessionReplayInstrumentation.replaySession(of: manager.peekSession()) },
+                                    currentScreenName: { "Settings" },
+                                    scheduleOnMain: { _, _ in })
+
+      pipeline.start()
+      pipeline.walk()
+      pipeline.clicked(ReplayClick(timestamp: Date(), x: 600, y: 2600, widgetId: nil))
+      pipeline.captureQueue.sync {}
+
+      let key = SemanticConventions.App.screenName.rawValue
+      XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent, ReplayConstants.screenClickEvent])
+      XCTAssertEqual(logs.records.map { $0.attributes[key] }, [.string("Settings"), .string("Settings")])
+    }
+  }
+
   func testNothingIsRecordedWithoutASession() throws {
     try MainActor.assumeIsolated {
       let logs = RecordedLogs()
@@ -80,7 +103,8 @@ final class SessionReplayInstrumentationTests: XCTestCase {
       let manager = try SessionManager(persistence: MemoryPersistence())
       let source = ScriptedSource()
       source.frames = [[CapturedWireframe(shape(1, 0, 0, 390, 844))]]
-      let replay = SessionReplayInstrumentation(source: source, loggerProvider: logs.provider, sessionManager: manager)
+      let replay = SessionReplayInstrumentation(config: SessionReplayConfig(recordsTouches: true), source: source,
+                                                loggerProvider: logs.provider, sessionManager: manager)
       replay.start()
 
       replay.recordTouches([ReplayTouch(timestamp: Date(), phase: .down, x: 1, y: 2)])

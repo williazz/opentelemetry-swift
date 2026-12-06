@@ -5,6 +5,17 @@
 
 import Foundation
 
+/// How replay treats one view and everything inside it, overriding `SessionReplayConfig.privacy`.
+/// The nearest enclosing override wins. Secure text stays masked under every override.
+public enum ReplayPrivacyOverride: String, Sendable {
+  /// Masks all text and draws images as placeholders.
+  case mask
+  /// Sends text as shown and images as `privacy.images` allows.
+  case unmask
+  /// Draws the view as an empty placeholder, captures nothing inside it, and drops touches on it.
+  case hide
+}
+
 /// What replay hides before a frame leaves the capture queue.
 public struct ReplayPrivacy: Equatable, Sendable {
   /// Which text replay replaces with its length.
@@ -21,7 +32,7 @@ public struct ReplayPrivacy: Equatable, Sendable {
   public enum ImageCapture: String, Sendable {
     /// A box the size of the image. The default.
     case placeholder
-    /// A downscaled copy, sent once per session as an `app.replay.resource` record and then
+    /// A downscaled copy, sent once per session as a `session.replay.resource` record and then
     /// referenced by its content hash.
     case content
   }
@@ -57,7 +68,10 @@ public struct SessionReplayConfig: Sendable {
   public var maximumWireframes: Int
   /// The longest edge of a captured image, in pixels, when images are captured.
   public var maximumImageDimension: Int
-  /// Whether to record touches.
+  /// Whether to record touch samples and emit completed taps as click events. Off by default:
+  /// exact tap positions on a custom PIN pad or keypad give its code away, and replay can't tell
+  /// such a pad from any other buttons. Even when on, touches are dropped while a secure or
+  /// sensitive field is editing and on views hidden with `ReplayPrivacyOverride.hide`.
   public var recordsTouches: Bool
 
   public init(sampleRate: Double = 1,
@@ -68,7 +82,7 @@ public struct SessionReplayConfig: Sendable {
               fullSnapshotInterval: TimeInterval = 60,
               maximumWireframes: Int = 1500,
               maximumImageDimension: Int = 96,
-              recordsTouches: Bool = true) {
+              recordsTouches: Bool = false) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
     self.minimumInterval = max(0.05, minimumInterval)

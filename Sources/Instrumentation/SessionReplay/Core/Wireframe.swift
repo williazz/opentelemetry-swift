@@ -196,6 +196,15 @@ public struct ReplayTouch: Equatable, Sendable {
   }
 }
 
+/// A completed tap, in absolute screen pixels as `app.screen.click` requires.
+struct ReplayClick: Equatable, Sendable {
+  var timestamp: Date
+  var x: Int
+  var y: Int
+  /// The tapped view's accessibility identifier, which makes the tap an `app.widget.click`.
+  var widgetId: String?
+}
+
 /// Everything visible on screen at one instant.
 public struct ReplayFrame: Equatable, Sendable {
   public var timestamp: Date
