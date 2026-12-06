@@ -58,8 +58,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     settingsNavController.tabBarItem = UITabBarItem(title: nil, image: UIImage(systemName: "gearshape"), tag: 1)
     settingsNavController.interactivePopGestureRecognizer?.isEnabled = true
 
+    let replayLabNavController = UINavigationController(rootViewController: ReplayLabViewController(style: .insetGrouped))
+    replayLabNavController.tabBarItem = UITabBarItem(title: nil, image: UIImage(systemName: "play.rectangle"), tag: 2)
+
     let tabBarController = UITabBarController()
-    tabBarController.viewControllers = [homeNavController, settingsNavController]
+    tabBarController.viewControllers = [homeNavController, settingsNavController, replayLabNavController]
     if IntegrationTestScenario.isEnabled {
       tabBarController.selectedViewController = settingsNavController
     }
