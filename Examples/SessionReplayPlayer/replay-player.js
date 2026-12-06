@@ -171,14 +171,24 @@
 
   function wrap(ctx, text, width) {
     const lines = [];
+    const emit = (line) => {
+      while (line.length > 1 && ctx.measureText(line).width > width) {
+        let cut = line.length - 1;
+        while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > width) cut--;
+        lines.push(line.slice(0, cut));
+        line = line.slice(cut);
+      }
+      lines.push(line);
+    };
     for (const paragraph of String(text).split("\n")) {
       let line = "";
       for (const word of paragraph.split(/(\s+)/)) {
         const next = line + word;
-        if (line && ctx.measureText(next).width > width) { lines.push(line.trimEnd()); line = word.trimStart(); }
-        else line = next;
+        if (!line || ctx.measureText(next).width <= width) { line = next; continue; }
+        emit(line.trimEnd());
+        line = word.trimStart();
       }
-      lines.push(line);
+      emit(line);
     }
     return lines;
   }
