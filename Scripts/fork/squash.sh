@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# usage: squash.sh <title> <source> <resolver|-> <ref>[,<fold ref>:<resolver|->...]
+# usage: squash.sh <title> <source> <resolver|-> <ref>[^<base ref>][,<fold ref>:<resolver|->...]
 # Squashes the refs onto HEAD as one commit. Run from the fork clone.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 title=$1 source=$2 resolver=$3
 IFS=, read -r -a refs <<< "$4"
 
-ref=${refs[0]}
+ref=${refs[0]%%^*} onto=
+[[ ${refs[0]} == *^* ]] && onto=${refs[0]#*^}
 if [ ${#refs[@]} -gt 1 ]; then
   start=$(git rev-parse HEAD)
   git checkout -q --detach "$ref"
@@ -24,7 +25,7 @@ if [ ${#refs[@]} -gt 1 ]; then
   git checkout -q --detach "$start"
 fi
 
-base=$(git merge-base upstream/main "$ref")
+if [ -n "$onto" ]; then base=$(git merge-base "$onto" "$ref"); else base=$(git merge-base upstream/main "$ref"); fi
 msg=$(mktemp)
 {
   echo "$title"; echo
@@ -34,7 +35,12 @@ msg=$(mktemp)
   if [ -n "${fold_note:-}" ]; then echo; echo "$fold_note"; fi
 } > "$msg"
 
-if ! git merge -q --squash --no-commit "$ref" > /dev/null 2>&1; then
+if [ -n "$onto" ]; then
+  squashed() { git diff --binary "$base" "$ref" | git apply --3way --index > /dev/null 2>&1; }
+else
+  squashed() { git merge -q --squash --no-commit "$ref" > /dev/null 2>&1; }
+fi
+if ! squashed; then
   if [ "$resolver" = - ]; then
     echo "conflict squashing $title, with no resolver:" >&2
     git diff --name-only --diff-filter=U >&2

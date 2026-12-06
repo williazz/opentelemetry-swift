@@ -21,9 +21,8 @@ pr	1321	feat(screen): record navigations and first draw for swiftui/uikit	-	-
 pr	1340	feat(demo): show the app's own telemetry in hackernewsdemo	timeline	0abdcd4ade077319165296b7eb3ae1c0a5615442
 branch	doc/mincore-fields	docs(applaunch): add missing app launch and resume traits	-
 branch	feat/otlp-http-retries	feat(otlp-http): retry transient failures with jittered backoff	-
-branch	feat/hangs	feat(apphang): record main-thread hangs and anrs	hangs
+branch	feat/hangs	feat(apphang): record main-thread hangs, jitter and anrs	hangs
+fold	dev/apphang-jitter	feat/hangs	jitter
 branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay
-patch	hangfix
-patch	integfix
-patch	watchfix
+branch	dev/session-replay-viewer	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay
 patch	navfix

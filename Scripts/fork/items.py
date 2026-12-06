@@ -93,6 +93,12 @@ def main(stack_path):
                 note(f"folding {f} into {name}")
             source = "fork-only, branch " + " and ".join(f"{x.split('/', 1)[1]} at {git('rev-parse', x)}" for x in refs)
             refspec = [refs[0]] + [f"origin/{f}:{res}" for f, res in folds.get(name, [])]
+            base = r[4] if len(r) > 4 else ""
+            if base:
+                if base not in branches:
+                    sys.exit(f"{name}: its base branch {base} is gone")
+                refspec[0] = f"{refspec[0]}^origin/{base}"
+                source += f", on top of {base}"
             steps.append(("item", r[2], source, r[3], ",".join(refspec)))
         elif kind == "patch":
             steps.append(("patch", r[1]))
