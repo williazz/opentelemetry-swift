@@ -43,8 +43,10 @@ flowchart LR
   - : The default animator for declared Core Animation-style animations, and its parts.
 - `toSessionFile(records, sessionId, resource?)`, `fromSessionFile(file)`
   - : Pack one session as a `SessionFile` and back. Bodies are copied as captured; resource attributes are cut to `SESSION_FILE_RESOURCE_KEYS`.
+- `renderAt(ctx, timeline, timeMs, { scale?, images?, tweenMs?, animators?, touches? })` (from `@otel-session-replay/core/render`)
+  - : Draws exactly what `<otel-session-replay>` shows at `timeMs` (epoch milliseconds), tweens, declared animations and touch marks included, and returns the `PlaybackState` drawn. It reads no clock and no animation frame, so it is deterministic and runs headless in Node (`@napi-rs/canvas`) as in a browser (`OffscreenCanvas` or a `<canvas>`). The element draws every frame through it.
 - `renderState(ctx, state, options)`, `drawWireframe`, `drawTouches` (from `@otel-session-replay/core/render`)
-  - : Draw a state on any `CanvasRenderingContext2D`-like context, browser or Node.
+  - : The drawing behind `renderAt`, on any `CanvasRenderingContext2D`-like context.
 
 ## Classes
 
@@ -56,9 +58,11 @@ flowchart LR
 ```
 otel-session-replay list <logs>...
 otel-session-replay export <logs>... [--session <session.id>] [--output session.json.gz]
+otel-session-replay render <logs or session file>... --output <dir> [--fps 30 | --at <epoch ms>,...]
+    [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--no-touches]
 ```
 
-`list` prints each session's id, start, length and record count. `export` writes one session as a session file, gzipped when the name ends in `.gz`. Text and images stay masked exactly as the app captured them, since bodies are copied unchanged; resource attributes are cut to service, OS, device model and SDK, so identifiers such as `device.id` or `user.hash` don't leave.
+`list` prints each session's id, start, length and record count. `render` draws frames with `renderAt` to `frame-00000.png` and onwards, one per `1/fps` second from `--from` to `--to` (seconds after the first frame; default the whole session), or at the epoch milliseconds given by `--at`, and writes `frames.json`: for each PNG, `timeMs`, the captured frame it starts from (`frameTimeMs`, `sequence`), the tween `progress`, `screen` and the wireframe count. It needs `@napi-rs/canvas`, an optional peer dependency, and uses Inter from `/usr/share/fonts` when installed, as `Examples/SessionReplayPlayer/render.js` does. `--tween-ms 0` renders the step player's frames. `export` writes one session as a session file, gzipped when the name ends in `.gz`. Text and images stay masked exactly as the app captured them, since bodies are copied unchanged; resource attributes are cut to service, OS, device model and SDK, so identifiers such as `device.id` or `user.hash` don't leave.
 
 ## Description
 
@@ -81,18 +85,28 @@ node packages/core/bin/otel-session-replay.mjs export logs.jsonl --session 96649
 wrote session.json.gz: session 96649EF9-54DC-4FE0-B6FD-FD1172F9869F, 79244 bytes
 ```
 
+### Render a time range at 30 fps
+
+```bash
+node packages/core/bin/otel-session-replay.mjs render fixtures/replay-lab.session.json.gz -o frames/ --from 38 --to 39 --fps 30 --scale 2
+```
+
+```
+31 frames from session 452BE7CF-DE12-490A-BB0B-0C9CAB20A9BE to frames/
+```
+
 ### Render a frame in Node
 
 ```js
 import { readFileSync, writeFileSync } from "node:fs";
 import { createCanvas } from "@napi-rs/canvas";
-import { buildTimeline, parseReplayData, playbackStateAt } from "@otel-session-replay/core";
-import { renderState } from "@otel-session-replay/core/render";
+import { buildTimeline, parseReplayData } from "@otel-session-replay/core";
+import { renderAt } from "@otel-session-replay/core/render";
 
 const timeline = buildTimeline(await parseReplayData(readFileSync("session.json.gz")));
-const state = playbackStateAt(timeline, timeline.startMs + 31_200);
-const canvas = createCanvas(state.viewport.width * 2, state.viewport.height * 2);
-renderState(canvas.getContext("2d"), state, { scale: 2 });
+const { width, height } = timeline.frames[0].viewport;
+const canvas = createCanvas(width * 2, height * 2);
+renderAt(canvas.getContext("2d"), timeline, timeline.startMs + 31_200, { scale: 2 });
 writeFileSync("frame.png", canvas.toBuffer("image/png"));
 ```
 

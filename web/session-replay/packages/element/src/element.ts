@@ -6,13 +6,13 @@ import {
   listSessions,
   playbackStateAt,
   readReplaySource,
-  touchesNear,
+  type PlaybackState,
   type ReplayRecord,
   type ReplaySource,
   type SessionSummary,
   type Timeline,
 } from "@otel-session-replay/core";
-import { DEFAULT_TOUCH_MS, renderState } from "@otel-session-replay/core/render";
+import { renderAt } from "@otel-session-replay/core/render";
 
 export const TAG_NAME = "otel-session-replay";
 
@@ -494,19 +494,14 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     const clock = this.#clock;
     if (!ui || !timeline || !clock) return;
     const now = clock.time();
-    const state = playbackStateAt(timeline, now, { maxTweenMs: this.tweenMs });
-    if (!state) return;
     const ctx = ui.canvas.getContext("2d");
+    let state: PlaybackState | null;
     if (ctx && ui.canvas.width) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
-      renderState(ctx, state, {
-        scale: this.#fitScale * this.#dpr,
-        images: this.#loadedImages(),
-        touches: touchesNear(timeline, now, DEFAULT_TOUCH_MS),
-        nowMs: now,
-      });
-    }
+      state = renderAt(ctx, timeline, now, { scale: this.#fitScale * this.#dpr, images: this.#loadedImages(), tweenMs: this.tweenMs });
+    } else state = playbackStateAt(timeline, now, { maxTweenMs: this.tweenMs });
+    if (!state) return;
     const current = (now - clock.startMs) / 1000;
     const duration = clock.durationMs / 1000;
     if (!this.#scrubbing) ui.scrub.value = String(current);

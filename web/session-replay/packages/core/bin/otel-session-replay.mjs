@@ -2,11 +2,20 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { parseArgs } from "node:util";
-import { listSessions, parseOtlpJson, parseOtlpProtobuf, toReplayRecords, toSessionFile } from "../dist/index.js";
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { buildTimeline, fromSessionFile, isSessionFile, listSessions, parseOtlpJson, parseOtlpProtobuf, toReplayRecords, toSessionFile } from "../dist/index.js";
+import { renderAt } from "../dist/render.js";
 
 const USAGE = `Usage:
   otel-session-replay list <logs>...
   otel-session-replay export <logs>... [--session <session.id>] [--output <file.json | file.json.gz>]
+  otel-session-replay render <logs or session file>... --output <dir> [--fps 30 | --at <epoch ms>,...]
+      [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--no-touches]
+
+render draws what <otel-session-replay> shows at each time, tweens, declared animations and touch marks
+included, to PNGs with @napi-rs/canvas, and writes <dir>/frames.json. --from and --to are seconds after
+the session's first frame (default: the whole session); --at takes epoch milliseconds instead.
 
 <logs> are OTLP log exports: JSON (one ExportLogsServiceRequest, an array, or JSON Lines) or protobuf
 (one request, or the Collector file exporter's length-delimited stream), optionally gzip-compressed.
@@ -15,11 +24,25 @@ copied as captured, so text and images stay masked exactly as the app masked the
 attributes are cut to an allowlist (service, OS, device model, SDK). Without --session, the input
 must hold exactly one session. Without --output, the file goes to stdout.`;
 
+const sessionFiles = [];
+
 function readLogs(path) {
   let bytes = readFileSync(path);
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = gunzipSync(bytes);
   const first = bytes.find((b) => b !== 0x20 && b !== 0x0a && b !== 0x0d && b !== 0x09);
-  if (first === 0x7b || first === 0x5b) return parseOtlpJson(bytes.toString("utf8"));
+  if (first === 0x7b || first === 0x5b) {
+    const text = bytes.toString("utf8");
+    if (first === 0x7b) {
+      try {
+        const value = JSON.parse(text);
+        if (isSessionFile(value)) {
+          sessionFiles.push(value);
+          return [];
+        }
+      } catch {}
+    }
+    return parseOtlpJson(text);
+  }
   return parseOtlpProtobuf(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), { delimited: bytes[0] !== 0x0a });
 }
 
@@ -30,24 +53,40 @@ function fail(message) {
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { session: { type: "string", short: "s" }, output: { type: "string", short: "o" }, help: { type: "boolean", short: "h" } },
+  options: {
+    session: { type: "string", short: "s" },
+    output: { type: "string", short: "o" },
+    fps: { type: "string" },
+    at: { type: "string" },
+    from: { type: "string" },
+    to: { type: "string" },
+    scale: { type: "string" },
+    "tween-ms": { type: "string" },
+    "no-touches": { type: "boolean" },
+    help: { type: "boolean", short: "h" },
+  },
 });
 const [command, ...inputs] = positionals;
 if (values.help || !command) {
   process.stdout.write(USAGE + "\n");
   process.exit(values.help ? 0 : 1);
 }
-if (command !== "list" && command !== "export") fail(`unknown command "${command}"\n\n${USAGE}`);
+if (!["list", "export", "render"].includes(command)) fail(`unknown command "${command}"\n\n${USAGE}`);
 if (!inputs.length) fail("no input files");
 
 const logs = inputs.flatMap(readLogs);
-const records = toReplayRecords(logs);
+const records = [...toReplayRecords(logs), ...sessionFiles.flatMap(fromSessionFile)];
 const sessions = listSessions(records);
 
 if (command === "list") {
   for (const s of sessions) {
     process.stdout.write(`${s.id}\t${new Date(s.startMs).toISOString()}\t${((s.endMs - s.startMs) / 1000).toFixed(1)} s\t${s.records} records\n`);
   }
+  process.exit(0);
+}
+
+if (command === "render") {
+  await render();
   process.exit(0);
 }
 
@@ -65,4 +104,51 @@ else {
   const bytes = output.endsWith(".gz") ? gzipSync(json, { level: 9 }) : Buffer.from(json);
   writeFileSync(output, bytes);
   process.stderr.write(`wrote ${output}: session ${sessionId}, ${bytes.length} bytes\n`);
+}
+
+async function render() {
+  let canvasModule;
+  try {
+    canvasModule = await import("@napi-rs/canvas");
+  } catch {
+    fail("render needs @napi-rs/canvas: npm install @napi-rs/canvas");
+  }
+  const { createCanvas, loadImage, GlobalFonts } = canvasModule;
+  for (const dir of ["/usr/share/fonts/opentype/inter", "/usr/share/fonts/truetype/inter"]) {
+    if (existsSync(dir)) GlobalFonts.loadFontsFromDir(dir);
+  }
+  if (!values.output) fail("render needs --output <dir>");
+  const sessionId = values.session ?? sessions[0]?.id;
+  if (!sessionId) fail("no replay records");
+  const timeline = buildTimeline(records, sessionId);
+  if (!timeline.frames.length) fail(`no frames for session ${sessionId}`);
+  const images = new Map();
+  for (const [id, r] of timeline.resources) images.set(id, await loadImage(Buffer.from(r.data, "base64")));
+  let times;
+  if (values.at) times = values.at.split(",").map(Number);
+  else {
+    const fps = Number(values.fps ?? 30);
+    if (!(fps > 0)) fail("--fps must be positive");
+    const from = timeline.startMs + Number(values.from ?? 0) * 1000;
+    const to = values.to === undefined ? timeline.endMs : timeline.startMs + Number(values.to) * 1000;
+    times = [];
+    for (let i = 0; from + (i * 1000) / fps <= to; i++) times.push(from + (i * 1000) / fps);
+  }
+  const scale = Number(values.scale ?? 1);
+  const tweenMs = values["tween-ms"] === undefined ? undefined : Number(values["tween-ms"]);
+  mkdirSync(values.output, { recursive: true });
+  const index = [];
+  for (const timeMs of times) {
+    const vp = timeline.frames[Math.max(0, timeline.frames.findLastIndex((f) => f.timeMs <= timeMs))].viewport;
+    const canvas = createCanvas(Math.round(vp.width * scale), Math.round(vp.height * scale));
+    const state = renderAt(canvas.getContext("2d"), timeline, timeMs, { scale, images, tweenMs, touches: !values["no-touches"] });
+    const file = `frame-${String(index.length).padStart(5, "0")}.png`;
+    writeFileSync(join(values.output, file), canvas.toBuffer("image/png"));
+    const frame = timeline.frames[state.frameIndex];
+    index.push({ timeMs, file, frameTimeMs: frame.timeMs, sequence: frame.sequence ?? null, progress: Number(state.progress.toFixed(4)),
+                 screen: state.screen, wireframes: state.wireframes.length });
+  }
+  writeFileSync(join(values.output, "frames.json"), JSON.stringify({ sessionId, renderer: "@otel-session-replay/core renderAt", scale,
+    tweenMs: tweenMs ?? 450, gaps: timeline.gaps, frames: index }, null, 1));
+  process.stderr.write(`${index.length} frames from session ${sessionId} to ${values.output}\n`);
 }

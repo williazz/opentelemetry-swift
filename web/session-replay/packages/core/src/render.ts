@@ -1,5 +1,7 @@
-import type { PlaybackState } from "./tween.js";
-import type { Touch, Wireframe } from "./types.js";
+import type { Animator } from "./animation.js";
+import { touchesNear } from "./timeline.js";
+import { playbackStateAt, type PlaybackState } from "./tween.js";
+import type { Timeline, Touch, Wireframe } from "./types.js";
 
 /** The subset of `CanvasRenderingContext2D` the renderer draws with, so Node canvases work too. */
 export type Canvas2D = Pick<
@@ -238,4 +240,37 @@ export function renderState(ctx: Canvas2D, state: Pick<PlaybackState, "viewport"
     drawTouches(ctx, options.touches, options.nowMs, options.touchMs, options.touchColor);
   }
   ctx.restore();
+}
+
+export interface RenderAtOptions {
+  /** Device pixels per screen point. Default `1`. */
+  scale?: number;
+  /** Decoded images by resource id. */
+  images?: ReadonlyMap<string, CanvasImageSource>;
+  /** Longest tween between frames, in milliseconds; `0` steps. Default `DEFAULT_MAX_TWEEN_MS` (450). */
+  tweenMs?: number;
+  /** Animators run after tweening. Default `[declaredAnimator]`. */
+  animators?: readonly Animator[];
+  /** Draw touch marks. Default `true`. */
+  touches?: boolean;
+  outlines?: boolean;
+}
+
+/**
+ * Draws exactly what `<otel-session-replay>` shows at `timeMs` (epoch milliseconds): the tweened state with
+ * declared animations and touch marks, from the canvas origin, at `viewport × scale` pixels. It depends only
+ * on its arguments, never on a clock or animation frame, so the same call gives the same pixels in a browser
+ * and in Node. Returns the state drawn, or `null` when the timeline has no frames.
+ */
+export function renderAt(ctx: Canvas2D, timeline: Timeline, timeMs: number, options: RenderAtOptions = {}): PlaybackState | null {
+  const state = playbackStateAt(timeline, timeMs, { maxTweenMs: options.tweenMs, animators: options.animators });
+  if (!state) return null;
+  renderState(ctx, state, {
+    scale: options.scale,
+    images: options.images,
+    touches: options.touches === false ? [] : touchesNear(timeline, timeMs, DEFAULT_TOUCH_MS),
+    nowMs: timeMs,
+    outlines: options.outlines,
+  });
+  return state;
 }
