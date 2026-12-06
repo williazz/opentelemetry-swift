@@ -24,7 +24,7 @@ function run(name, command, args) {
   children.push(child);
 }
 
-run("embed", "pnpm", ["--filter", "@otel-session-replay/element", "exec", "esbuild", "src/define.ts", "--bundle", "--format=esm", "--minify", "--target=es2022", "--outfile=dist/otel-session-replay.js", "--watch=forever"]);
+run("embed", "node", ["packages/element/watch-embed.mjs"]);
 for (const demo of demos) {
   if (!demo.filter || (only.length && !only.includes(demo.id))) continue;
   run(demo.id, "pnpm", ["--filter", demo.filter, "dev"]);

@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "node prepare.mjs",
     "dev": "node prepare.mjs && node serve.mjs",
     "start": "node serve.mjs"
   },
