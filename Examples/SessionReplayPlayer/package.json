@@ -1,0 +1,13 @@
+{
+  "name": "session-replay-player",
+  "private": true,
+  "description": "Rebuilds session replay frames from OTLP log records: an HTML player and a PNG renderer.",
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "scripts": {
+    "render": "node render.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.65"
+  }
+}

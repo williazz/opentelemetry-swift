@@ -1,0 +1,20 @@
+{
+  "name": "icecubes-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, add account sheet and notification prompt", "action": "wait", "screen": "add-account", "wait": 8},
+    {"name": "decline notifications", "action": "tap", "x": 146, "y": 559, "screen": "add-account", "wait": 2},
+    {"name": "close add account sheet", "action": "tap", "x": 41, "y": 104, "screen": "trending", "wait": 3},
+    {"name": "scroll timeline", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "trending", "wait": 3},
+    {"name": "timeline tab scrolls to top", "action": "tap", "x": 263, "y": 917, "screen": "trending", "wait": 3},
+    {"name": "open first post", "action": "tap", "x": 360, "y": 157, "screen": "post", "wait": 5},
+    {"name": "scroll post", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "post", "wait": 3},
+    {"name": "back to timeline", "action": "tap", "x": 41, "y": 84, "screen": "trending", "wait": 3},
+    {"name": "open add account sheet", "action": "tap", "x": 398, "y": 84, "screen": "add-account", "wait": 3},
+    {"name": "search instances", "action": "type", "x": 220, "y": 197, "text": "fosstodon", "screen": "add-account", "wait": 4},
+    {"name": "close sheet", "action": "tap", "x": 41, "y": 104, "screen": "trending", "wait": 3},
+    {"name": "settings tab", "action": "tap", "x": 177, "y": 917, "screen": "settings", "wait": 3},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "settings", "wait": 3},
+    {"name": "timeline tab, sheet returns", "action": "tap", "x": 263, "y": 917, "screen": "add-account", "wait": 4}
+  ]
+}

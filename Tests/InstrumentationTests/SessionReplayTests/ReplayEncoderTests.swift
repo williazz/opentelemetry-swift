@@ -1,0 +1,80 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+@testable import SessionReplay
+import XCTest
+
+final class ReplayEncoderTests: XCTestCase {
+  func testSnapshotFormatIsStable() {
+    var masked = label(3, "secret")
+    masked.text?.value = nil
+    masked.text?.maskedLength = 6
+    let wireframes = [
+      Wireframe(id: 1, kind: .shape, frame: ReplayRect(x: 0, y: 0, width: 390, height: 844),
+                background: ReplayColor(red: 255, green: 255, blue: 255), cornerRadius: 12, opacity: 0.5),
+      Wireframe(id: 2, kind: .text, frame: ReplayRect(x: 16, y: 60, width: 200, height: 20),
+                clip: ReplayRect(x: 0, y: 50, width: 390, height: 700),
+                text: ReplayText(value: "Top \"stories\"", color: ReplayColor(red: 0, green: 0, blue: 0, alpha: 128),
+                                 fontSize: 17.5, isBold: true, alignment: .center)),
+      masked,
+      Wireframe(id: 4, kind: .placeholder, frame: ReplayRect(x: 0, y: 100, width: 390, height: 300), label: "web"),
+    ]
+
+    let json = ReplayEncoder.snapshot(frame(wireframes), stats: ReplayCaptureStats(walks: 3, mainThreadMicros: 4500))
+
+    XCTAssertEqual(json, """
+    {"v":1,"ts":1700000000000,"vp":[390,844,3],"scr":"Home","wf":[\
+    {"id":1,"k":"s","f":[0,0,390,844],"bg":"ffffff","cr":12,"op":0.5},\
+    {"id":2,"k":"t","f":[16,60,200,20],"cl":[0,50,390,700],"t":{"v":"Top \\"stories\\"","c":"00000080","s":17.5,"b":1,"a":"c"}},\
+    {"id":3,"k":"t","f":[10,10,200,20],"t":{"m":6,"c":"000000","s":17}},\
+    {"id":4,"k":"p","f":[0,100,390,300],"lb":"web"}],"st":[3,4500]}
+    """)
+  }
+
+  func testMutationCarriesOnlyWhatChangedAndNullForWhatWasRemoved() {
+    var old = shape(5, 0, 0, 100, 100)
+    old.clip = ReplayRect(x: 0, y: 0, width: 50, height: 50)
+    var new = old
+    new.clip = nil
+    new.frame.x = 4
+    let mutation = WireframeDiff.mutation(from: [old], to: [new, label(6, "Hi")])
+    let touches = [ReplayTouch(timestamp: Date(timeIntervalSince1970: 1_700_000_000.25), phase: .down, x: 10.4, y: 20.6)]
+
+    let json = ReplayEncoder.mutation(mutation, timestamp: Date(timeIntervalSince1970: 1_700_000_000.5), screen: .some("Detail"),
+                                      viewport: nil, touches: touches, stats: ReplayCaptureStats(walks: 1, mainThreadMicros: 9))
+
+    XCTAssertEqual(json, """
+    {"v":1,"ts":1700000000500,"scr":"Detail",\
+    "add":[[5,{"id":6,"k":"t","f":[10,10,200,20],"t":{"v":"Hi","c":"000000","s":17}}]],\
+    "up":[{"id":5,"f":[4,0,100,100],"cl":null}],"tch":[[1700000000250,0,10,21]],"st":[1,9]}
+    """)
+  }
+
+  func testLineLimitsOtherThanOneAreSent() {
+    var unlimited = label(1, "a")
+    unlimited.text?.maximumLines = 0
+    var two = label(2, "b")
+    two.text?.maximumLines = 2
+
+    let json = ReplayEncoder.snapshot(frame([unlimited, two, label(3, "c")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"ln":0}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17,"ln":2}"#))
+    XCTAssertTrue(json.contains(#""v":"c","c":"000000","s":17}"#))
+  }
+
+  func testControlCharactersAreEscaped() throws {
+    let json = ReplayEncoder.snapshot(frame([label(1, "a\nb\u{1}\\")]), stats: ReplayCaptureStats())
+    let body = try XCTUnwrapDictionary(JSONSerialization.jsonObject(with: Data(json.utf8)))
+
+    XCTAssertEqual(WireDecoder.wireframes(fromSnapshot: body).first?.text?.value, "a\nb\u{1}\\")
+  }
+
+  func testResourceCarriesBase64Data() throws {
+    let resource = ReplayResource(id: "abc", mimeType: "image/png", width: 2, height: 1, data: Data([1, 2, 3]))
+
+    XCTAssertEqual(ReplayEncoder.resource(resource), #"{"v":1,"id":"abc","mt":"image/png","w":2,"h":1,"d":"AQID"}"#)
+  }
+}
