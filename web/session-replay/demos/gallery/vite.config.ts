@@ -1,4 +1,5 @@
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import type { ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 
@@ -8,6 +9,12 @@ const embed = here("../../packages/element/dist/otel-session-replay.js");
 const staticPage = here("../static/index.html");
 const fixtures = here("../../fixtures/");
 const recordings = process.env.REPLAY_RECORDINGS_DIR ?? `${process.env.HOME}/.capy/work/fixture/runs`;
+
+function pipeFile(res: ServerResponse, file: string, options?: { start: number; end: number }) {
+  createReadStream(file, options)
+    .on("error", () => res.destroy())
+    .pipe(res);
+}
 
 function plainHtmlDemo(): Plugin {
   return {
@@ -25,13 +32,14 @@ function plainHtmlDemo(): Plugin {
           const html = await server.transformIndexHtml("/static/index.html", readFileSync(staticPage, "utf8"));
           res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html);
         } else if (path === "/static/otel-session-replay.js") {
+          if (!existsSync(embed)) return res.writeHead(503, { "retry-after": "1" }).end("the embed bundle is rebuilding");
           res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" });
-          createReadStream(embed).pipe(res);
+          pipeFile(res, embed);
         } else if (path === "/static/session.json.gz" || path?.startsWith("/fixtures/")) {
           const file = path === "/static/session.json.gz" ? fixtures + "replay-lab.session.json.gz" : fixtures + path.slice("/fixtures/".length);
           if (!existsSync(file) || file.includes("..")) return next();
           res.writeHead(200, { "content-type": "application/gzip" });
-          createReadStream(file).pipe(res);
+          pipeFile(res, file);
         } else if (path?.startsWith("/recordings/") && path.endsWith(".mp4")) {
           const run = path.slice("/recordings/".length, -".mp4".length);
           const file = `${recordings}/${run}/recording.mp4`;
@@ -42,10 +50,10 @@ function plainHtmlDemo(): Plugin {
             const start = range[1] ? Number(range[1]) : 0;
             const end = range[2] ? Number(range[2]) : size - 1;
             res.writeHead(206, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${size}`, "content-length": end - start + 1 });
-            createReadStream(file, { start, end }).pipe(res);
+            pipeFile(res, file, { start, end });
           } else {
             res.writeHead(200, { "content-type": "video/mp4", "accept-ranges": "bytes", "content-length": size });
-            createReadStream(file).pipe(res);
+            pipeFile(res, file);
           }
         } else next();
       });
