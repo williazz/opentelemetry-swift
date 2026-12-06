@@ -185,7 +185,7 @@ final class AppHangInstrumentationTests: XCTestCase {
     XCTAssertTrue(message.hasPrefix("Hang detected at "), message)
 
     let stacktrace = try XCTUnwrap(hang.attributes["exception.stacktrace"]?.description)
-    #if CrashReporting
+    #if CrashReporting && !os(watchOS)
       XCTAssertTrue(stacktrace.contains("Thread 0:"), stacktrace)
       XCTAssertTrue(stacktrace.contains("Binary Images:"), stacktrace)
       XCTAssertTrue(stacktrace.contains("Hang on the main thread for 0."), stacktrace)
@@ -215,12 +215,14 @@ final class AppHangInstrumentationTests: XCTestCase {
 
     let hang = try waitForHang()
     XCTAssertEqual(hang.attributes["exception.type"], .string("hang"))
-    #if CrashReporting
-      let stacktrace = try XCTUnwrap(hang.attributes["exception.stacktrace"]?.description)
+    let stacktrace = try XCTUnwrap(hang.attributes["exception.stacktrace"]?.description)
+    #if CrashReporting && !os(watchOS)
       XCTAssertTrue(stacktrace.contains("Thread 0:"), stacktrace)
       // A demangled specialization can still quote a mangled thunk inside it, so only a frame
       // whose name starts mangled is a failure.
       XCTAssertFalse(stacktrace.contains(" ($s") || stacktrace.contains(" (_$s"), "Swift names are demangled")
+    #else
+      XCTAssertEqual(stacktrace, "No stack trace captured")
     #endif
   }
 
@@ -264,9 +266,11 @@ final class AppHangInstrumentationTests: XCTestCase {
     let anr = try XCTUnwrap(anrs.first)
     XCTAssertEqual(anr.attributes["exception.type"], .string("anr"))
     XCTAssertNotNil(anr.attributes["log.record.uid"])
-    #if CrashReporting
-      let stacktrace = try XCTUnwrap(anr.attributes["exception.stacktrace"]?.description)
+    let stacktrace = try XCTUnwrap(anr.attributes["exception.stacktrace"]?.description)
+    #if CrashReporting && !os(watchOS)
       XCTAssertTrue(stacktrace.contains("Thread 0:"), stacktrace)
+    #else
+      XCTAssertEqual(stacktrace, "No stack trace captured")
     #endif
 
     let deleted = expectation(for: NSPredicate { _, _ in store.load().isEmpty }, evaluatedWith: nil)

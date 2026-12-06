@@ -72,11 +72,22 @@
       return thread
     }
 
+    /// KSCrash suspends no thread on watchOS, so no capture succeeds there. On watchOS this
+    /// asserts that and skips the rest of the test.
+    private func capture(_ reader: KSCrashStackTraceReader, of thread: BlockedThread) throws -> CapturedStackTrace {
+      #if os(watchOS)
+        XCTAssertNil(reader.capture(thread: thread.id), "a capture succeeded on watchOS")
+        throw XCTSkip("no stack capture succeeds on watchOS")
+      #else
+        return try XCTUnwrap(reader.capture(thread: thread.id))
+      #endif
+    }
+
     func testCapturesABlockedThreadsFrames() throws {
       let thread = makeBlockedThread()
       let reader = KSCrashStackTraceReader(maxFrames: 128, includesSymbolNames: false)
 
-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
+      let capture = try capture(reader, of: thread)
 
       XCTAssertGreaterThan(capture.addresses.count, 1)
       XCTAssertFalse(capture.addresses.contains(0))
@@ -86,7 +97,7 @@
       let thread = makeBlockedThread()
       let reader = KSCrashStackTraceReader(maxFrames: 2, includesSymbolNames: false)
 
-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
+      let capture = try capture(reader, of: thread)
 
       XCTAssertEqual(capture.addresses.count, 2)
       XCTAssertTrue(capture.isTruncated)
@@ -95,7 +106,7 @@
     func testFormatsACaptureAsAnAppleStyleReport() throws {
       let thread = makeBlockedThread()
       let reader = KSCrashStackTraceReader(maxFrames: 128, includesSymbolNames: false)
-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
+      let capture = try capture(reader, of: thread)
 
       let formatted = reader.format(capture, duration: 1.25)
 
@@ -120,7 +131,7 @@
     func testEveryImageOnTheStackIsListedOnceWithItsUUID() throws {
       let thread = makeBlockedThread()
       let reader = KSCrashStackTraceReader(maxFrames: 128, includesSymbolNames: false)
-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
+      let capture = try capture(reader, of: thread)
 
       let formatted = reader.format(capture, duration: 1)
       let images = formatted.stacktrace
@@ -138,9 +149,7 @@
 
     func testSymbolNamesAreLeftOutByDefault() throws {
       let thread = makeBlockedThread()
-      let capture = try XCTUnwrap(
-        KSCrashStackTraceReader(maxFrames: 8, includesSymbolNames: false).capture(thread: thread.id)
-      )
+      let capture = try capture(KSCrashStackTraceReader(maxFrames: 8, includesSymbolNames: false), of: thread)
 
       let plain = KSCrashStackTraceReader(maxFrames: 8, includesSymbolNames: false)
         .format(capture, duration: 1).stacktrace
@@ -156,7 +165,7 @@
     func testSymbolNamesAreDemangled() throws {
       let thread = makeBlockedThread()
       let reader = KSCrashStackTraceReader(maxFrames: 32, includesSymbolNames: true)
-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
+      let capture = try capture(reader, of: thread)
 
       let stacktrace = reader.format(capture, duration: 1).stacktrace
 
