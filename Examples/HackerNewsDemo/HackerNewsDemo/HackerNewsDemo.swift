@@ -7,6 +7,7 @@ import UIKit
 import SwiftUI
 import Foundation
 import Sessions
+import Users
 import OpenTelemetryApi
 
 let artificialDelay: TimeInterval = 0.25
@@ -2114,7 +2115,7 @@ class SettingsViewController: UIViewController {
 
     guard let currentSession = SessionManagerProvider.getInstance().peekSession() else {
       sessionData = [
-        ("User ID", "nil"),
+        ("User Hash", UserManagerProvider.getInstance().userHash),
         ("Previous Session", "nil"),
         ("Current Session", "nil"),
         ("Session Expiry", "nil")
@@ -2124,12 +2125,12 @@ class SettingsViewController: UIViewController {
     }
 
     let expireTime = currentSession.expireTime
-    let userId = UserIdStore.getUID()
+    let userHash = UserManagerProvider.getInstance().userHash
     let timeToExpiry = expireTime.timeIntervalSinceNow
     let previousSessionId = SessionManagerProvider.getInstance().peekSession()?.previousId ?? "nil"
 
     sessionData = [
-      ("User ID", userId),
+      ("User Hash", userHash),
       ("Previous Session", previousSessionId),
       ("Current Session", currentSession.id),
       ("Session Expiry", "\(Int(timeToExpiry)) seconds")
@@ -2376,27 +2377,8 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
   }
 
   private func createToast(text: String) -> UILabel {
-    let toast = UILabel()
-    toast.text = text
-    toast.font = .systemFont(ofSize: 16, weight: .medium)
-    toast.textColor = .white
-    toast.backgroundColor = .systemRed.withAlphaComponent(0.9)
-    toast.textAlignment = .center
-    toast.layer.cornerRadius = 8
-    toast.clipsToBounds = true
-    toast.translatesAutoresizingMaskIntoConstraints = false
-
-    guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-          let window = windowScene.windows.first else { return toast }
-    window.addSubview(toast)
-    NSLayoutConstraint.activate([
-      toast.centerXAnchor.constraint(equalTo: window.centerXAnchor),
-      toast.topAnchor.constraint(equalTo: window.safeAreaLayoutGuide.topAnchor, constant: 20),
-      toast.widthAnchor.constraint(equalToConstant: 200),
-      toast.heightAnchor.constraint(equalToConstant: 40)
-    ])
-
-    return toast
+    guard let window = Toast.window else { return UILabel() }
+    return Toast.make(text: text, in: window)
   }
 }
 
