@@ -1,0 +1,80 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import Foundation
+import OpenTelemetryApi
+import Sessions
+
+/// Records what the app shows as wireframes in OpenTelemetry log records, so a player can rebuild
+/// each session's screens from logs alone, with no screen recording.
+public final class SessionReplayInstrumentation: @unchecked Sendable {
+  public let config: SessionReplayConfig
+  let pipeline: ReplayPipeline
+  private let sessionManager: SessionManager
+  private var observers: [NSObjectProtocol] = []
+  private let lock = NSLock()
+  private var running = false
+
+  /// Creates replay over a custom capture source, such as one for another UI framework.
+  public init(config: SessionReplayConfig = .default,
+              source: ReplayCaptureSource,
+              loggerProvider: LoggerProvider = OpenTelemetry.instance.loggerProvider,
+              sessionManager: SessionManager? = nil) {
+    let sessionManager = sessionManager ?? SessionManagerProvider.getInstance()
+    self.config = config
+    self.sessionManager = sessionManager
+    let logger = loggerProvider.loggerBuilder(instrumentationScopeName: ReplayConstants.instrumentationScope)
+      .setInstrumentationVersion(Self.instrumentationVersion)
+      .build()
+    pipeline = ReplayPipeline(config: config, source: source, logger: logger,
+                              currentSession: { Self.replaySession(of: sessionManager.peekSession()) })
+  }
+
+  static let instrumentationVersion = "0.1.0"
+
+  static func replaySession(of session: Session?) -> ReplaySession? {
+    guard let session, !session.isExpired() else { return nil }
+    return ReplaySession(id: session.id, isSampled: session.samplingDecision.isSampled)
+  }
+
+  public var isRunning: Bool { lock.withLock { running } }
+
+  /// Starts capturing. Walks run on the main thread; everything else runs on a background queue.
+  public func start() {
+    let shouldStart: Bool = lock.withLock {
+      defer { running = true }
+      return !running
+    }
+    guard shouldStart else { return }
+    pipeline.start()
+  }
+
+  /// Stops capturing. Records already emitted stay with the logger provider's processors.
+  public func stop() {
+    lock.withLock { running = false }
+    pipeline.stop()
+  }
+
+  /// Records touches, which count as session activity, and brings the next walk forward.
+  public func recordTouches(_ touches: [ReplayTouch]) {
+    guard isRunning, !touches.isEmpty else { return }
+    let sessionManager = sessionManager
+    pipeline.captureQueue.async { _ = sessionManager.getSession() }
+    pipeline.touched(touches)
+  }
+
+  /// Makes the next record a full snapshot.
+  public func requestSnapshot() {
+    pipeline.requestSnapshot()
+  }
+
+  func addObserver(_ observer: NSObjectProtocol) {
+    lock.withLock { observers.append(observer) }
+  }
+
+  deinit {
+    observers.forEach { NotificationCenter.default.removeObserver($0) }
+  }
+}

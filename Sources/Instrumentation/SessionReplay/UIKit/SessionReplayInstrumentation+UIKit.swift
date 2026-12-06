@@ -1,0 +1,46 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#if os(iOS)
+  import Sessions
+  import OpenTelemetryApi
+  import UIKit
+
+  public extension SessionReplayInstrumentation {
+    /// Creates replay of the app's UIKit and SwiftUI windows. Call `start()` once the app has a
+    /// window; capture pauses in the background and resumes with a full snapshot.
+    @MainActor
+    convenience init(config: SessionReplayConfig = .default,
+                     loggerProvider: LoggerProvider = OpenTelemetry.instance.loggerProvider,
+                     sessionManager: SessionManager? = nil) {
+      let relay = TouchRelay()
+      let source = UIKitCaptureSource(config: config) { relay.forward($0) }
+      self.init(config: config, source: source, loggerProvider: loggerProvider, sessionManager: sessionManager)
+      relay.instrumentation = self
+      let center = NotificationCenter.default
+      addObserver(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+        self?.pipeline.stop()
+      })
+      addObserver(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+        guard let self, isRunning else { return }
+        pipeline.requestSnapshot()
+        pipeline.start()
+      })
+      addObserver(center.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak source] note in
+        let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+        MainActor.assumeIsolated { source?.keyboardWillChange(to: frame) }
+      })
+      addObserver(center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak source] _ in
+        MainActor.assumeIsolated { source?.keyboardWillChange(to: nil) }
+      })
+    }
+  }
+
+  @MainActor
+  private final class TouchRelay {
+    weak var instrumentation: SessionReplayInstrumentation?
+    func forward(_ touches: [ReplayTouch]) { instrumentation?.recordTouches(touches) }
+  }
+#endif

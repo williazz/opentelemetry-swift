@@ -1,0 +1,140 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import Foundation
+import OpenTelemetryApi
+
+/// What one walk of the view tree found. The walk fills it on the main thread; `finish`, when
+/// set, runs afterwards on the capture queue to do slower work, such as hashing images.
+public struct ReplayCapture: @unchecked Sendable {
+  public var viewport: ReplayViewport
+  public var screen: String?
+  public var wireframes: [CapturedWireframe]
+  public var finish: ((inout [CapturedWireframe]) -> [ReplayResource])?
+
+  public init(viewport: ReplayViewport, screen: String?, wireframes: [CapturedWireframe],
+              finish: ((inout [CapturedWireframe]) -> [ReplayResource])? = nil) {
+    self.viewport = viewport
+    self.screen = screen
+    self.wireframes = wireframes
+    self.finish = finish
+  }
+}
+
+/// Walks the app's view tree on the main thread. Returns `nil` when there is nothing to capture,
+/// as when no window is on screen.
+@MainActor
+public protocol ReplayCaptureSource: AnyObject {
+  func capture() -> ReplayCapture?
+}
+
+/// Drives capture: walks on the main thread when the scheduler says so, then masks, culls, diffs,
+/// encodes and emits on a serial background queue, so the main thread pays for the walk alone.
+final class ReplayPipeline: @unchecked Sendable {
+  let config: SessionReplayConfig
+  let captureQueue: DispatchQueue
+  private let source: ReplayCaptureSource
+  private let recorder: ReplayRecorder
+  private let uptime: @Sendable () -> TimeInterval
+  private let scheduleOnMain: @Sendable (TimeInterval, @escaping @Sendable @MainActor () -> Void) -> Void
+  private let lock = NSLock()
+  private var scheduler: ReplayScheduler
+  private var generation = 0
+  private var isRunning = false
+
+  init(config: SessionReplayConfig, source: ReplayCaptureSource, logger: Logger,
+       currentSession: @escaping @Sendable () -> ReplaySession?,
+       captureQueue: DispatchQueue = DispatchQueue(label: "io.opentelemetry.sessionreplay.capture", qos: .utility),
+       uptime: @escaping @Sendable () -> TimeInterval = ReplayPipeline.systemUptime,
+       scheduleOnMain: @escaping @Sendable (TimeInterval, @escaping @Sendable @MainActor () -> Void) -> Void = ReplayPipeline.mainQueueSchedule) {
+    self.config = config
+    self.source = source
+    self.captureQueue = captureQueue
+    self.uptime = uptime
+    self.scheduleOnMain = scheduleOnMain
+    recorder = ReplayRecorder(config: config, logger: logger, currentSession: currentSession)
+    scheduler = ReplayScheduler(config: config, now: uptime())
+  }
+
+  @Sendable static func systemUptime() -> TimeInterval {
+    Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000
+  }
+
+  @Sendable static func mainQueueSchedule(after delay: TimeInterval, _ work: @escaping @Sendable @MainActor () -> Void) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+      MainActor.assumeIsolated { work() }
+    }
+  }
+
+  /// Starts walking on the main queue.
+  func start() {
+    lock.withLock { isRunning = true }
+    requestSnapshot()
+    scheduleTick(after: 0)
+  }
+
+  func stop() {
+    lock.withLock {
+      isRunning = false
+      generation += 1
+    }
+  }
+
+  /// Records touches and brings the next walk forward.
+  func touched(_ touches: [ReplayTouch]) {
+    let now = uptime()
+    let delay: TimeInterval? = lock.withLock {
+      guard isRunning else { return nil }
+      scheduler.touched(at: now)
+      return scheduler.delay(from: now)
+    }
+    captureQueue.async { [recorder] in recorder.addTouches(touches) }
+    if let delay { scheduleTick(after: delay) }
+  }
+
+  /// Makes the next record a full snapshot.
+  func requestSnapshot() {
+    captureQueue.async { [recorder] in recorder.requestSnapshot() }
+  }
+
+  /// Walks the view tree now and hands the result to the capture queue.
+  @MainActor
+  func walk() {
+    let start = uptime()
+    let capture = source.capture()
+    let duration = uptime() - start
+    let micros = Int((duration * 1_000_000).rounded())
+    let timestamp = Date()
+    captureQueue.async { [self] in
+      recorder.countWalk(mainThreadMicros: micros)
+      var changed = false
+      if var capture {
+        let resources = capture.finish?(&capture.wireframes) ?? []
+        let frame = ReplayFrameBuilder.frame(timestamp: timestamp, viewport: capture.viewport, screen: capture.screen,
+                                             captured: capture.wireframes, privacy: config.privacy,
+                                             maximumWireframes: config.maximumWireframes)
+        changed = recorder.record(frame, resources: resources)
+      }
+      if !changed { recorder.flushTouches(at: timestamp) }
+      let delay: TimeInterval? = lock.withLock {
+        scheduler.walked(at: start, duration: duration, changed: changed)
+        return isRunning ? scheduler.delay(from: uptime()) : nil
+      }
+      if let delay { scheduleTick(after: delay) }
+    }
+  }
+
+  private func scheduleTick(after delay: TimeInterval) {
+    let token: Int = lock.withLock {
+      generation += 1
+      return generation
+    }
+    scheduleOnMain(delay) { [weak self] in
+      guard let self else { return }
+      let shouldWalk = lock.withLock { isRunning && generation == token }
+      if shouldWalk { walk() }
+    }
+  }
+}

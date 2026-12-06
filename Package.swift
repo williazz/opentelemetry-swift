@@ -102,6 +102,7 @@ let package = Package(
     ),
     .library(name: "Sessions", targets: ["Sessions"]),
     .library(name: "Users", targets: ["Users"]),
+    .library(name: "SessionReplay", targets: ["SessionReplay"]),
     .executable(name: "ConcurrencyContext", targets: ["ConcurrencyContext"]),
     .executable(name: "loggingTracer", targets: ["LoggingTracer"]),
     .executable(name: "StableMetricSample", targets: ["StableMetricSample"]),
@@ -295,6 +296,15 @@ let package = Package(
       exclude: ["README.md"]
     ),
     .target(
+      name: "SessionReplay",
+      dependencies: [
+        "OpenTelemetryApi",
+        "Sessions",
+      ],
+      path: "Sources/Instrumentation/SessionReplay",
+      exclude: ["README.md", "docs"]
+    ),
+    .target(
       name: "Users",
       dependencies: [
         "OpenTelemetryApi",
@@ -465,6 +475,15 @@ let package = Package(
         "OpenTelemetrySdk",
       ],
       path: "Tests/InstrumentationTests/SessionTests"
+    ),
+    .testTarget(
+      name: "SessionReplayTests",
+      dependencies: [
+        "SessionReplay",
+        "Sessions",
+        "OpenTelemetrySdk",
+      ],
+      path: "Tests/InstrumentationTests/SessionReplayTests"
     ),
     .testTarget(
       name: "UsersTests",
