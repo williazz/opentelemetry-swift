@@ -35,11 +35,14 @@ export {
 } from "./source.js";
 export {
   ANIMATION_KEY_PATHS,
+  animationEndMs,
   animationProgress,
   animationValue,
-  applyKeyPath,
+  animationValueAt,
+  applyKeyPathDelta,
   cubicBezier,
   declaredAnimator,
+  scrollOffsetAt,
   springProgress,
   type AnimationKeyPath,
   type AnimationValue,

@@ -38,6 +38,12 @@ export type TouchSample = [timeMs: number, phase: 0 | 1 | 2, x: number, y: numbe
 
 export type ViewportTuple = [width: number, height: number, scale: number];
 
+/** A scroll container's content offset: wireframes `first` through `last`, in paint order, sit at offset (`x`, `y`). */
+export type ScrollTuple = [containerId: number, first: number, last: number, x: number, y: number];
+
+/** A scroll offset sampled at display rate between records, at epoch milliseconds `ms`. */
+export type ScrollSampleTuple = [containerId: number, ms: number, x: number, y: number];
+
 export interface SnapshotBody {
   v: number;
   ts: number;
@@ -46,6 +52,8 @@ export interface SnapshotBody {
   wf: Wireframe[];
   tch?: TouchSample[];
   an?: DeclaredAnimation[];
+  /** Scroll containers on screen, one tuple or a list. */
+  sc?: ScrollTuple | ScrollTuple[];
   st?: [walks: number, walkMicros: number];
 }
 
@@ -59,6 +67,10 @@ export interface MutationBody {
   up?: WireframeUpdate[];
   tch?: TouchSample[];
   an?: DeclaredAnimation[];
+  /** Scroll containers whose offset or range changed, one tuple or a list. */
+  sc?: ScrollTuple | ScrollTuple[];
+  /** Scroll offsets sampled since the previous record, one tuple or a list. */
+  ss?: ScrollSampleTuple | ScrollSampleTuple[];
   st?: [walks: number, walkMicros: number];
 }
 
@@ -103,6 +115,14 @@ export interface Viewport {
   scale: number;
 }
 
+export interface ScrollPosition {
+  container: number;
+  first: number;
+  last: number;
+  x: number;
+  y: number;
+}
+
 export interface Frame {
   /** Epoch milliseconds of the walk that captured it. */
   timeMs: number;
@@ -110,7 +130,10 @@ export interface Frame {
   sequence: number | undefined;
   viewport: Viewport;
   screen: string | null;
+  /** Wireframes as presented at `timeMs`, in paint order. */
   wireframes: Wireframe[];
+  /** Scroll containers' content offsets at `timeMs`. */
+  scroll?: ScrollPosition[];
 }
 
 export interface Touch {
@@ -132,6 +155,8 @@ export interface ReplayResource {
 export interface Timeline {
   /** Declared animations, by begin time. */
   animations?: DeclaredAnimation[];
+  /** Each scroll container's offsets over time, `[ms, x, y]` by time: the samples and every frame's offset. */
+  scrollOffsets?: Map<number, [ms: number, x: number, y: number][]>;
   sessionId: string;
   startMs: number;
   endMs: number;

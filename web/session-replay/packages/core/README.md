@@ -32,7 +32,7 @@ flowchart LR
 - `listSessions(records)`
   - : Returns `SessionSummary[]`, earliest first.
 - `buildTimeline(records, sessionId?)`
-  - : Returns a `Timeline`: one session's `frames` (each a full wireframe list), `touches`, `resources`, declared `animations` and sequence `gaps`.
+  - : Returns a `Timeline`: one session's `frames` (each a full wireframe list), `touches`, `resources`, declared `animations`, `scrollOffsets` by container and sequence `gaps`.
 - `applyMutation(wireframes, body)`
   - : Returns a new wireframe list: removals, then additions after their `previousId`, then updates, where `null` deletes a key.
 - `playbackStateAt(timeline, timeMs, { maxTweenMs?, animators? })`
@@ -40,8 +40,8 @@ flowchart LR
 - `tweenWireframes(from, to, progress)`, `lerpColor(a, b, progress)`
   - : The blending behind `playbackStateAt`.
 - `declaredAnimator`
-  - : The default animator: it plays each body's declared animations (`an`, below) at the playback time, overriding the tweened frame, so declared motion runs at the display's refresh rate whatever the capture interval.
-- `animationProgress(animation, timeMs)`, `animationValue(animation, progress)`, `applyKeyPath(wireframe, keyPath, value)`, `cubicBezier(points, x)`, `springProgress(spring, seconds)`, `ANIMATION_KEY_PATHS`
+  - : The default animator: it adds the motion declared since the frame on screen, declared animations (`an`) and scroll offsets (`sc`, `ss`), at the playback time; see [declared motion](#declared-motion).
+- `animationProgress(animation, timeMs)`, `animationValue(animation, progress)`, `animationValueAt(animation, timeMs)`, `animationEndMs(animation)`, `applyKeyPathDelta(wireframe, keyPath, before, after, anchor, layer)`, `scrollOffsetAt(offsets, timeMs)`, `cubicBezier(points, x)`, `springProgress(spring, seconds)`, `ANIMATION_KEY_PATHS`
   - : The parts of `declaredAnimator`. `springProgress` solves the damped harmonic oscillator `CASpringAnimation` models, `mass·x″ + damping·x′ + stiffness·x = 0`, exactly for underdamped, critically damped and overdamped springs.
 - `toSessionFile(records, sessionId, resource?)`, `fromSessionFile(file)`
   - : Pack one session as a `SessionFile` and back. Bodies are copied as captured; resource attributes are cut to `SESSION_FILE_RESOURCE_KEYS`.
@@ -72,13 +72,15 @@ A session file is JSON: `{ format: "otel-session-replay", version: 1, session: {
 
 Timeline order is by `sequence` where records carry it, else by time. A mutation before the first snapshot is dropped. A frame's screen is `app.screen.name` when the record has it, else the body's `scr`.
 
-### Declared animations
+### Declared motion
 
-Snapshot and mutation bodies may carry an optional `an` list of Core Animation animations, each `{id, kp, b, d, from?, to?, kf?, kt?, tf?, sp?, rc?, ar?}`:
+Frames are presentation frames: each wireframe's `f`, `op`, `bg` and `cr` are as shown at the record's `ts`, with transforms and in-flight animations applied. Between records, `declaredAnimator` adds the motion the app declared since `ts`, so it runs at the display's refresh rate; wireframes it moves skip the blend toward the next frame, which already shows the motion. A player that ignores it still steps between frames.
+
+Snapshot and mutation bodies may carry an `an` list of Core Animation animations, each `{id, n?, kp, b, d, from?, to?, kf?, kt?, tf?, sp?, rc?, ar?, o?}`:
 
 | Key | Meaning |
 | --- | --- |
-| `id` | The wireframe it animates |
+| `id`, `n` | The layer's wireframes, `id` through `n` in paint order, its sublayers' included; `id` alone when `n` is absent |
 | `kp` | Key path: `position`, `bounds.size`, `opacity`, `transform.translation`, `transform.scale`, `transform.rotation`, `backgroundColor` or `cornerRadius`; any other is ignored |
 | `b` | Begin time, epoch milliseconds on the app clock, the clock of `ts` |
 | `d` | Duration of one cycle in milliseconds; for a spring, its settling duration |
@@ -87,8 +89,11 @@ Snapshot and mutation bodies may carry an optional `an` list of Core Animation a
 | `tf` | Timing curve as cubic Bézier control points `[c1x, c1y, c2x, c2y]`; linear when absent |
 | `sp` | `CASpringAnimation`'s `[mass, stiffness, damping, initialVelocity]`; replaces `tf` |
 | `rc`, `ar` | `repeatCount` (`-1` forever, default 1) and `autoreverses` |
+| `o` | The anchor `transform.scale` and `transform.rotation` turn about, `[x, y]` in screen points; the centre of `id`'s frame when absent |
 
-Transforms apply to the captured frame about its centre, Core Animation's default anchor point. A player that ignores `an` still steps between captured frames.
+At playback time `t` over the frame captured at `ts`, with `v` the animated value and both times clamped to the animation's active span, each wireframe from `id` through `n` changes by the value's change, never to the value: `position` and `transform.translation` shift `f` by `v(t) − v(ts)`; `opacity` multiplies by `v(t) / v(ts)`; `transform.scale` scales by `v(t) / v(ts)` about `o`; `transform.rotation` turns by `v(t) − v(ts)` about `o`; `bounds.size`, `backgroundColor` and `cornerRadius` add `v(t) − v(ts)`. Scale and rotation apply before the shifts, about the anchor at `ts`. A clip inside the layer's frame moves with it; any other clip stays.
+
+Scroll offsets come in two keys. `sc`, in snapshots and in mutations when it changes, is `[containerId, first, last, x, y]` or a list of them: wireframes `first` through `last` sit at content offset `(x, y)`. `sc` in a mutation replaces only the containers it names. `ss`, in mutations, is `[containerId, ms, x, y]` or a list of them, offsets sampled at display rate since the previous record. Between records, the range shifts by `(x(ts) − x(t), y(ts) − y(t))`, where the offset is interpolated linearly across the samples and every frame's `sc`, and each wireframe keeps its own clip.
 
 ## Examples
 

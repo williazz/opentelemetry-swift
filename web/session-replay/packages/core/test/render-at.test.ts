@@ -33,25 +33,33 @@ describe("renderAt", () => {
     expect(pixels(mid, { tweenMs: 0 }).data.equals(pixels(a.timeMs).data)).toBe(true);
   });
 
-  it("plays declared animations, rotation and springs included", () => {
+  it("draws declared motion from presentation frames: a scale about its anchor and a clipped scroll", () => {
     const records: ReplayRecord[] = [
       {
         kind: "snapshot",
-        timeMs: 0,
+        timeMs: 1000,
         sessionId: "s",
         sequence: 0,
         body: {
           v: 1,
-          ts: 0,
+          ts: 1000,
           vp: [100, 100, 1],
-          wf: [{ id: 1, k: "s", f: [30, 30, 40, 40], bg: "000000" }],
-          an: [
-            { id: 1, kp: "transform.rotation", b: 0, d: 1000, from: 0, to: Math.PI / 2 },
-            { id: 1, kp: "transform.scale", b: 1000, d: 1000, from: 0.5, to: 1, sp: [1, 100, 10, 0] },
+          wf: [
+            { id: 1, k: "s", f: [0, 0, 100, 100], bg: "ffffff" },
+            { id: 2, k: "s", f: [0, 40, 100, 20], cl: [0, 30, 100, 40], bg: "000000" },
+            { id: 3, k: "s", f: [10, 80, 10, 10], bg: "000000" },
           ],
+          sc: [1, 2, 2, 0, 0],
+          an: [{ id: 3, kp: "transform.scale", b: 1000, d: 400, from: 1, to: 2, o: [10, 80] }],
         },
       },
-      { kind: "mutation", timeMs: 3000, sessionId: "s", sequence: 1, body: { v: 1, ts: 3000 } },
+      {
+        kind: "mutation",
+        timeMs: 1500,
+        sessionId: "s",
+        sequence: 1,
+        body: { v: 1, ts: 1500, ss: [[1, 1100, 0, 0], [1, 1300, 0, 20]], sc: [1, 2, 2, 0, 20], up: [{ id: 2, f: [0, 20, 100, 20] }, { id: 3, f: [10, 80, 20, 20] }] },
+      },
     ];
     const t = buildTimeline(records);
     const dark = (timeMs: number, x: number, y: number) => {
@@ -60,9 +68,9 @@ describe("renderAt", () => {
       renderAt(ctx as never, t, timeMs, { touches: false });
       return ctx.getImageData(x, y, 1, 1).data[0]! < 128;
     };
-    expect([dark(0, 32, 32), dark(0, 50, 24)]).toEqual([true, false]);
-    expect([dark(500, 32, 32), dark(500, 50, 24)]).toEqual([false, true]);
-    expect(dark(1363, 70, 50)).toBe(true);
-    expect(dark(2500, 70, 50)).toBe(false);
+    expect([dark(1000, 50, 55), dark(1000, 50, 32)]).toEqual([true, false]);
+    expect([dark(1200, 50, 55), dark(1200, 50, 32)]).toEqual([false, true]);
+    expect([dark(1300, 50, 25), dark(1300, 50, 35)]).toEqual([false, true]);
+    expect([dark(1000, 25, 85), dark(1200, 22, 82), dark(1400, 25, 85)]).toEqual([false, true, true]);
   });
 });

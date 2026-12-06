@@ -5,6 +5,9 @@ import type {
   MutationBody,
   ReplayRecord,
   ReplayResource,
+  ScrollPosition,
+  ScrollSampleTuple,
+  ScrollTuple,
   Timeline,
   Touch,
   Viewport,
@@ -44,6 +47,24 @@ export function applyMutation(wireframes: readonly Wireframe[], body: Pick<Mutat
   return result;
 }
 
+const finite = (values: readonly unknown[]): values is number[] => values.every((v) => typeof v === "number" && Number.isFinite(v));
+
+function tuples<T extends number[]>(value: T | T[] | undefined, length: number): T[] {
+  if (!Array.isArray(value)) return [];
+  const list = (typeof value[0] === "number" ? [value] : value) as unknown[];
+  return list.filter((t): t is T => Array.isArray(t) && t.length === length && finite(t));
+}
+
+function scrollPositions(sc: ScrollTuple | ScrollTuple[] | undefined): ScrollPosition[] {
+  return tuples(sc, 5).map(([container, first, last, x, y]) => ({ container, first, last, x, y }));
+}
+
+function mergeScroll(current: ScrollPosition[] | undefined, changed: ScrollPosition[]): ScrollPosition[] | undefined {
+  if (!changed.length) return current;
+  const ids = new Set(changed.map((s) => s.container));
+  return [...(current ?? []).filter((s) => !ids.has(s.container)), ...changed];
+}
+
 function bySequenceThenTime(a: ReplayRecord, b: ReplayRecord): number {
   if (a.sequence !== undefined && b.sequence !== undefined && a.sequence !== b.sequence) return a.sequence - b.sequence;
   return a.timeMs - b.timeMs;
@@ -63,6 +84,12 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
   const frames: Frame[] = [];
   const touches: Touch[] = [];
   const animations: DeclaredAnimation[] = [];
+  const scrollOffsets = new Map<number, [number, number, number][]>();
+  const addOffset = (container: number, ms: number, x: number, y: number) => {
+    const list = scrollOffsets.get(container);
+    if (list) list.push([ms, x, y]);
+    else scrollOffsets.set(container, [[ms, x, y]]);
+  };
   const resources = new Map<string, ReplayResource>();
   const gaps: [number, number][] = [];
   let state: Omit<Frame, "timeMs" | "kind" | "sequence"> | null = null;
@@ -79,7 +106,8 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
     }
     if (record.kind === "snapshot") {
       const b = record.body;
-      state = { viewport: viewportOf(b.vp), screen: record.screen ?? b.scr ?? null, wireframes: b.wf };
+      const scroll = scrollPositions(b.sc);
+      state = { viewport: viewportOf(b.vp), screen: record.screen ?? b.scr ?? null, wireframes: b.wf, ...(scroll.length ? { scroll } : {}) };
     } else {
       if (!state) continue;
       const b = record.body;
@@ -87,20 +115,24 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
         viewport: b.vp ? viewportOf(b.vp) : state.viewport,
         screen: record.screen ?? ("scr" in b ? (b.scr ?? null) : state.screen),
         wireframes: b.add || b.rm || b.up ? applyMutation(state.wireframes, b) : state.wireframes,
+        ...(state.scroll || b.sc ? { scroll: mergeScroll(state.scroll, scrollPositions(b.sc)) } : {}),
       };
+      for (const [container, ms, x, y] of tuples<ScrollSampleTuple>(b.ss, 4)) addOffset(container, ms, x, y);
     }
     for (const [timeMs, phase, x, y] of record.body.tch ?? []) touches.push({ timeMs, phase, x, y });
     if (record.body.an) animations.push(...record.body.an);
+    for (const s of state.scroll ?? []) addOffset(s.container, record.timeMs, s.x, s.y);
     frames.push({ timeMs: record.timeMs, kind: record.kind, sequence: record.sequence, ...state });
   }
   frames.sort((a, b) => a.timeMs - b.timeMs);
   touches.push(...clickTouches(clicks, frames, touches));
   touches.sort((a, b) => a.timeMs - b.timeMs);
   animations.sort((a, b) => a.b - b.b);
+  for (const list of scrollOffsets.values()) list.sort((a, b) => a[0] - b[0]);
   const startMs = frames.length ? frames[0]!.timeMs : 0;
   const lastTouch = touches.length ? touches[touches.length - 1]!.timeMs : -Infinity;
   const endMs = frames.length ? Math.max(frames[frames.length - 1]!.timeMs, lastTouch) : 0;
-  return { sessionId: id, startMs, endMs, frames, touches, resources, gaps, animations };
+  return { sessionId: id, startMs, endMs, frames, touches, resources, gaps, animations, scrollOffsets };
 }
 
 const CLICK_MATCH_MS = 150;

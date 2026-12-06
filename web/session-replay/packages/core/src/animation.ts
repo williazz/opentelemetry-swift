@@ -1,6 +1,6 @@
-import { lerpColor } from "./color.js";
+import { lerpColor, shiftColor } from "./color.js";
 import type { PlaybackState } from "./tween.js";
-import type { Timeline, Wireframe } from "./types.js";
+import type { Rect, Timeline, Wireframe } from "./types.js";
 
 /**
  * Changes what a playback state draws, after tweening. Animators are how players run motion the SDK declares
@@ -29,12 +29,15 @@ export const ANIMATION_KEY_PATHS = [
 export type AnimationKeyPath = (typeof ANIMATION_KEY_PATHS)[number];
 
 /**
- * A declared animation on one wireframe, after Core Animation's `CABasicAnimation`, `CAKeyframeAnimation` and
- * `CASpringAnimation`: an item of the optional `an` list on snapshot and mutation bodies.
+ * A declared Core Animation animation, after `CABasicAnimation`, `CAKeyframeAnimation` and `CASpringAnimation`:
+ * an item of the optional `an` list on snapshot and mutation bodies. Frames are presentation frames, so a
+ * player applies the change of the animated value since the frame's `ts`, never the value itself.
  */
 export interface DeclaredAnimation {
-  /** Wireframe id. */
+  /** The layer's first wireframe, in paint order. */
   id: number;
+  /** The layer's last wireframe, its sublayers' included, in paint order; `id` alone when absent. */
+  n?: number;
   /** Key path; an animation on any other key path is ignored. */
   kp: AnimationKeyPath;
   /** Begin time, epoch milliseconds on the app clock, the clock of the body's `ts`. */
@@ -55,6 +58,8 @@ export interface DeclaredAnimation {
   rc?: number;
   /** Whether each cycle plays back in reverse, as `autoreverses`. */
   ar?: boolean;
+  /** The anchor `transform.scale` and `transform.rotation` turn about, in screen points; the centre of `id`'s frame when absent. */
+  o?: [x: number, y: number];
 }
 
 /**
@@ -111,18 +116,30 @@ export function springProgress([mass, stiffness, damping, initialVelocity]: read
   return 1 - x;
 }
 
+/** Returns when `animation` ends, in epoch milliseconds; `Infinity` when it repeats forever. */
+export function animationEndMs(animation: DeclaredAnimation): number {
+  const repeat = animation.rc === undefined ? 1 : animation.rc < 0 ? Infinity : animation.rc;
+  return animation.b + animation.d * repeat * (animation.ar ? 2 : 1);
+}
+
 /**
- * Returns the progress of `animation` at `timeMs` from its first value (0) to its last (1), or `undefined`
- * when it isn't running. A spring's progress passes 1 when it overshoots.
+ * Returns the progress of `animation` at `timeMs` from its first value (0) to its last (1), with `timeMs`
+ * clamped to the animation's active span, or `undefined` for an animation without a positive duration.
+ * A spring's progress passes 1 when it overshoots.
  */
 export function animationProgress(animation: DeclaredAnimation, timeMs: number): number | undefined {
-  if (!(animation.d > 0) || timeMs < animation.b) return undefined;
+  if (!(animation.d > 0)) return undefined;
   const repeat = animation.rc === undefined ? 1 : animation.rc < 0 ? Infinity : animation.rc;
-  const cycles = (timeMs - animation.b) / animation.d;
   const total = repeat * (animation.ar ? 2 : 1);
-  if (cycles >= total) return undefined;
-  const cycle = Math.floor(cycles);
-  const within = animation.ar && cycle % 2 === 1 ? 1 - (cycles - cycle) : cycles - cycle;
+  if (!(total > 0)) return undefined;
+  const cycles = Math.min(Math.max(0, (timeMs - animation.b) / animation.d), total);
+  let cycle = Math.floor(cycles);
+  let fraction = cycles - cycle;
+  if (cycle >= total) {
+    cycle = total - 1;
+    fraction = 1;
+  }
+  const within = animation.ar && cycle % 2 === 1 ? 1 - fraction : fraction;
   if (animation.sp) return springProgress(animation.sp, (within * animation.d) / 1000);
   return animation.tf ? cubicBezier(animation.tf, within) : within;
 }
@@ -148,55 +165,174 @@ export function animationValue(animation: DeclaredAnimation, p: number): Animati
   return mix(frames[i]!, frames[i + 1]!, span > 0 ? (p - times[i]!) / span : 1);
 }
 
+/** Returns the value of `animation` at `timeMs`, clamped to its active span. */
+export function animationValueAt(animation: DeclaredAnimation, timeMs: number): AnimationValue | undefined {
+  const p = animationProgress(animation, timeMs);
+  return p === undefined ? undefined : animationValue(animation, p);
+}
+
+const pairOf = (v: AnimationValue): [number, number] | undefined =>
+  Array.isArray(v) ? v : typeof v === "number" ? [v, v] : undefined;
+
+function within(inner: Rect, outer: Rect): boolean {
+  const e = 0.5;
+  return inner[0] >= outer[0] - e && inner[1] >= outer[1] - e && inner[0] + inner[2] <= outer[0] + outer[2] + e && inner[1] + inner[3] <= outer[1] + outer[3] + e;
+}
+
+function mapRect(r: Rect, map: (x: number, y: number) => [number, number]): Rect {
+  const [x0, y0] = map(r[0], r[1]);
+  const [x1, y1] = map(r[0] + r[2], r[1] + r[3]);
+  return [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)];
+}
+
+/** Moves a wireframe's frame, and its clip when `moveClip`, by a point mapping. */
+function mapWireframe(w: Wireframe, map: (x: number, y: number) => [number, number], moveClip: boolean): Wireframe {
+  const out: Wireframe = { ...w, f: mapRect(w.f, map) };
+  if (w.cl && moveClip) out.cl = mapRect(w.cl, map);
+  return out;
+}
+
 /**
- * Applies one key path's value to a wireframe, returning a new wireframe; any other key path leaves it as is.
- * Transforms apply to the captured frame about its centre, Core Animation's default anchor point.
+ * Applies the change of one key path from `before` (its value at the frame's `ts`) to `after` (its value now)
+ * to a presentation-frame wireframe, returning a new wireframe; any other key path leaves it as is.
+ * Position and translation shift the frame by the difference; opacity multiplies by the ratio; scale scales
+ * by the ratio about `anchor`; rotation turns about `anchor`; size, colour and corner radius add the
+ * difference. A clip inside `layer`, the frame of the animated layer at `ts`, belongs to the layer and moves
+ * with it; any other clip stays.
  */
-export function applyKeyPath(w: Wireframe, keyPath: string, value: AnimationValue): Wireframe {
-  const [x, y, width, height] = w.f;
-  const pair = Array.isArray(value) ? value : typeof value === "number" ? ([value, value] as [number, number]) : undefined;
+export function applyKeyPathDelta(
+  w: Wireframe,
+  keyPath: string,
+  before: AnimationValue,
+  after: AnimationValue,
+  anchor: readonly [number, number],
+  layer: Rect,
+): Wireframe {
+  const moveClip = !!w.cl && within(w.cl, layer);
   switch (keyPath) {
-    case "opacity":
-      return typeof value === "number" ? { ...w, op: value } : w;
-    case "backgroundColor":
-      return typeof value === "string" ? { ...w, bg: hex(value) } : w;
-    case "cornerRadius":
-      return typeof value === "number" ? { ...w, cr: value } : w;
     case "position":
-      return Array.isArray(value) ? { ...w, f: [value[0] - width / 2, value[1] - height / 2, width, height] } : w;
-    case "bounds.size":
-      return Array.isArray(value) ? { ...w, f: [x + (width - value[0]) / 2, y + (height - value[1]) / 2, value[0], value[1]] } : w;
-    case "transform.translation":
-      return Array.isArray(value) ? { ...w, f: [x + value[0], y + value[1], width, height] } : w;
-    case "transform.scale":
-      return pair ? { ...w, f: [x + (width * (1 - pair[0])) / 2, y + (height * (1 - pair[1])) / 2, width * pair[0], height * pair[1]] } : w;
-    case "transform.rotation":
-      return typeof value === "number" ? { ...w, rot: value } : w;
+    case "transform.translation": {
+      if (!Array.isArray(before) || !Array.isArray(after)) return w;
+      const dx = after[0] - before[0];
+      const dy = after[1] - before[1];
+      return mapWireframe(w, (x, y) => [x + dx, y + dy], moveClip);
+    }
+    case "opacity": {
+      if (typeof before !== "number" || typeof after !== "number") return w;
+      const op = Math.abs(before) > 1e-6 ? (w.op ?? 1) * (after / before) : after;
+      return { ...w, op: Math.min(1, Math.max(0, op)) };
+    }
+    case "transform.scale": {
+      const a = pairOf(before);
+      const b = pairOf(after);
+      if (!a || !b || Math.abs(a[0]) < 1e-6 || Math.abs(a[1]) < 1e-6) return w;
+      const rx = b[0] / a[0];
+      const ry = b[1] / a[1];
+      const [ox, oy] = anchor;
+      const out = mapWireframe(w, (x, y) => [ox + (x - ox) * rx, oy + (y - oy) * ry], moveClip);
+      const r = Math.min(Math.abs(rx), Math.abs(ry));
+      if (w.cr !== undefined) out.cr = w.cr * r;
+      if (w.bw !== undefined) out.bw = w.bw * r;
+      if (w.t?.s !== undefined) out.t = { ...w.t, s: w.t.s * Math.abs(ry) };
+      return out;
+    }
+    case "transform.rotation": {
+      if (typeof before !== "number" || typeof after !== "number") return w;
+      const turn = after - before;
+      const [ox, oy] = anchor;
+      const [x, y, width, height] = w.f;
+      const cx = x + width / 2 - ox;
+      const cy = y + height / 2 - oy;
+      const nx = ox + cx * Math.cos(turn) - cy * Math.sin(turn);
+      const ny = oy + cx * Math.sin(turn) + cy * Math.cos(turn);
+      return { ...w, f: [nx - width / 2, ny - height / 2, width, height], rot: (w.rot ?? 0) + turn };
+    }
+    case "bounds.size": {
+      if (!Array.isArray(before) || !Array.isArray(after)) return w;
+      const [x, y, width, height] = w.f;
+      const dw = after[0] - before[0];
+      const dh = after[1] - before[1];
+      return { ...w, f: [x - dw / 2, y - dh / 2, Math.max(0, width + dw), Math.max(0, height + dh)] };
+    }
+    case "backgroundColor": {
+      if (typeof before !== "string" || typeof after !== "string") return w;
+      const bg = shiftColor(w.bg, hex(before), hex(after));
+      return bg === undefined ? w : { ...w, bg };
+    }
+    case "cornerRadius":
+      return typeof before === "number" && typeof after === "number" ? { ...w, cr: Math.max(0, (w.cr ?? 0) + after - before) } : w;
     default:
       return w;
   }
 }
 
+/** Returns a scroll container's content offset at `timeMs`, interpolating linearly between its offsets. */
+export function scrollOffsetAt(offsets: readonly (readonly [number, number, number])[], timeMs: number): [number, number] | undefined {
+  if (!offsets.length) return undefined;
+  let lo = 0;
+  let hi = offsets.length - 1;
+  if (timeMs <= offsets[0]![0]) return [offsets[0]![1], offsets[0]![2]];
+  if (timeMs >= offsets[hi]![0]) return [offsets[hi]![1], offsets[hi]![2]];
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (offsets[mid]![0] <= timeMs) lo = mid;
+    else hi = mid;
+  }
+  const [t0, x0, y0] = offsets[lo]!;
+  const [t1, x1, y1] = offsets[hi]!;
+  const p = t1 > t0 ? (timeMs - t0) / (t1 - t0) : 1;
+  return [x0 + (x1 - x0) * p, y0 + (y1 - y0) * p];
+}
+
+const TURNS: ReadonlySet<string> = new Set(["transform.scale", "transform.rotation"]);
+
 /**
- * The animator for declared animations: each running animation overrides its key path on its wireframe,
- * evaluated at the playback time, so motion runs at the display's refresh rate whatever the walk interval.
+ * The animator for declared motion. Frames are presentation frames, so from the frame on screen it applies
+ * what changed since that frame's `ts`: each declared animation's change to the wireframes `id` through `n`
+ * (scale and rotation first, about their anchor at `ts`, then the rest), then each scroll container's
+ * offset change, `(x at ts − x now, y at ts − y now)`, to its range, keeping each wireframe's own clip.
+ * Wireframes it moves skip the blend toward the next frame, which already shows the motion.
  */
 export const declaredAnimator: Animator = (state, timeline) => {
-  const animations = timeline.animations;
-  if (!animations?.length) return state;
-  let byId: Map<number, number> | undefined;
-  let wireframes: Wireframe[] | undefined;
-  for (const animation of animations) {
-    if (animation.b > state.timeMs) break;
-    const p = animationProgress(animation, state.timeMs);
-    if (p === undefined) continue;
-    const value = animationValue(animation, p);
-    if (value === undefined) continue;
-    byId ??= new Map(state.wireframes.map((w, i) => [w.id, i]));
-    const index = byId.get(animation.id);
-    if (index === undefined) continue;
-    wireframes ??= state.wireframes.slice();
-    wireframes[index] = applyKeyPath(wireframes[index]!, animation.kp, value);
+  const base = timeline.frames[state.frameIndex];
+  const t = state.timeMs;
+  if (!base || t <= base.timeMs) return state;
+  const ts = base.timeMs;
+  let order: Map<number, number> | undefined;
+  const range = (first: number, last: number): [number, number] | undefined => {
+    order ??= new Map(base.wireframes.map((w, i) => [w.id, i]));
+    const i = order.get(first);
+    const j = order.get(last);
+    return i === undefined || j === undefined || j < i ? undefined : [i, j];
+  };
+  const moved = new Map<number, Wireframe>();
+  const update = (i: number, change: (w: Wireframe) => Wireframe) => {
+    const w = base.wireframes[i]!;
+    moved.set(w.id, change(moved.get(w.id) ?? w));
+  };
+  for (const turns of [true, false]) {
+    for (const animation of timeline.animations ?? []) {
+      if (animation.b >= t) break;
+      if (TURNS.has(animation.kp) !== turns || animationEndMs(animation) <= ts) continue;
+      const before = animationValueAt(animation, ts);
+      const after = animationValueAt(animation, t);
+      if (before === undefined || after === undefined) continue;
+      const span = range(animation.id, animation.n ?? animation.id);
+      if (!span) continue;
+      const layer = base.wireframes[span[0]]!.f;
+      const anchor = animation.o ?? ([layer[0] + layer[2] / 2, layer[1] + layer[3] / 2] as const);
+      for (let i = span[0]; i <= span[1]; i++) update(i, (w) => applyKeyPathDelta(w, animation.kp, before, after, anchor, layer));
+    }
   }
-  return wireframes ? { ...state, wireframes } : state;
+  for (const scroll of base.scroll ?? []) {
+    const now = scrollOffsetAt(timeline.scrollOffsets?.get(scroll.container) ?? [], t);
+    if (!now) continue;
+    const dx = scroll.x - now[0];
+    const dy = scroll.y - now[1];
+    const span = (dx || dy) && range(scroll.first, scroll.last);
+    if (!span) continue;
+    for (let i = span[0]; i <= span[1]; i++) update(i, (w) => mapWireframe(w, (x, y) => [x + dx, y + dy], false));
+  }
+  if (!moved.size) return state;
+  return { ...state, wireframes: state.wireframes.map((w) => moved.get(w.id) ?? w) };
 };

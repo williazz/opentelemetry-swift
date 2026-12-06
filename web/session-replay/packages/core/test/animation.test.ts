@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { animationProgress, animationValue, applyKeyPath, cubicBezier, springProgress, type DeclaredAnimation, type Spring } from "../src/animation.js";
+import {
+  animationProgress,
+  animationValue,
+  applyKeyPathDelta,
+  cubicBezier,
+  scrollOffsetAt,
+  springProgress,
+  type DeclaredAnimation,
+  type Spring,
+} from "../src/animation.js";
 import { buildTimeline } from "../src/timeline.js";
 import { playbackStateAt } from "../src/tween.js";
-import type { ReplayRecord, Wireframe } from "../src/types.js";
+import type { MutationBody, Rect, ReplayRecord, SnapshotBody, Wireframe } from "../src/types.js";
 
 const rounded = (v: number | undefined) => (v === undefined ? v : Math.round(v * 1000) / 1000);
 
@@ -19,9 +28,10 @@ describe("declared animations", () => {
     expect(animationProgress({ ...a, tf: [0.42, 0, 1, 1] }, 25)).toBeCloseTo(cubicBezier([0.42, 0, 1, 1], 0.25));
   });
 
-  it("runs repeats and autoreverse, then stops", () => {
+  it("runs repeats and autoreverse, clamped to the active span", () => {
     const a: DeclaredAnimation = { id: 1, kp: "opacity", b: 1000, d: 100, from: 0, to: 1, rc: 2, ar: true };
-    expect([999, 1025, 1125, 1225, 1400].map((t) => rounded(animationProgress(a, t)))).toEqual([undefined, 0.25, 0.75, 0.25, undefined]);
+    expect([900, 1025, 1125, 1225, 1400].map((t) => rounded(animationProgress(a, t)))).toEqual([0, 0.25, 0.75, 0.25, 0]);
+    expect(animationProgress({ ...a, rc: 1, ar: false }, 5000)).toBe(1);
   });
 
   it("interpolates keyframes at their key times", () => {
@@ -70,7 +80,7 @@ describe("springs", () => {
   it("replaces tf and runs for the settling duration", () => {
     const a: DeclaredAnimation = { id: 1, kp: "transform.scale", b: 1000, d: 1500, from: 0.5, to: 1, sp: underdamped, tf: [0, 0, 1, 1] };
     expect(animationProgress(a, 1200)).toBeCloseTo(springProgress(underdamped, 0.2)!, 12);
-    expect(animationProgress(a, 2500)).toBeUndefined();
+    expect(animationProgress(a, 2500)).toBeCloseTo(springProgress(underdamped, 1.5)!, 12);
     expect(animationValue(a, springProgress(underdamped, 0.3)!) as number).toBeGreaterThan(1);
   });
 
@@ -80,37 +90,141 @@ describe("springs", () => {
   });
 });
 
-describe("key paths", () => {
-  const w: Wireframe = { id: 1, k: "s", f: [10, 20, 40, 60] };
+describe("key path deltas", () => {
+  const w: Wireframe = { id: 1, k: "s", f: [10, 20, 40, 60], cl: [10, 20, 40, 60], op: 0.5, cr: 4, bg: "102030ff" };
+  const layer: Rect = [0, 0, 100, 100];
+  const centre = [30, 50] as const;
+  const delta = (kp: string, before: unknown, after: unknown, anchor = centre, l = layer) => applyKeyPathDelta(w, kp, before as never, after as never, anchor, l);
 
-  it.each([
-    ["position", [100, 100], { f: [80, 70, 40, 60] }],
-    ["bounds.size", [20, 30], { f: [20, 35, 20, 30] }],
-    ["opacity", 0.25, { op: 0.25 }],
-    ["transform.translation", [5, -5], { f: [15, 15, 40, 60] }],
-    ["transform.scale", 2, { f: [-10, -10, 80, 120] }],
-    ["transform.scale", [0.5, 1], { f: [20, 20, 20, 60] }],
-    ["transform.rotation", Math.PI / 2, { rot: Math.PI / 2 }],
-    ["backgroundColor", "#336699", { bg: "336699" }],
-    ["cornerRadius", 8, { cr: 8 }],
-  ] as const)("applies %s", (kp, value, expected) => {
-    expect(applyKeyPath(w, kp, value as never)).toEqual({ ...w, ...expected });
+  it("shifts by the change in position and translation, never to the value", () => {
+    expect(delta("position", [200, 200], [210, 195]).f).toEqual([20, 15, 40, 60]);
+    expect(delta("transform.translation", [5, 5], [5, 25]).f).toEqual([10, 40, 40, 60]);
+  });
+
+  it("multiplies opacity by the ratio", () => {
+    expect(delta("opacity", 0.8, 0.4).op).toBeCloseTo(0.25);
+  });
+
+  it("scales by the ratio about the anchor", () => {
+    expect(delta("transform.scale", 0.5, 1, [10, 20]).f).toEqual([10, 20, 80, 120]);
+    expect(delta("transform.scale", [1, 2], [2, 2], [0, 0]).f).toEqual([20, 20, 80, 60]);
+    expect(delta("transform.scale", 0.5, 1, [10, 20]).cr).toBe(8);
+  });
+
+  it("turns by the change in rotation about the anchor", () => {
+    const turned = delta("transform.rotation", 0.5, 0.5 + Math.PI / 2, [30, 20]);
+    expect(turned.f.map((v) => Math.round(v))).toEqual([-20, -10, 40, 60]);
+    expect(turned.rot).toBeCloseTo(Math.PI / 2);
+  });
+
+  it("adds the change in size, colour and corner radius", () => {
+    expect(delta("bounds.size", [100, 100], [110, 90]).f).toEqual([5, 25, 50, 50]);
+    expect(delta("backgroundColor", "#000000", "#100000").bg).toBe("202030ff");
+    expect(delta("cornerRadius", 10, 16).cr).toBe(10);
+  });
+
+  it("moves a clip inside the layer with it and keeps any other", () => {
+    expect(delta("transform.translation", [0, 0], [5, 0]).cl).toEqual([15, 20, 40, 60]);
+    expect(delta("transform.translation", [0, 0], [5, 0], centre, [20, 20, 10, 10]).cl).toEqual([10, 20, 40, 60]);
   });
 
   it("ignores key paths outside the whitelist", () => {
-    for (const kp of ["position.x", "transform.translation.x", "bounds", "zPosition"]) expect(applyKeyPath(w, kp, 5)).toBe(w);
+    for (const kp of ["position.x", "transform.translation.x", "bounds", "zPosition"]) expect(delta(kp, 0, 5)).toBe(w);
   });
 });
 
+const square = (id: number, f: Rect, extra: Partial<Wireframe> = {}): Wireframe => ({ id, k: "s", f, ...extra });
+
+function timeline(snapshot: Partial<SnapshotBody>, ...mutations: [number, Partial<MutationBody>][]) {
+  const records: ReplayRecord[] = [
+    { kind: "snapshot", timeMs: 1000, sessionId: "s", sequence: 0, body: { v: 1, ts: 1000, vp: [100, 100, 1], wf: [], ...snapshot } },
+    ...mutations.map(([ts, body], i): ReplayRecord => ({ kind: "mutation", timeMs: ts, sessionId: "s", sequence: i + 1, body: { v: 1, ts, ...body } })),
+  ];
+  return buildTimeline(records);
+}
+
+const at = (t: ReturnType<typeof buildTimeline>, ms: number, id: number) => playbackStateAt(t, ms)!.wireframes.find((w) => w.id === id)!;
+
 describe("declaredAnimator", () => {
-  it("overrides the tweened frame at the playback time, between captured frames", () => {
-    const records: ReplayRecord[] = [
-      { kind: "snapshot", timeMs: 0, sessionId: "s", sequence: 0, body: { v: 1, ts: 0, vp: [100, 100, 1], wf: [{ id: 7, k: "s", f: [0, 0, 10, 10] }], an: [{ id: 7, kp: "transform.translation", b: 100, d: 1000, from: [0, 0], to: [80, 0] }] } },
-      { kind: "mutation", timeMs: 2000, sessionId: "s", sequence: 1, body: { v: 1, ts: 2000 } },
-    ];
-    const t = buildTimeline(records);
-    const x = (ms: number, animators?: []) => playbackStateAt(t, ms, { animators })!.wireframes[0]!.f[0];
-    expect([50, 600, 1100, 1500].map((ms) => x(ms))).toEqual([0, 40, 0, 0]);
-    expect(x(600, [])).toBe(0);
+  it("applies the change since the frame's ts, clamped to the animation's span", () => {
+    const t = timeline({
+      ts: 1000,
+      wf: [square(7, [40, 0, 10, 10])],
+      an: [{ id: 7, kp: "transform.translation", b: 500, d: 1000, from: [0, 0], to: [80, 0] }],
+    }, [5000, {}]);
+    expect([1000, 1250, 1500, 3000].map((ms) => at(t, ms, 7).f[0])).toEqual([40, 60, 80, 80]);
+    expect(playbackStateAt(t, 1250, { animators: [] })!.wireframes[0]!.f[0]).toBe(40);
+  });
+
+  it("does nothing before the animation begins", () => {
+    const t = timeline({ wf: [square(7, [0, 0, 10, 10])], an: [{ id: 7, kp: "opacity", b: 2000, d: 1000, from: 1, to: 0 }] }, [5000, {}]);
+    expect(at(t, 1900, 7).op).toBeUndefined();
+    expect(at(t, 2500, 7).op).toBeCloseTo(0.5);
+  });
+
+  it("moves the wireframes id through n in paint order, and size only the layer's own", () => {
+    const wf = [square(1, [0, 0, 100, 100]), square(2, [10, 10, 20, 20]), square(3, [12, 12, 5, 5]), square(4, [50, 50, 10, 10])];
+    const t = timeline({
+      wf,
+      an: [
+        { id: 2, n: 3, kp: "position", b: 1000, d: 1000, from: [20, 20], to: [30, 20] },
+        { id: 2, kp: "bounds.size", b: 1000, d: 1000, from: [20, 20], to: [30, 20] },
+      ],
+    }, [5000, {}]);
+    const s = playbackStateAt(t, 2000)!.wireframes;
+    expect(s.map((w) => w.f)).toEqual([[0, 0, 100, 100], [15, 10, 30, 20], [22, 12, 5, 5], [50, 50, 10, 10]]);
+  });
+
+  it("scales about the anchor at ts, then moves the anchor", () => {
+    const t = timeline({
+      wf: [square(1, [0, 0, 10, 10])],
+      an: [
+        { id: 1, kp: "transform.translation", b: 1000, d: 1000, from: [0, 0], to: [50, 0] },
+        { id: 1, kp: "transform.scale", b: 1000, d: 1000, from: 1, to: 2, o: [0, 0] },
+      ],
+    }, [5000, {}]);
+    expect(at(t, 2000, 1).f).toEqual([50, 0, 20, 20]);
+  });
+
+  it("skips the blend toward the next frame for what it moves", () => {
+    const t = timeline({
+      wf: [square(1, [0, 0, 10, 10]), square(2, [0, 50, 10, 10])],
+      an: [{ id: 1, kp: "transform.translation", b: 1000, d: 400, from: [0, 0], to: [40, 0] }],
+    }, [1400, { up: [{ id: 1, f: [40, 0, 10, 10] }, { id: 2, f: [40, 50, 10, 10] }] }]);
+    expect(at(t, 1200, 1).f[0]).toBeCloseTo(20);
+    expect(at(t, 1200, 2).f[0]).toBeCloseTo(20);
+    expect(at(t, 1400, 1).f[0]).toBe(40);
+  });
+});
+
+describe("scroll", () => {
+  const wf = [square(1, [0, 0, 100, 100]), square(2, [0, 0, 100, 40], { cl: [0, 0, 100, 100] }), square(3, [0, 40, 100, 40], { cl: [0, 0, 100, 100] })];
+
+  it("interpolates offsets linearly", () => {
+    expect(scrollOffsetAt([[0, 0, 0], [100, 0, 50], [200, 0, 50]], 50)).toEqual([0, 25]);
+    expect(scrollOffsetAt([[0, 0, 0], [100, 0, 50]], 500)).toEqual([0, 50]);
+  });
+
+  it("shifts the range by the offset change since ts from display-rate samples, keeping each clip", () => {
+    const t = timeline(
+      { wf, sc: [1, 2, 3, 0, 0] },
+      [1500, { ss: [[1, 1100, 0, 0], [1, 1200, 0, 20], [1, 1300, 0, 30]], sc: [1, 2, 3, 0, 30], up: [{ id: 2, f: [0, -30, 100, 40] }, { id: 3, f: [0, 10, 100, 40] }] }],
+    );
+    expect(at(t, 1150, 2).f[1]).toBeCloseTo(-10);
+    expect(at(t, 1250, 3).f[1]).toBeCloseTo(15);
+    expect(at(t, 1250, 3).cl).toEqual([0, 0, 100, 100]);
+    expect(at(t, 1250, 1).f).toEqual([0, 0, 100, 100]);
+    expect(at(t, 1500, 2).f[1]).toBe(-30);
+  });
+
+  it("keeps other containers when a mutation changes one", () => {
+    const t = timeline({ wf, sc: [[1, 2, 2, 0, 0], [9, 3, 3, 0, 0]] }, [2000, { sc: [1, 2, 2, 0, 10] }]);
+    expect(t.frames[1]!.scroll).toEqual([{ container: 9, first: 3, last: 3, x: 0, y: 0 }, { container: 1, first: 2, last: 2, x: 0, y: 10 }]);
+  });
+
+  it("drops malformed tuples", () => {
+    const t = timeline({ wf, sc: [[1, 2, 2, 0], [1, 2, 2, 0, "x"]] as never }, [2000, { ss: [1, "a", 0, 0] as never }]);
+    expect(t.frames[0]!.scroll).toBeUndefined();
+    expect(t.scrollOffsets?.size).toBe(0);
   });
 });

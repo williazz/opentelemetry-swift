@@ -23,3 +23,15 @@ export function lerpColor(a: string | undefined, b: string | undefined, p: numbe
   return hex2(lerp(from[0], to[0], p)) + hex2(lerp(from[1], to[1], p)) + hex2(lerp(from[2], to[2], p)) + hex2(lerp(from[3], to[3], p));
 }
 
+
+/**
+ * Shifts `base` by the change from `from` to `to`, channel by channel and clamped, for colours given as
+ * `RRGGBB` or `RRGGBBAA` hex; a missing `base` starts from `from`.
+ */
+export function shiftColor(base: string | undefined, from: string, to: string): string | undefined {
+  const cf = rgba(from);
+  const ct = rgba(to);
+  const cb = base ? rgba(base) : cf;
+  if (!cf || !ct || !cb) return base;
+  return hex2(cb[0] + ct[0] - cf[0]) + hex2(cb[1] + ct[1] - cf[1]) + hex2(cb[2] + ct[2] - cf[2]) + hex2(cb[3] + ct[3] - cf[3]);
+}
