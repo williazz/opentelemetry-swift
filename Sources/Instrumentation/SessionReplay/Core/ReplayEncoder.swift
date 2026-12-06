@@ -12,10 +12,13 @@ public struct ReplayCaptureStats: Equatable, Sendable {
   public var walks: Int
   /// Main-thread time those walks took, in microseconds.
   public var mainThreadMicros: Int
+  /// The longest single walk since the previous record, in microseconds.
+  public var slowestWalkMicros: Int
 
-  public init(walks: Int = 0, mainThreadMicros: Int = 0) {
+  public init(walks: Int = 0, mainThreadMicros: Int = 0, slowestWalkMicros: Int = 0) {
     self.walks = walks
     self.mainThreadMicros = mainThreadMicros
+    self.slowestWalkMicros = slowestWalkMicros
   }
 }
 
@@ -36,7 +39,7 @@ enum ReplayEncoder {
     json.closeArray()
     write(animations: frame.animations, to: &json)
     if !frame.scrolls.isEmpty { write(scrolls: frame.scrolls, to: &json) }
-    json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros)])
+    json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros), Double(stats.slowestWalkMicros)])
     json.close()
     return json.output
   }
@@ -108,7 +111,7 @@ enum ReplayEncoder {
       }
       json.closeArray()
     }
-    json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros)])
+    json.key("st"); json.numbers([Double(stats.walks), Double(stats.mainThreadMicros), Double(stats.slowestWalkMicros)])
     json.close()
     return json.output
   }

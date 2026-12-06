@@ -207,8 +207,8 @@ def test_privacy_check_fails_on_a_sent_secret_and_a_touch_in_a_quiet_step():
     assert "control step recorded no touch: focus" in result["failures"]
 
 def test_gap_cost_splits_bytes_by_motion_and_takes_the_walk_tail_per_interval():
-    bodies = [{"v": 1, "ts": 1000, "st": [1, 2000]}, {"v": 1, "ts": 1100, "st": [2, 3000], "up": []},
-              {"v": 1, "ts": 2000, "st": [4, 23000]}]
+    bodies = [{"v": 1, "ts": 1000, "st": [1, 2000, 2000]}, {"v": 1, "ts": 1100, "st": [2, 3000, 1000], "up": []},
+              {"v": 1, "ts": 2000, "st": [4, 23000, 17000]}]
     records = [{"eventName": "session.replay.mutation", "body": {"stringValue": json.dumps(b)}} for b in bodies]
     with tempfile.TemporaryDirectory() as directory:
         run_dir = Path(directory)
@@ -220,6 +220,8 @@ def test_gap_cost_splits_bytes_by_motion_and_takes_the_walk_tail_per_interval():
         result = gap_cost.measure(run_dir)
     assert result["walk_ms_interval_p50"] == 10.0
     assert result["walk_ms_interval_p99"] == 10.0
+    assert result["walk_ms_max"] == 17.0
+    assert result["slow_walk_records"] == 1
     motion_bytes = sum(len(json.dumps(b).encode()) for b in bodies[:2])
     assert result["body_kb_per_min_motion"] == round(motion_bytes / 1024 / (0.5 / 60), 1)
     assert result["arm"] == "c1"

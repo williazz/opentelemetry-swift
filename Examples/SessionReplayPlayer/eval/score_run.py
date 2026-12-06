@@ -340,7 +340,7 @@ def cost_metrics(run_dir: Path, run: dict[str, Any], session_id: str | None, fra
             out[f"{key}_raw_bytes_per_min"] = round(sum(r.get("raw_bytes", 0) for r in group) / minutes)
     walks = [(f["timeMs"], f["stats"]) for f in frames if f.get("stats")]
     if len(walks) >= 2:
-        (t0, (w0, us0)), (t1, (w1, us1)) = walks[0], walks[-1]
+        (t0, (w0, us0, *_)), (t1, (w1, us1, *_)) = walks[0], walks[-1]
         out["walks"] = w1 - w0
         out["main_thread_ms_per_min"] = round((us1 - us0) / 1000 / max(1e-9, (t1 - t0) / 60000), 2)
         out["main_thread_ms_per_walk"] = round((us1 - us0) / 1000 / (w1 - w0), 3) if w1 > w0 else None

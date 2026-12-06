@@ -52,6 +52,7 @@ final class ReplayRecorder: @unchecked Sendable {
   func countWalk(mainThreadMicros: Int) {
     stats.walks += 1
     stats.mainThreadMicros += mainThreadMicros
+    stats.slowestWalkMicros = max(stats.slowestWalkMicros, mainThreadMicros)
   }
 
   func addTouches(_ touches: [ReplayTouch]) {
@@ -225,5 +226,6 @@ final class ReplayRecorder: @unchecked Sendable {
       .setAttributes(attributes)
       .emit()
     sequence += 1
+    if eventName != ReplayConstants.resourceEvent { stats.slowestWalkMicros = 0 }
   }
 }

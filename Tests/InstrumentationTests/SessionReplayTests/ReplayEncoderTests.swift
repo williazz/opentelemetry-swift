@@ -22,14 +22,14 @@ final class ReplayEncoderTests: XCTestCase {
       Wireframe(id: 4, kind: .placeholder, frame: ReplayRect(x: 0, y: 100, width: 390, height: 300), label: "web"),
     ]
 
-    let json = ReplayEncoder.snapshot(frame(wireframes), stats: ReplayCaptureStats(walks: 3, mainThreadMicros: 4500))
+    let json = ReplayEncoder.snapshot(frame(wireframes), stats: ReplayCaptureStats(walks: 3, mainThreadMicros: 4500, slowestWalkMicros: 2100))
 
     XCTAssertEqual(json, """
     {"v":1,"ts":1700000000000,"vp":[390,844,3],"scr":"Home","wf":[\
     {"id":1,"k":"s","f":[0,0,390,844],"bg":"ffffff","cr":12,"op":0.5},\
     {"id":2,"k":"t","f":[16,60,200,20],"cl":[0,50,390,700],"t":{"v":"Top \\"stories\\"","c":"00000080","s":17.5,"b":1,"a":"c"}},\
     {"id":3,"k":"t","f":[10,10,200,20],"t":{"m":6,"c":"000000","s":17}},\
-    {"id":4,"k":"p","f":[0,100,390,300],"lb":"web"}],"st":[3,4500]}
+    {"id":4,"k":"p","f":[0,100,390,300],"lb":"web"}],"st":[3,4500,2100]}
     """)
   }
 
@@ -48,7 +48,7 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertEqual(json, """
     {"v":1,"ts":1700000000500,"scr":"Detail",\
     "add":[[5,{"id":6,"k":"t","f":[10,10,200,20],"t":{"v":"Hi","c":"000000","s":17}}]],\
-    "up":[{"id":5,"f":[4,0,100,100],"cl":null}],"tch":[[1700000000250,0,10,21]],"st":[1,9]}
+    "up":[{"id":5,"f":[4,0,100,100],"cl":null}],"tch":[[1700000000250,0,10,21]],"st":[1,9,0]}
     """)
   }
 

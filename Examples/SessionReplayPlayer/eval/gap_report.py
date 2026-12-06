@@ -33,7 +33,8 @@ BOOTSTRAP_RESAMPLES = 10_000
 FIDELITY = ("text_recall", "recall_iou50", "screen_agreement", "ssim_edges")
 COST = {"main_thread_share": ("cost", "main_thread_share"), "main_thread_ms_per_walk": ("cost", "main_thread_ms_per_walk"),
         "logs_wire_kb_per_min": ("cost", "v1_logs_wire_bytes_per_min"), "walks": ("cost", "walks")}
-GAP_COST = ("walk_ms_interval_p50", "walk_ms_interval_p99", "body_kb_per_min_motion", "body_kb_per_min_still", "rss_mb_p50")
+GAP_COST = ("walk_ms_interval_p50", "walk_ms_interval_p99", "walk_ms_max", "slow_walk_records", "body_kb_per_min_motion",
+            "body_kb_per_min_still", "rss_mb_p50")
 
 
 def p50_of(value: Any) -> float | None:

@@ -156,8 +156,11 @@ final class ReplayRecorderTests: XCTestCase {
     recorder.countWalk(mainThreadMicros: 800)
 
     recorder.record(frame([shape(1, 0, 0, 390, 844)]))
+    recorder.countWalk(mainThreadMicros: 500)
+    recorder.record(frame([shape(1, 0, 0, 390, 800)], at: 1))
 
-    XCTAssertEqual(try logs.body(0)["st"] as? [Int], [2, 2000])
+    XCTAssertEqual(try logs.body(0)["st"] as? [Int], [2, 2000, 1200])
+    XCTAssertEqual(try logs.body(1)["st"] as? [Int], [3, 2500, 500])
   }
 
   func testSnapshotsAndMutationsCarryTheAnnouncedScreenNameAndResourcesDoNot() {

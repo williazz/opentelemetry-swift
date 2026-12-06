@@ -9,6 +9,9 @@ the recording moved; without it (replay off) they are left out. Writes eval/gap-
 - walk_ms_interval_p99: p99 over consecutive replay records of (walk µs added) / (walks added), the
   mean walk time in each interval. Records carry cumulative walk counters (`st`), not single walks,
   so this is the closest tail the wire allows, and it is at most the true p99 walk.
+- walk_ms_max and slow_walk_records: the longest single walk, and the number of records whose
+  interval held a walk over one 60 Hz frame (16.7 ms), from the third `st` counter, the longest walk
+  since the previous record. None when the SDK predates that counter.
 - body_kb_per_min_motion and body_kb_per_min_still: replay record body bytes per minute of motion
   or still time, by the motion flag of the 30 fps sample nearest each record's `ts`.
 - rss_mb_p50: the app's resident memory from Revyl's perf stream.
@@ -18,6 +21,8 @@ import bisect
 import csv
 import json
 from pathlib import Path
+
+FRAME_MS = 1000 / 60
 
 
 def replay_bodies(logs: Path) -> list[dict]:
@@ -44,7 +49,8 @@ def percentile(values: list[float], q: float) -> float | None:
 def measure(run_dir: Path) -> dict:
     bodies = replay_bodies(run_dir / "logs.jsonl")
     counters = sorted((b["ts"], b["st"]) for b in bodies if b["st"] and b["ts"])
-    interval_ms = [(us1 - us0) / 1000 / (w1 - w0) for (_, (w0, us0)), (_, (w1, us1)) in zip(counters, counters[1:]) if w1 > w0]
+    interval_ms = [(c1[1] - c0[1]) / 1000 / (c1[0] - c0[0]) for (_, c0), (_, c1) in zip(counters, counters[1:]) if c1[0] > c0[0]]
+    slowest_ms = [st[2] / 1000 for _, st in counters if len(st) > 2]
 
     motion_csv = run_dir / "eval" / "motion-step.csv"
     samples = list(csv.DictReader(motion_csv.open())) if motion_csv.exists() else []
@@ -78,6 +84,8 @@ def measure(run_dir: Path) -> dict:
         "run_id": run.get("run_id"), "arm": run.get("arm"),
         "walk_ms_interval_p50": round(percentile(interval_ms, 0.5), 3) if interval_ms else None,
         "walk_ms_interval_p99": round(percentile(interval_ms, 0.99), 3) if interval_ms else None,
+        "walk_ms_max": round(max(slowest_ms), 3) if slowest_ms else None,
+        "slow_walk_records": sum(ms > FRAME_MS for ms in slowest_ms) if slowest_ms else None,
         "body_kb_per_min_motion": round(motion_bytes / 1024 / motion_minutes, 1) if motion_minutes else None,
         "body_kb_per_min_still": round(still_bytes / 1024 / still_minutes, 1) if still_minutes else None,
         "rss_mb_p50": round(percentile(rss, 0.5), 1) if rss else None,
