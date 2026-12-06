@@ -92,9 +92,9 @@ public struct SessionReplayConfig: Sendable {
               maximumWireframes: Int = 1500,
               maximumImageDimension: Int = 96,
               recordsTouches: Bool = false,
-              walksOnChange: Bool = true,
-              capturesAnimations: Bool = true,
-              samplesScrolling: Bool = true) {
+              walksOnChange: Bool = false,
+              capturesAnimations: Bool = false,
+              samplesScrolling: Bool = false) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
     self.minimumInterval = max(0.05, minimumInterval)
