@@ -1,0 +1,21 @@
+{
+  "name": "wikipedia-v1",
+  "flush_wait": 8,
+  "launch_env": ["year-in-review-feature-announcement-2026=<74727565>"],
+  "steps": [
+    {"name": "welcome loads", "action": "wait", "screen": "welcome", "wait": 8},
+    {"name": "next to privacy", "action": "tap", "x": 401, "y": 891, "screen": "privacy", "wait": 2},
+    {"name": "next to languages", "action": "tap", "x": 401, "y": 891, "screen": "languages", "wait": 2},
+    {"name": "next to topics", "action": "tap", "x": 401, "y": 891, "screen": "topics", "wait": 2},
+    {"name": "skip topics", "action": "tap", "x": 52, "y": 891, "screen": "explore", "wait": 5},
+    {"name": "scroll explore feed", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "explore", "wait": 2},
+    {"name": "search tab", "action": "tap", "x": 372, "y": 905, "screen": "search", "wait": 2},
+    {"name": "type query", "action": "type", "x": 220, "y": 138, "text": "Ada Lovelace", "screen": "results", "wait": 3},
+    {"name": "open first result", "action": "tap", "x": 150, "y": 190, "screen": "article", "wait": 6},
+    {"name": "scroll article", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "article", "wait": 2},
+    {"name": "scroll article back", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "article", "wait": 2},
+    {"name": "back to results", "action": "tap", "x": 72, "y": 84, "screen": "results", "wait": 2},
+    {"name": "cancel search", "action": "tap", "x": 397, "y": 84, "screen": "search", "wait": 2},
+    {"name": "home tab", "action": "tap", "x": 67, "y": 905, "screen": "explore", "wait": 3}
+  ]
+}
