@@ -34,13 +34,17 @@ export {
   type ReplaySource,
 } from "./source.js";
 export {
+  ANIMATION_KEY_PATHS,
   animationProgress,
   animationValue,
   applyKeyPath,
   cubicBezier,
   declaredAnimator,
+  springProgress,
+  type AnimationKeyPath,
   type AnimationValue,
   type Animator,
   type DeclaredAnimation,
+  type Spring,
   type TimingFunction,
 } from "./animation.js";

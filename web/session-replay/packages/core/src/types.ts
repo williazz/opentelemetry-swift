@@ -28,6 +28,8 @@ export interface Wireframe {
   t?: WireframeText;
   im?: string;
   lb?: string;
+  /** Rotation in radians about the frame's centre, set by a declared `transform.rotation` animation. */
+  rot?: number;
 }
 
 export type WireframeUpdate = { id: number } & { [K in Exclude<keyof Wireframe, "id">]?: Wireframe[K] | null };

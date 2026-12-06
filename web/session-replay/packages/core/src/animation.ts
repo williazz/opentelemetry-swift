@@ -8,44 +8,61 @@ import type { Timeline, Wireframe } from "./types.js";
  */
 export type Animator = (state: PlaybackState, timeline: Timeline) => PlaybackState;
 
-export type TimingFunction = "linear" | "easeIn" | "easeOut" | "easeInEaseOut" | "default" | [x1: number, y1: number, x2: number, y2: number];
+/** A cubic Bézier timing curve's control points, as `CAMediaTimingFunction(controlPoints:)` takes them. */
+export type TimingFunction = [c1x: number, c1y: number, c2x: number, c2y: number];
+
+/** `CASpringAnimation`'s parameters. */
+export type Spring = [mass: number, stiffness: number, damping: number, initialVelocity: number];
+
+/** The key paths declared animations may change. */
+export const ANIMATION_KEY_PATHS = [
+  "position",
+  "bounds.size",
+  "opacity",
+  "transform.translation",
+  "transform.scale",
+  "transform.rotation",
+  "backgroundColor",
+  "cornerRadius",
+] as const;
+
+export type AnimationKeyPath = (typeof ANIMATION_KEY_PATHS)[number];
 
 /**
- * A declared animation on one wireframe, after Core Animation's `CABasicAnimation` and `CAKeyframeAnimation`.
- * Proposed wire shape (not yet emitted by the SDK): an `an` array on snapshot and mutation bodies, each item
- * `{id, kp, b, d, from?, to?, kf?, kt?, tf?, rc?, ar?}`.
+ * A declared animation on one wireframe, after Core Animation's `CABasicAnimation`, `CAKeyframeAnimation` and
+ * `CASpringAnimation`: an item of the optional `an` list on snapshot and mutation bodies.
  */
 export interface DeclaredAnimation {
   /** Wireframe id. */
   id: number;
-  /** Key path: `opacity`, `backgroundColor`, `cornerRadius`, `position`, `position.x`, `position.y`, `bounds.size`, `transform.translation.x`, `transform.translation.y`, `transform.scale`. */
-  kp: string;
-  /** Begin time, epoch milliseconds. */
+  /** Key path; an animation on any other key path is ignored. */
+  kp: AnimationKeyPath;
+  /** Begin time, epoch milliseconds on the app clock, the clock of the body's `ts`. */
   b: number;
-  /** Duration of one cycle, milliseconds. */
+  /** Duration of one cycle in milliseconds; for a spring, its settling duration. */
   d: number;
   from?: AnimationValue;
   to?: AnimationValue;
-  /** Keyframe values; overrides `from` and `to`. */
+  /** Keyframe values; override `from` and `to`. */
   kf?: AnimationValue[];
   /** Keyframe times, 0 to 1, one per keyframe; evenly spaced when absent. */
   kt?: number[];
+  /** Timing curve; linear when absent, as in Core Animation. */
   tf?: TimingFunction;
-  /** Repeat count; `Infinity` is sent as `-1`. Default `1`. */
+  /** Spring parameters; when present, the spring replaces `tf`. */
+  sp?: Spring;
+  /** Repeat count, as `repeatCount`; `-1` repeats forever. Default `1`. */
   rc?: number;
-  /** Whether each cycle plays back in reverse. */
+  /** Whether each cycle plays back in reverse, as `autoreverses`. */
   ar?: boolean;
 }
 
+/**
+ * A key path's value, in points: a number (`opacity`, `cornerRadius`, `transform.rotation` in radians,
+ * a uniform `transform.scale`), a pair (`position`, `bounds.size`, `transform.translation`, a per-axis
+ * `transform.scale`) or a hex colour (`backgroundColor`, `RRGGBB` or `RRGGBBAA`, with or without `#`).
+ */
 export type AnimationValue = number | string | [number, number];
-
-const BEZIER: Record<string, [number, number, number, number]> = {
-  linear: [0, 0, 1, 1],
-  easeIn: [0.42, 0, 1, 1],
-  easeOut: [0, 0, 0.58, 1],
-  easeInEaseOut: [0.42, 0, 0.58, 1],
-  default: [0.25, 0.1, 0.25, 1],
-};
 
 /** Evaluates a cubic Bézier timing curve at `x`, as CSS and Core Animation do. */
 export function cubicBezier([x1, y1, x2, y2]: readonly [number, number, number, number], x: number): number {
@@ -65,12 +82,39 @@ export function cubicBezier([x1, y1, x2, y2]: readonly [number, number, number, 
   return sample(y1, y2, t);
 }
 
-function timing(tf: TimingFunction | undefined, p: number): number {
-  const curve = Array.isArray(tf) ? tf : BEZIER[tf ?? "default"] ?? BEZIER.default!;
-  return cubicBezier(curve, p);
+/**
+ * Returns a spring's progress from `from` (0) to `to` (1) after `seconds`, solving the damped harmonic
+ * oscillator `CASpringAnimation` models: `mass·x″ + damping·x′ + stiffness·x = 0`, where `x` is the distance
+ * left to `to` as a fraction of the whole, starting at 1 with velocity `-initialVelocity`. Underdamped
+ * springs overshoot past 1; critically damped and overdamped ones approach it without crossing.
+ * Returns `undefined` for a mass or stiffness that isn't positive.
+ */
+export function springProgress([mass, stiffness, damping, initialVelocity]: readonly [number, number, number, number], seconds: number): number | undefined {
+  if (!(mass > 0 && stiffness > 0 && damping >= 0)) return undefined;
+  const w0 = Math.sqrt(stiffness / mass);
+  const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+  const v0 = -(initialVelocity || 0);
+  const t = Math.max(0, seconds);
+  let x: number;
+  if (zeta < 1) {
+    const wd = w0 * Math.sqrt(1 - zeta * zeta);
+    x = Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + ((zeta * w0 + v0) / wd) * Math.sin(wd * t));
+  } else if (zeta === 1) {
+    x = Math.exp(-w0 * t) * (1 + (v0 + w0) * t);
+  } else {
+    const root = w0 * Math.sqrt(zeta * zeta - 1);
+    const r1 = -zeta * w0 + root;
+    const r2 = -zeta * w0 - root;
+    const c2 = (v0 - r1) / (r2 - r1);
+    x = (1 - c2) * Math.exp(r1 * t) + c2 * Math.exp(r2 * t);
+  }
+  return 1 - x;
 }
 
-/** Returns the cycle progress of `animation` at `timeMs`, 0 to 1, or `undefined` when it isn't running. */
+/**
+ * Returns the progress of `animation` at `timeMs` from its first value (0) to its last (1), or `undefined`
+ * when it isn't running. A spring's progress passes 1 when it overshoots.
+ */
 export function animationProgress(animation: DeclaredAnimation, timeMs: number): number | undefined {
   if (!(animation.d > 0) || timeMs < animation.b) return undefined;
   const repeat = animation.rc === undefined ? 1 : animation.rc < 0 ? Infinity : animation.rc;
@@ -78,18 +122,21 @@ export function animationProgress(animation: DeclaredAnimation, timeMs: number):
   const total = repeat * (animation.ar ? 2 : 1);
   if (cycles >= total) return undefined;
   const cycle = Math.floor(cycles);
-  const within = cycles - cycle;
-  return timing(animation.tf, animation.ar && cycle % 2 === 1 ? 1 - within : within);
+  const within = animation.ar && cycle % 2 === 1 ? 1 - (cycles - cycle) : cycles - cycle;
+  if (animation.sp) return springProgress(animation.sp, (within * animation.d) / 1000);
+  return animation.tf ? cubicBezier(animation.tf, within) : within;
 }
+
+const hex = (v: string) => (v.startsWith("#") ? v.slice(1) : v);
 
 function mix(a: AnimationValue, b: AnimationValue, p: number): AnimationValue {
   if (typeof a === "number" && typeof b === "number") return a + (b - a) * p;
   if (Array.isArray(a) && Array.isArray(b)) return [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
-  if (typeof a === "string" && typeof b === "string") return lerpColor(a, b, p) ?? b;
+  if (typeof a === "string" && typeof b === "string") return lerpColor(hex(a), hex(b), Math.min(1, Math.max(0, p))) ?? hex(b);
   return p < 0.5 ? a : b;
 }
 
-/** Returns the animated value at cycle progress `p`. */
+/** Returns the animated value at progress `p`; progress past 0 or 1 extrapolates the nearest segment. */
 export function animationValue(animation: DeclaredAnimation, p: number): AnimationValue | undefined {
   const frames = animation.kf ?? (animation.from !== undefined && animation.to !== undefined ? [animation.from, animation.to] : undefined);
   if (!frames?.length) return undefined;
@@ -98,36 +145,33 @@ export function animationValue(animation: DeclaredAnimation, p: number): Animati
   let i = 0;
   while (i < times.length - 2 && p > times[i + 1]!) i++;
   const span = times[i + 1]! - times[i]!;
-  return mix(frames[i]!, frames[i + 1]!, span > 0 ? Math.min(1, Math.max(0, (p - times[i]!) / span)) : 1);
+  return mix(frames[i]!, frames[i + 1]!, span > 0 ? (p - times[i]!) / span : 1);
 }
 
-/** Applies one key path's value to a wireframe, returning a new wireframe. */
+/**
+ * Applies one key path's value to a wireframe, returning a new wireframe; any other key path leaves it as is.
+ * Transforms apply to the captured frame about its centre, Core Animation's default anchor point.
+ */
 export function applyKeyPath(w: Wireframe, keyPath: string, value: AnimationValue): Wireframe {
   const [x, y, width, height] = w.f;
-  const num = (v: AnimationValue) => (typeof v === "number" ? v : Array.isArray(v) ? v[0] : Number.NaN);
+  const pair = Array.isArray(value) ? value : typeof value === "number" ? ([value, value] as [number, number]) : undefined;
   switch (keyPath) {
     case "opacity":
-      return { ...w, op: num(value) };
+      return typeof value === "number" ? { ...w, op: value } : w;
     case "backgroundColor":
-      return typeof value === "string" ? { ...w, bg: value } : w;
+      return typeof value === "string" ? { ...w, bg: hex(value) } : w;
     case "cornerRadius":
-      return { ...w, cr: num(value) };
+      return typeof value === "number" ? { ...w, cr: value } : w;
     case "position":
       return Array.isArray(value) ? { ...w, f: [value[0] - width / 2, value[1] - height / 2, width, height] } : w;
-    case "position.x":
-      return { ...w, f: [num(value) - width / 2, y, width, height] };
-    case "position.y":
-      return { ...w, f: [x, num(value) - height / 2, width, height] };
     case "bounds.size":
       return Array.isArray(value) ? { ...w, f: [x + (width - value[0]) / 2, y + (height - value[1]) / 2, value[0], value[1]] } : w;
-    case "transform.translation.x":
-      return { ...w, f: [x + num(value), y, width, height] };
-    case "transform.translation.y":
-      return { ...w, f: [x, y + num(value), width, height] };
-    case "transform.scale": {
-      const s = num(value);
-      return { ...w, f: [x + (width * (1 - s)) / 2, y + (height * (1 - s)) / 2, width * s, height * s] };
-    }
+    case "transform.translation":
+      return Array.isArray(value) ? { ...w, f: [x + value[0], y + value[1], width, height] } : w;
+    case "transform.scale":
+      return pair ? { ...w, f: [x + (width * (1 - pair[0])) / 2, y + (height * (1 - pair[1])) / 2, width * pair[0], height * pair[1]] } : w;
+    case "transform.rotation":
+      return typeof value === "number" ? { ...w, rot: value } : w;
     default:
       return w;
   }

@@ -102,7 +102,7 @@ A `ReplayLoader` is an async function `({ sessionId, cursor, signal }) => ({ rec
 
 The SDK walks the view tree every 0.25 to 2 seconds, so captured frames are samples. Between two frames, each wireframe present in both is blended by `id`: frame, clip, opacity, corner radius, border width, and background, border and text colours. Wireframes only in the earlier frame fade out in place; ones only in the later frame fade in. Frames closer together than `tween-ms` are treated as samples of one continuous motion and interpolated across the whole gap; after a longer gap the change eases in over the last `tween-ms` before the frame that shows it, so frames still appear at their capture times.
 
-After tweening, *animators* may change what is drawn. The default one runs declared animations (a proposed `an` array of Core Animation-style animations on snapshot and mutation bodies) at the playback time, so SDK-declared motion runs at the display's refresh rate. The SDK doesn't emit them yet.
+After tweening, *animators* may change what is drawn. The default one plays declared animations, the `an` list of Core Animation animations on snapshot and mutation bodies (cubic Bézier timing and springs included; see [declared animations](../core/README.md#declared-animations)), at the playback time, so SDK-declared motion runs at the display's refresh rate.
 
 Drawing happens in `requestAnimationFrame` while playing and on demand while paused. Touches show as rings that grow and fade for 700 ms. The frame keeps the device's aspect ratio and fits the element's content box, at the device pixel ratio, as the element resizes. When the tab is hidden, playback pauses, and resumes when it is visible again.
 

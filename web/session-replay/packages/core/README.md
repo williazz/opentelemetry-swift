@@ -39,8 +39,10 @@ flowchart LR
   - : Returns the `PlaybackState` to draw at `timeMs`: the captured frame, or a blend toward the next, then each animator's changes.
 - `tweenWireframes(from, to, progress)`, `lerpColor(a, b, progress)`
   - : The blending behind `playbackStateAt`.
-- `declaredAnimator`, `animationProgress`, `animationValue`, `applyKeyPath`, `cubicBezier`
-  - : The default animator for declared Core Animation-style animations, and its parts.
+- `declaredAnimator`
+  - : The default animator: it plays each body's declared animations (`an`, below) at the playback time, overriding the tweened frame, so declared motion runs at the display's refresh rate whatever the capture interval.
+- `animationProgress(animation, timeMs)`, `animationValue(animation, progress)`, `applyKeyPath(wireframe, keyPath, value)`, `cubicBezier(points, x)`, `springProgress(spring, seconds)`, `ANIMATION_KEY_PATHS`
+  - : The parts of `declaredAnimator`. `springProgress` solves the damped harmonic oscillator `CASpringAnimation` models, `mass·x″ + damping·x′ + stiffness·x = 0`, exactly for underdamped, critically damped and overdamped springs.
 - `toSessionFile(records, sessionId, resource?)`, `fromSessionFile(file)`
   - : Pack one session as a `SessionFile` and back. Bodies are copied as captured; resource attributes are cut to `SESSION_FILE_RESOURCE_KEYS`.
 - `renderAt(ctx, timeline, timeMs, { scale?, images?, tweenMs?, animators?, touches? })` (from `@otel-session-replay/core/render`)
@@ -69,6 +71,24 @@ otel-session-replay render <logs or session file>... --output <dir> [--fps 30 | 
 A session file is JSON: `{ format: "otel-session-replay", version: 1, session: { id, startMs, endMs }, resource, records }`, where each record is `[offsetMs, kind, body, sequence?, screen?]` and `kind` is `s`, `m`, `r` or `c` for snapshot, mutation, resource and click. The 70-second Replay Lab fixture is 249 KB as JSON and 79 KB gzipped, from 379 KB of OTLP JSON.
 
 Timeline order is by `sequence` where records carry it, else by time. A mutation before the first snapshot is dropped. A frame's screen is `app.screen.name` when the record has it, else the body's `scr`.
+
+### Declared animations
+
+Snapshot and mutation bodies may carry an optional `an` list of Core Animation animations, each `{id, kp, b, d, from?, to?, kf?, kt?, tf?, sp?, rc?, ar?}`:
+
+| Key | Meaning |
+| --- | --- |
+| `id` | The wireframe it animates |
+| `kp` | Key path: `position`, `bounds.size`, `opacity`, `transform.translation`, `transform.scale`, `transform.rotation`, `backgroundColor` or `cornerRadius`; any other is ignored |
+| `b` | Begin time, epoch milliseconds on the app clock, the clock of `ts` |
+| `d` | Duration of one cycle in milliseconds; for a spring, its settling duration |
+| `from`, `to` | Values in points: a number, a `[x, y]` or `[width, height]` pair, radians for `transform.rotation`, a number or pair for `transform.scale`, hex for `backgroundColor` |
+| `kf`, `kt` | Keyframe values and their times from 0 to 1, overriding `from` and `to`; times are evenly spaced when absent |
+| `tf` | Timing curve as cubic Bézier control points `[c1x, c1y, c2x, c2y]`; linear when absent |
+| `sp` | `CASpringAnimation`'s `[mass, stiffness, damping, initialVelocity]`; replaces `tf` |
+| `rc`, `ar` | `repeatCount` (`-1` forever, default 1) and `autoreverses` |
+
+Transforms apply to the captured frame about its centre, Core Animation's default anchor point. A player that ignores `an` still steps between captured frames.
 
 ## Examples
 

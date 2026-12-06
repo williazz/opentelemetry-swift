@@ -6,7 +6,7 @@ import type { Timeline, Touch, Wireframe } from "./types.js";
 /** The subset of `CanvasRenderingContext2D` the renderer draws with, so Node canvases work too. */
 export type Canvas2D = Pick<
   CanvasRenderingContext2D,
-  | "save" | "restore" | "scale" | "translate" | "beginPath" | "closePath" | "moveTo" | "lineTo" | "arc" | "arcTo"
+  | "save" | "restore" | "scale" | "translate" | "rotate" | "beginPath" | "closePath" | "moveTo" | "lineTo" | "arc" | "arcTo"
   | "rect" | "clip" | "fill" | "stroke" | "fillRect" | "strokeRect" | "clearRect" | "fillText" | "measureText" | "drawImage"
   | "fillStyle" | "strokeStyle" | "lineWidth" | "globalAlpha" | "font" | "textAlign" | "textBaseline"
 >;
@@ -166,6 +166,11 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
     ctx.beginPath();
     ctx.rect(wf.cl[0], wf.cl[1], wf.cl[2], wf.cl[3]);
     ctx.clip();
+  }
+  if (wf.rot) {
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.rotate(wf.rot);
+    ctx.translate(-(x + w / 2), -(y + h / 2));
   }
   ctx.globalAlpha = opacity;
   if (wf.k === "s") {
