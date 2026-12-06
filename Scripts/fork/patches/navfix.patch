@@ -1,0 +1,54 @@
+From 2f9a592e61024b6b2fa34de9266b64437e094411 Mon Sep 17 00:00:00 2001
+From: williazz <billy@revyl.ai>
+Date: Sun, 6 Dec 2026 08:36:24 +0000
+Subject: [PATCH] fix(fork): run each screen-navigation step after the previous
+ one
+
+The screen-navigation launch from feat(screen) schedules all 22 steps up
+front, 1.5 s apart. When the main thread stalls past 1.5 s, the overdue
+steps run back to back and SwiftUI folds two path changes into one
+navigation. In the candidate, the other items' launches stall the main
+thread for 2.3 to 3.9 s while the simulator rasterizes glyphs, and
+ScreenNavigationTests failed that way in Integration Tests runs
+47619955035 (a pop_to went missing after a 2.28 s hang), 47625133453
+and 47625137426.
+
+Schedule each step 1.5 s after the one before it ran, and complete two
+intervals after the last step, as before. A stall now delays the steps
+after it instead of running two in one update.
+---
+ .../IntegrationTestScenario.swift              | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/Examples/HackerNewsDemo/HackerNewsDemo/IntegrationTestScenario.swift b/Examples/HackerNewsDemo/HackerNewsDemo/IntegrationTestScenario.swift
+index abf4827b..d6a106c7 100644
+--- a/Examples/HackerNewsDemo/HackerNewsDemo/IntegrationTestScenario.swift
++++ b/Examples/HackerNewsDemo/HackerNewsDemo/IntegrationTestScenario.swift
+@@ -566,11 +566,19 @@ enum ScreenNavigationScenario {
+       { NotificationCenter.default.post(name: swiftUIStep, object: step) }
+     }
+ 
+-    for (index, step) in steps.enumerated() {
+-      DispatchQueue.main.asyncAfter(deadline: .now() + stepInterval * Double(index), execute: step)
+-    }
+-    DispatchQueue.main.asyncAfter(deadline: .now() + stepInterval * Double(steps.count + 1)) {
+-      completion()
++    run(steps[...] + [{}], after: 0, completion: completion)
++  }
++
++  /// Runs each step `stepInterval` after the one before it ran, so a main thread that stalls
++  /// past the interval delays the steps after it instead of running two in one update.
++  private static func run(_ steps: ArraySlice<() -> Void>, after delay: TimeInterval, completion: @escaping () -> Void) {
++    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
++      guard let step = steps.first else {
++        completion()
++        return
++      }
++      step()
++      run(steps.dropFirst(), after: stepInterval, completion: completion)
+     }
+   }
+ }
+-- 
+2.56.1
+

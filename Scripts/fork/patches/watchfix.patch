@@ -1,0 +1,143 @@
+From 387e87ec1c8a1eb1ac760c8a17ad466dca0544fd Mon Sep 17 00:00:00 2001
+From: williazz <billy@revyl.ai>
+Date: Sun, 6 Dec 2026 03:56:43 +0000
+Subject: [PATCH] fix(fork): assert that apphang captures no stack trace on
+ watchos
+
+The AppHang README says "On watchOS no capture succeeds, because KSCrash
+suspends no thread there, so a hang carries its timing alone", but nine
+tests expected a capture on every platform. Fork CI's watchOS job failed
+them on the candidate (run 47600932090) and on feat/hangs alone (run
+47600936447), with 55 identical failures.
+
+On watchOS, the capture tests now assert that the reader returns nil and
+then skip the frame checks. The end-to-end hang and ANR tests assert the
+documented "No stack trace captured" in place of the frames. Every other
+platform runs the same assertions as before.
+---
+ .../AppHangInstrumentationTests.swift         | 14 +++++++----
+ .../KSCrashStackTraceReaderTests.swift        | 25 +++++++++++++------
+ 2 files changed, 26 insertions(+), 13 deletions(-)
+
+diff --git a/Tests/InstrumentationTests/AppHangTests/AppHangInstrumentationTests.swift b/Tests/InstrumentationTests/AppHangTests/AppHangInstrumentationTests.swift
+index 4cd2dfad..989d7eb7 100644
+--- a/Tests/InstrumentationTests/AppHangTests/AppHangInstrumentationTests.swift
++++ b/Tests/InstrumentationTests/AppHangTests/AppHangInstrumentationTests.swift
+@@ -185,7 +185,7 @@ final class AppHangInstrumentationTests: XCTestCase {
+     XCTAssertTrue(message.hasPrefix("Hang detected at "), message)
+ 
+     let stacktrace = try XCTUnwrap(hang.attributes["exception.stacktrace"]?.description)
+-    #if CrashReporting
++    #if CrashReporting && !os(watchOS)
+       XCTAssertTrue(stacktrace.contains("Thread 0:"), stacktrace)
+       XCTAssertTrue(stacktrace.contains("Binary Images:"), stacktrace)
+       XCTAssertTrue(stacktrace.contains("Hang on the main thread for 0."), stacktrace)
+@@ -215,12 +215,14 @@ final class AppHangInstrumentationTests: XCTestCase {
+ 
+     let hang = try waitForHang()
+     XCTAssertEqual(hang.attributes["exception.type"], .string("hang"))
+-    #if CrashReporting
+-      let stacktrace = try XCTUnwrap(hang.attributes["exception.stacktrace"]?.description)
++    let stacktrace = try XCTUnwrap(hang.attributes["exception.stacktrace"]?.description)
++    #if CrashReporting && !os(watchOS)
+       XCTAssertTrue(stacktrace.contains("Thread 0:"), stacktrace)
+       // A demangled specialization can still quote a mangled thunk inside it, so only a frame
+       // whose name starts mangled is a failure.
+       XCTAssertFalse(stacktrace.contains(" ($s") || stacktrace.contains(" (_$s"), "Swift names are demangled")
++    #else
++      XCTAssertEqual(stacktrace, "No stack trace captured")
+     #endif
+   }
+ 
+@@ -264,9 +266,11 @@ final class AppHangInstrumentationTests: XCTestCase {
+     let anr = try XCTUnwrap(anrs.first)
+     XCTAssertEqual(anr.attributes["exception.type"], .string("anr"))
+     XCTAssertNotNil(anr.attributes["log.record.uid"])
+-    #if CrashReporting
+-      let stacktrace = try XCTUnwrap(anr.attributes["exception.stacktrace"]?.description)
++    let stacktrace = try XCTUnwrap(anr.attributes["exception.stacktrace"]?.description)
++    #if CrashReporting && !os(watchOS)
+       XCTAssertTrue(stacktrace.contains("Thread 0:"), stacktrace)
++    #else
++      XCTAssertEqual(stacktrace, "No stack trace captured")
+     #endif
+ 
+     let deleted = expectation(for: NSPredicate { _, _ in store.load().isEmpty }, evaluatedWith: nil)
+diff --git a/Tests/InstrumentationTests/AppHangTests/KSCrashStackTraceReaderTests.swift b/Tests/InstrumentationTests/AppHangTests/KSCrashStackTraceReaderTests.swift
+index a5876953..8a3aaec5 100644
+--- a/Tests/InstrumentationTests/AppHangTests/KSCrashStackTraceReaderTests.swift
++++ b/Tests/InstrumentationTests/AppHangTests/KSCrashStackTraceReaderTests.swift
+@@ -72,11 +72,22 @@
+       return thread
+     }
+ 
++    /// KSCrash suspends no thread on watchOS, so no capture succeeds there. On watchOS this
++    /// asserts that and skips the rest of the test.
++    private func capture(_ reader: KSCrashStackTraceReader, of thread: BlockedThread) throws -> CapturedStackTrace {
++      #if os(watchOS)
++        XCTAssertNil(reader.capture(thread: thread.id), "a capture succeeded on watchOS")
++        throw XCTSkip("no stack capture succeeds on watchOS")
++      #else
++        return try XCTUnwrap(reader.capture(thread: thread.id))
++      #endif
++    }
++
+     func testCapturesABlockedThreadsFrames() throws {
+       let thread = makeBlockedThread()
+       let reader = KSCrashStackTraceReader(maxFrames: 128, includesSymbolNames: false)
+ 
+-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
++      let capture = try capture(reader, of: thread)
+ 
+       XCTAssertGreaterThan(capture.addresses.count, 1)
+       XCTAssertFalse(capture.addresses.contains(0))
+@@ -86,7 +97,7 @@
+       let thread = makeBlockedThread()
+       let reader = KSCrashStackTraceReader(maxFrames: 2, includesSymbolNames: false)
+ 
+-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
++      let capture = try capture(reader, of: thread)
+ 
+       XCTAssertEqual(capture.addresses.count, 2)
+       XCTAssertTrue(capture.isTruncated)
+@@ -95,7 +106,7 @@
+     func testFormatsACaptureAsAnAppleStyleReport() throws {
+       let thread = makeBlockedThread()
+       let reader = KSCrashStackTraceReader(maxFrames: 128, includesSymbolNames: false)
+-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
++      let capture = try capture(reader, of: thread)
+ 
+       let formatted = reader.format(capture, duration: 1.25)
+ 
+@@ -120,7 +131,7 @@
+     func testEveryImageOnTheStackIsListedOnceWithItsUUID() throws {
+       let thread = makeBlockedThread()
+       let reader = KSCrashStackTraceReader(maxFrames: 128, includesSymbolNames: false)
+-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
++      let capture = try capture(reader, of: thread)
+ 
+       let formatted = reader.format(capture, duration: 1)
+       let images = formatted.stacktrace
+@@ -138,9 +149,7 @@
+ 
+     func testSymbolNamesAreLeftOutByDefault() throws {
+       let thread = makeBlockedThread()
+-      let capture = try XCTUnwrap(
+-        KSCrashStackTraceReader(maxFrames: 8, includesSymbolNames: false).capture(thread: thread.id)
+-      )
++      let capture = try capture(KSCrashStackTraceReader(maxFrames: 8, includesSymbolNames: false), of: thread)
+ 
+       let plain = KSCrashStackTraceReader(maxFrames: 8, includesSymbolNames: false)
+         .format(capture, duration: 1).stacktrace
+@@ -156,7 +165,7 @@
+     func testSymbolNamesAreDemangled() throws {
+       let thread = makeBlockedThread()
+       let reader = KSCrashStackTraceReader(maxFrames: 32, includesSymbolNames: true)
+-      let capture = try XCTUnwrap(reader.capture(thread: thread.id))
++      let capture = try capture(reader, of: thread)
+ 
+       let stacktrace = reader.format(capture, duration: 1).stacktrace
+ 
+-- 
+2.56.1
+

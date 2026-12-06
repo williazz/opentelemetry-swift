@@ -1,0 +1,29 @@
+# The fork's patch stack, bottom to top. Tab-separated; blank lines and # comments are ignored.
+#
+# pr      <number>  <commit title>  <resolver|->  <pin sha|->
+#   An open, non-draft upstream PR by williazz. Skipped once it is merged or closed.
+# branch  <name>    <commit title>  <resolver|->
+#   A fork-only branch. Skipped when the fork has no such branch.
+# fold    <branch>  <into branch>
+#   Squashes <branch> into the item for <into branch> when <branch> exists.
+# patch   <name>
+#   Applies patches/<name>.patch with the message in patches/<name>.msg.
+#
+# items.py adds williazz's other open upstream PRs after the last pr line, and
+# fork branches linked from williazz's open upstream issues after the last
+# branch line, titled from the PR or issue.
+
+pr	1343	fix(sdk): apply attribute limits to processor-added attributes	-	-
+pr	1352	fix(sessions): publish each session transition after its own save	-	-
+pr	1321	feat(screen): record navigations and first draw for swiftui/uikit	-	-
+# Pinned: demo/timeline 9e939da0..c52919e3 makes the screen-navigation
+# integration launch hang (fork CI runs 47610765312, 47616832579, 47616834641).
+pr	1340	feat(demo): show the app's own telemetry in hackernewsdemo	timeline	0abdcd4ade077319165296b7eb3ae1c0a5615442
+branch	doc/mincore-fields	docs(applaunch): add missing app launch and resume traits	-
+branch	feat/otlp-http-retries	feat(otlp-http): retry transient failures with jittered backoff	-
+branch	feat/hangs	feat(apphang): record main-thread hangs and anrs	hangs
+branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay
+patch	hangfix
+patch	integfix
+patch	watchfix
+patch	navfix
