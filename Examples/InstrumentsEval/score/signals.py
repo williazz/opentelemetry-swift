@@ -367,12 +367,13 @@ def signposts(run):
         return any(a < span["end_ns"] and span["start_ns"] < b and i != span["span_id"] for a, b, i in lifetimes)
     # Matched on the end, which SignPostIntegration records when the span ends; its begin is when
     # the span object was started, which differs from a span's own start time when that is set.
+    unmatched = []
     for s in spans:
         start, end = run.t(s["start_ns"]), run.t(s["end_ns"])
         candidates = [(abs((x[0] + x[1]) / 1e9 - end), k) for k, x in enumerate(xs) if x[2] == s["name"] and k not in used]
         candidates = [c for c in candidates if c[0] < 0.5]
         if not candidates:
-            pairs.append(pair(run, "signpost", outcome="FN", name=s["name"], o_dur_ms=ms(end - start)))
+            unmatched.append(s)
             continue
         _, k = min(candidates)
         used.add(k)
@@ -380,13 +381,33 @@ def signposts(run):
         xs_start, xs_end = x[0] / 1e9, (x[0] + x[1]) / 1e9
         pairs.append(pair(run, "signpost", outcome="TP", name=s["name"],
                           concurrent=overlaps(s),
-                          backdated=s["scope"] in ("io.opentelemetry.lifecycle",) or s["name"].startswith("app.screen.time_to_first_draw"),
+                          backdated=backdated(s),
+                          start_err_ms=ms(start - xs_start), end_err_ms=ms(end - xs_end),
+                          dur_err_ms=ms((end - start) - (xs_end - xs_start)), o_dur_ms=ms(end - start)))
+    # A span given both an explicit start and end (app.start.pre_init) is written when it is created,
+    # long after its own end; pair what is left by name, in order.
+    for s in unmatched:
+        start, end = run.t(s["start_ns"]), run.t(s["end_ns"])
+        left = [k for k, x in enumerate(xs) if x[2] == s["name"] and k not in used]
+        if not left:
+            pairs.append(pair(run, "signpost", outcome="FN", name=s["name"], o_dur_ms=ms(end - start)))
+            continue
+        k = left[0]
+        used.add(k)
+        xs_start, xs_end = xs[k][0] / 1e9, (xs[k][0] + xs[k][1]) / 1e9
+        pairs.append(pair(run, "signpost", outcome="TP", name=s["name"], concurrent=overlaps(s), backdated=True, retimed=True,
                           start_err_ms=ms(start - xs_start), end_err_ms=ms(end - xs_end),
                           dur_err_ms=ms((end - start) - (xs_end - xs_start)), o_dur_ms=ms(end - start)))
     for k, x in enumerate(xs):
         if k not in used:
             pairs.append(pair(run, "signpost", outcome="FP", name=x[2], x_dur_ms=ms(x[1] / 1e9)))
     return pairs, metrics
+
+
+def backdated(span):
+    """Spans whose instrumentation sets an explicit start time (inventory: start_timestamp)."""
+    return (span["scope"] == "io.opentelemetry.lifecycle" or span["name"].startswith("app.screen.time_to_first_draw")
+            or span["name"] == "device.hang")
 
 
 # Launch and resume -----------------------------------------------------------------------------
@@ -418,7 +439,7 @@ def launch(run):
     if run.info["app_scenario"] not in ("launch", "bgfg") or not run.aligned:
         return pairs, metrics
     x = _launch_measurements(run, "ApplicationFirstFramePresentation")
-    spans = run.otel_spans("app.start")
+    spans = [s for s in run.otel_spans("app.start") if run.t(s["end_ns"]) > 0]
     expected_type = {"launch-cold": "cold", "launch-warm": "warm"}.get(run.info["scenario"])
     if x and spans:
         (xb, xe), s = x[0], spans[0]
@@ -499,6 +520,19 @@ def parse_ips(path):
         return json.loads(header), {}
 
 
+def kscrash_top_app_offset(report):
+    """Image offset of the first app frame in the crashed thread of an Apple-format KSCrash report."""
+    lines = report.split("\n")
+    crashed = [i for i, line in enumerate(lines) if re.match(r"Thread \d+ Crashed:", line)]
+    for line in lines[crashed[0] + 1:] if crashed else []:
+        if not line.strip():
+            break
+        match = re.match(r"\d+\s+HackerNewsDemo\s+0x[0-9a-f]+ 0x[0-9a-f]+ \+ (\d+)", line)
+        if match:
+            return int(match.group(1))
+    return None
+
+
 def crash(run):
     pairs, metrics = [], []
     crashes = run.otel_logs("device.crash")
@@ -524,6 +558,8 @@ def crash(run):
     faulting = body.get("faultingThread")
     frames = threads[faulting].get("frames", []) if faulting is not None and faulting < len(threads) else []
     images = body.get("usedImages", [])
+    app_offsets = [f.get("imageOffset") for f in frames if f.get("imageIndex") is not None and f["imageIndex"] < len(images)
+                   and "HackerNewsDemo" in (images[f["imageIndex"]].get("name") or "")]
     app_frames = [f.get("symbol") for f in frames if f.get("imageIndex") is not None and f["imageIndex"] < len(images)
                   and "HackerNewsDemo" in (images[f["imageIndex"]].get("name") or "") and f.get("symbol")]
     real = [l for l in reported if l["attributes"].get("exception.type") != "termination"]
@@ -537,6 +573,7 @@ def crash(run):
                       time_err_ms=ms((o["time_ns"] - capture_ns) / 1e9) if o and capture_ns else None,
                       ips_top_app_frame=top,
                       o_stack_has_top_app_frame=all(part in stack for part in top_parts) if (o and top_parts) else None,
+                      o_top_app_offset_match=(kscrash_top_app_offset(stack) == app_offsets[0]) if (o and app_offsets) else None,
                       o_stack_symbolicated=("CrashType" in (o["attributes"].get("exception.stacktrace") or "")) if o else None,
                       o_reports=len(reported), o_termination_reports=len(reported) - len(real)))
     return pairs, metrics

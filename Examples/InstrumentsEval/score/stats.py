@@ -5,6 +5,7 @@
 import math
 import random
 import statistics
+from fractions import Fraction
 
 
 def percentile(values, q):
@@ -25,10 +26,16 @@ def median_ci(values, level=0.95):
     if n < 6:
         return None, None, None
     best = None
+    total = 2 ** n
+    covered = total - 2
+    comb = 1
     for j in range(1, n // 2 + 1):
-        coverage = sum(math.comb(n, i) for i in range(j, n - j + 1)) / 2 ** n
-        if coverage >= level:
-            best = (j, coverage)
+        if j > 1:
+            comb = comb * (n - j + 2) // (j - 1)
+            covered -= 2 * comb
+        if covered * 10 ** 9 < round(level * 10 ** 9) * total:
+            break
+        best = (j, float(Fraction(covered, total)))
     if best is None:
         return None, None, None
     j, coverage = best

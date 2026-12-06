@@ -70,10 +70,10 @@ def number(value):
 
 
 def signpost_kind(row):
-    if row.get("concurrent") == "True":
-        return "concurrent"
     if row.get("backdated") == "True":
         return "explicit start time"
+    if row.get("concurrent") == "True":
+        return "concurrent"
     return "sequential"
 
 

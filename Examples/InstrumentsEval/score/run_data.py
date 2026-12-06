@@ -122,14 +122,16 @@ class Run:
         return start, end
 
     def _pid(self):
-        for item in self.spans + self.logs:
-            pid = item["resource"].get("process.pid")
-            if pid:
-                return int(pid)
-        for r in self.table("process-info"):
-            if (r.text("process-name") or "").startswith(APP):
-                return r.num("pid")
-        return None
+        """The app process xctrace recorded; a run can also receive spans a previous launch left unsent."""
+        recorded = {r.num("pid") for r in self.table("process-info") if (r.text("process-name") or "").startswith(APP)}
+        stamped = sorted((item.get("end_ns") or item.get("time_ns") or 0, int(item["resource"]["process.pid"]))
+                         for item in self.spans + self.logs if item["resource"].get("process.pid"))
+        for _, pid in reversed(stamped):
+            if pid in recorded:
+                return pid
+        if len(recorded) == 1:
+            return recorded.pop()
+        return stamped[-1][1] if stamped else None
 
     # OTel helpers -----------------------------------------------------------------------------
 
