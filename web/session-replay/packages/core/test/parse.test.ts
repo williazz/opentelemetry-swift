@@ -8,6 +8,7 @@ import { buildTimeline } from "../src/timeline.js";
 import { fixtureBytes, fixtureText, toSecondGeneration } from "./helpers.js";
 
 const otlpJsonl = fixtureText("otlp/replay-lab-app-replay.otlp.jsonl.gz");
+const otlpJsonlV2 = fixtureText("otlp/replay-lab-session-replay.otlp.jsonl.gz");
 
 describe("real Replay Lab exports", () => {
   it("reads the first generation (app.replay.*) from OTLP JSON Lines", () => {
@@ -28,6 +29,19 @@ describe("real Replay Lab exports", () => {
     expect(otlpJsonl).toContain('"app.replay.snapshot"');
     expect(toSecondGeneration(otlpJsonl)).not.toContain('"app.replay.');
     expect(second).toEqual(first);
+  });
+
+  it("reads the second generation (session.replay.* and app.screen.click) from a real export", () => {
+    const records = toReplayRecords(parseOtlpJson(otlpJsonlV2));
+    expect(otlpJsonlV2).not.toContain('"app.replay.');
+    const kinds = Object.groupBy(records, (r) => r.kind);
+    expect([kinds.snapshot?.length, kinds.mutation?.length, kinds.resource?.length, kinds.click?.length]).toEqual([5, 116, 25, 11]);
+    const t = buildTimeline(records);
+    expect([t.frames.length, t.gaps]).toEqual([121, []]);
+    const clicks = kinds.click!.map((c) => c.timeMs);
+    const marked = t.touches.filter((x) => clicks.some((c) => Math.abs(c - x.timeMs) <= 150));
+    expect(marked.length).toBeGreaterThan(0);
+    expect(t.touches.every((x) => x.x <= t.frames[0]!.viewport.width && x.y <= t.frames[0]!.viewport.height)).toBe(true);
   });
 
   it("reads a length-delimited OTLP protobuf stream the same as its JSON twin", async () => {
@@ -63,7 +77,17 @@ describe("session files", () => {
 
   it("matches the committed fixture exported by the CLI", async () => {
     const fixture = await parseReplayData(fixtureBytes("replay-lab.session.json.gz"));
-    expect(buildTimeline(fixture).frames).toEqual(buildTimeline(records).frames);
+    const v2 = toReplayRecords(parseOtlpJson(otlpJsonlV2));
+    expect(buildTimeline(fixture).frames).toEqual(buildTimeline(v2).frames);
+    expect(buildTimeline(fixture).touches).toEqual(buildTimeline(v2).touches);
+  });
+
+  it("keeps the masked fixture masked: no text value anywhere", async () => {
+    const masked = await parseReplayData(fixtureBytes("replay-lab-masked.session.json.gz"));
+    const texts = buildTimeline(masked).frames.flatMap((f) => f.wireframes).filter((w) => w.t);
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts.filter((w) => w.t!.v !== undefined)).toEqual([]);
+    expect(masked.some((r) => r.kind === "resource")).toBe(false);
   });
 });
 

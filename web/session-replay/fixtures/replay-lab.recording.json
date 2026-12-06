@@ -1,9 +1,10 @@
 {
   "session": "replay-lab.session.json.gz",
-  "revylSessionId": "1b53872d-7df8-468c-86be-e8faaff836f7",
-  "revylSessionUrl": "https://app.revyl.ai/sessions/1b53872d-7df8-468c-86be-e8faaff836f7",
-  "touchAnchorEpochMs": 1796546525072,
-  "videoLatencyMs": 1047.8,
-  "videoStartEpochMs": 1796546524024.2,
-  "replayStartEpochMs": 1796546526905
+  "run": "v2-shown",
+  "revylSessionId": "fbff393d-5ffe-418e-af96-b9428534c6da",
+  "revylSessionUrl": "https://app.revyl.ai/sessions/fbff393d-5ffe-418e-af96-b9428534c6da",
+  "touchAnchorEpochMs": 1796547898300,
+  "videoLatencyMs": 1028.2,
+  "videoStartEpochMs": 1796547897271.8,
+  "replayStartEpochMs": 1796547900419
 }
