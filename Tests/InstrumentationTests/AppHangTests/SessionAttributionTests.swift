@@ -12,7 +12,7 @@ import Sessions
 import XCTest
 
 /// Persistence whose next write, once armed, blocks until it is released, so a session reset can
-/// be held inside the session lock for as long as a test needs.
+/// be held mid-persistence for as long as a test needs.
 private final class BlockingSessionPersistence: SessionPersistence, @unchecked Sendable {
   let writeStarted = DispatchSemaphore(value: 0)
   private let release = DispatchSemaphore(value: 0)
@@ -86,7 +86,9 @@ final class SessionAttributionTests: XCTestCase {
       persistence.releaseWrite()
       _ = resetFinished.wait(timeout: .now() + 30)
     }
-    XCTAssertEqual(persistence.writeStarted.wait(timeout: .now() + 5), .success, "the reset is holding the session lock")
+    XCTAssertEqual(persistence.writeStarted.wait(timeout: .now() + 5), .success, "the reset is persisting")
+    let current = try XCTUnwrap(manager.peekSession())
+    XCTAssertNotEqual(current.id, session.id, "the reset made its new session current before persisting it")
 
     let recorded = DispatchSemaphore(value: 0)
     DispatchQueue.global().async {
@@ -109,7 +111,7 @@ final class SessionAttributionTests: XCTestCase {
     XCTAssertEqual(recorded.wait(timeout: .now() + 5), .success, "recording waited for the session lock")
 
     tracerProvider.forceFlush()
-    XCTAssertEqual(spans.getFinishedSpanItems().first?.attributes["session.id"], .string(session.id))
-    XCTAssertEqual(logs.getFinishedLogRecords().first?.attributes["session.id"], .string(session.id))
+    XCTAssertEqual(spans.getFinishedSpanItems().first?.attributes["session.id"], .string(current.id))
+    XCTAssertEqual(logs.getFinishedLogRecords().first?.attributes["session.id"], .string(current.id))
   }
 }
