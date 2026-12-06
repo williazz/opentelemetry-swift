@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session replay head to head</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; font: 14px -apple-system, system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  header, .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  nav a { color: inherit; }
+  main { display: flex; gap: 16px; align-items: flex-start; }
+  #grid { display: flex; gap: 12px; align-items: flex-start; flex-wrap: nowrap; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  figcaption { color: #888; font-size: 12px; max-width: 30ch; }
+  figcaption b { color: CanvasText; font-weight: 600; }
+  .score { font-variant-numeric: tabular-nums; }
+  video, .stage { border: 1px solid #8884; border-radius: 20px; overflow: hidden; background: #fff; }
+  canvas { display: block; }
+  input[type=range] { flex: 1; min-width: 240px; }
+  #segments { list-style: none; margin: 0; padding: 0; width: 30ch; max-height: 80vh; overflow: auto; font-size: 12px; }
+  #segments li { padding: 4px 6px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  #segments li:hover { background: #8882; }
+  #segments li.current { background: #0072B233; }
+  #segments .kind { font-weight: 600; }
+  #segments .nums { color: #888; font-variant-numeric: tabular-nums; }
+  #legend { color: #888; font-size: 12px; max-width: 110ch; }
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="index.html">Player</a> · <a href="compare.html?manifest=data/runs.json">Side by side</a> · <b>Head to head</b></nav>
+  <label for="app">App</label><select id="app"></select>
+  <label for="kind">Motion</label>
+  <select id="kind"><option value="">all</option><option>push/pop</option><option>scroll</option><option>sheet</option><option>keyboard</option><option>tab</option><option>launch</option></select>
+  <button id="play">Play</button>
+  <label for="speed">Speed</label><select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>
+  <span id="clock" class="score">0.0 s</span>
+</header>
+<div class="row"><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"></div>
+<p id="legend">One clock drives every cell: the C0 run's app time. The C1 run is a separate run, aligned to it step by step. Scores are the median edge SSIM against the recording over the current motion segment's motion samples at 30 fps.</p>
+<main>
+  <div><p id="legend">Motion segments · edge SSIM C0+V0, C0+V1, C1+V1</p><ul id="segments"></ul></div>
+  <div id="grid">
+    <figure><video id="video" muted playsinline preload="auto"></video><figcaption id="cap-rec"></figcaption></figure>
+    <figure><div class="stage"><canvas id="c0v0"></canvas></div><figcaption id="cap-c0v0"></figcaption></figure>
+    <figure><div class="stage"><canvas id="c0v1"></canvas></div><figcaption id="cap-c0v1"></figcaption></figure>
+    <figure><div class="stage"><canvas id="c1v1"></canvas></div><figcaption id="cap-c1v1"></figcaption></figure>
+  </div>
+</main>
+<script src="replay-player.js"></script>
+<script type="module">
+import { parseOtlpJson, toReplayRecords, buildTimeline } from "./v1/index.js";
+import { renderAt } from "./v1/render.js";
+
+const $ = (id) => document.getElementById(id);
+const video = $("video");
+const params = new URLSearchParams(location.search);
+const CELLS = [
+  { id: "c0v0", title: "C0 + V0 (step)" },
+  { id: "c0v1", title: "C0 + V1 (tween)" },
+  { id: "c1v1", title: "C1 + V1" },
+];
+let apps = [], app = null, state = null, current = -1;
+
+function loadImages(resources) {
+  const images = new Map();
+  return Promise.all([...resources].map(([key, r]) => new Promise((done) => {
+    const image = new Image();
+    image.onload = () => { images.set(key, image); done(); };
+    image.onerror = done;
+    image.src = `data:${r.mimeType};base64,${r.data}`;
+  }))).then(() => images);
+}
+
+async function loadApp(index) {
+  app = apps[index];
+  video.pause(); $("play").textContent = "Play";
+  const [c0Text, c1Text] = await Promise.all([app.runs.c0.logs, app.runs.c1.logs].map(async (url) => (await fetch(url)).text()));
+  const v0 = ReplayPlayer.buildTimeline(ReplayPlayer.parseOtlpLogs(c0Text), app.runs.c0.sessionId);
+  const v1c0 = buildTimeline(toReplayRecords(parseOtlpJson(c0Text)), app.runs.c0.sessionId);
+  const v1c1 = buildTimeline(toReplayRecords(parseOtlpJson(c1Text)), app.runs.c1.sessionId);
+  state = {
+    v0, v1c0, v1c1,
+    images: { v0: await loadImages(v0.resources), c0: await loadImages(v1c0.resources), c1: await loadImages(v1c1.resources) },
+    startMs: v0.frames[0].timeMs,
+  };
+  $("cap-rec").innerHTML = `<b>Revyl recording</b> · C0 run ${app.runs.c0.id}<br><span class="score">reference</span>`;
+  current = -2;
+  listSegments();
+  video.src = app.video;
+  await new Promise((done) => { video.onloadedmetadata = done; });
+  $("scrub").min = Math.max(0, (state.startMs - app.videoStartEpochMs) / 1000);
+  $("scrub").max = Math.min(video.duration, (app.endEpochMs - app.videoStartEpochMs) / 1000);
+  const jump = Number(params.get("t"));
+  seek(Number.isFinite(jump) && jump > 0 ? state.startMs + jump * 1000 : state.startMs);
+}
+
+function listSegments() {
+  const kind = $("kind").value;
+  $("segments").replaceChildren(...app.segments.map((s, i) => {
+    if (kind && s.kind !== kind) return null;
+    const li = document.createElement("li");
+    li.dataset.index = i;
+    const at = ((s.startMs - state.startMs) / 1000).toFixed(1);
+    const f = (v) => (v == null ? "–" : v.toFixed(2));
+    li.innerHTML = `<span><span class="kind">${s.kind}</span> ${s.step}<br><span class="nums">${at} s</span></span>` +
+      `<span class="nums" title="C0+V0 / C0+V1 / C1+V1">${f(s.ssim.c0v0)} ${f(s.ssim.c0v1)} ${f(s.ssim.c1v1)}</span>`;
+    li.onclick = () => seek(s.startMs - 300);
+    return li;
+  }).filter(Boolean));
+}
+
+function mapToC1(timeMs) {
+  const from = app.runs.c0.steps, to = app.runs.c1.steps;
+  let i = 0;
+  while (i + 1 < from.length && from[i + 1] <= timeMs) i += 1;
+  const mapped = to[i] + (timeMs - from[i]);
+  return i + 1 < to.length ? Math.min(mapped, to[i + 1]) : mapped;
+}
+
+function segmentAt(timeMs) {
+  let found = -1;
+  app.segments.forEach((s, i) => { if (s.startMs - 300 <= timeMs) found = i; });
+  return found;
+}
+
+function size(canvas, viewport, height) {
+  const scale = height / viewport.height;
+  canvas.width = Math.round(viewport.width * scale * devicePixelRatio);
+  canvas.height = Math.round(height * devicePixelRatio);
+  canvas.style.width = `${Math.round(viewport.width * scale)}px`;
+  canvas.style.height = `${Math.round(height)}px`;
+  return scale * devicePixelRatio;
+}
+
+function draw() {
+  if (!state) return;
+  const timeMs = app.videoStartEpochMs + video.currentTime * 1000;
+  const height = Math.max(240, Math.min(window.innerHeight - 200, 760, ((window.innerWidth - 340) / 4) * 2.1));
+  video.style.height = `${height}px`;
+  const frame = ReplayPlayer.frameAt(state.v0, timeMs) || state.v0.frames[0];
+  const c0v0 = $("c0v0"), ctx0 = c0v0.getContext("2d");
+  const s0 = size(c0v0, frame.viewport, height);
+  ReplayPlayer.render(ctx0, frame, { scale: s0, images: state.images.v0, touches: ReplayPlayer.touchesNear(state.v0, timeMs, 400) });
+  const c0v1 = $("c0v1");
+  renderAt(c0v1.getContext("2d"), state.v1c0, timeMs, { scale: size(c0v1, frame.viewport, height), images: state.images.c0 });
+  const c1Time = mapToC1(timeMs);
+  const c1v1 = $("c1v1");
+  renderAt(c1v1.getContext("2d"), state.v1c1, c1Time, { scale: size(c1v1, state.v1c1.frames[0].viewport, height), images: state.images.c1 });
+
+  const index = segmentAt(timeMs);
+  if (index !== current) {
+    current = index;
+    const segment = app.segments[index];
+    for (const cell of CELLS) {
+      const id = cell.id === "c1v1" ? `C1 run ${app.runs.c1.id}` : `C0 run ${app.runs.c0.id}`;
+      const score = segment ? segment.ssim[cell.id] : null;
+      $(`cap-${cell.id}`).innerHTML = `<b>${cell.title}</b> · ${id}<br><span class="score">` +
+        (segment ? `${segment.kind}, ${segment.step}: edge SSIM ${score == null ? "–" : score.toFixed(3)}` : "before the first motion") + "</span>";
+    }
+    for (const li of $("segments").children) li.classList.toggle("current", Number(li.dataset.index) === index);
+  }
+  $("scrub").value = video.currentTime;
+  $("clock").textContent = `${((timeMs - state.startMs) / 1000).toFixed(1)} s`;
+}
+
+function seek(timeMs) {
+  video.currentTime = Math.max(Number($("scrub").min), (timeMs - app.videoStartEpochMs) / 1000);
+  draw();
+}
+
+function tick() {
+  draw();
+  if (!video.paused) requestAnimationFrame(tick);
+}
+
+$("play").onclick = () => {
+  if (video.paused) { video.playbackRate = Number($("speed").value); video.play(); $("play").textContent = "Pause"; requestAnimationFrame(tick); }
+  else { video.pause(); $("play").textContent = "Play"; }
+};
+video.onended = () => { $("play").textContent = "Play"; };
+video.onseeked = draw;
+$("speed").onchange = (e) => { video.playbackRate = Number(e.target.value); };
+$("scrub").oninput = (e) => { video.currentTime = Number(e.target.value); draw(); };
+$("kind").onchange = () => { listSegments(); current = -2; draw(); };
+$("app").onchange = (e) => { const u = new URL(location); u.searchParams.set("app", apps[e.target.value].app); u.searchParams.delete("t"); history.replaceState(null, "", u); loadApp(Number(e.target.value)); };
+window.onresize = draw;
+
+apps = await (await fetch(params.get("manifest") || "data/h2h.json")).json();
+$("app").replaceChildren(...apps.map((a, i) => new Option(a.app, i)));
+const start = Math.max(0, apps.findIndex((a) => a.app === params.get("app")));
+$("app").value = start;
+await loadApp(start);
+</script>
+</body>
+</html>
