@@ -96,10 +96,13 @@ def main():
     finally:
         perf.terminate()
         perf_file.close()
-        try:
-            revyl("device", "stop", "--session-id", sid, "--json")
-        except Exception as e:
-            print("stop failed:", e, file=sys.stderr)
+        for _ in range(3):
+            try:
+                if json.loads(revyl("device", "stop", "--session-id", sid, "--json")).get("stopped", True):
+                    break
+            except Exception as e:
+                print("stop failed:", e, file=sys.stderr)
+            time.sleep(5)
         json.dump(record, open(os.path.join(run_dir, "run.json"), "w"), indent=1)
 
     out = os.path.join(run_dir, "revyl")

@@ -1,0 +1,188 @@
+"""Unit tests for the pure scoring pieces. Run with pytest or plain python:
+
+    python3 -m pytest eval
+    python3 eval/test_eval.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import fidelity as fx  # noqa: E402
+
+SCREENS: dict = json.loads((Path(__file__).resolve().parent / "screens.json").read_text())["screens"]
+
+
+def test_iou_of_identical_disjoint_and_half_shifted_boxes():
+    assert fx.iou((0, 0, 10, 10), (0, 0, 10, 10)) == 1.0
+    assert fx.iou((0, 0, 10, 10), (20, 0, 10, 10)) == 0.0
+    assert abs(fx.iou((0, 0, 10, 10), (5, 0, 10, 10)) - 50 / 150) < 1e-12
+
+
+def test_iou_matrix_agrees_with_pairwise_iou():
+    a = [(0, 0, 10, 10), (3, 4, 20, 5)]
+    b = [(5, 0, 10, 10), (0, 0, 1, 1), (100, 100, 5, 5)]
+    m = fx.iou_matrix(a, b)
+    for i, x in enumerate(a):
+        for j, y in enumerate(b):
+            assert abs(m[i, j] - fx.iou(x, y)) < 1e-12
+
+
+def test_text_wireframe_scores_against_union_of_ocr_words_inside_it():
+    label = fx.ReplayBox("t", visible=(10, 100, 300, 30), text_box=(12, 106, 120, 18))
+    words = [(12, 106, 55, 18), (72, 106, 60, 18), (200, 400, 40, 18)]
+    score = fx.layout_score([label], detected=[(200, 400, 40, 18)], ocr_words=words)
+    assert abs(score.best_ious[0] - 1.0) < 1e-9
+    assert score.recall_at_50 == 1.0
+    assert score.precision_at_50 == 0.0
+    assert abs(score.text_label_frame_iou - (120 * 18) / (300 * 30)) < 1e-9
+
+
+def test_detected_boxes_inside_an_ocr_line_are_dropped():
+    line = (10, 10, 100, 20)
+    assert fx.drop_boxes_inside([(12, 12, 20, 15), (5, 5, 200, 100)], [line]) == [(5, 5, 200, 100)]
+
+
+def test_words_on_one_baseline_group_into_one_line():
+    words = [(10, 100, 40, 14), (56, 101, 30, 13), (10, 140, 50, 14)]
+    lines = fx.group_words_into_lines(words)
+    assert sorted(lines) == [(10, 100, 76, 14), (10, 140, 50, 14)]
+
+
+def test_tokens_are_lowercase_alphanumeric_runs_of_three_or_more():
+    assert fx.tokens("Show HN: A tiny replay — 25 comments, ok?") == ["show", "tiny", "replay", "comments"]
+
+
+def test_fuzzy_matching_accepts_ocr_slips_and_rejects_different_short_words():
+    assert fx.fuzzy_equal("settinqs", "settings")
+    assert fx.fuzzy_equal("troubleshootinq", "troubleshooting")
+    assert not fx.fuzzy_equal("top", "tap")
+    assert not fx.fuzzy_equal("replay", "render")
+    assert not fx.fuzzy_equal("settings", "sessions")
+
+
+def test_text_recall_and_precision_count_distinct_tokens():
+    recall, precision = fx.text_recall_precision(["hacker", "news", "news", "settinqs", "clock"],
+                                                 ["hacker", "news", "settings", "hidden1", "hidden2"])
+    assert recall == 3 / 4
+    assert precision == 3 / 5
+    assert fx.text_recall_precision([], ["a"]) == (None, 0.0)
+
+
+def test_median_ci_ranks_match_the_benchmark_report_table():
+    table = {6: (1, 6, 96.9), 7: (1, 7, 98.4), 8: (1, 8, 99.2), 9: (2, 8, 96.1), 10: (2, 9, 97.9),
+             11: (2, 10, 98.8), 12: (3, 10, 96.1), 15: (4, 12, 96.5), 20: (6, 15, 95.9)}
+    for n, (lo, hi, level) in table.items():
+        j, k, conf = fx.median_ci_ranks(n)
+        assert (j, k) == (lo, hi), n
+        assert round(conf * 100, 1) == level, n
+    assert fx.median_ci_ranks(5) is None
+
+
+def test_quantile_matches_numpy_linear_interpolation():
+    values = [3.0, 1.0, 4.0, 1.5, 9.0, 2.6, 5.3]
+    for q in (0.1, 0.5, 0.9):
+        assert abs(fx.quantile(values, q) - float(np.quantile(values, q))) < 1e-12
+
+
+def test_frame_index_at_returns_last_frame_at_or_before_time():
+    times = [100, 200, 200, 350]
+    assert fx.frame_index_at(times, 99) is None
+    assert fx.frame_index_at(times, 200) == 2
+    assert fx.frame_index_at(times, 349) == 2
+    assert fx.frame_index_at(times, 10_000) == 3
+
+
+def test_alignment_recovers_a_known_shift_of_a_synthetic_sequence():
+    rng = np.random.default_rng(3)
+    replay_times = [0, 1130, 1960, 3415, 4270, 5880, 7040, 8810]
+    replay_vectors = rng.random((len(replay_times), 400))
+    true_offset, base = 1350, 10_000
+    sample_times = list(np.arange(0, 9000, 250))
+    video = []
+    for t in sample_times:
+        j = fx.frame_index_at(replay_times, base + t + true_offset - 10_000)
+        frame = replay_vectors[j] if j is not None else np.zeros(400)
+        video.append(frame + rng.normal(0, 0.05, 400))
+    offsets = list(range(-3000, 3001, 50))
+    curve = fx.similarity_curve(np.array(video), sample_times, base, [t + 10_000 for t in replay_times],
+                                replay_vectors, offsets)
+    alignment = fx.choose_offset(offsets, curve)
+    assert abs(alignment.offset_ms - true_offset) <= 100, alignment
+    assert alignment.prominence > 0.3
+
+
+def test_touch_alignment_recovers_video_start_despite_a_missing_touch():
+    video_start = 1_796_527_469_650.0
+    actions_ms = [5990, 9475, 14060, 17081, 19740, 22950, 57354]
+    jitter = [4, -9, 12, 0, -3, 7]
+    downs = [video_start + a + j for a, j in zip(actions_ms[:-1], jitter)] + [video_start + 90_000]
+    touch = fx.match_touch_offset(downs, actions_ms)
+    assert touch is not None
+    assert touch.matched == 6
+    assert abs(touch.video_start_epoch_ms - video_start) <= 10
+
+
+def test_video_latency_is_p10_touch_to_change_delay_minus_one_frame():
+    frame_ms = 1000 / 60
+    touches = [1000.0, 5000.0, 9000.0, 13000.0, 17000.0, 21000.0]
+    true_latency = 1050.0
+    changes = [t + true_latency + frame_ms * k for k, t in enumerate(touches)]
+    changes += [20_900.0]
+    latency = fx.estimate_video_latency(touches, changes, frame_ms)
+    assert latency.used == 5
+    assert abs(latency.latency_ms + frame_ms - fx.quantile(latency.lags_ms, 0.1)) < 1e-9
+    assert abs(latency.latency_ms - true_latency) <= frame_ms
+
+
+def test_video_latency_ignores_out_of_range_delays():
+    latency = fx.estimate_video_latency([0.0, 10_000.0], [2_000.0, 13_000.0], 16.7)
+    assert latency.latency_ms is None and latency.used == 0
+
+
+def test_screen_classifier_uses_anchors_priority_and_unknown():
+    label = lambda text: fx.classify_screen(fx.tokens(text), SCREENS)[0]
+    assert label("Hacker News Top Best New by dang 25 comments") == "home"
+    assert label("128 points by dang New Hot load replies") == "comments"
+    assert label("Replay Lab Images Web View Animation Sheet Keyboard SwiftUI Shapes") == "lab"
+    assert label("Replay Lab Web View") == "webview"
+    assert label("Images Web View Animation Sheet Keyboard SwiftUI Shapes Presented over the lab at a medium detent") == "sheet"
+    assert label("9:41 nothing recognizable") == fx.UNKNOWN
+
+
+def test_label_changes_ignore_flicker_and_unknown():
+    times = [0, 250, 500, 750, 1000, 1250, 1500]
+    labels = ["home", "home", "settings", "unknown", "lab", "lab", "lab"]
+    assert fx.stable_label_changes(times, labels) == [(1000, "home", "lab")]
+
+
+def test_lag_matches_nearest_replay_transition_into_the_same_label():
+    lags = fx.match_lags([(1000.0, "home", "lab")], [(400.0, "settings"), (1300.0, "lab"), (9000.0, "lab")])
+    assert lags[0]["lag_ms"] == 300.0
+
+
+def test_missing_events_in_both_directions():
+    bursts = [(1000.0, 1200.0), (5000.0, 5100.0)]
+    missing_in_replay, missing_in_video = fx.missing_events(bursts, [1500.0, 9000.0])
+    assert missing_in_replay == [(5000.0, 5100.0)]
+    assert missing_in_video == [9000.0]
+
+
+if __name__ == "__main__":
+    tests = [(name, fn) for name, fn in sorted(globals().items()) if name.startswith("test_") and callable(fn)]
+    failures = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print(f"ok   {name}")
+        except AssertionError as error:
+            failures += 1
+            print(f"FAIL {name}: {error!r}")
+    print(f"{len(tests) - failures}/{len(tests)} passed")
+    sys.exit(1 if failures else 0)
