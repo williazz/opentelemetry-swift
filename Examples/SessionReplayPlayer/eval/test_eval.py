@@ -16,6 +16,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fidelity as fx  # noqa: E402
+import gap_cost  # noqa: E402
 import privacy_check  # noqa: E402
 
 SCREENS: dict = json.loads((Path(__file__).resolve().parent / "screens.json").read_text())["screens"]
@@ -204,6 +205,25 @@ def test_privacy_check_fails_on_a_sent_secret_and_a_touch_in_a_quiet_step():
     assert result["never_sent_found"] == ["hunter2"]
     assert result["touches_during_quiet_steps"]["pin"] == {"samples": 1, "clicks": 1}
     assert "control step recorded no touch: focus" in result["failures"]
+
+def test_gap_cost_splits_bytes_by_motion_and_takes_the_walk_tail_per_interval():
+    bodies = [{"v": 1, "ts": 1000, "st": [1, 2000]}, {"v": 1, "ts": 1100, "st": [2, 3000], "up": []},
+              {"v": 1, "ts": 2000, "st": [4, 23000]}]
+    records = [{"eventName": "session.replay.mutation", "body": {"stringValue": json.dumps(b)}} for b in bodies]
+    with tempfile.TemporaryDirectory() as directory:
+        run_dir = Path(directory)
+        (run_dir / "eval").mkdir()
+        (run_dir / "logs.jsonl").write_text(json.dumps({"resourceLogs": [{"scopeLogs": [{"logRecords": records}]}]}) + "\n")
+        rows = ["pts_ms,app_ms,motion"] + [f"{t},{t},{int(t < 1500)}" for t in range(1000, 2001, 500)]
+        (run_dir / "eval" / "motion-step.csv").write_text("\n".join(rows) + "\n")
+        (run_dir / "run.json").write_text(json.dumps({"run_id": "g", "arm": "c1"}))
+        result = gap_cost.measure(run_dir)
+    assert result["walk_ms_interval_p50"] == 10.0
+    assert result["walk_ms_interval_p99"] == 10.0
+    motion_bytes = sum(len(json.dumps(b).encode()) for b in bodies[:2])
+    assert result["body_kb_per_min_motion"] == round(motion_bytes / 1024 / (0.5 / 60), 1)
+    assert result["arm"] == "c1"
+
 
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items()) if name.startswith("test_") and callable(fn)]

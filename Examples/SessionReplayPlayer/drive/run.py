@@ -48,6 +48,7 @@ def main():
     p.add_argument("--device-model", default=None)
     p.add_argument("--launch-env", action="append", default=[],
                    help="extra KEY=VALUE for the app, after the scenario's own launch_env list")
+    p.add_argument("--label", help="arm name recorded in run.json instead of --arm, such as c0 or c1")
     a = p.parse_args()
     if a.arm == "private":
         a.masking, a.images = "all", "placeholder"
@@ -69,7 +70,7 @@ def main():
     requested = now_ms()
     session = json.loads(revyl(*start_args, timeout=600))
     sid = session["session_id"]
-    record = {"run_id": a.run_id, "arm": a.arm, "session_id": sid, "build_version_id": a.build_version_id,
+    record = {"run_id": a.run_id, "arm": a.label or a.arm, "replay_arm": a.arm, "launch_env": a.launch_env, "session_id": sid, "build_version_id": a.build_version_id,
               "device_model": session.get("device_model"), "os_version": session.get("os_version"),
               "viewport_points": [session.get("screen_width"), session.get("screen_height")],
               "start_requested_epoch_ms": requested, "device_ready_epoch_ms": now_ms(), "started_at": session.get("started_at"),
