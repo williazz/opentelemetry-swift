@@ -7,6 +7,9 @@ device performance, stops the session, and downloads the Revyl recording and act
 
     python3 run.py --build-version-id <id> --endpoint https://<tunnel> --arm replay --run-id r01 --out runs/
 
+A scenario may list app-specific launch settings as "launch_env": ["KEY=VALUE", ...], such as a
+flag that keeps a seasonal modal from covering the scripted taps; they go before --launch-env.
+
 Outputs in runs/<run-id>/: logs.jsonl and requests.jsonl (from the receiver), run.json (steps with
 host times), perf.jsonl, revyl/timeline.json and recording.mp4.
 """
@@ -43,7 +46,8 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--scenario", default=os.path.join(HERE, "scenario.json"))
     p.add_argument("--device-model", default=None)
-    p.add_argument("--launch-env", action="append", default=[], help="extra KEY=VALUE for the app")
+    p.add_argument("--launch-env", action="append", default=[],
+                   help="extra KEY=VALUE for the app, after the scenario's own launch_env list")
     a = p.parse_args()
     if a.arm == "private":
         a.masking, a.images = "all", "placeholder"
@@ -55,7 +59,7 @@ def main():
     env = [f"OTEL_EXPORTER_OTLP_ENDPOINT={a.endpoint.rstrip('/')}/r/{a.run_id}", f"SESSION_REPLAY_TEXT_MASKING={a.masking}",
            f"SESSION_REPLAY_IMAGES={a.images}", f"SESSION_REPLAY={'off' if a.arm == 'off' else 'on'}",
            # Touches are off by default; the eval turns them on because it aligns on touch-down times.
-           "SESSION_REPLAY_TOUCHES=on", *a.launch_env]
+           "SESSION_REPLAY_TOUCHES=on", *scenario.get("launch_env", []), *a.launch_env]
     start_args = ["device", "start", "--platform", "ios", "--build-version-id", a.build_version_id, "--open=false",
                   "--computer=none", "--json", "--timeout", "900", "--intent", "session replay eval run"]
     if a.device_model:
