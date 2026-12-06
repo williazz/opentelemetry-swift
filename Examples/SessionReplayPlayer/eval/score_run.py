@@ -553,8 +553,9 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
     if side_dir.exists():
         shutil.rmtree(side_dir)
     side_dir.mkdir()
-    ranked = sorted((d for d in sample_details if d["row"]["mean_best_iou"] is not None),
-                    key=lambda d: d["row"]["mean_best_iou"])
+    rank_metric = "mean_best_iou" if any(d["row"]["mean_best_iou"] is not None for d in sample_details) else "ssim_gray"
+    ranked = sorted((d for d in sample_details if d["row"][rank_metric] is not None),
+                    key=lambda d: d["row"][rank_metric])
     picks: list[tuple[str, dict[str, Any]]] = [(f"worst-{i + 1}", d) for i, d in enumerate(ranked[:3])]
     if ranked:
         mid = len(ranked) // 2
@@ -566,7 +567,7 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
         header = [f"sample {r['sample']}  video {r['video_pts_ms'] / 1000:.2f}s  replay seq {r['replay_sequence']}  "
                   f"offset {offset} ms",
                   f"video: {r['video_label']}  replay: {r['replay_label']}  (orange detected | blue replay)",
-                  f"IoU {r['mean_best_iou']:.2f}  R@.5 {r['recall_iou50']:.2f}  "
+                  f"IoU {fmt(r['mean_best_iou'])}  R@.5 {fmt(r['recall_iou50'])}  "
                   f"P@.5 {fmt(r['precision_iou50'])}  text R {fmt(r['text_recall'])} P {fmt(r['text_precision'])}  "
                   f"SSIM {r['ssim_gray']:.2f}/{r['ssim_edges']:.2f}"]
         path = side_dir / f"{name}-s{r['sample']:05d}.png"
@@ -641,7 +642,7 @@ def main() -> None:
         print(f"{args.run_dir}: {summary['status']}")
         return
     a, everything = summary["alignment"], summary["per_screen"]["all"]
-    p50 = lambda m: everything[m].get("p50")
+    p50 = lambda m, spec=".3f": "n/a" if everything[m].get("p50") is None else format(everything[m]["p50"], spec)
     im = a["image"]
     touch = a["touches"]
     touch_text = f"touches {touch['matched']}/{touch['actions']} matched, residual p50 {touch['residual_ms_p50']:.0f} ms; " if touch else "no touch match; "
@@ -649,9 +650,9 @@ def main() -> None:
         touch_text += f"video latency D {a['video_latency']['latency_ms']} ms from {a['video_latency']['touches_used']} touches; "
     print(f"{args.run_dir}: aligned by {a['chosen']}, start {a['aligned_video_start_epoch_ms']:.0f}; {touch_text}"
           f"image offset {im['offset_ms']} ms vs {im['relative_to']} (plateau {im['plateau_ms']}, prominence {im['prominence']:.3f}, "
-          f"half-width {im['half_width_ms']} ms); {summary['samples']['scored']} frames; p50 IoU {p50('mean_best_iou'):.3f}, "
-          f"R@.5 {p50('recall_iou50'):.3f}, P@.5 {p50('precision_iou50')}, text R {p50('text_recall')} P {p50('text_precision')}, "
-          f"SSIM {p50('ssim_gray'):.3f}/{p50('ssim_edges'):.3f}; screen agreement {everything['screen_agreement']['rate']}; "
+          f"half-width {im['half_width_ms']} ms); {summary['samples']['scored']} frames; p50 IoU {p50('mean_best_iou')}, "
+          f"R@.5 {p50('recall_iou50')}, P@.5 {p50('precision_iou50', '')}, text R {p50('text_recall', '')} P {p50('text_precision', '')}, "
+          f"SSIM {p50('ssim_gray')}/{p50('ssim_edges')}; screen agreement {everything['screen_agreement']['rate']}; "
           f"missing in replay {summary['missing']['missing_in_replay']}/{summary['missing']['video_change_events']}, "
           f"in video {summary['missing']['missing_in_video']}/{summary['missing']['replay_change_records']}")
 

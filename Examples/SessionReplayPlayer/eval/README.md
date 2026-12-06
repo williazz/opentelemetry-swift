@@ -67,7 +67,8 @@ node eval/wireframes.js logs.jsonl (--all | --at t1,t2,...) [--session id] [--ou
 - `summary.json`: alignment (V0, D, the touch pairs, the image curve and its sharpness),
   per-screen spread (n, p10, p50, p90, min, max, SD; no means), the screen confusion matrix, lag
   events, missing-frame counts, step checks and the cost block.
-- `side_by_side/`: video | replay PNGs for the three worst and two median frames by layout IoU;
+- `side_by_side/`: video | replay PNGs for the three worst and two median frames by layout IoU,
+  or by grey SSIM when replay has no scored box (a Flutter app's single placeholder, for example);
   orange boxes are detected in the video, blue are scored replay boxes.
 
 `aggregate.py` writes `runs.csv` (one row per run per metric per screen label), `phases.csv` and
