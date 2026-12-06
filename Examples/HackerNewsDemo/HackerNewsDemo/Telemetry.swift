@@ -14,6 +14,9 @@ import OpenTelemetryProtocolExporterHttp
 import OpenTelemetrySdk
 import ResourceExtension
 import ScreenInstrumentation
+import SignPostIntegration
+import MetricKit
+import MetricKitInstrumentation
 import SessionReplay
 import Sessions
 import Users
@@ -138,6 +141,14 @@ enum TelemetryConfig {
 enum Telemetry {
   nonisolated(unsafe) private static var urlSessionInstrumentation: URLSessionInstrumentation?
   nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
+  nonisolated(unsafe) private static var metricKitInstrumentation: MetricKitInstrumentation?
+  nonisolated(unsafe) private static var batchLogProcessor: LogRecordProcessor?
+
+  /// Exports every span and log record recorded so far.
+  static func forceFlush() {
+    (OpenTelemetry.instance.tracerProvider as? TracerProviderSdk)?.forceFlush()
+    _ = batchLogProcessor?.forceFlush(explicitTimeout: nil)
+  }
 
   /// The scopes of telemetry about an earlier time, which the Vitals and Screen processors would
   /// stamp with readings and the screen from now: launch spans start in the past, and a crash is
@@ -181,19 +192,24 @@ enum Telemetry {
       tracerProviderBuilder = tracerProviderBuilder
         .add(spanProcessor: ScopeSkippingSpanProcessor(ScreenSpanProcessor(), skipping: scopesAboutThePast))
     }
+    tracerProviderBuilder = tracerProviderBuilder.add(spanProcessor: BatchSpanProcessor(spanExporter: spanExporter))
+    // The eval measures the SDK, so it leaves out the demo's own timeline and records every span
+    // as a signpost interval, which is how SignPostIntegration reaches Instruments.
+    tracerProviderBuilder = InstrumentsEvalScenario.isEnabled
+      ? tracerProviderBuilder.add(spanProcessor: SignPostIntegration())
+      : tracerProviderBuilder.add(spanProcessor: TimelineSpanProcessor())
     OpenTelemetry.registerTracerProvider(tracerProvider:
-      tracerProviderBuilder
-        .add(spanProcessor: BatchSpanProcessor(spanExporter: spanExporter))
-        .add(spanProcessor: TimelineSpanProcessor())
-        .build()
+      tracerProviderBuilder.build()
     )
 
     let logExporter = OtlpHttpLogExporter(endpoint: logsEndpoint,
                                           httpClient: ExportMonitor.shared.client(for: .logs),
                                           envVarHeaders: TelemetryConfig.exporterHeaders)
-    let exportLogProcessor = TimelineLogRecordProcessor(
-      nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)
-    )
+    let batchLogProcessor = BatchLogRecordProcessor(logRecordExporter: logExporter)
+    Self.batchLogProcessor = batchLogProcessor
+    let exportLogProcessor: LogRecordProcessor = InstrumentsEvalScenario.isEnabled
+      ? batchLogProcessor
+      : TimelineLogRecordProcessor(nextProcessor: batchLogProcessor)
     let vitalsLogProcessor = ScopeSkippingLogRecordProcessor(
       VitalsLogRecordProcessor(nextProcessor: exportLogProcessor),
       skipping: scopesWithoutVitals,
@@ -243,7 +259,8 @@ enum Telemetry {
 
     // Started here, before the first window: it walks nothing until a scene is in the
     // foreground, and its first record in each session is a full snapshot.
-    if TelemetryConfig.replayEnabled && !IntegrationTestScenario.isEnabled {
+    if TelemetryConfig.replayEnabled && !IntegrationTestScenario.isEnabled
+      && (!InstrumentsEvalScenario.isEnabled || InstrumentsEvalScenario.replayEnabled) {
       MainActor.assumeIsolated {
         let replay = SessionReplayInstrumentation(config: TelemetryConfig.replayConfig)
         replay.start()
@@ -254,6 +271,14 @@ enum Telemetry {
     // Installed from didFinishLaunching, on the main thread, so the run loop observer is in
     // place for the first hang. Hangs are reported through the TracerProvider registered above.
     AppHangInstrumentation.install(configuration: TelemetryConfig.hangConfig)
+
+    // The demo leaves MetricKit out; the eval subscribes so the coverage matrix can say what it
+    // delivers on the device it runs on.
+    if InstrumentsEvalScenario.isEnabled {
+      let metricKit = MetricKitInstrumentation()
+      MXMetricManager.shared.add(metricKit)
+      metricKitInstrumentation = metricKit
+    }
 
     // TODO: no UIKit/SwiftUI view instrumentation
   }

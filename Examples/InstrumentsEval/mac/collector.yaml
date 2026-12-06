@@ -1,0 +1,35 @@
+# OpenTelemetry Collector config for one eval run: receives OTLP/HTTP from the fault server, which
+# proxies the app's exports, and writes each signal as OTLP JSON lines into $EVAL_RUN_DIR.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+
+exporters:
+  file/traces:
+    path: ${env:EVAL_RUN_DIR}/otlp-traces.jsonl
+    format: json
+  file/logs:
+    path: ${env:EVAL_RUN_DIR}/otlp-logs.jsonl
+    format: json
+  file/metrics:
+    path: ${env:EVAL_RUN_DIR}/otlp-metrics.jsonl
+    format: json
+
+service:
+  telemetry:
+    logs:
+      level: warn
+    metrics:
+      level: none
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [file/traces]
+    logs:
+      receivers: [otlp]
+      exporters: [file/logs]
+    metrics:
+      receivers: [otlp]
+      exporters: [file/metrics]

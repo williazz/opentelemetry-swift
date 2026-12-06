@@ -28,10 +28,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   var logger: Logger?
 
   func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-    Telemetry.start()
+    if !InstrumentsEvalScenario.isEnabled || InstrumentsEvalScenario.startsTelemetry {
+      Telemetry.start()
+    }
 
     if IntegrationTestScenario.isEnabled {
       IntegrationTestScenario.run()
+    }
+    if InstrumentsEvalScenario.isEnabled {
+      InstrumentsEvalScenario.run()
     }
 
     return true
@@ -50,10 +55,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     // Integration test mode must run offline, so the live Hacker News feed is
     // never loaded and its tab is disabled.
-    let homeRootViewController = IntegrationTestScenario.isEnabled ? UIViewController() : HackerNewsViewController()
+    let isScripted = IntegrationTestScenario.isEnabled || InstrumentsEvalScenario.isEnabled
+    let homeRootViewController = isScripted ? UIViewController() : HackerNewsViewController()
     let homeNavController = UINavigationController(rootViewController: homeRootViewController)
     homeNavController.tabBarItem = UITabBarItem(title: nil, image: UIImage(systemName: "house"), tag: 0)
-    homeNavController.tabBarItem.isEnabled = !IntegrationTestScenario.isEnabled
+    homeNavController.tabBarItem.isEnabled = !isScripted
     homeNavController.interactivePopGestureRecognizer?.isEnabled = true
 
     let settingsNavController = UINavigationController(rootViewController: SettingsHostingController())
@@ -73,14 +79,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       tabBarController?.presentedViewController?.dismiss(animated: true)
       tabBarController?.selectedViewController = timelineController
     }
-    if IntegrationTestScenario.isEnabled {
+    if isScripted {
       tabBarController.selectedViewController = settingsNavController
     }
 
     window?.rootViewController = tabBarController
     window?.makeKeyAndVisible()
-    screenStackBarWindow = ScreenStackBarWindow(windowScene: windowScene)
-    telemetryBarWindow = TelemetryBarWindow(windowScene: windowScene)
+    // The eval measures the SDK, not the demo's floating bars.
+    if !InstrumentsEvalScenario.isEnabled {
+      screenStackBarWindow = ScreenStackBarWindow(windowScene: windowScene)
+      telemetryBarWindow = TelemetryBarWindow(windowScene: windowScene)
+    }
     print("SceneDelegate: Window setup complete")
   }
 }

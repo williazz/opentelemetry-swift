@@ -557,7 +557,7 @@ enum ScreenNavigationScenario {
   static let swiftUIStep = Notification.Name("HackerNewsDemo.ScreenNavigationStep")
 
   @MainActor
-  static func run(completion: @escaping () -> Void) {
+  static func run(onStep: ((Int) -> Void)? = nil, completion: @escaping () -> Void) {
     guard let root = UIApplication.shared.connectedScenes
       .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first else {
       completion()
@@ -590,7 +590,10 @@ enum ScreenNavigationScenario {
       { NotificationCenter.default.post(name: swiftUIStep, object: step) }
     }
 
-    run(steps[...] + [{}], after: 0, completion: completion)
+    let numberedSteps = steps.enumerated().map { index, step in
+      { onStep?(index); step() }
+    }
+    run(numberedSteps[...] + [{}], after: 0, completion: completion)
   }
 
   /// Runs each step `stepInterval` after the one before it ran, so a main thread that stalls

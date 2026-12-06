@@ -1,0 +1,159 @@
+{
+ "recipes": {
+  "common": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost"
+   ]
+  },
+  "launch": {
+   "instruments": [
+    "os_signpost"
+   ],
+   "all_processes": true,
+   "launch_at": 3
+  },
+  "memory": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "os_log"
+   ]
+  }
+ },
+ "scenarios": [
+  {
+   "id": "launch-cold",
+   "app_scenario": "launch",
+   "recipe": "launch",
+   "seconds": 14,
+   "prepare": "reinstall"
+  },
+  {
+   "id": "launch-warm",
+   "app_scenario": "launch",
+   "recipe": "launch",
+   "seconds": 14,
+   "prepare": "prime"
+  },
+  {
+   "id": "bgfg",
+   "app_scenario": "bgfg",
+   "recipe": "launch",
+   "seconds": 32,
+   "drive": [
+    [
+     9,
+     "background"
+    ],
+    [
+     13,
+     "foreground"
+    ],
+    [
+     17,
+     "background"
+    ],
+    [
+     21,
+     "foreground"
+    ]
+   ]
+  },
+  {
+   "id": "hang",
+   "app_scenario": "hang",
+   "recipe": "common",
+   "seconds": 26
+  },
+  {
+   "id": "anr",
+   "app_scenario": "anr",
+   "recipe": "common",
+   "seconds": 18
+  },
+  {
+   "id": "jitter",
+   "app_scenario": "jitter",
+   "recipe": "common",
+   "seconds": 26
+  },
+  {
+   "id": "nav",
+   "app_scenario": "nav",
+   "recipe": "common",
+   "seconds": 42
+  },
+  {
+   "id": "network",
+   "app_scenario": "network",
+   "recipe": "common",
+   "seconds": 20
+  },
+  {
+   "id": "retry",
+   "app_scenario": "retry",
+   "recipe": "common",
+   "seconds": 34,
+   "fault": "retry"
+  },
+  {
+   "id": "cpu",
+   "app_scenario": "cpu",
+   "recipe": "common",
+   "seconds": 30
+  },
+  {
+   "id": "memory",
+   "app_scenario": "memory",
+   "recipe": "memory",
+   "seconds": 24,
+   "footprint": true
+  },
+  {
+   "id": "signpost",
+   "app_scenario": "signpost",
+   "recipe": "common",
+   "seconds": 12
+  },
+  {
+   "id": "crash",
+   "app_scenario": "crash",
+   "recipe": "common",
+   "seconds": 14,
+   "after": "crash-report"
+  },
+  {
+   "id": "tour-on",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "on",
+   "footprint": true
+  },
+  {
+   "id": "tour-noreplay",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "noreplay",
+   "footprint": true
+  },
+  {
+   "id": "tour-off",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "off",
+   "footprint": true
+  }
+ ],
+ "crash_types": [
+  "bad-access",
+  "force-unwrap",
+  "ns-exception",
+  "fatal-error",
+  "stack-overflow"
+ ]
+}
