@@ -47,6 +47,26 @@
     }
 
     @MainActor
+    func testFirstReadOfANewHostTypeRunsInDeferredTurns() {
+      let host = UIHostingController(rootView: FirstReadProbe())
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      host.view.layoutIfNeeded()
+      CATransaction.flush()
+      _ = SwiftUIDisplayList.takeDeferredWork()
+
+      var budget: TimeInterval = 1
+      let first = SwiftUIDisplayList.textRuns(in: host.view, budget: &budget)
+      let runs = read(host, budgetPerCall: 1, until: 1)
+
+      XCTAssertNil(first)
+      XCTAssertEqual(runs.texts.map(\.text.string), ["Deferred probe"])
+      XCTAssertGreaterThan(SwiftUIDisplayList.takeDeferredWork().micros, 0)
+    }
+
+    @MainActor
     func testReturnsNilForPlainUIKitView() {
       var budget: TimeInterval = 1
       XCTAssertNil(SwiftUIDisplayList.textRuns(in: UIView(), budget: &budget))
@@ -67,6 +87,12 @@
         calls += 1
       }
       return (runs, calls)
+    }
+  }
+
+  private struct FirstReadProbe: View {
+    var body: some View {
+      Text("Deferred probe")
     }
   }
 #endif

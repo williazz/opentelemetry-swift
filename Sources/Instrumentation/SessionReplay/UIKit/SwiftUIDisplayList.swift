@@ -45,17 +45,26 @@
       weak var host: UIView?
       let updater: AnyObject
       let renderTime: String
+      let learnsStringPaths: Bool
       var lists: [(items: [Any], next: Int, origin: CGPoint)]
       var runs: [TextRun] = []
       var remainingItems: Int
+      var skippedText = false
 
-      init(host: UIView, updater: AnyObject, renderTime: String, items: [Any], maximumItems: Int) {
+      init(host: UIView, updater: AnyObject, renderTime: String, items: [Any], maximumItems: Int, learnsStringPaths: Bool) {
         self.host = host
         self.updater = updater
         self.renderTime = renderTime
+        self.learnsStringPaths = learnsStringPaths
         lists = [(items, 0, .zero)]
         remainingItems = maximumItems
       }
+    }
+
+    /// Main-thread work done outside walks since it was last taken.
+    struct DeferredWork: Equatable {
+      var micros = 0
+      var slowestMicros = 0
     }
 
     private static var entries: [ObjectIdentifier: Entry] = [:]
@@ -63,15 +72,38 @@
     private static var rendererPathIndex: [ObjectIdentifier: Int] = [:]
     private static var stringPaths: [ObjectIdentifier: [String]] = [:]
     private static let knownStringPaths = [["text", "storage"], ["text", "string"]]
+    private static var readyHostTypes: Set<ObjectIdentifier> = []
+    private static var preparingHostTypes: Set<ObjectIdentifier> = []
+    private static var pendingStringValues: [ObjectIdentifier: Any] = [:]
+    private static var stringlessTypes: Set<ObjectIdentifier> = []
+    private static var deferredWork = DeferredWork()
+    private static let deferredTurnSpacing: TimeInterval = 0.02
+    private static let deferredTurnBudget: TimeInterval = 0.004
+
+    /// Returns and clears the main-thread work done in deferred turns.
+    static func takeDeferredWork() -> DeferredWork {
+      defer { deferredWork = DeferredWork() }
+      return deferredWork
+    }
 
     /// The text runs of the host's last display list in paint order, or `nil` when it can't be read.
     ///
-    /// Reflecting a display list costs tens of milliseconds on a large or newly seen SwiftUI view,
-    /// so a read spends at most `budget` seconds, less what it takes, and resumes on the next call.
-    /// Until it completes, the host's previous runs stand in, or the runs read so far.
+    /// Reflecting a display list costs tens of milliseconds on a large SwiftUI view, so a read
+    /// spends at most `budget` seconds, less what it takes, and resumes on the next call. Until it
+    /// completes, the host's previous runs stand in, or the runs read so far.
+    ///
+    /// The first reflection of a type resolves runtime metadata in one call of up to 16 ms that no
+    /// budget can split. A host of a type not read before therefore returns `nil`, and its first
+    /// read runs in later main-queue turns, one reflection step each; so does learning where a new
+    /// text content type keeps its string.
     static func textRuns(in host: UIView, budget: inout TimeInterval) -> [TextRun]? {
       let start = CACurrentMediaTime()
       defer { budget -= CACurrentMediaTime() - start }
+      let hostType = ObjectIdentifier(type(of: host))
+      guard readyHostTypes.contains(hostType) else {
+        prepare(host, type: hostType)
+        return nil
+      }
       let key = ObjectIdentifier(host)
       let cached = entries[key].flatMap { $0.host === host ? $0 : nil }
       let pending = reads[key].flatMap { $0.host === host ? $0 : nil }
@@ -84,7 +116,8 @@
               let renderTime = child(updater, "lastTime").map({ String(describing: $0) }) else { return nil }
         if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
         guard let list = child(updater, "lastList"), let items = child(list, "items") else { return nil }
-        read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems)
+        read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems,
+                    learnsStringPaths: false)
       }
       guard advance(read, until: start + budget) else {
         if reads.count >= maximumCachedHosts { reads = reads.filter { $0.value.host != nil } }
@@ -92,10 +125,93 @@
         return cached?.runs ?? read.runs
       }
       reads[key] = nil
+      store(read, for: host)
+      return read.runs
+    }
+
+    private static func store(_ read: Read, for host: UIView) {
       if entries.count >= maximumCachedHosts { entries = entries.filter { $0.value.host != nil } }
       if entries.count >= maximumCachedHosts { entries.removeAll() }
-      entries[key] = Entry(host: host, updater: read.updater, renderTime: read.renderTime, runs: read.runs)
-      return read.runs
+      entries[ObjectIdentifier(host)] = Entry(host: host, updater: read.updater, renderTime: read.skippedText ? "" : read.renderTime,
+                                              runs: read.runs)
+    }
+
+    /// The first read of a host whose type is new, carried across main-queue turns.
+    @MainActor
+    private final class Preparation {
+      weak var host: UIView?
+      let hostType: ObjectIdentifier
+      var updater: AnyObject?
+      var renderTime: String?
+      var read: Read?
+
+      init(host: UIView, hostType: ObjectIdentifier) {
+        self.host = host
+        self.hostType = hostType
+      }
+    }
+
+    /// Reads a host of a new type over later main-queue turns: the updater, its render time, its
+    /// display list, then the items, each step in its own turn. The type is ready once the read
+    /// ends, whether or not the host could be read.
+    private static func prepare(_ host: UIView, type hostType: ObjectIdentifier) {
+      guard preparingHostTypes.insert(hostType).inserted else { return }
+      let preparation = Preparation(host: host, hostType: hostType)
+      deferTurn { step(preparation) }
+    }
+
+    private static func step(_ preparation: Preparation) {
+      guard let host = preparation.host else {
+        preparingHostTypes.remove(preparation.hostType)
+        return
+      }
+      if let read = preparation.read {
+        guard advance(read, until: CACurrentMediaTime() + deferredTurnBudget) else { return deferTurn { step(preparation) } }
+        store(read, for: host)
+        return finish(preparation)
+      }
+      guard let updater = preparation.updater else {
+        guard let found = Self.updater(of: host) else { return finish(preparation) }
+        preparation.updater = found
+        return deferTurn { step(preparation) }
+      }
+      guard let renderTime = preparation.renderTime else {
+        guard let found = child(updater, "lastTime").map({ String(describing: $0) }) else { return finish(preparation) }
+        preparation.renderTime = found
+        return deferTurn { step(preparation) }
+      }
+      guard let list = child(updater, "lastList"), let items = child(list, "items") else { return finish(preparation) }
+      preparation.read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items),
+                              maximumItems: maximumItems, learnsStringPaths: true)
+      deferTurn { step(preparation) }
+    }
+
+    private static func finish(_ preparation: Preparation) {
+      preparingHostTypes.remove(preparation.hostType)
+      readyHostTypes.insert(preparation.hostType)
+    }
+
+    private static func deferTurn(_ work: @escaping @Sendable @MainActor () -> Void) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + deferredTurnSpacing) {
+        MainActor.assumeIsolated {
+          let start = CACurrentMediaTime()
+          work()
+          let micros = Int(((CACurrentMediaTime() - start) * 1_000_000).rounded())
+          deferredWork.micros += micros
+          deferredWork.slowestMicros = max(deferredWork.slowestMicros, micros)
+        }
+      }
+    }
+
+    /// Learns, in its own turn, where a text content type keeps its string.
+    private static func learnStringPath(of value: Any) {
+      let valueType = ObjectIdentifier(type(of: value))
+      guard pendingStringValues[valueType] == nil else { return }
+      pendingStringValues[valueType] = value
+      deferTurn {
+        guard let value = pendingStringValues.removeValue(forKey: valueType) else { return }
+        if attributedString(in: value) == nil, stringPaths[valueType] == nil { stringlessTypes.insert(valueType) }
+      }
     }
 
     private static func updater(of host: UIView) -> AnyObject? {
@@ -142,7 +258,11 @@
         guard let content = child(payload.value, "value"),
               let kind = Mirror(reflecting: content).children.first,
               let first = Mirror(reflecting: kind.value).children.first?.value else { return }
-        if kind.label == "text", let text = attributedString(in: first), text.length > 0 {
+        if kind.label == "text", !read.learnsStringPaths, stringPaths[ObjectIdentifier(type(of: first))] == nil,
+           !stringlessTypes.contains(ObjectIdentifier(type(of: first))) {
+          read.skippedText = true
+          learnStringPath(of: first)
+        } else if kind.label == "text", let text = attributedString(in: first), text.length > 0 {
           read.runs.append(TextRun(frame: placed, text: text))
         } else if kind.label == "drawing", let drawing = first as? NSObject, let text = RenderBoxText.text(of: drawing) {
           read.runs.append(TextRun(frame: placed, text: text))

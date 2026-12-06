@@ -187,8 +187,10 @@
 
       let keyWindow = windows.last(where: \.isKeyWindow) ?? windows.last
       let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
+      let deferred = SwiftUIDisplayList.takeDeferredWork()
       var capture = ReplayCapture(viewport: viewport, screen: keyWindow.flatMap { Self.screenName(of: $0.rootViewController) },
-                                  wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
+                                  wireframes: wireframes, groups: groups, scrollSamples: scrollSamples,
+                                  deferredMainThreadMicros: deferred.micros, slowestDeferredMicros: deferred.slowestMicros)
       scrollSamples.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty {
         let images = images
