@@ -1,0 +1,195 @@
+# `<otel-session-replay>`
+
+**Experimental**
+
+The **`<otel-session-replay>`** custom element, from `@otel-session-replay/element`, plays one session of OpenTelemetry session replay logs on a canvas, tweening wireframes between captured frames at the display's refresh rate.
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/gh/williazz/opentelemetry-swift@db860811/web/session-replay/embed/otel-session-replay.js"></script>
+<otel-session-replay src="session.json.gz"></otel-session-replay>
+```
+
+```mermaid
+flowchart LR
+  A["source<br/>URL · File · records · loader"]:::outside --> B["parse<br/>session file · OTLP JSON · OTLP protobuf · gzip"]:::step
+  B --> C["timeline<br/>snapshots + mutations by session.id"]:::step
+  C --> D["clock<br/>play · pause · seek · speed"]:::step
+  D --> E["tween + animators<br/>by wireframe id, every animation frame"]:::step
+  E --> F["canvas<br/>scaled to the element"]:::outside
+  D -. "timeupdate · screenchange · play · pause · ended" .-> G["your page"]:::outside
+  classDef step fill:#fff2cc,stroke:#000,color:#000
+  classDef outside fill:#cfe2f3,stroke:#000,color:#000
+  linkStyle 5 stroke:#b45f06,color:#b45f06
+```
+
+## Attributes
+
+- `src`
+  - : The URL of a session file or an OTLP log export. Changing it reloads.
+- `session-id` Optional
+  - : The `session.id` to play when the source holds several. Default the earliest session.
+- `autoplay` Optional
+  - : Starts playing once the first page of records loads.
+- `loop` Optional
+  - : Starts again from the beginning on reaching the end.
+- `speed` Optional
+  - : The playback rate, a positive number. Default `1`.
+- `hide-controls` Optional
+  - : Hides the built-in play button, scrubber, speed menu and screen name.
+- `tween-ms` Optional
+  - : The longest tween between two captured frames, in milliseconds. `0` steps from frame to frame. Default `450`.
+
+## Properties
+
+- `source`
+  - : A `ReplaySource`: a URL string or `URL`, a `File` or `Blob`, an `ArrayBuffer` or typed array, an array of `ReplayRecord`s, a session-file object, or a `ReplayLoader`. Setting it replaces `src` and reloads.
+- `src`, `sessionId`, `autoplay`, `loop`, `hideControls`, `tweenMs`
+  - : Reflect the attributes above.
+- `playbackRate`
+  - : A number, the playback speed. Reflects `speed`.
+- `currentTime`
+  - : A number, seconds since the session's first frame. Setting it seeks.
+- `duration` Read only
+  - : A number, seconds from the first frame to the last; `NaN` before a session loads.
+- `paused`, `ended` Read only
+  - : Booleans, as on `HTMLMediaElement`.
+- `screen` Read only
+  - : A string or `null`: the screen shown now, from `app.screen.name` or else the top view controller.
+- `sessions` Read only
+  - : An array of `SessionSummary` (`id`, `records`, `startMs`, `endMs`), every session in the loaded records.
+- `timeline` Read only
+  - : The `Timeline` being played, or `null`.
+
+## Methods
+
+- `play()`
+  - : Starts or resumes playback; from the start once ended. Returns a `Promise` that resolves at once. Before a session loads, it plays as soon as one does.
+- `pause()`
+  - : Pauses playback.
+- `seek(seconds)`
+  - : Moves to `seconds` since the first frame, clamped to the session.
+- `load()`
+  - : Reloads `source`, or `src`. Called for you when either changes.
+
+## Events
+
+Each event is a `CustomEvent` that doesn't bubble. All but `error` carry `detail` = `{ currentTime, duration, screen, sessionId }`.
+
+- `loadedmetadata`
+  - : The first page of records loaded and a session is ready to play.
+- `progress`
+  - : A later page from a `ReplayLoader` was appended.
+- `timeupdate`
+  - : Playback moved: about 4 times a second while playing, and after each seek.
+- `screenchange`
+  - : The screen shown changed.
+- `play`, `pause`, `ended`
+  - : Playback started, paused or reached the end.
+- `error`
+  - : Loading failed. `detail.error` is the `Error`.
+
+## Description
+
+### Sources and formats
+
+The element sniffs what it is given. Gzip (`1f 8b`) is decompressed with `DecompressionStream`; then JSON is read as a session file when its `format` is `"otel-session-replay"`, and otherwise as OTLP JSON (one `ExportLogsServiceRequest`, an array, or JSON Lines). Anything else is read as OTLP protobuf: one `ExportLogsServiceRequest`, or the Collector file exporter's length-delimited stream. A session file is the smallest; make one with `otel-session-replay export` (see [`@otel-session-replay/core`](../core/README.md)).
+
+It reads both generations of replay event names: `session.replay.snapshot`, `.mutation` and `.resource`, and the earlier `app.replay.*`, with their `format`, `version` and `sequence` attributes. Touches come from the bodies' `tch` samples and from `app.screen.click` and `app.widget.click` events. Records are grouped by `session.id`.
+
+A `ReplayLoader` is an async function `({ sessionId, cursor, signal }) => ({ records | data, next })`. The element plays the first page as soon as it arrives, then calls the loader again with `next` until `next` is absent, appending each page; the duration grows as pages land.
+
+### Playback
+
+The SDK walks the view tree every 0.25 to 2 seconds, so captured frames are samples. Between two frames, each wireframe present in both is blended by `id`: frame, clip, opacity, corner radius, border width, and background, border and text colours. Wireframes only in the earlier frame fade out in place; ones only in the later frame fade in. Frames closer together than `tween-ms` are treated as samples of one continuous motion and interpolated across the whole gap; after a longer gap the change eases in over the last `tween-ms` before the frame that shows it, so frames still appear at their capture times.
+
+After tweening, *animators* may change what is drawn. The default one adds the motion the app declared since the frame on screen, Core Animation animations (`an`, with cubic Bézier timing and springs) and scroll offsets sampled at display rate (`sc`, `ss`), so it runs at the display's refresh rate; see [declared motion](../core/README.md#declared-motion).
+
+Drawing happens in `requestAnimationFrame` while playing and on demand while paused. Touches show as rings that grow and fade for 700 ms. The frame keeps the device's aspect ratio and fits the element's content box, at the device pixel ratio, as the element resizes. When the tab is hidden, playback pauses, and resumes when it is visible again.
+
+### Styling
+
+The element is a block, 600 px tall by default; set its `height` and `width` in CSS. Parts: `root`, `stage`, `canvas`, `message`, `controls`, `play-button`, `time`, `scrubber`, `speed`, `screen`. Custom properties: `--otel-replay-accent` (default Okabe–Ito blue `#0072B2`), `--otel-replay-device-radius`, `--otel-replay-device-border`.
+
+### Keyboard
+
+With the element focused, <kbd>Space</kbd> or <kbd>K</kbd> plays and pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
+
+### Server rendering
+
+Importing the package on a server is safe: the class extends a stub when `HTMLElement` is absent, and `defineOtelSessionReplay()` does nothing without `customElements`. The element draws only into its shadow root, so server HTML of a bare `<otel-session-replay>` tag hydrates without a mismatch.
+
+## Examples
+
+### Embed on any page
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/gh/williazz/opentelemetry-swift@db860811/web/session-replay/embed/otel-session-replay.js"></script>
+<otel-session-replay src="/replays/session.json.gz" autoplay loop style="height: 720px"></otel-session-replay>
+```
+
+The bundle is 34.1 kB, 12.9 kB gzipped, with no dependencies. Host the session file anywhere the page can fetch it.
+
+### Play a dropped OTLP export
+
+```html
+<input type="file" id="file">
+<otel-session-replay id="replay"></otel-session-replay>
+<script type="module">
+  import "@otel-session-replay/element/define";
+  document.getElementById("file").onchange = (e) => {
+    document.getElementById("replay").source = e.target.files[0];
+  };
+</script>
+```
+
+### Page a session from your backend by `session.id`
+
+```js
+const replay = document.querySelector("otel-session-replay");
+replay.sessionId = "96649EF9-54DC-4FE0-B6FD-FD1172F9869F";
+replay.source = async ({ sessionId, cursor, signal }) => {
+  const url = new URL("/api/replay-logs", location.href);
+  url.searchParams.set("session.id", sessionId);
+  if (cursor) url.searchParams.set("after", cursor);
+  const response = await fetch(url, { signal });
+  const { otlp, next } = await response.json();
+  return { data: otlp, next };
+};
+```
+
+The endpoint returns OTLP JSON for one page of records and a cursor. Against Loki, query `{service_name="…"} | session_id="…"` with `direction=forward` and use the last timestamp as the cursor. Loki's OTLP ingestion keeps attributes as structured metadata, but whether it keeps the log record's event name isn't verified; map rows to `ReplayRecord`s if it doesn't.
+
+### Drive it from script
+
+```js
+const replay = document.querySelector("otel-session-replay");
+replay.addEventListener("screenchange", (e) => console.log(e.detail.screen, e.detail.currentTime));
+await replay.play();
+replay.playbackRate = 2;
+replay.seek(31.2);
+```
+
+## Specifications
+
+| Part | Source |
+| --- | --- |
+| Log records, event names, bodies | [OpenTelemetry Logs Data Model](https://github.com/open-telemetry/opentelemetry-specification/blob/v1.51.0/specification/logs/data-model.md) |
+| OTLP JSON and protobuf | [OTLP 1.9.0](https://github.com/open-telemetry/opentelemetry-proto/blob/v1.9.0/docs/specification.md), [`logs.proto`](https://github.com/open-telemetry/opentelemetry-proto/blob/v1.9.0/opentelemetry/proto/logs/v1/logs.proto) |
+| `session.id` | [Semantic conventions: session](https://github.com/open-telemetry/semantic-conventions/blob/v1.38.0/docs/registry/attributes/session.md) |
+| Wireframe body, `session.replay.*` | The SessionReplay module's [README](../../../../Sources/Instrumentation/SessionReplay/README.md), format `wireframe` version 1; not standardized |
+| Custom element | [HTML Standard: custom elements](https://html.spec.whatwg.org/multipage/custom-elements.html) |
+
+## Compatibility
+
+| Runtime | Version | Notes |
+| --- | --- | --- |
+| Chrome, Edge | 80+ | Tested with Playwright Chromium 159 |
+| Firefox | 113+ | Gzip sources need `DecompressionStream` (113+) |
+| Safari | 16.4+ | Gzip sources need `DecompressionStream` (16.4+) |
+| Node.js | 20+ | Import only; the element renders in browsers |
+
+## Related
+
+- [Session replay viewer overview and framework wrappers](../../README.md)
+- [`@otel-session-replay/core`](../core/README.md): parsing, timeline, tweening, clock, renderer and the exporter
+- [SessionReplay, the iOS instrumentation](../../../../Sources/Instrumentation/SessionReplay/README.md)
