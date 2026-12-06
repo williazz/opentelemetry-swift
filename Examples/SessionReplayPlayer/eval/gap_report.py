@@ -17,7 +17,7 @@ arms.csv (p50 and order-statistic 95 % CI per app, arm and metric) and effects.c
 - compare: for each `--compare X-Y`, arm X minus arm Y on fidelity and cost, as differences of
   medians.
 
-Pixel-diff effects (capture, and ablation on motion pixel diff) are drawn from their own bootstrap
+Pixel-diff effects (capture, ablation on motion pixel diff, and compare) are drawn from their own bootstrap
 stream, seeded the same, so adding them leaves every earlier effect's CI unchanged.
 """
 from __future__ import annotations
@@ -81,7 +81,7 @@ def run_row(run_dir: Path) -> dict[str, Any] | None:
         motion = json.loads(path.read_text()) if path.exists() else {}
         for key in MOTION_KEYS:
             row[f"{viewer}_{key}"] = motion.get(key)
-    v0 = "step" if arm == "c0" else "compose"
+    v0 = "compose" if arm.startswith("c1") else "step"
     for key in MOTION_KEYS:
         row[f"v0_{key}"] = row.get(f"{v0}_{key}")
     return row
@@ -107,7 +107,7 @@ METRICS = (["v0_ssim_edges_motion", "v0_ssim_edges_still", "v1_ssim_edges_motion
 COST_METRICS = ["main_thread_share", "main_thread_ms_per_walk", "logs_wire_kb_per_min", "app_cpu_p50",
                 "walk_ms_interval_p99", "body_kb_per_min_motion", "rss_mb_p50"]
 COMPARE_METRICS = ["v0_ssim_edges_motion", "v0_ssim_edges_still", "v1_ssim_edges_motion", "v1_ssim_edges_still",
-                   *(f"{v}_{m}" for v in ("v0", "v1") for m in PIXEL), *FIDELITY,
+                   *FIDELITY,
                    *COST_METRICS, "walk_ms_max", "slow_walk_records"]
 
 
@@ -176,6 +176,8 @@ def main() -> None:
         arm_rows = {arm: groups.get(f"{app}|{arm}", []) for arm in {r["arm"] for r in rows if r["app"] == app}}
         comparisons = [("capture", "c1", "c0", f"{v}_{m}") for v in ("v0", "v1") for m in PIXEL]
         comparisons += [("ablation", "c1", arm, "v0_pixel_diff_motion") for arm in sorted(arm_rows) if arm.startswith("c1-")]
+        comparisons += [("compare", x, y, f"{v}_{m}") for spec in a.compare for x, y in [spec.split("-", 1)]
+                        for v in ("v0", "v1") for m in PIXEL]
         for kind, x, y, metric in comparisons:
             if x not in arm_rows or y not in arm_rows:
                 continue
