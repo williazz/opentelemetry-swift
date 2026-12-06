@@ -1,3 +1,4 @@
+import type { DeclaredAnimation } from "./animation.js";
 import type {
   Frame,
   MutationBody,
@@ -57,6 +58,7 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
   const own = all.filter((r) => r.sessionId === id).sort(bySequenceThenTime);
   const frames: Frame[] = [];
   const touches: Touch[] = [];
+  const animations: DeclaredAnimation[] = [];
   const resources = new Map<string, ReplayResource>();
   const gaps: [number, number][] = [];
   let state: Omit<Frame, "timeMs" | "kind" | "sequence"> | null = null;
@@ -88,14 +90,16 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
       };
     }
     for (const [timeMs, phase, x, y] of record.body.tch ?? []) touches.push({ timeMs, phase, x, y });
+    if (record.body.an) animations.push(...record.body.an);
     frames.push({ timeMs: record.timeMs, kind: record.kind, sequence: record.sequence, ...state });
   }
   frames.sort((a, b) => a.timeMs - b.timeMs);
   touches.sort((a, b) => a.timeMs - b.timeMs);
+  animations.sort((a, b) => a.b - b.b);
   const startMs = frames.length ? frames[0]!.timeMs : 0;
   const lastTouch = touches.length ? touches[touches.length - 1]!.timeMs : -Infinity;
   const endMs = frames.length ? Math.max(frames[frames.length - 1]!.timeMs, lastTouch) : 0;
-  return { sessionId: id, startMs, endMs, frames, touches, resources, gaps };
+  return { sessionId: id, startMs, endMs, frames, touches, resources, gaps, animations };
 }
 
 /** Returns the index of the last frame captured at or before `timeMs`, or -1 before the first. */

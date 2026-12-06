@@ -33,3 +33,14 @@ export {
   type ReplayPageRequest,
   type ReplaySource,
 } from "./source.js";
+export {
+  animationProgress,
+  animationValue,
+  applyKeyPath,
+  cubicBezier,
+  declaredAnimator,
+  type AnimationValue,
+  type Animator,
+  type DeclaredAnimation,
+  type TimingFunction,
+} from "./animation.js";

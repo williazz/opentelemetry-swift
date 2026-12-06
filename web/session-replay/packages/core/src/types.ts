@@ -1,3 +1,5 @@
+import type { DeclaredAnimation } from "./animation.js";
+
 export type Rect = [x: number, y: number, width: number, height: number];
 
 export type WireframeKind = "s" | "t" | "i" | "p" | "k";
@@ -41,6 +43,7 @@ export interface SnapshotBody {
   scr?: string;
   wf: Wireframe[];
   tch?: TouchSample[];
+  an?: DeclaredAnimation[];
   st?: [walks: number, walkMicros: number];
 }
 
@@ -53,6 +56,7 @@ export interface MutationBody {
   rm?: number[];
   up?: WireframeUpdate[];
   tch?: TouchSample[];
+  an?: DeclaredAnimation[];
   st?: [walks: number, walkMicros: number];
 }
 
@@ -124,6 +128,8 @@ export interface ReplayResource {
 }
 
 export interface Timeline {
+  /** Declared animations, by begin time. */
+  animations?: DeclaredAnimation[];
   sessionId: string;
   startMs: number;
   endMs: number;

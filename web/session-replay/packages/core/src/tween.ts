@@ -1,5 +1,9 @@
 import { frameIndexAt } from "./timeline.js";
 import type { Frame, Rect, Timeline, Viewport, Wireframe } from "./types.js";
+import { declaredAnimator, type Animator } from "./animation.js";
+import { lerpColor } from "./color.js";
+
+export { lerpColor };
 
 export interface TweenOptions {
   /**
@@ -9,6 +13,8 @@ export interface TweenOptions {
    * to frame. Default `450`.
    */
   maxTweenMs?: number;
+  /** Run after tweening, in order; default `[declaredAnimator]`. Pass `[]` to draw only captured frames. */
+  animators?: readonly Animator[];
 }
 
 /** What to draw at one instant: a captured frame, or a blend of two. */
@@ -39,27 +45,6 @@ function lerp(a: number, b: number, p: number): number {
 
 function lerpRect(a: Rect, b: Rect, p: number): Rect {
   return [lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(a[2], b[2], p), lerp(a[3], b[3], p)];
-}
-
-function rgba(hex: string): [number, number, number, number] | undefined {
-  if (hex.length !== 6 && hex.length !== 8) return undefined;
-  const n = parseInt(hex, 16);
-  if (Number.isNaN(n)) return undefined;
-  if (hex.length === 6) return [(n >>> 16) & 255, (n >>> 8) & 255, n & 255, 255];
-  return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
-}
-
-const hex2 = (v: number) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0");
-
-/** Blends two colours given as `RRGGBB` or `RRGGBBAA` hex; a missing colour is the other one, transparent. */
-export function lerpColor(a: string | undefined, b: string | undefined, p: number): string | undefined {
-  if (a === b) return a;
-  const ca = a ? rgba(a) : undefined;
-  const cb = b ? rgba(b) : undefined;
-  if (!ca && !cb) return p < 0.5 ? a : b;
-  const from = ca ?? [cb![0], cb![1], cb![2], 0];
-  const to = cb ?? [ca![0], ca![1], ca![2], 0];
-  return hex2(lerp(from[0], to[0], p)) + hex2(lerp(from[1], to[1], p)) + hex2(lerp(from[2], to[2], p)) + hex2(lerp(from[3], to[3], p));
 }
 
 /** Blends one wireframe toward its next state; geometry, opacity and colours move, the rest switches halfway. */
@@ -134,6 +119,14 @@ function sameViewport(a: Viewport, b: Viewport): boolean {
 
 /** Returns what to draw at `timeMs`, blending toward the next frame as `options` says, or `null` with no frames. */
 export function playbackStateAt(timeline: Timeline, timeMs: number, options: TweenOptions = {}): PlaybackState | null {
+  const state = tweenedStateAt(timeline, timeMs, options);
+  if (!state) return null;
+  return (options.animators ?? DEFAULT_ANIMATORS).reduce((s, animate) => animate(s, timeline), state);
+}
+
+const DEFAULT_ANIMATORS: readonly Animator[] = [declaredAnimator];
+
+function tweenedStateAt(timeline: Timeline, timeMs: number, options: TweenOptions): PlaybackState | null {
   const frames = timeline.frames;
   if (!frames.length) return null;
   const maxTween = options.maxTweenMs ?? DEFAULT_MAX_TWEEN_MS;
