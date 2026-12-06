@@ -45,14 +45,24 @@
     /// The text runs of the host's last display list in paint order, or `nil` when it can't be read.
     static func textRuns(in host: UIView) -> [TextRun]? {
       let key = ObjectIdentifier(host)
+      let prof = ReplayWalkProfiler.shared
+      var t0 = CACurrentMediaTime()
+      func lap(_ name: String) { let t = CACurrentMediaTime(); prof?.span(name, ms: (t - t0) * 1000); t0 = t }
       let cached = entries[key].flatMap { $0.host === host ? $0 : nil }
-      guard let updater = cached?.updater ?? updater(of: host),
+      let foundUpdater = cached?.updater ?? updater(of: host)
+      lap(cached == nil ? "dl:updaterLookup" : "dl:updaterCached")
+      guard let updater = foundUpdater,
             let renderTime = child(updater, "lastTime").map({ String(describing: $0) }) else { return nil }
-      if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
+      lap("dl:lastTime")
+      if let cached, cached.updater === updater, cached.renderTime == renderTime { prof?.span("dl:hit", ms: 0); return cached.runs }
       guard let list = child(updater, "lastList"), child(list, "items") != nil else { return nil }
+      lap("dl:lastList")
       var runs: [TextRun] = []
       var budget = maximumItems
       collect(list, origin: .zero, depth: 0, budget: &budget, into: &runs)
+      lap("dl:collect")
+      prof?.span("dl:items", ms: Double(maximumItems - budget))
+      prof?.span("dl:runs", ms: Double(runs.count))
       if entries.count >= maximumCachedHosts { entries = entries.filter { $0.value.host != nil } }
       if entries.count >= maximumCachedHosts { entries.removeAll() }
       entries[key] = Entry(host: host, updater: updater, renderTime: renderTime, runs: runs)
@@ -77,6 +87,7 @@
               let value = child(item.value, "value"),
               let payload = Mirror(reflecting: value).children.first else { continue }
         let placed = frame.offsetBy(dx: origin.x, dy: origin.y)
+        ReplayWalkProfiler.shared?.span("dl:kind:" + (payload.label ?? "?"), ms: 0)
         switch payload.label {
         case "effect":
           let parts = Array(Mirror(reflecting: payload.value).children)
@@ -86,10 +97,15 @@
           guard let content = child(payload.value, "value"),
                 let kind = Mirror(reflecting: content).children.first,
                 let first = Mirror(reflecting: kind.value).children.first?.value else { continue }
+          let ts = CACurrentMediaTime()
           if kind.label == "text", let text = attributedString(in: first, depth: 0), text.length > 0 {
             runs.append(TextRun(frame: placed, text: text))
+            ReplayWalkProfiler.shared?.span("dl:attr", ms: (CACurrentMediaTime() - ts) * 1000)
           } else if kind.label == "drawing", let drawing = first as? NSObject, let text = RenderBoxText.text(of: drawing) {
             runs.append(TextRun(frame: placed, text: text))
+            ReplayWalkProfiler.shared?.span("dl:renderbox", ms: (CACurrentMediaTime() - ts) * 1000)
+          } else {
+            ReplayWalkProfiler.shared?.span("dl:content:" + (kind.label ?? "?"), ms: (CACurrentMediaTime() - ts) * 1000)
           }
         default:
           continue
