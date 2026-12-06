@@ -4,6 +4,7 @@
  */
 
 #if os(iOS)
+  @_spi(Reflection) import Swift
   import UIKit
 
   /// Reads the text a SwiftUI hosting view last drew, from its renderer's display list.
@@ -83,9 +84,10 @@
       if let pending {
         read = pending
       } else {
+        guard cached != nil || ReflectionWarmup.isWarm(type(of: host)) else { prof?.span("dl:warming", ms: 0); return nil }
         let found = cached?.updater ?? updater(of: host)
         lap(cached == nil ? "dl:updaterLookup" : "dl:updaterCached")
-        guard let updater = found,
+        guard let updater = found, ReflectionWarmup.isWarm(type(of: updater)),
               let renderTime = child(updater, "lastTime").map({ String(describing: $0) }) else { return nil }
         lap("dl:lastTime")
         if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
@@ -250,6 +252,43 @@
       let size = CGFloat(glyphs.fontSize)
       return NSAttributedString(string: glyphs.text,
                                 attributes: [.font: glyphs.isBold ? UIFont.boldSystemFont(ofSize: size) : UIFont.systemFont(ofSize: size)])
+    }
+  }
+
+  /// Resolves the reflection metadata of a hosting view type's fields, along the paths to its
+  /// display list, off the main thread. The first reflection of a SwiftUI host type costs 10 to
+  /// 20 ms on the main thread; once resolved, the runtime caches it and a read costs well under 1 ms.
+  @MainActor
+  enum ReflectionWarmup {
+    private struct Metatype: @unchecked Sendable { let type: Any.Type }
+
+    private nonisolated static let labels: Set<String> = ["_base", "viewGraph", "renderer"]
+    /// `[.classType, .ignoreUnknown]` and `.ignoreUnknown`, by raw value because Swift 6 rejects the
+    /// standard library's declarations of them as shared mutable state.
+    private nonisolated static let classFields = _EachFieldOptions(rawValue: 0b11)
+    private nonisolated static let valueFields = _EachFieldOptions(rawValue: 0b10)
+    private static let queue = DispatchQueue(label: "io.opentelemetry.sessionreplay.reflection-warmup", qos: .utility)
+    private static var warm: [ObjectIdentifier: Bool] = [:]
+
+    /// Whether `type` is resolved; when it isn't, starts resolving it and returns `false`.
+    static func isWarm(_ type: Any.Type) -> Bool {
+      let key = ObjectIdentifier(type)
+      if let isWarm = warm[key] { return isWarm }
+      warm[key] = false
+      let metatype = Metatype(type: type)
+      queue.async {
+        resolveFields(of: metatype.type, depth: 0)
+        Task { @MainActor in warm[key] = true }
+      }
+      return false
+    }
+
+    private nonisolated static func resolveFields(of type: Any.Type, depth: Int) {
+      guard depth < 4 else { return }
+      _forEachField(of: type, options: type is AnyClass ? classFields : valueFields) { name, _, fieldType, _ in
+        if labels.contains(String(cString: name)) { resolveFields(of: fieldType, depth: depth + 1) }
+        return true
+      }
     }
   }
 #endif
