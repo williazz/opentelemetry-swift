@@ -3,12 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import SessionReplay
 import SwiftUI
 import UIKit
 import WebKit
 
 /// Screens that exercise what session replay can and cannot see: images, a web view, animation,
-/// a sheet, the keyboard and SwiftUI drawing. Each is reachable in one tap from the lab's list.
+/// a sheet, the keyboard, SwiftUI drawing, and login forms that exercise masking. Each is
+/// reachable in one tap from the lab's list.
 final class ReplayLabViewController: UITableViewController {
   private enum Row: String, CaseIterable {
     case images = "Images"
@@ -17,6 +19,8 @@ final class ReplayLabViewController: UITableViewController {
     case sheet = "Sheet"
     case keyboard = "Keyboard"
     case swiftUI = "SwiftUI Shapes"
+    case loginUIKit = "Login (UIKit)"
+    case loginSwiftUI = "Login (SwiftUI)"
   }
 
   override func viewDidLoad() {
@@ -46,6 +50,11 @@ final class ReplayLabViewController: UITableViewController {
     case .keyboard: show(KeyboardViewController(), sender: self)
     case .swiftUI:
       let host = UIHostingController(rootView: SwiftUIShapesView())
+      host.title = row.rawValue
+      show(host, sender: self)
+    case .loginUIKit: show(LoginViewController(), sender: self)
+    case .loginSwiftUI:
+      let host = UIHostingController(rootView: SwiftUILoginView())
       host.title = row.rawValue
       show(host, sender: self)
     case .sheet:
@@ -196,6 +205,70 @@ private struct LabSheetView: View {
       Text("Presented over the lab at a medium detent. Swipe down to close.")
       Spacer()
     }
+    .padding(24)
+  }
+}
+
+/// A UIKit login form with every kind of field masking treats differently, prefilled with values
+/// the eval's privacy check expects never to find in replay.
+private final class LoginViewController: UIViewController {
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    title = "Login (UIKit)"
+    view.backgroundColor = .systemBackground
+    addField(y: 160, text: "ada@example.com", placeholder: "Email") { $0.textContentType = .username }
+    addField(y: 216, text: "hunter2-uikit", placeholder: "Password") { $0.isSecureTextEntry = true }
+    addField(y: 272, text: "visible-pass-1", placeholder: "Password, shown") { $0.textContentType = .password }
+    addField(y: 328, text: "424242", placeholder: "One-time code") { $0.textContentType = .oneTimeCode }
+    addField(y: 384, text: "4111111111111111", placeholder: "Card number") { $0.textContentType = .creditCardNumber }
+
+    let balance = UIView(frame: CGRect(x: 24, y: 448, width: view.bounds.width - 48, height: 32))
+    balance.autoresizingMask = [.flexibleWidth]
+    balance.sessionReplayPrivacy = .mask
+    let balanceLabel = UILabel(frame: balance.bounds)
+    balanceLabel.text = "Balance $1,024"
+    balance.addSubview(balanceLabel)
+    view.addSubview(balance)
+
+    let account = UIView(frame: CGRect(x: 24, y: 488, width: view.bounds.width - 48, height: 32))
+    account.autoresizingMask = [.flexibleWidth]
+    account.sessionReplayPrivacy = .hide
+    let accountLabel = UILabel(frame: account.bounds)
+    accountLabel.text = "Account 5555"
+    account.addSubview(accountLabel)
+    view.addSubview(account)
+  }
+
+  private func addField(y: CGFloat, text: String, placeholder: String, configure: (UITextField) -> Void) {
+    let field = UITextField(frame: CGRect(x: 24, y: y, width: view.bounds.width - 48, height: 44))
+    field.borderStyle = .roundedRect
+    field.autoresizingMask = [.flexibleWidth]
+    field.placeholder = placeholder
+    field.text = text
+    configure(field)
+    view.addSubview(field)
+  }
+}
+
+/// The SwiftUI counterpart: `TextField`, `SecureField`, a one-time-code field and the
+/// `sessionReplayPrivacy(_:)` modifier.
+private struct SwiftUILoginView: View {
+  @State private var email = "grace@example.com"
+  @State private var password = "hunter2-swiftui"
+  @State private var code = "535353"
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      TextField("Email", text: $email)
+        .textContentType(.username)
+      SecureField("Password", text: $password)
+      TextField("One-time code", text: $code)
+        .textContentType(.oneTimeCode)
+      Text("Balance $2,048").sessionReplayPrivacy(.mask)
+      Text("Account 9876").sessionReplayPrivacy(.hide)
+      Spacer()
+    }
+    .textFieldStyle(.roundedBorder)
     .padding(24)
   }
 }

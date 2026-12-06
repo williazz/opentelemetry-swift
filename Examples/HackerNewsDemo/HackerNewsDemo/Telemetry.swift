@@ -87,14 +87,15 @@ enum TelemetryConfig {
   // choose it with `--httpSemanticConvention`.
   /// Session replay settings, read once at launch from the environment or launch arguments:
   /// `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs` or `none`)
-  /// and `SESSION_REPLAY_IMAGES` (`placeholder` or `content`). Replay is on, with the
-  /// instrumentation's privacy defaults, unless they say otherwise.
+  /// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or
+  /// `off`). Replay is on, with the instrumentation's privacy defaults, unless they say otherwise.
   static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
 
   static var replayConfig: SessionReplayConfig {
     let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
     let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
-    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images))
+    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
+    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
   }
 
   static var httpSemanticConvention: HTTPSemanticConvention {

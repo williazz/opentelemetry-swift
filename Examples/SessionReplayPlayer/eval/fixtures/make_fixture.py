@@ -131,24 +131,24 @@ def records() -> list[tuple[str, int, dict[str, Any]]]:
         return [[down, 0, x, y], [down + 80, 2, x, y]]
 
     return [
-        ("app.replay.snapshot", T0_MS + 90,
+        ("session.replay.snapshot", T0_MS + 90,
          {"v": 1, "ts": T0_MS + 90, "vp": VIEWPORT, "scr": "HackerNewsViewController", "wf": first_home}),
-        ("app.replay.mutation", T0_MS + 2165,
+        ("session.replay.mutation", T0_MS + 2165,
          {"v": 1, "ts": T0_MS + 2165, "rm": [143],
           "add": [[142, loading]],
           "up": [{"id": 101, "t": {"v": "Show HN: A tiny session replay player (2026)", "s": 17, "b": True}}],
           "tch": touch(T0_MS + 2165, 200, 600)}),
-        ("app.replay.snapshot", T0_MS + 4710,
+        ("session.replay.snapshot", T0_MS + 4710,
          {"v": 1, "ts": T0_MS + 4710, "vp": VIEWPORT, "scr": "SettingsHostingController", "wf": settings,
           "tch": touch(T0_MS + 4710, 195, 790)}),
-        ("app.replay.mutation", T0_MS + 6040, {"v": 1, "ts": T0_MS + 6040, "up": moved, "tch": touch(T0_MS + 6040, 200, 500)}),
+        ("session.replay.mutation", T0_MS + 6040, {"v": 1, "ts": T0_MS + 6040, "up": moved, "tch": touch(T0_MS + 6040, 200, 500)}),
     ]
 
 
 def otlp_line(event: str, time_ms: int, sequence: int, body: dict[str, Any]) -> str:
     record = {"timeUnixNano": str(time_ms * 1_000_000), "eventName": event,
               "attributes": [{"key": "session.id", "value": {"stringValue": SESSION_ID}},
-                             {"key": "app.replay.sequence", "value": {"intValue": str(sequence)}}],
+                             {"key": "session.replay.sequence", "value": {"intValue": str(sequence)}}],
               "body": {"stringValue": json.dumps(body, separators=(",", ":"))}}
     request = {"resourceLogs": [{"resource": {"attributes": [
         {"key": "service.name", "value": {"stringValue": "HackerNewsDemo"}}]},

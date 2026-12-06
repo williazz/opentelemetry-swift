@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +16,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fidelity as fx  # noqa: E402
+import privacy_check  # noqa: E402
 
 SCREENS: dict = json.loads((Path(__file__).resolve().parent / "screens.json").read_text())["screens"]
 
@@ -174,6 +176,35 @@ def test_missing_events_in_both_directions():
     assert missing_in_video == [9000.0]
 
 
+def _privacy_run(run_dir: Path, body_text: str, touch_ms: int, click_ms: int) -> Path:
+    body = json.dumps({"v": 1, "ts": 1000, "wf": [{"id": 1, "k": "t", "t": {"v": body_text}}], "tch": [[touch_ms, 0, 5, 5]]})
+    records = [{"timeUnixNano": "1000000000", "eventName": "session.replay.snapshot", "body": {"stringValue": body}},
+               {"timeUnixNano": str(click_ms * 1_000_000), "eventName": "app.screen.click"}]
+    (run_dir / "logs.jsonl").write_text(json.dumps({"resourceLogs": [{"scopeLogs": [{"logRecords": records}]}]}) + "\n")
+    steps = [{"name": "focus", "action": "tap", "t_epoch_ms": 1000, "done_epoch_ms": 1100},
+             {"name": "pin", "action": "tap", "t_epoch_ms": 5000, "done_epoch_ms": 5100}]
+    (run_dir / "run.json").write_text(json.dumps({"run_id": "t", "masking": "none", "steps": steps}))
+    return run_dir
+
+
+PRIVACY = {"privacy": {"never_sent": ["hunter2"], "sent_unmasked_when_masking_is_none": ["ada"],
+                       "no_touches_during": ["pin"]}}
+
+
+def test_privacy_check_passes_when_secrets_stay_out_and_quiet_steps_record_no_touch():
+    with tempfile.TemporaryDirectory() as directory:
+        result = privacy_check.check(_privacy_run(Path(directory), "ada", touch_ms=1050, click_ms=1060), PRIVACY)
+    assert result["passed"], result["failures"]
+    assert result["touches_during_control_steps"]["focus"] == {"samples": 1, "clicks": 1}
+
+
+def test_privacy_check_fails_on_a_sent_secret_and_a_touch_in_a_quiet_step():
+    with tempfile.TemporaryDirectory() as directory:
+        result = privacy_check.check(_privacy_run(Path(directory), "ada hunter2", touch_ms=5050, click_ms=5060), PRIVACY)
+    assert result["never_sent_found"] == ["hunter2"]
+    assert result["touches_during_quiet_steps"]["pin"] == {"samples": 1, "clicks": 1}
+    assert "control step recorded no touch: focus" in result["failures"]
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items()) if name.startswith("test_") and callable(fn)]
     failures = 0
@@ -186,3 +217,4 @@ if __name__ == "__main__":
             print(f"FAIL {name}: {error!r}")
     print(f"{len(tests) - failures}/{len(tests)} passed")
     sys.exit(1 if failures else 0)
+

@@ -53,7 +53,9 @@ def main():
     scenario = json.load(open(a.scenario))
 
     env = [f"OTEL_EXPORTER_OTLP_ENDPOINT={a.endpoint.rstrip('/')}/r/{a.run_id}", f"SESSION_REPLAY_TEXT_MASKING={a.masking}",
-           f"SESSION_REPLAY_IMAGES={a.images}", f"SESSION_REPLAY={'off' if a.arm == 'off' else 'on'}", *a.launch_env]
+           f"SESSION_REPLAY_IMAGES={a.images}", f"SESSION_REPLAY={'off' if a.arm == 'off' else 'on'}",
+           # Touches are off by default; the eval turns them on because it aligns on touch-down times.
+           "SESSION_REPLAY_TOUCHES=on", *a.launch_env]
     start_args = ["device", "start", "--platform", "ios", "--build-version-id", a.build_version_id, "--open=false",
                   "--computer=none", "--json", "--timeout", "900", "--intent", "session replay eval run"]
     if a.device_model:

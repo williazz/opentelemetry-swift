@@ -319,7 +319,7 @@ def cost_metrics(run_dir: Path, run: dict[str, Any], session_id: str | None, fra
                     attributes = {kv["key"]: kv["value"] for kv in record.get("attributes", [])}
                     sid = attributes.get("session.id", {}).get("stringValue")
                     body = (record.get("body") or {}).get("stringValue")
-                    if name.startswith("app.replay.") and body and sid == session_id:
+                    if name.startswith("session.replay.") and body and sid == session_id:
                         bodies.setdefault(name, []).append(body)
     all_bodies = [b for group in bodies.values() for b in group]
     out: dict[str, Any] = {"window_ms": [start, end], "window_minutes": round(minutes, 4)}

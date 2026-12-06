@@ -7,9 +7,9 @@
   "use strict";
 
   const EVENTS = {
-    snapshot: "app.replay.snapshot",
-    mutation: "app.replay.mutation",
-    resource: "app.replay.resource",
+    snapshot: "session.replay.snapshot",
+    mutation: "session.replay.mutation",
+    resource: "session.replay.resource",
   };
   const SUPPORTED_VERSION = 1;
 
@@ -37,7 +37,7 @@
         for (const scopeLogs of resourceLogs.scopeLogs || []) {
           for (const record of scopeLogs.logRecords || []) {
             const eventName = record.eventName;
-            if (!eventName || !eventName.startsWith("app.replay.")) continue;
+            if (!eventName || !eventName.startsWith("session.replay.")) continue;
             const attributes = {};
             for (const kv of record.attributes || []) attributes[kv.key] = attributeValue(kv.value);
             const bodyText = record.body && record.body.stringValue;
@@ -49,7 +49,7 @@
               eventName,
               timeMs: Number(BigInt(record.timeUnixNano || "0") / 1000000n),
               sessionId: attributes["session.id"],
-              sequence: attributes["app.replay.sequence"],
+              sequence: attributes["session.replay.sequence"],
               bytes: bodyText.length,
               body,
             });
