@@ -13,7 +13,9 @@ arms.csv (p50 and order-statistic 95 % CI per app, arm and metric) and effects.c
 - capture: c1 minus c0 on V0, and each ablation arm against c1, as differences of medians with a
   95 % percentile bootstrap CI (10 000 resamples, seed 47800);
 - viewer: v1 minus V0, the median of paired per-run differences with an order-statistic CI;
-- cost: c1 minus c0, c1 minus off and c0 minus off, as differences of medians.
+- cost: c1 minus c0, c1 minus off and c0 minus off, as differences of medians;
+- compare: for each `--compare X-Y`, arm X minus arm Y on fidelity and cost, as differences of
+  medians.
 """
 from __future__ import annotations
 
@@ -98,12 +100,15 @@ METRICS = (["v0_ssim_edges_motion", "v0_ssim_edges_still", "v1_ssim_edges_motion
            + list(FIDELITY) + list(COST) + ["app_cpu_p50"] + list(GAP_COST))
 COST_METRICS = ["main_thread_share", "main_thread_ms_per_walk", "logs_wire_kb_per_min", "app_cpu_p50",
                 "walk_ms_interval_p99", "body_kb_per_min_motion", "rss_mb_p50"]
+COMPARE_METRICS = ["v0_ssim_edges_motion", "v0_ssim_edges_still", "v1_ssim_edges_motion", "v1_ssim_edges_still", *FIDELITY,
+                   *COST_METRICS, "walk_ms_max", "slow_walk_records"]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("roots", type=Path, nargs="+")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--compare", action="append", default=[], metavar="X-Y", help="arm X minus arm Y on fidelity and cost")
     a = parser.parse_args()
     rows = [row for root in a.roots for run_dir in sorted(root.iterdir()) if run_dir.is_dir()
             for row in [run_row(run_dir)] if row]
@@ -141,6 +146,7 @@ def main() -> None:
         comparisons += [("ablation", "c1", arm, m) for arm in sorted(arm_rows) if arm.startswith("c1-")
                         for m in ["v0_ssim_edges_motion", "v0_replay_changes_per_s_motion"] + COST_METRICS]
         comparisons += [("cost", x, y, m) for x, y in [("c1", "c0"), ("c1", "off"), ("c0", "off")] for m in COST_METRICS]
+        comparisons += [("compare", x, y, m) for spec in a.compare for x, y in [spec.split("-", 1)] for m in COMPARE_METRICS]
         for kind, x, y, metric in comparisons:
             if x not in arm_rows or y not in arm_rows:
                 continue
