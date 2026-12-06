@@ -16,6 +16,9 @@ arms.csv (p50 and order-statistic 95 % CI per app, arm and metric) and effects.c
 - cost: c1 minus c0, c1 minus off and c0 minus off, as differences of medians;
 - compare: for each `--compare X-Y`, arm X minus arm Y on fidelity and cost, as differences of
   medians.
+
+Pixel-diff effects (capture, and ablation on motion pixel diff) are drawn from their own bootstrap
+stream, seeded the same, so adding them leaves every earlier effect's CI unchanged.
 """
 from __future__ import annotations
 
@@ -35,6 +38,8 @@ BOOTSTRAP_RESAMPLES = 10_000
 FIDELITY = ("text_recall", "recall_iou50", "screen_agreement", "ssim_edges")
 COST = {"main_thread_share": ("cost", "main_thread_share"), "main_thread_ms_per_walk": ("cost", "main_thread_ms_per_walk"),
         "logs_wire_kb_per_min": ("cost", "v1_logs_wire_bytes_per_min"), "walks": ("cost", "walks")}
+PIXEL = tuple(f"{m}_{w}" for m in ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes") for w in ("motion", "still"))
+MOTION_KEYS = ("ssim_edges_motion", "ssim_edges_still", "replay_changes_per_s_motion", "shift_pt_motion", *PIXEL)
 GAP_COST = ("walk_ms_interval_p50", "walk_ms_interval_p99", "walk_ms_max", "slow_walk_records", "body_kb_per_min_motion",
             "body_kb_per_min_still", "rss_mb_p50")
 
@@ -74,10 +79,10 @@ def run_row(run_dir: Path) -> dict[str, Any] | None:
     for viewer in VIEWERS:
         path = run_dir / "eval" / f"motion-{viewer}.json"
         motion = json.loads(path.read_text()) if path.exists() else {}
-        for key in ("ssim_edges_motion", "ssim_edges_still", "replay_changes_per_s_motion", "shift_pt_motion"):
+        for key in MOTION_KEYS:
             row[f"{viewer}_{key}"] = motion.get(key)
     v0 = "step" if arm == "c0" else "compose"
-    for key in ("ssim_edges_motion", "ssim_edges_still", "replay_changes_per_s_motion", "shift_pt_motion"):
+    for key in MOTION_KEYS:
         row[f"v0_{key}"] = row.get(f"{v0}_{key}")
     return row
 
@@ -97,10 +102,12 @@ def bootstrap_median_diff(a: list[float], b: list[float], rng: random.Random) ->
 METRICS = (["v0_ssim_edges_motion", "v0_ssim_edges_still", "v1_ssim_edges_motion", "v1_ssim_edges_still",
             "step_ssim_edges_motion", "compose_ssim_edges_motion", "v0_replay_changes_per_s_motion",
             "v1_replay_changes_per_s_motion", "v0_shift_pt_motion", "v1_shift_pt_motion"]
+           + [f"{v}_{m}" for v in ("v0", "v1") for m in PIXEL]
            + list(FIDELITY) + list(COST) + ["app_cpu_p50"] + list(GAP_COST))
 COST_METRICS = ["main_thread_share", "main_thread_ms_per_walk", "logs_wire_kb_per_min", "app_cpu_p50",
                 "walk_ms_interval_p99", "body_kb_per_min_motion", "rss_mb_p50"]
-COMPARE_METRICS = ["v0_ssim_edges_motion", "v0_ssim_edges_still", "v1_ssim_edges_motion", "v1_ssim_edges_still", *FIDELITY,
+COMPARE_METRICS = ["v0_ssim_edges_motion", "v0_ssim_edges_still", "v1_ssim_edges_motion", "v1_ssim_edges_still",
+                   *(f"{v}_{m}" for v in ("v0", "v1") for m in PIXEL), *FIDELITY,
                    *COST_METRICS, "walk_ms_max", "slow_walk_records"]
 
 
@@ -157,13 +164,25 @@ def main() -> None:
         for arm, group in sorted(arm_rows.items()):
             if arm == "off":
                 continue
-            for metric in ("ssim_edges_motion", "ssim_edges_still", "replay_changes_per_s_motion"):
+            for metric in ("ssim_edges_motion", "ssim_edges_still", "replay_changes_per_s_motion", *PIXEL):
                 paired = [r[f"v1_{metric}"] - r[f"v0_{metric}"] for r in group
                           if isinstance(r.get(f"v1_{metric}"), (int, float)) and isinstance(r.get(f"v0_{metric}"), (int, float))]
                 if len(paired) >= 6:
                     low, high, _ = fx.median_ci(paired)
                     effects.append([app, "viewer", f"{arm}: v1 - v0", metric, len(paired), len(paired),
                                     fx.quantile(paired, 0.5), low, high])
+    pixel_rng = random.Random(BOOTSTRAP_SEED)
+    for app in apps:
+        arm_rows = {arm: groups.get(f"{app}|{arm}", []) for arm in {r["arm"] for r in rows if r["app"] == app}}
+        comparisons = [("capture", "c1", "c0", f"{v}_{m}") for v in ("v0", "v1") for m in PIXEL]
+        comparisons += [("ablation", "c1", arm, "v0_pixel_diff_motion") for arm in sorted(arm_rows) if arm.startswith("c1-")]
+        for kind, x, y, metric in comparisons:
+            if x not in arm_rows or y not in arm_rows:
+                continue
+            result = bootstrap_median_diff(values(arm_rows[x], metric), values(arm_rows[y], metric), pixel_rng)
+            if result:
+                effects.append([app, kind, f"{x} - {y}", metric, len(values(arm_rows[x], metric)),
+                                len(values(arm_rows[y], metric)), *result])
     with (a.out / "effects.csv").open("w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["app", "kind", "comparison", "metric", "n_a", "n_b", "effect", "ci_low", "ci_high"])

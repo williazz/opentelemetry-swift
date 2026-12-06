@@ -101,6 +101,25 @@ pushing mismatched samples out of the replay's span. `summary.json` reports its 
 the alignment base, the plateau of equal maxima (the centre is chosen), the prominence (peak minus
 curve median), the width above half the prominence, and the best value farther than 500 ms away.
 
+### Primary metric
+
+**Pixel diff** (`pixel_diff_motion`, `pixel_diff_still`) is the eval's primary metric, from
+`motion_score.py`: the share of pixels that differ between the recording frame and the replay frame
+shown at the same aligned time, by pixelmatch's test, at viewport points with the status bar left
+out. Each run reports the median over its 30 fps samples, separately for motion and still windows;
+lower is better. Every report leads with it, and every thesis states its decision rule on it. Edge
+SSIM, text and box recall, and screen agreement are secondaries.
+
+It is the whole-frame share rather than mean absolute error or the box-restricted forms, because:
+
+- **It counts what a viewer sees as wrong.** pixelmatch's YIQ threshold and anti-aliasing test
+  ignore video compression noise and sub-pixel font rendering, which mean absolute error adds up
+  together with harmless tint shifts over large areas, such as Liquid Glass bars.
+- **It counts what replay leaves out.** Content the replay never drew is wrong to a viewer, and
+  only the whole frame sees it. The `_boxes` forms leave it out by construction; they diagnose
+  whether replay drew a box wrong, not whether it drew everything.
+- **It reads directly.** It is a share of the screen, from 0 to 1, comparable across apps.
+
 ### Metrics
 
 Video frames are scaled to the viewport in points (`vp` from the snapshot) per axis, by
@@ -135,6 +154,14 @@ default) are left out of OCR, replay text, boxes, SSIM and alignment on both sid
     `ReplayLab.swift`), a `min_score` and a `priority`. Qualifying screens compete by priority, then
     score; a tie or none is `unknown`. Agreement leaves out frames unknown on both sides, counted
     separately. `screen_names` (the SDK's `scr`) are documentation only.
+- **Pixel diff** (`motion_score.py`: `pixel_diff`, `mae_rgb`, `pixel_diff_boxes`, `mae_rgb_boxes`)
+  - : Per 30 fps sample, in RGB at 1x points below the status bar: `pixel_diff` is the share of
+    pixels whose YIQ distance exceeds 0.1 of the largest possible, leaving out pixels either image
+    shows as an anti-aliased edge (`pixel_diff.py`, a port of pixelmatch 5); `mae_rgb` is the mean
+    absolute RGB error, 0 to 255. The `_boxes` forms keep only the union of the visible rects of
+    the latest record's wireframes at the sample time, leaving out those covering half the viewport
+    or more (backgrounds), so drawing a box wrong separates from not drawing it. Each is reported as
+    the median over motion samples and over still samples, like edge SSIM.
 - **SSIM** (`ssim_gray`, `ssim_edges`)
   - : `skimage` SSIM at 1x points: plain grayscale, and a normalized wireframe form (Canny edges,
     dilated, Gaussian-blurred) that discounts colours, fonts and image content.
@@ -235,6 +262,9 @@ $PY eval/test_eval.py
 - Median CI from order statistics: Le Boudec, *Performance Evaluation of Computer and Communication
   Systems*, Theorem 2.1, [doi:10.1201/b16328](https://doi.org/10.1201/b16328).
 - SSIM: Wang et al., 2004, [doi:10.1109/TIP.2003.819861](https://doi.org/10.1109/TIP.2003.819861).
+- Pixel diff: pixelmatch 5.3.0, [`index.js`](https://github.com/mapbox/pixelmatch/blob/v5.3.0/index.js),
+  with its YIQ distance from Kotsarenko and Ramos, "Measuring perceived color difference using YIQ
+  NTSC transmission color space in mobile applications", 2010.
 - Wireframe format: `../replay-player.js` (format `wireframe`, version 1).
 
 ## Compatibility
