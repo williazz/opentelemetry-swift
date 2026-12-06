@@ -398,6 +398,12 @@ else
   # Copies the same original build, so this reinstalls the build just launched.
   install_new_build
   run_launch app-start-reinstall
+  run_launch hang --sessionTimeout 3600 --restorePersistedSession false
+  run_launch jitter --sessionTimeout 3600 --restorePersistedSession false
+  # The ANR launch never recovers; the runner kills it, and the next launch, in a new
+  # session, reports the ANR it stored.
+  run_launch anr --sessionTimeout 3600 --restorePersistedSession false
+  run_launch anr-report --sessionTimeout 3600 --restorePersistedSession false
 fi
 
 log "Collected files"

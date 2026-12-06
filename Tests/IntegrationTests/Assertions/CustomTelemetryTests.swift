@@ -28,7 +28,7 @@ enum Scenario {
   static let taskRoleAttributeKey = "integration.test.task-role"
 
   // One entry per app launch made by Scripts/run-integration-tests.sh.
-  enum Launch: String {
+  enum Launch: String, CaseIterable {
     case main
     case mainStable = "main-stable"
     case maxLifetime = "max-lifetime"
@@ -45,10 +45,17 @@ enum Scenario {
     case appStartReinstall = "app-start-reinstall"
     case appStartMincore = "app-start-mincore"
     case screenNavigation = "screen-navigation"
+    case hang
+    case anr
+    case anrReport = "anr-report"
+    case jitter
   }
 
   // Session config the runner passes to each launch.
   static let maxLifetimeSeconds: TimeInterval = 3
+
+  // How long the hang launch blocks the main thread.
+  static let hangDuration: TimeInterval = 1
 }
 
 final class CustomTelemetryTests: XCTestCase {
