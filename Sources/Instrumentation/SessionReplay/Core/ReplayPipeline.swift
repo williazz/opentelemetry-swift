@@ -146,7 +146,10 @@ final class ReplayPipeline: @unchecked Sendable {
       pendingCaptures += 1
       return false
     }
-    guard !waits else { return }
+    guard !waits else {
+      ReplayTrace.shared?.note("waits")
+      return
+    }
     let start = uptime()
     let capture = source.capture()
     let duration = uptime() - start
