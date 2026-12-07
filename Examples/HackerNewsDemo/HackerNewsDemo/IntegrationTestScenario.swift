@@ -187,6 +187,12 @@ enum IntegrationTestScenario {
     isEnabled && launch == .appStartLateInstall
   }
 
+  // A CI simulator drops frames while the app launches, which would report jitter in every launch,
+  // so only the jitter launch counts hitches.
+  static var countsHitches: Bool {
+    !isEnabled || launch == .jitter
+  }
+
   static var httpSemanticConvention: HTTPSemanticConvention {
     switch value(after: httpSemanticConventionArgument) {
     case "stable": return .stable
