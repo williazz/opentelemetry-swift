@@ -46,7 +46,14 @@ KSCrash is installed once per process. Creating the instrumentation again is saf
 
 ### Report size
 
-`exception.stacktrace` holds the Apple-format report, cut to `maxStackTraceBytes` at a character boundary. The report is cut from the end, so the header (process, OS version, exception type) and the thread backtraces are kept, while the `Binary Images` list at the end of the report is the first thing dropped. A full report is often several hundred KB, mostly binary images. A backend that symbolicates from the report needs the image UUIDs and load addresses for the frames it resolves, so raise the limit if your backend relies on them.
+`exception.stacktrace` holds the Apple-format report, at most `maxStackTraceBytes` long in UTF-8. A full report is often several hundred KB, mostly the `Binary Images` list of every image loaded in the process. A report over the limit keeps what a backend needs to symbolicate its stacks:
+
+1. The `Binary Images` list is cut to the images a backtrace frame points into, as in Apple's own crash reports. Each keeps its load address range, UUID and path.
+2. If the report is still too large, the threads that did not crash are dropped from the last one back. The header, the crashed thread, the last exception backtrace and the crashed thread's registers are always kept.
+3. If it is still too large, as with a stack overflow's crashed thread, frames are dropped from the middle of the longest remaining backtrace. Each backtrace keeps its first and last frames, and the kept frames keep their numbers, so the gap shows.
+4. KSCrash's extra information after the image list is dropped, and a report that still does not fit is cut at a character boundary.
+
+A report within the limit is sent unchanged, with every image.
 
 ### Symbolication
 

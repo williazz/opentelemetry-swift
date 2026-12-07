@@ -229,7 +229,7 @@ public class KSCrashInstrumentation: Instrumentation {
       CrashReportFilterAppleFmt(reportStyle: installedConfig.reportStyle),
     ])
     filter.filterReports([crashReport]) { reports, _ in
-      let appleFormatReport = UTF8Truncation.truncate(
+      let appleFormatReport = AppleReportFitting.fit(
         (reports?.first as? CrashReportString)?.value ?? "Failed to format crash report",
         maxBytes: maxStackTraceBytes
       )
