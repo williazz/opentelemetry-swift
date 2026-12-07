@@ -170,4 +170,49 @@ final class SessionReplayInstrumentationTests: XCTestCase {
       XCTAssertNotNil(try logs.body(1)["tch"])
     }
   }
+
+  func testStartBeginsASessionSoTheFirstWalkIsRecorded() throws {
+    try MainActor.assumeIsolated {
+      let logs = RecordedLogs()
+      let manager = try SessionManager(persistence: MemoryPersistence())
+      let source = ScriptedSource()
+      source.frames = [[CapturedWireframe(shape(1, 0, 0, 390, 844))]]
+      let replay = SessionReplayInstrumentation(source: source, loggerProvider: logs.provider, sessionManager: manager)
+
+      replay.start()
+      replay.pipeline.walk()
+      replay.pipeline.captureQueue.sync {}
+      replay.stop()
+
+      let session = try XCTUnwrap(manager.peekSession())
+      XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent])
+      XCTAssertEqual(logs.records.first?.attributes[SemanticConventions.Session.id.rawValue], .string(session.id))
+    }
+  }
+
+  func testResumeAfterTheSessionEndedBeginsANewSession() throws {
+    try MainActor.assumeIsolated {
+      let logs = RecordedLogs()
+      let manager = try SessionManager(persistence: MemoryPersistence())
+      let source = ScriptedSource()
+      source.frames = [[CapturedWireframe(shape(1, 0, 0, 390, 844))], [CapturedWireframe(shape(2, 0, 0, 390, 844))]]
+      let replay = SessionReplayInstrumentation(source: source, loggerProvider: logs.provider, sessionManager: manager)
+      replay.start()
+      replay.pipeline.walk()
+      replay.pipeline.captureQueue.sync {}
+      let first = try XCTUnwrap(manager.peekSession())
+      replay.pipeline.stop()
+      manager.endSession()
+
+      replay.resume()
+      replay.pipeline.walk()
+      replay.pipeline.captureQueue.sync {}
+      replay.stop()
+
+      let second = try XCTUnwrap(manager.peekSession())
+      XCTAssertNotEqual(second.id, first.id)
+      XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent, ReplayConstants.snapshotEvent])
+      XCTAssertEqual(logs.records.last?.attributes[SemanticConventions.Session.id.rawValue], .string(second.id))
+    }
+  }
 }

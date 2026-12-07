@@ -45,13 +45,24 @@ public final class SessionReplayInstrumentation: @unchecked Sendable {
 
   public var isRunning: Bool { lock.withLock { running } }
 
-  /// Starts capturing. Walks run on the main thread; everything else runs on a background queue.
+  /// Starts capturing, and a session if none is active. Walks run on the main thread; everything
+  /// else runs on a background queue.
   public func start() {
     let shouldStart: Bool = lock.withLock {
       defer { running = true }
       return !running
     }
     guard shouldStart else { return }
+    recordActivity()
+    pipeline.start()
+  }
+
+  /// Resumes capturing after the app returns to the foreground, with a full snapshot and a new
+  /// session if the last one expired.
+  func resume() {
+    guard isRunning else { return }
+    recordActivity()
+    pipeline.requestSnapshot()
     pipeline.start()
   }
 
@@ -64,9 +75,16 @@ public final class SessionReplayInstrumentation: @unchecked Sendable {
   /// Records touches, which count as session activity, and brings the next walk forward.
   public func recordTouches(_ touches: [ReplayTouch]) {
     guard isRunning, !touches.isEmpty else { return }
+    recordActivity()
+    pipeline.touched(touches)
+  }
+
+  /// Walks only peek at the session, so an idle screen never keeps one alive. Launch, foreground
+  /// and touches are user activity: they start a session or extend it, on the capture queue so
+  /// the next walk's records carry it.
+  private func recordActivity() {
     let sessionManager = sessionManager
     pipeline.captureQueue.async { _ = sessionManager.getSession() }
-    pipeline.touched(touches)
   }
 
   func recordClick(_ click: ReplayClick) {
