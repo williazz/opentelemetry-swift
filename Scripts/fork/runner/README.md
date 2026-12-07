@@ -38,7 +38,8 @@ Use the Revyl Benchmarks API key, and `gh` with admin access to the fork.
 # 1. A new Mac (skip for an existing one; start it if it's stopped)
 revyl computer create --persistent --name otel-ci-mac-N --label purpose=otel-swift-fork-ci \
   --timeout 72h --session-profile none --wait --wait-timeout 10m
-ID=$(revyl computer get otel-ci-mac-N --json | jq -r .computer_session_id)
+ID=$(revyl computer list --persistent --label purpose=otel-swift-fork-ci --json |
+  jq -r '.computers[] | select(.name == "otel-ci-mac-N") | .computer_id')
 
 # 2. Register the runner and install it as a service. Rerunning replaces the old registration.
 revyl computer upload "$ID" Scripts/fork/runner/setup-mac.sh setup-mac.sh
