@@ -140,10 +140,14 @@ final class ReplayPipeline: @unchecked Sendable {
   @MainActor
   func walk() {
     ReplayStallProbe.shared?.walkStarted()
+    let cpuStart = ReplayStallProbe.shared == nil ? 0 : ReplayStallProbe.threadCPU()
     let start = uptime()
     let capture = source.capture()
     let duration = uptime() - start
-    ReplayStallProbe.shared?.note("walked", duration * 1000)
+    if let probe = ReplayStallProbe.shared {
+      probe.note("walked", duration * 1000, (ReplayStallProbe.threadCPU() - cpuStart) * 1000)
+      if duration > 0.02 { probe.slowWalk(ms: duration * 1000, cpuMs: (ReplayStallProbe.threadCPU() - cpuStart) * 1000) }
+    }
     let micros = Int((duration * 1_000_000).rounded())
     let timestamp = Date()
     let screenName = currentScreenName()

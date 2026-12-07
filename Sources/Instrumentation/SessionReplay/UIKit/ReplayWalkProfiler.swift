@@ -14,7 +14,7 @@
   final class ReplayWalkProfiler {
     static let shared: ReplayWalkProfiler? = {
       let env = ProcessInfo.processInfo.environment["SESSION_REPLAY_PROFILE"] ?? UserDefaults.standard.string(forKey: "SESSION_REPLAY_PROFILE")
-      return env == "on" ? ReplayWalkProfiler() : nil
+      return env == "nodes" ? ReplayWalkProfiler() : nil
     }()
 
     struct Entry { var name: String; var depth: Int; var ms: Double; var nodes: Int; var frame: CGRect }

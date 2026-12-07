@@ -12,7 +12,7 @@ import OpenTelemetryApi
 final class ReplayStallProbe: @unchecked Sendable {
   static let shared: ReplayStallProbe? = {
     let env = ProcessInfo.processInfo.environment["SESSION_REPLAY_PROFILE"] ?? UserDefaults.standard.string(forKey: "SESSION_REPLAY_PROFILE")
-    return env == "on" ? ReplayStallProbe() : nil
+    return env == "on" || env == "nodes" ? ReplayStallProbe() : nil
   }()
 
   private let lock = NSLock()
@@ -26,6 +26,13 @@ final class ReplayStallProbe: @unchecked Sendable {
   private let logger = OpenTelemetry.instance.loggerProvider.loggerBuilder(instrumentationScopeName: "io.opentelemetry.sessionreplay.stall").build()
 
   static func now() -> TimeInterval { Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000 }
+
+  /// CPU time of the calling thread, in seconds.
+  static func threadCPU() -> TimeInterval {
+    var spec = timespec()
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &spec)
+    return Double(spec.tv_sec) + Double(spec.tv_nsec) / 1_000_000_000
+  }
 
   func note(_ kind: String, _ a: Double = 0, _ b: Double = 0) {
     let t = Self.now()
@@ -45,6 +52,14 @@ final class ReplayStallProbe: @unchecked Sendable {
     guard let body, let data = try? JSONSerialization.data(withJSONObject: body),
           let text = String(data: data, encoding: .utf8) else { return }
     logger.logRecordBuilder().setEventName("session.replay.stall").setBody(.string(text)).emit()
+  }
+
+  /// Emits a session.replay.slowwalk record with the walk's wall and thread CPU time and the
+  /// main-queue lateness seen since the previous walk.
+  func slowWalk(ms: Double, cpuMs: Double) {
+    let body: [String: Any] = lock.withLock { ["ms": (ms * 10).rounded() / 10, "cpu_ms": (cpuMs * 10).rounded() / 10, "late": late] }
+    guard let data = try? JSONSerialization.data(withJSONObject: body), let text = String(data: data, encoding: .utf8) else { return }
+    logger.logRecordBuilder().setEventName("session.replay.slowwalk").setBody(.string(text)).emit()
   }
 
   /// Pings the main queue and the capture queue every 50 ms from a background thread, one ping
