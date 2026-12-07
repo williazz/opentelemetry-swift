@@ -504,6 +504,15 @@ def _launch_measurements(run, name):
     return out
 
 
+def _first_frame_end(run):
+    """The app's first ApplicationFirstFramePresentation End, for a launch whose SpringBoard Begin
+    came before the recording started, or None."""
+    ends = [r.num("time") / 1e9 for r in run.signposts()
+            if r.text("subsystem") == "com.apple.app_launch_measurement"
+            and r.text("name") == "ApplicationFirstFramePresentation" and r.text("event-type") == "End" and run.is_app(r)]
+    return min(ends) if ends else None
+
+
 def _lifecycle_launch(run):
     """The App Launch instrument's launch (device only): from the app's first Initializing period to the
     end of Initial Frame Rendering, with the period names joined, or None."""
@@ -561,7 +570,9 @@ def launch(run):
                      "launch-over-vm": "cold", "launch-warm-vm": "warm", "launch-cold-applaunch": "cold",
                      "launch-warm-applaunch": "warm"}.get(run.info["scenario"])
     lifecycle = _lifecycle_launch(run)
-    vm = _vm_launch_type(run, x[0][1] if x else lifecycle[1]) if (x or lifecycle) else None
+    first_frame_end = _first_frame_end(run) if not x else None
+    vm_until = x[0][1] if x else (first_frame_end or (lifecycle[1] if lifecycle else None))
+    vm = _vm_launch_type(run, vm_until) if vm_until is not None else None
     label_type = expected_type
     if vm:
         expected_type = vm["vm_type"]
@@ -577,7 +588,15 @@ def launch(run):
                           **(dict(label_type=label_type, **vm) if vm else {})))
     elif x:
         pairs.append(pair(run, "launch", outcome="FN", x_dur_ms=ms(x[0][1] - x[0][0])))
-    if spans and not x and not lifecycle:
+    elif first_frame_end is not None and spans:
+        s = spans[0]
+        pairs.append(pair(run, "launch", outcome="TP", end_err_ms=ms(run.t(s["end_ns"]) - first_frame_end),
+                          o_type=s["attributes"].get("app.start.type"), expected_type=expected_type,
+                          o_outcome=s["attributes"].get("app.start.outcome"),
+                          o_page_in_ratio=s["attributes"].get("app.start.pages.text.page_in_ratio"),
+                          x_note="launch began before the recording",
+                          **(dict(label_type=label_type, **vm) if vm else {})))
+    if spans and not x and first_frame_end is None and not lifecycle:
         pairs.append(pair(run, "launch", outcome="FP"))
     if lifecycle:
         (xb, xe, periods) = lifecycle
