@@ -529,6 +529,21 @@ enum LaunchProbe {
     CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
   }
 
+  /// Candidate end-of-first-commit callbacks, each armed when a notification is posted.
+  static func armCommitCandidates(_ label: String) {
+    DispatchQueue.main.async { emit("cand.mainAsync from=\(label)") }
+    CATransaction.begin()
+    CATransaction.setCompletionBlock { emit("cand.nestedCompletion from=\(label)") }
+    CATransaction.commit()
+    var seen = false
+    let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.allActivities.rawValue, true, 0) { _, activity in
+      guard !seen else { return }
+      seen = true
+      emit("cand.firstRunLoopActivity from=\(label) activity=\(activity.rawValue)")
+    }
+    CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+  }
+
   static func install() {
     let names: [(Notification.Name, String)] = [
       (UIApplication.didFinishLaunchingNotification, "app.didFinishLaunching"),
@@ -545,6 +560,9 @@ enum LaunchProbe {
     for (name, label) in names {
       NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
         emit(label)
+        if label.contains("willEnterForeground") || label.contains("willConnect") || label.contains("didFinishLaunching") {
+          armCommitCandidates(label)
+        }
         if !label.contains("Background"), !label.contains("Resign"), !label.contains("Deactivate") {
           startTicks(label)
         }
