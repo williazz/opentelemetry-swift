@@ -7,6 +7,7 @@ import Foundation
 import OpenTelemetryApi
 import OpenTelemetrySdk
 import os
+import SignPostIntegration
 import UIKit
 
 // Driven by Examples/InstrumentsEval. When the app is launched with `INSTRUMENTS_EVAL=<scenario>`
@@ -28,6 +29,12 @@ enum InstrumentsEvalScenario {
   /// attaches to the running app instead of launching it.
   static let delaySetting = "INSTRUMENTS_EVAL_DELAY"
   static let scope = "HackerNewsDemo.InstrumentsEval"
+  /// `legacy` (SignPostIntegration, the default) or `modern` (OSSignposterIntegration).
+  static let signpostSetting = "INSTRUMENTS_EVAL_SIGNPOST"
+
+  static func signpostProcessor() -> SpanProcessor {
+    TelemetryConfig.setting(signpostSetting) == "modern" ? OSSignposterIntegration() : SignPostIntegration()
+  }
 
   static var scenario: String? { TelemetryConfig.setting(scenarioSetting) }
   static var isEnabled: Bool { scenario != nil }
