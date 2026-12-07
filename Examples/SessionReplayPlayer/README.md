@@ -25,13 +25,17 @@ npx --yes http-server@14.1.1 . -p 8765 -c-1
 
 ## Compare a replay with its recording
 
-`compare.html` takes either one run, `?logs=<logs.jsonl>&video=<mp4>&start=<epoch ms>`, or a manifest, `?manifest=<runs.json>`, listing runs as `{id, label, about, sessionId, logs, video, videoStartEpochMs}`; `run=<id>` selects one. `videoStartEpochMs` is the app-clock time of the recording's first frame. The eval measures it from touch-downs and video latency and writes it as `alignment.aligned_video_start_epoch_ms` in `eval/summary.json`. The page maps the video's current time onto the replay, so play, seek and speed drive both sides.
+`compare.html` takes either one run, `?logs=<logs.jsonl>&video=<mp4>&start=<epoch ms>`, or a manifest, `?manifest=<runs.json>`, listing runs as `{id, label, about, sessionId, logs, video, videoStartEpochMs}`; `run=<id>` selects one. `videoStartEpochMs` is the app-clock time of the recording's first frame. The eval measures it from touch-downs and video latency and writes it as `alignment.aligned_video_start_epoch_ms` in `eval/summary.json`. The page draws the replay at the media time of each frame the video presents (`requestVideoFrameCallback`), so play, seek, speed and stalls drive both sides, and its drift readout shows replay time minus video time.
 
 The synthetic fixture shows it without a device run:
 
 ```
 http://localhost:8765/compare.html?logs=eval/fixtures/synthetic/logs.jsonl&video=eval/fixtures/synthetic/recording.mp4&start=1764999999000
 ```
+
+## Check live sync
+
+`npm run test:sync` plays `h2h.html` and `compare.html` in headless Chromium and WebKit on a synthetic session whose every record and video frame carries a colour code, and fails when the replay drifts from the presented frame. [Time sync](eval/README.md#primary-metrics) explains the metrics and the bar. `h2h.html` imports the V1 renderer from `v1/`, the `packages/core` build of `dev/session-replay-viewer`; CI builds it there.
 
 ## Build a demo site
 

@@ -89,7 +89,11 @@ Replay records carry device epoch times; the recording carries video pts. Three 
    video time `t − V0`, the harness finds the first decoded frame (all 60 fps, not the 4 fps
    samples) whose pixels changed. D = p10 of those delays minus one frame, ignoring delays below 0
    or above 1.5 s. It also skips a touch when the video changed in the 300 ms before it, because
-   the first change after it would belong to an earlier animation and read as a near-zero delay.
+   the first change after it would belong to an earlier animation and read as a near-zero delay,
+   and drops a delay more than 250 ms below the median as stray: no response reaches the video
+   before the pipeline delay, so that change wasn't the touch's (a cursor blink, a late load). One
+   stray among six touches once set D to 673 ms instead of 1,076 ms, and the replay led its
+   recording by 403 ms. `summary.json` lists dropped delays as `stray_lags_ms`.
 3. **Scoring clock.** A video sample at pts `p` is compared with the replay frame shown at app
    time `V0 + p − D` (the same rule as `ReplayPlayer.frameAt`).
 
@@ -101,7 +105,10 @@ pushing mismatched samples out of the replay's span. `summary.json` reports its 
 the alignment base, the plateau of equal maxima (the centre is chosen), the prominence (peak minus
 curve median), the width above half the prominence, and the best value farther than 500 ms away.
 
-### Primary metric
+### Primary metrics
+
+Pixel diff and time sync are both primary. A replay passes the eval only if it passes both: pixel
+diff by the rule its thesis states, and time sync by the bar below. Either one failing fails it.
 
 **Pixel diff** (`pixel_diff_motion`, `pixel_diff_still`) is the eval's primary metric, from
 `motion_score.py`: the share of pixels that differ between the recording frame and the replay frame
@@ -119,6 +126,39 @@ It is the whole-frame share rather than mean absolute error or the box-restricte
   only the whole frame sees it. The `_boxes` forms leave it out by construction; they diagnose
   whether replay drew a box wrong, not whether it drew everything.
 - **It reads directly.** It is a share of the screen, from 0 to 1, comparable across apps.
+
+**Time sync** is measured on live playback, in the pages people use, not in offline renders:
+pixel diff scores `renderAt` at aligned times, so it can't see a player whose clock drifts from
+its recording. [`e2e/live-sync.mjs`](../e2e/live-sync.mjs) plays a page in headless Chromium and
+WebKit through Playwright at 1×, a seek, a change to 2×, a hidden-tab interval (Chromium) and a
+forced media stall (Chromium: Playwright's WebKit downloads the whole video in one request before
+it plays, so it can't be made to wait on the network mid-play). At each frame the video presents, it reads that frame's media time and pixels,
+then, after the page has drawn, what the replay cell shows. Each run reports p50, p95 and max of:
+
+- **Drift:** replay content time minus video time, both from the page's reported time (the time
+  its scrubber says it drew) and from the pixels on screen: the record whose colour code the cell
+  shows on the [sync fixture](../e2e/fixtures/sync/), or the nearest rendering of each timeline
+  record on a real run. Samples within 250 ms after a disruption count toward recovery instead.
+- **Event offset:** how far apart the replay and the recording show the same change, in media
+  time. On the fixture each record changes the colour, so this is the player's own offset. On a
+  real run a replay record's change is matched to the nearest change in the recording, so it also
+  counts the SDK's capture latency and holes.
+- **Recovery:** after each disruption, the time until replay and video are back within one frame
+  and stay there until the next one.
+
+The bar, gated in CI by [`e2e/sync.spec.mjs`](../e2e/sync.spec.mjs) on the fixture in both
+browsers:
+
+| Metric | Bar | Why |
+| --- | --- | --- |
+| \|drift\| p95, reported and on screen | ≤ 33.4 ms | One frame of a 30 fps recording. Within one frame, a viewer can't tell which side is late, and the same frame on both sides is the best a frame-based player can do. |
+| \|event offset\| p95 | ≤ 100 ms | Audio-video sync studies put the threshold of noticing at about 45 ms lead and 125 ms lag ([ITU-R BT.1359-1](https://www.itu.int/rec/R-REC-BT.1359-1-199811-I/en)); 100 ms keeps a tap ring or screen change on the recording's response with margin. |
+| recovery max | ≤ 250 ms | A seek or a stall should look like one hitch, not a desync a viewer has to wait out; 250 ms is under a typical reaction time. |
+
+`requestVideoFrameCallback` gives the media time of the frame actually presented, so a page that
+draws from it, as h2h.html and compare.html do, has zero drift by construction. Drawing in
+`requestAnimationFrame` from `video.currentTime` runs about a frame ahead of the picture in
+Chromium, and a second clock started beside the video drifts through every stall and hidden tab.
 
 ### Metrics
 

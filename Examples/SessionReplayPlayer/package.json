@@ -5,9 +5,14 @@
   "license": "Apache-2.0",
   "type": "commonjs",
   "scripts": {
-    "render": "node render.js"
+    "render": "node render.js",
+    "fixture:sync": "node e2e/make-sync-fixture.mjs",
+    "test:sync": "playwright test"
   },
   "dependencies": {
     "@napi-rs/canvas": "0.1.65"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
   }
 }
