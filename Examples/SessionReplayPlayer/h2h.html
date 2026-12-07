@@ -5,6 +5,7 @@
 <title>Session replay head to head</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+  [hidden] { display: none !important; }
   :root { color-scheme: light dark; font: 14px -apple-system, system-ui, sans-serif; }
   body { margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   header, .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -34,8 +35,9 @@
 </head>
 <body>
 <header>
-  <nav><a href="index.html">Player</a> · <a href="compare.html?manifest=data/runs.json">Side by side</a> · <b>Head to head</b></nav>
+  <nav><a href="index.html">Player</a> · <a href="compare.html">Side by side</a> · <b>Head to head</b></nav>
   <label for="app">App</label><select id="app"></select>
+  <span id="h2h-controls">
   <label for="kind">Motion</label>
   <select id="kind"><option value="">all</option><option>push/pop</option><option>scroll</option><option>sheet</option><option>keyboard</option><option>tab</option><option>launch</option></select>
   <button id="play">Play</button>
@@ -44,11 +46,13 @@
   <label><input type="checkbox" id="heatmap"> diff heatmap</label>
   <label for="speed">Speed</label><select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>
   <span id="clock" class="score">0.0 s</span>
+  </span>
 </header>
-<div class="row"><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"></div>
+<div id="pairs" hidden></div>
+<div class="row" id="h2h-scrub"><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"></div>
 <p id="legend">One clock drives every cell: the recording's current time, mapped to the C0 run's app time by the measured video latency. The C1 run is a separate run, aligned to it tap by tap. Under each cell, replay − video is the age of the newest replay record the cell draws from: a few hundred milliseconds between captures, and a capture hole, marked in vermilion, when the SDK recorded nothing for over a second. Scores are medians over the current motion segment's motion samples at 30 fps: pixel diff, the share of pixels pixelmatch counts as different from the recording (lower is better), and edge SSIM (higher is better). The heatmap marks in vermilion the pixels that differ from the recording frame on screen, below the status bar; anti-aliased edges don't count.</p>
-<main>
-  <div><p id="legend">Motion segments · pixel diff %, C0+V0 / C0+V1 / C1+V1</p><ul id="segments"></ul></div>
+<main id="h2h-main">
+  <div><p style="color:#888;font-size:12px">Motion segments · pixel diff %, C0+V0 / C0+V1 / C1+V1</p><ul id="segments"></ul></div>
   <div id="grid">
     <figure><video id="video" muted playsinline preload="auto"></video><figcaption id="cap-rec"></figcaption><span class="drift" id="drift-rec"></span></figure>
     <figure><div class="stage"><canvas id="c0v0"></canvas><canvas class="heat" id="c0v0-heat"></canvas></div><figcaption id="cap-c0v0"></figcaption><span class="drift" id="drift-c0v0"></span></figure>
@@ -69,7 +73,7 @@ const CELLS = [
   { id: "c0v1", title: "C0 + V1 (tween)" },
   { id: "c1v1", title: "C1 + V1" },
 ];
-let apps = [], app = null, state = null, current = -1, loading = 0, looping = false;
+let apps = [], app = null, state = null, current = -1, loading = 0, looping = false, pairView = null;
 const FRAME_S = 1 / 60, HOLE_MS = 1000;
 
 function loadImages(resources) {
@@ -82,9 +86,24 @@ function loadImages(resources) {
   }))).then(() => images);
 }
 
+function showPairs(on) {
+  for (const id of ["h2h-controls", "h2h-scrub", "legend", "h2h-main"]) $(id).hidden = on;
+  $("pairs").hidden = !on;
+}
+
 async function loadApp(index) {
   const load = ++loading, next = apps[index];
   video.pause();
+  if (pairView) pairView.pause();
+  if (next.mode === "pair") {
+    showPairs(true);
+    state = null;
+    const { mountPairView } = await import("./pair-view.js");
+    if (load !== loading) return;
+    pairView = await mountPairView($("pairs"), next);
+    return;
+  }
+  showPairs(false);
   const [c0Text, c1Text] = await Promise.all([next.runs.c0.logs, next.runs.c1.logs].map(async (url) => (await fetch(url)).text()));
   const v0 = ReplayPlayer.buildTimeline(ReplayPlayer.parseOtlpLogs(c0Text), next.runs.c0.sessionId);
   const v1c0 = buildTimeline(toReplayRecords(parseOtlpJson(c0Text)), next.runs.c0.sessionId);
@@ -321,8 +340,10 @@ $("kind").onchange = () => { listSegments(); current = -2; draw(); };
 $("app").onchange = (e) => { const u = new URL(location); u.searchParams.set("app", apps[e.target.value].app); u.searchParams.delete("t"); history.replaceState(null, "", u); loadApp(Number(e.target.value)); };
 window.onresize = () => draw();
 
-apps = await (await fetch(params.get("manifest") || "data/h2h.json")).json();
-$("app").replaceChildren(...apps.map((a, i) => new Option(a.app, i)));
+const pairs = params.get("manifest") ? [] : await fetch("data/holes.json").then((r) => (r.ok ? r.json() : []), () => []);
+apps = [...pairs.map((p) => ({ ...p, app: `fix-${p.app}`, name: `${p.app}: before/after capture-hole fix`, mode: "pair" })),
+  ...await (await fetch(params.get("manifest") || "data/h2h.json")).json()];
+$("app").replaceChildren(...apps.map((a, i) => new Option(a.name || `${a.app}: C0 / C1`, i)));
 const start = Math.max(0, apps.findIndex((a) => a.app === params.get("app")));
 $("app").value = start;
 await loadApp(start);

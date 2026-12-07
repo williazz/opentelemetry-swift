@@ -5,6 +5,7 @@
 <title>Session replay beside its recording</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+  [hidden] { display: none !important; }
   :root { color-scheme: light dark; font: 14px -apple-system, system-ui, sans-serif; }
   body { margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   header, .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -21,15 +22,16 @@
 </head>
 <body>
 <header>
-  <nav><a href="index.html">Player</a> · <a href="h2h.html">Head to head</a></nav>
+  <nav><a href="index.html">Player</a> · <a href="compare.html">Before/after</a> · <a href="compare.html?manifest=data/runs.json">Single runs</a> · <a href="h2h.html">Head to head</a></nav>
   <label for="run">Run</label><select id="run"></select>
-  <button id="play">Play</button>
+  <span id="single-controls"><button id="play">Play</button>
   <select id="speed"><option>1</option><option>2</option><option>4</option></select>×
-  <span id="clock">0.0 s</span>
+  <span id="clock">0.0 s</span></span>
 </header>
-<div class="row"><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"></div>
+<div id="pairs"></div>
+<div class="row" id="single-scrub"><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"></div>
 <p id="about"></p>
-<main>
+<main id="single">
   <figure><video id="video" muted playsinline preload="auto"></video><figcaption>Screen recording</figcaption></figure>
   <figure><div id="stage"><canvas id="screen"></canvas></div><figcaption>Replay rebuilt from OTLP logs</figcaption><span id="drift"></span></figure>
 </main>
@@ -38,14 +40,31 @@
 "use strict";
 // A manifest lists runs: {id, label, about, logs, video, videoStartEpochMs}. videoStartEpochMs is
 // the app-clock time of the recording's first frame, as the eval aligns it (touches + video latency).
+// An entry with before and after runs (demo/build_holes.py) shows both pairs through pair-view.js;
+// without a manifest the page opens data/holes.json.
 const $ = (id) => document.getElementById(id);
 const video = $("video"), canvas = $("screen"), ctx = canvas.getContext("2d");
 const HOLE_MS = 1000;
 let runs = [], run = null, timeline = null, images = new Map(), loading = 0, looping = false;
 
+let pairView = null;
+function showPairs(on) {
+  for (const id of ["single", "single-scrub", "single-controls", "about"]) $(id).hidden = on;
+  $("pairs").hidden = !on;
+}
+
 async function loadRun(index) {
   const load = ++loading, next = runs[index];
   video.pause();
+  if (pairView) pairView.pause();
+  if (next.before && next.after) {
+    showPairs(true);
+    const { mountPairView } = await import("./pair-view.js");
+    if (load !== loading) return;
+    pairView = await mountPairView($("pairs"), next);
+    return;
+  }
+  showPairs(false);
   const records = ReplayPlayer.parseOtlpLogs(await (await fetch(next.logs)).text());
   const sessions = ReplayPlayer.sessions(records);
   const nextTimeline = ReplayPlayer.buildTimeline(records, next.sessionId || sessions[sessions.length - 1].id);
@@ -111,8 +130,9 @@ $("run").onchange = (e) => loadRun(Number(e.target.value));
 
 (async () => {
   const params = new URLSearchParams(location.search);
-  if (params.get("manifest")) {
-    runs = await (await fetch(params.get("manifest"))).json();
+  if (params.get("manifest") || !params.get("logs")) {
+    runs = await (await fetch(params.get("manifest") || "data/holes.json")).json();
+    runs = runs.map((r) => (r.before ? { ...r, id: r.app, label: `${r.app}: before ${r.before.id} / after ${r.after.id}` } : r));
   } else {
     runs = [{ id: "run", label: "run", logs: params.get("logs"), video: params.get("video"),
               videoStartEpochMs: Number(params.get("start")) }];
