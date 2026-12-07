@@ -16,9 +16,29 @@
   @MainActor
   enum SwiftUIDisplayList {
     struct TextRun {
-      /// In the hosting view's coordinates.
+      /// In the hosting view's coordinates as the display list placed it, which misses the scroll
+      /// position of any UIKit view the run is drawn inside.
       let frame: CGRect
       let text: NSAttributedString
+      /// The innermost UIKit view hosting the run's group, such as a `ScrollView`'s content
+      /// container, and the run's frame in it. UIKit scrolls that view without a new display list.
+      let container: Weak<UIView>?
+      let frameInContainer: CGRect
+
+      init(frame: CGRect, text: NSAttributedString, container: UIView? = nil, frameInContainer: CGRect = .zero) {
+        self.frame = frame
+        self.text = text
+        self.container = container.map(Weak.init)
+        self.frameInContainer = frameInContainer
+      }
+
+      /// The run's frame in `host`'s coordinates now: through its container when the container is
+      /// still in `host`, otherwise as placed.
+      @MainActor
+      func frame(in host: UIView) -> CGRect {
+        guard let view = container?.value, view.isDescendant(of: host) else { return frame }
+        return view.convert(frameInContainer, to: host)
+      }
     }
 
     private static let rendererPaths = [["_base", "viewGraph", "renderer"], ["_base", "renderer"], ["renderer"]]
@@ -45,7 +65,7 @@
       weak var host: UIView?
       let updater: AnyObject
       let renderTime: String
-      var lists: [(items: [Any], next: Int, origin: CGPoint)]
+      var lists: [(items: [Any], next: Int, origin: CGPoint, container: UIView?, containerOrigin: CGPoint)]
       var runs: [TextRun] = []
       var remainingItems: Int
 
@@ -53,7 +73,7 @@
         self.host = host
         self.updater = updater
         self.renderTime = renderTime
-        lists = [(items, 0, .zero)]
+        lists = [(items, 0, .zero, nil, .zero)]
         remainingItems = maximumItems
       }
     }
@@ -122,34 +142,47 @@
         if progressed, CACurrentMediaTime() >= deadline { return false }
         read.lists[read.lists.count - 1].next += 1
         read.remainingItems -= 1
-        visit(list.items[list.next], origin: list.origin, in: read)
+        visit(list.items[list.next], in: list, read: read)
         progressed = true
       }
       return true
     }
 
-    private static func visit(_ item: Any, origin: CGPoint, in read: Read) {
+    private static func visit(_ item: Any, in list: (items: [Any], next: Int, origin: CGPoint, container: UIView?, containerOrigin: CGPoint),
+                              read: Read) {
       guard let frame = child(item, "frame") as? CGRect,
             let value = child(item, "value"),
             let payload = Mirror(reflecting: value).children.first else { return }
-      let placed = frame.offsetBy(dx: origin.x, dy: origin.y)
+      let placed = frame.offsetBy(dx: list.origin.x, dy: list.origin.y)
+      let inContainer = frame.offsetBy(dx: list.containerOrigin.x, dy: list.containerOrigin.y)
       switch payload.label {
       case "effect":
         let parts = Array(Mirror(reflecting: payload.value).children)
         guard parts.count == 2, read.lists.count < 32, let items = child(parts[1].value, "items") else { return }
-        read.lists.append((elements(of: items), 0, placed.origin))
+        if let view = platformView(of: parts[0].value) {
+          read.lists.append((elements(of: items), 0, placed.origin, view, .zero))
+        } else {
+          read.lists.append((elements(of: items), 0, placed.origin, list.container, inContainer.origin))
+        }
       case "content":
         guard let content = child(payload.value, "value"),
               let kind = Mirror(reflecting: content).children.first,
               let first = Mirror(reflecting: kind.value).children.first?.value else { return }
         if kind.label == "text", let text = attributedString(in: first), text.length > 0 {
-          read.runs.append(TextRun(frame: placed, text: text))
+          read.runs.append(TextRun(frame: placed, text: text, container: list.container, frameInContainer: inContainer))
         } else if kind.label == "drawing", let drawing = first as? NSObject, let text = RenderBoxText.text(of: drawing) {
-          read.runs.append(TextRun(frame: placed, text: text))
+          read.runs.append(TextRun(frame: placed, text: text, container: list.container, frameInContainer: inContainer))
         }
       default:
         return
       }
+    }
+
+    /// The UIKit view a `platformGroup` effect draws its items into, such as `HostingScrollView`'s
+    /// content container, whose items are laid out in that view's coordinates.
+    private static func platformView(of effect: Any) -> UIView? {
+      guard let group = Mirror(reflecting: effect).children.first, group.label == "platformGroup" else { return nil }
+      return group.value as? UIView
     }
 
     private static func elements(of items: Any) -> [Any] {

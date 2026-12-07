@@ -284,7 +284,8 @@
       }
       let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0, budget: &swiftUITextBudget) : nil } ?? []
       let mark = swiftUITextFrames.count
-      swiftUITextFrames.append(contentsOf: swiftUIText.map { $0.frame.offsetBy(dx: frame.minX, dy: frame.minY) })
+      let swiftUITextInHost = view.map { host in swiftUIText.map { $0.frame(in: host) } } ?? []
+      swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {
         walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
       }
@@ -409,7 +410,7 @@
         let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
         let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
         let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
-        let frame = run.frame.offsetBy(dx: origin.x, dy: origin.y)
+        let frame = run.frame(in: host).offsetBy(dx: origin.x, dy: origin.y)
         let wraps = frame.height > font.lineHeight * 1.5
         let text = ReplayText(value: run.text.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
                               isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
