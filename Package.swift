@@ -649,6 +649,7 @@ extension Package {
             "OpenTelemetrySdk",
           ],
           path: "Sources/Instrumentation/NetworkStatus",
+          exclude: ["README.md"],
           linkerSettings: [
             .linkedFramework("CoreTelephony", .when(platforms: [.iOS]))
           ]
