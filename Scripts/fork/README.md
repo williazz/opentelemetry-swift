@@ -31,9 +31,13 @@ GH_TOKEN=<token> CAND=$PWD/cand tools/Scripts/fork/assemble.sh
 
 `assemble.sh` resets `$CAND` to `upstream/main` and prints one `OK` line per commit, then `CLEAN <sha>`. It stops on a conflict that `resolve.py` doesn't know. Resolve that conflict by hand, add a mode to `resolve.py`, name it in `stack.tsv`, and rerun.
 
-Then prove the candidate and promote it:
+Then prove the candidate and promote it. Use `gh` with `-R github.com/williazz/opentelemetry-swift` and a token that can push to the fork.
 
-1. Push it to `dev/fork-main-candidate` with `--force-with-lease`.
-2. Dispatch `BuildAndTest.yml` and `IntegrationTests.yml` on that branch. Both must pass in full, `required-status-checks` included.
-3. Read `main`'s SHA, then run `git push --force-with-lease=main:<that sha> origin <candidate sha>:main`.
-4. Confirm that the push-triggered Build and Test and Integration Tests runs on `main` pass.
+1. Read the SHA of `dev/fork-main-candidate` and push the candidate to it with `--force-with-lease=dev/fork-main-candidate:<that sha>`. That branch is the only candidate branch: don't create others.
+2. Dispatch these workflows on `dev/fork-main-candidate`. Each must pass in full:
+   - `BuildAndTest.yml`, including `required-status-checks`;
+   - `IntegrationTests.yml`;
+   - `SessionReplayPlayer.yml` and `SessionReplayViewer.yml`.
+3. When GitHub cancels a job because no runner picked it up (annotation "The job was not acquired by Runner"), rerun it with `gh run rerun <id> --failed`. Rerun an Integration Tests failure once. If it fails again, read the test's error and the launch's artifacts before promoting. A failure the candidate's own change causes blocks the promotion.
+4. Read `main`'s SHA, then run `git push --force-with-lease=main:<that sha> origin <candidate sha>:main`.
+5. Confirm that `main`'s push-triggered runs pass: Build and Test, Integration Tests, CodeQL, OSSF Scorecard and Zizmor. FOSSA runs only on the upstream repository, so it shows as skipped.
