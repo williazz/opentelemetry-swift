@@ -6,7 +6,8 @@
   <style>
     body { margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; font: 14px system-ui, sans-serif; }
     main { display: flex; gap: 16px; }
-    video, otel-session-replay { height: 700px; width: 340px; }
+    main > video, otel-session-replay { height: 700px; width: 340px; }
+    otel-session-replay.beside { width: 720px; }
   </style>
 </head>
 <body>
@@ -21,12 +22,19 @@
   </main>
   <script type="module">
     // The page under test for e2e/sync.spec.ts: a replay beside its recording, played in step through
-    // syncTo(), or with ?mode=independent on two clocks started together, as the gallery's compare page did.
+    // syncTo(), or with ?mode=independent on two clocks started together, as the gallery's compare page did,
+    // or with ?mode=beside synced with the recording in the element's beside slot and its controls shown.
     import "../../packages/element/dist/otel-session-replay.js";
     const $ = (id) => document.getElementById(id);
     const video = $("video"), replay = $("replay"), scrub = $("scrub");
     const params = new URLSearchParams(location.search);
     const independent = params.get("mode") === "independent";
+    if (params.get("mode") === "beside") {
+      video.slot = "beside";
+      replay.classList.add("beside");
+      replay.removeAttribute("hide-controls");
+      replay.append(video);
+    }
     const [run] = await (await fetch(params.get("manifest") ?? "../../fixtures/sync/runs.json")).json();
     await new Promise((done) => (video.readyState >= 1 ? done() : (video.onloadedmetadata = done)));
     await new Promise((done) => (replay.duration > 0 ? done() : replay.addEventListener("loadedmetadata", done, { once: true })));

@@ -61,6 +61,8 @@ flowchart LR
   - : The `Timeline` being played, or `null`.
 - `syncedMedia` Read only
   - : The `HTMLMediaElement` passed to `syncTo()`, or `null`.
+- `renderer`
+  - : A `ReplayRenderer` that draws the replay in place of `renderAt`, called with the same arguments `(ctx, timeline, timeMs, options)` on a cleared canvas, for the stage and the hover preview; `null`, the default, uses `renderAt`. The element still keeps the clock, the screen name and the markers.
 - `markers` Read only
   - : An array of `ReplayMarker` (`kind`, `time`, `label`), the scrubber's markers, earliest first: a `tap` per touch, a `navigation` per new screen, labelled with the screen, and an `error` per sequence gap, labelled with the records lost. `time` is seconds since the first frame.
 
@@ -124,7 +126,9 @@ The scrubber shows the played part in the accent colour, how far a synced video 
 
 ### Styling
 
-The element is a block, 600 px tall by default; set its `height` and `width` in CSS. Parts: `root`, `stage`, `canvas`, `message`, `big-play-button`, `controls`, `scrubber`, `markers`, `marker` (with `marker-tap`, `marker-navigation` or `marker-error`), `preview`, `play-button`, `skip-back-button`, `skip-forward-button`, `time`, `screen`, `markers-button`, `speed`, `speed-menu`, `fullscreen-button`. Custom properties: `--otel-replay-accent` (default Okabe–Ito blue `#0072B2`), `--otel-replay-background` (default `#141414`), `--otel-replay-device-radius`, `--otel-replay-device-border`.
+The element is a block, 600 px tall by default; set its `height` and `width` in CSS. Parts: `root`, `stage`, `canvas`, `message`, `big-play-button`, `controls`, `scrubber`, `markers`, `marker` (with `marker-tap`, `marker-navigation` or `marker-error`), `preview`, `play-button`, `skip-back-button`, `skip-forward-button`, `time`, `screen`, `markers-button`, `speed`, `speed-menu`, `fullscreen-button`. Custom properties: `--otel-replay-accent` (default Okabe–Ito blue `#0072B2`), `--otel-replay-background` (default `#141414`), `--otel-replay-device-radius`, `--otel-replay-device-border`, `--otel-replay-beside-gap` (default `16px`).
+
+An element given `slot="beside"`, such as the session's screen recording, shows left of the replay in the stage, at the replay's height and at most half the stage's width; the replay then fits the other half. The control bar spans both, so with `syncTo()` on that video one bar plays, seeks and speeds up the recording and the replay together.
 
 ### Keyboard
 
@@ -183,6 +187,18 @@ replay.source = async ({ sessionId, cursor, signal }) => {
 ```
 
 The endpoint returns OTLP JSON for one page of records and a cursor. Against Loki, query `{service_name="…"} | session_id="…"` with `direction=forward` and use the last timestamp as the cursor. Loki's OTLP ingestion keeps attributes as structured metadata, but whether it keeps the log record's event name isn't verified; map rows to `ReplayRecord`s if it doesn't.
+
+### Play the recording beside the replay
+
+```html
+<otel-session-replay src="session.jsonl" style="height: 720px">
+  <video slot="beside" src="recording.mp4" muted playsinline></video>
+</otel-session-replay>
+<script type="module">
+  const replay = document.querySelector("otel-session-replay");
+  replay.syncTo(replay.querySelector("video"), { startEpochMs: 1765000000000 });
+</script>
+```
 
 ### Drive it from script
 

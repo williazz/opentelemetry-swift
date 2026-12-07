@@ -12,7 +12,7 @@ import {
   type SessionSummary,
   type Timeline,
 } from "@otel-session-replay/core";
-import { renderAt } from "@otel-session-replay/core/render";
+import { renderAt, type RenderAtOptions } from "@otel-session-replay/core/render";
 
 export const TAG_NAME = "otel-session-replay";
 
@@ -51,9 +51,16 @@ export interface ReplayMarker {
   label: string;
 }
 
+/**
+ * Draws the replay at `timeMs` (epoch milliseconds) on a canvas cleared to its origin, in place of `renderAt`,
+ * with the same arguments. Its return value is ignored.
+ */
+export type ReplayRenderer = (ctx: CanvasRenderingContext2D, timeline: Timeline, timeMs: number, options: RenderAtOptions) => unknown;
+
 const STYLE = `
 :host { display: block; position: relative; height: 600px; color: #fff; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
   --otel-replay-accent: #0072B2; --otel-replay-background: #141414; --otel-replay-device-radius: 28px; --otel-replay-device-border: #3a3a40;
+  --otel-replay-beside-gap: 16px;
   -webkit-tap-highlight-color: transparent; }
 :host([hidden]) { display: none; }
 :host(:fullscreen) { width: 100%; height: 100%; }
@@ -61,7 +68,9 @@ const STYLE = `
 .root { position: relative; height: 100%; overflow: hidden; background: var(--otel-replay-background); border-radius: 8px; user-select: none; -webkit-user-select: none; }
 :host(:fullscreen) .root { border-radius: 0; }
 .root.idle { cursor: none; }
-.stage { position: absolute; inset: 12px; display: grid; place-items: center; }
+.stage { position: absolute; inset: 12px; display: flex; align-items: center; justify-content: center; gap: var(--otel-replay-beside-gap); }
+::slotted([slot=beside]) { flex: none; display: block; box-sizing: border-box; height: var(--otel-replay-view-height); max-width: calc(50% - var(--otel-replay-beside-gap) / 2);
+  object-fit: contain; border-radius: var(--otel-replay-device-radius); box-shadow: 0 0 0 1px var(--otel-replay-device-border); }
 canvas.view { display: block; border-radius: var(--otel-replay-device-radius); box-shadow: 0 0 0 1px var(--otel-replay-device-border); background: #fff; }
 .message { position: absolute; inset: 0; display: grid; place-items: center; color: #c7c7cc; text-align: center; padding: 16px; }
 .message[hidden] { display: none; }
@@ -204,10 +213,12 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   #hideTimer: ReturnType<typeof setTimeout> | undefined;
   #pointerOverControls = false;
   #previewRequest = 0;
+  #renderer: ReplayRenderer | null = null;
   #ui: {
     root: ShadowRoot;
     frame: HTMLDivElement;
     stage: HTMLDivElement;
+    beside: HTMLSlotElement;
     canvas: HTMLCanvasElement;
     message: HTMLDivElement;
     big: HTMLButtonElement;
@@ -357,6 +368,15 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   /** The scrubber's markers: taps, screen changes and lost records, earliest first. */
   get markers(): readonly ReplayMarker[] {
     return this.#markers;
+  }
+
+  /** Draws the replay in place of the built-in `renderAt`, such as another renderer version; `null` restores it. */
+  get renderer(): ReplayRenderer | null {
+    return this.#renderer;
+  }
+  set renderer(value: ReplayRenderer | null) {
+    this.#renderer = value;
+    this.#draw();
   }
 
   play(): Promise<void> {
@@ -540,7 +560,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     const root = this.shadowRoot ?? this.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${STYLE}</style>
 <div class="root" part="root">
-  <div class="stage" part="stage"><canvas class="view" part="canvas" role="img" aria-label="Session replay"></canvas><div class="message" part="message"></div></div>
+  <div class="stage" part="stage"><slot name="beside"></slot><canvas class="view" part="canvas" role="img" aria-label="Session replay"></canvas><div class="message" part="message"></div></div>
   <button class="big" part="big-play-button" type="button" aria-label="Play">${ICONS.play}</button>
   <div class="controls" part="controls">
     <div class="scrub" part="scrubber" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 of 0:00">
@@ -569,6 +589,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       root,
       frame: $(".root"),
       stage: $(".stage"),
+      beside: $("slot[name=beside]"),
       canvas: $("canvas.view"),
       message: $(".message"),
       big: $(".big"),
@@ -689,6 +710,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
 
     this.tabIndex = this.tabIndex < 0 && !this.hasAttribute("tabindex") ? 0 : this.tabIndex;
     this.addEventListener("keydown", (keyEvent: Event) => this.#handleKey(keyEvent as KeyboardEvent));
+    ui.beside.addEventListener("slotchange", () => this.#resize());
     if (typeof ResizeObserver !== "undefined") {
       this.#resizeObserver = new ResizeObserver(() => this.#resize());
       this.#resizeObserver.observe(ui.stage);
@@ -840,7 +862,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       if (!ctx) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      renderAt(ctx, timeline, timeMs, { scale: canvas.width / vw, images: this.#loadedImages(), tweenMs: this.tweenMs, touches: false });
+      (this.#renderer ?? renderAt)(ctx, timeline, timeMs, { scale: canvas.width / vw, images: this.#loadedImages(), tweenMs: this.tweenMs, touches: false });
     });
   }
 
@@ -911,12 +933,14 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     const { width: vw, height: vh } = frame.viewport;
     const box = ui.stage.getBoundingClientRect();
     if (!box.width || !box.height || !vw || !vh) return;
-    this.#fitScale = Math.min(box.width / vw, box.height / vh);
+    const width = ui.beside.assignedElements().length ? (box.width - (parseFloat(getComputedStyle(ui.stage).columnGap) || 0)) / 2 : box.width;
+    this.#fitScale = Math.min(width / vw, box.height / vh);
     this.#dpr = Math.min(3, globalThis.devicePixelRatio || 1);
     const cssW = Math.floor(vw * this.#fitScale);
     const cssH = Math.floor(vh * this.#fitScale);
     ui.canvas.style.width = `${cssW}px`;
     ui.canvas.style.height = `${cssH}px`;
+    ui.stage.style.setProperty("--otel-replay-view-height", `${cssH}px`);
     ui.canvas.width = Math.round(cssW * this.#dpr);
     ui.canvas.height = Math.round(cssH * this.#dpr);
     this.#draw();
@@ -966,7 +990,11 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     if (ctx && ui.canvas.width) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
-      state = renderAt(ctx, timeline, now, { scale: this.#fitScale * this.#dpr, images: this.#loadedImages(), tweenMs: this.tweenMs });
+      const options = { scale: this.#fitScale * this.#dpr, images: this.#loadedImages(), tweenMs: this.tweenMs };
+      if (this.#renderer) {
+        this.#renderer(ctx, timeline, now, options);
+        state = playbackStateAt(timeline, now, { maxTweenMs: this.tweenMs });
+      } else state = renderAt(ctx, timeline, now, options);
     } else state = playbackStateAt(timeline, now, { maxTweenMs: this.tweenMs });
     if (!state) return;
     const current = (now - clock.startMs) / 1000;
