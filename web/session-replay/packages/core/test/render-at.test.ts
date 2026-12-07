@@ -73,4 +73,31 @@ describe("renderAt", () => {
     expect([dark(1300, 50, 25), dark(1300, 50, 35)]).toEqual([false, true]);
     expect([dark(1000, 25, 85), dark(1200, 22, 82), dark(1400, 25, 85)]).toEqual([false, true, true]);
   });
+
+  it("keeps text inside its frame when the viewer's font draws it wider than the app's did", () => {
+    const records: ReplayRecord[] = [{
+      kind: "snapshot",
+      timeMs: 1000,
+      sessionId: "s",
+      sequence: 0,
+      body: {
+        v: 1,
+        ts: 1000,
+        vp: [240, 120, 1],
+        wf: [
+          { id: 1, k: "s", f: [0, 0, 240, 120], bg: "ffffff" },
+          { id: 2, k: "t", f: [10, 10, 220, 44], t: { v: "All the world’s knowledge", c: "000000", s: 28, top: 1, ln: 0 } },
+        ],
+      },
+    }];
+    const textTimeline = buildTimeline(records);
+    const canvas = createCanvas(240, 120);
+    renderAt(canvas.getContext("2d") as never, textTimeline, 1000);
+    const data = canvas.getContext("2d").getImageData(0, 0, 240, 120).data;
+    const darkRows = new Set<number>();
+    for (let i = 0; i < data.length; i += 4) if (data[i]! < 128) darkRows.add(Math.floor(i / 4 / 240));
+
+    expect(darkRows.size).toBeGreaterThan(0);
+    expect(Math.max(...darkRows)).toBeLessThanOrEqual(10 + 44);
+  });
 });
