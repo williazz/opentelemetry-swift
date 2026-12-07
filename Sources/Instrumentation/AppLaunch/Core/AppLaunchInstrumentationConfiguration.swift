@@ -74,6 +74,12 @@ public struct AppLaunchInstrumentationConfiguration: Equatable, Sendable {
   /// ends when the app becomes active.
   public var firstFrame: FirstFrame
 
+  /// Whether to emit a `device.app.lifecycle` event, with `ios.app.state`, each time the app
+  /// enters the foreground, becomes active, resigns active, enters the background or is about to
+  /// terminate. Off by default. Each event uses the logger provider registered when it's emitted,
+  /// and only UIKit platforms emit them.
+  public var recordsLifecycleEvents: Bool
+
   /// - Parameters:
   ///   - launchTypes: The launch types to record. By default all of them.
   ///   - maxLaunchDuration: The longest launch, in seconds, that's recorded. It must be above 0,
@@ -81,13 +87,17 @@ public struct AppLaunchInstrumentationConfiguration: Equatable, Sendable {
   ///   - coldPageInRatio: The share of sampled code a launch must page in from disk to be `cold`,
   ///     above 0 and at most 1.
   ///   - firstFrame: The frame that ends each span. By default the one after the app becomes active.
+  ///   - recordsLifecycleEvents: Whether to emit a `device.app.lifecycle` event on each lifecycle
+  ///     transition. Off by default.
   public init(launchTypes: Set<LaunchType> = Set(LaunchType.allCases),
               maxLaunchDuration: TimeInterval = 60,
               coldPageInRatio: Double = 0.5,
-              firstFrame: FirstFrame = .afterActivation) {
+              firstFrame: FirstFrame = .afterActivation,
+              recordsLifecycleEvents: Bool = false) {
     self.launchTypes = launchTypes
     self.maxLaunchDuration = maxLaunchDuration
     self.coldPageInRatio = coldPageInRatio
     self.firstFrame = firstFrame
+    self.recordsLifecycleEvents = recordsLifecycleEvents
   }
 }
