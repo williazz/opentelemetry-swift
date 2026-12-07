@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
-"""Records one eval run on a Mac: the demo app plays one scenario on an iOS simulator while
-xctrace records it, and the app's OTLP exports reach a local collector through a fault server.
+"""Records one eval run on a Mac: the demo app plays one scenario on an iOS simulator or, with
+--device, on a USB-connected iPhone while xctrace records it, and the app's OTLP exports reach a
+local collector through a fault server.
 
 Writes into --out: run.json, the xctrace trace's table of contents and exported tables
 (tables/*.xml.gz), the collector's OTLP JSON (otlp-*.jsonl), the fault server's request log
 (server.jsonl) and, for a crash run, Apple's crash report (crash.ips).
 
   mac/run.py --scenario hang --round 1 --seq 3 --seed 7 --udid <sim> --app <HackerNewsDemo.app> --out <dir>
+  mac/run.py --device --host <Mac IP the phone reaches> --bundle-id <id> --scenario hang ... --udid <iPhone>
 """
 
 import argparse
 import concurrent.futures
+import datetime
 import gzip
 import hashlib
 import http.client
@@ -25,6 +28,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -33,8 +37,10 @@ import xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL_DIR = os.path.dirname(HERE)
 BUNDLE_ID = "io.opentelemetry.HackerNewsDemo"
+EVAL_HOME = os.path.expanduser(os.environ.get("EVAL_HOME", "~/eval"))
 SERVER_PORT = 4400
-COLLECTOR_PORT = 4318
+# EVAL_COLLECTOR_PORT moves the collector off 4318 when something else on the Mac listens there.
+COLLECTOR_PORT = int(os.environ.get("EVAL_COLLECTOR_PORT", "4318"))
 # Same pin as Scripts/run-integration-tests.sh.
 COLLECTOR_VERSION = "0.160.0"
 COLLECTOR_SHA256_ARM64 = "a56143a40a2c205cdd63da4af0249f2534691785c14cdd2a0c532becb4335521"
@@ -44,6 +50,10 @@ EXPORTED_SCHEMAS = {
     "coreanimation-commit-interval", "com-apple-cfnetwork-task-intervals",
     "com-apple-cfnetwork-transaction-intervals", "life-cycle-period", "ProcessCPUUsage", "time-profile",
     "process-info", "device-thermal-state-intervals", "os-log", "os-signpost",
+    # Device-only instruments: Activity Monitor, Hitches, Core Animation FPS, Network Connections,
+    # HTTP Traffic (task intervals, above) and Power Profiler.
+    "sysmon-process", "hitches", "hitches-updates", "core-animation-fps-estimate", "NetworkConnectionStats",
+    "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel",
 }
 
 
@@ -56,7 +66,7 @@ def wall_ns():
 
 
 def ensure_collector():
-    directory = os.path.expanduser("~/eval/.collector/%s" % COLLECTOR_VERSION)
+    directory = os.path.join(EVAL_HOME, ".collector", COLLECTOR_VERSION)
     binary = os.path.join(directory, "otelcol")
     if os.path.exists(binary):
         return binary
@@ -180,48 +190,193 @@ def simctl(*args, check=False, env=None):
     return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, check=check, env=env)
 
 
+def devicectl(*args, timeout=120):
+    """Runs one devicectl command and returns (returncode, its JSON result or None, output)."""
+    with tempfile.NamedTemporaryFile(suffix=".json") as f:
+        try:
+            result = subprocess.run(["xcrun", "devicectl", *args, "--timeout", str(timeout), "-j", f.name],
+                                    capture_output=True, text=True, timeout=timeout + 30)
+        except subprocess.TimeoutExpired:
+            return None, None, "timed out"
+        try:
+            data = json.load(open(f.name)).get("result")
+        except (OSError, ValueError):
+            data = None
+    return result.returncode, data, (result.stdout + result.stderr)[-600:]
+
+
 def app_environment(args, scenario):
+    server = "http://%s:%d" % (args.host, SERVER_PORT)
     environment = {
         "INSTRUMENTS_EVAL": scenario["app_scenario"],
         "INSTRUMENTS_EVAL_ARM": scenario.get("arm", "on"),
         "INSTRUMENTS_EVAL_SEED": str(args.seed),
-        "INSTRUMENTS_EVAL_SERVER": "http://localhost:%d" % SERVER_PORT,
-        "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:%d" % SERVER_PORT,
+        "INSTRUMENTS_EVAL_SERVER": server,
+        "OTEL_EXPORTER_OTLP_ENDPOINT": server,
     }
     if args.crash_type:
         environment["INSTRUMENTS_EVAL_CRASH"] = args.crash_type
     return environment
 
 
-def prepare(args, scenario):
-    simctl("terminate", args.udid, BUNDLE_ID)
+def launch_arguments(environment):
+    """xctrace and devicectl drop or cannot set the environment, so settings go in as `-NAME value`
+    launch arguments, which the app reads from UserDefaults."""
+    out = []
+    for key, value in environment.items():
+        out += ["-" + key, value]
+    return out
+
+
+class Simulator:
+    samples_footprint = True
+
+    def __init__(self, args):
+        self.args = args
+
+    def launch(self, environment=None, terminate_existing=False):
+        env = dict(os.environ)
+        env.update({"SIMCTL_CHILD_" + k: v for k, v in (environment or {}).items()})
+        simctl("launch", *(["--terminate-running-process"] if terminate_existing else []), self.args.udid,
+               self.args.bundle_id, env=env)
+
+    def terminate(self):
+        simctl("terminate", self.args.udid, self.args.bundle_id)
+
+    def reinstall(self):
+        simctl("uninstall", self.args.udid, self.args.bundle_id)
+        simctl("install", self.args.udid, self.args.app, check=True)
+
+    def background(self):
+        simctl("launch", self.args.udid, "com.apple.Preferences")
+
+    def foreground(self):
+        simctl("launch", self.args.udid, self.args.bundle_id)
+
+    def xctrace_target(self):
+        return self.args.app
+
+    def copy_crash_report(self, since_ns, destination):
+        report = latest_crash_report(since_ns)
+        if report:
+            shutil.copy(report, destination)
+        return report
+
+    def describe(self):
+        return {"target": "simulator", "target_cpus": os.cpu_count()}
+
+
+class Device:
+    """A USB-connected iPhone driven through devicectl. Memory truth comes from xctrace's Activity
+    Monitor (sysmon-process) instead of `footprint`, which cannot read a device process."""
+
+    samples_footprint = False
+
+    def __init__(self, args):
+        self.args = args
+
+    def launch(self, environment=None, terminate_existing=False):
+        code, _, output = devicectl("device", "process", "launch", "--device", self.args.udid,
+                                    *(["--terminate-existing"] if terminate_existing else []),
+                                    self.args.bundle_id, *launch_arguments(environment or {}))
+        if code != 0:
+            log("launch failed: %s" % output)
+
+    def pids(self):
+        _, apps, _ = devicectl("device", "info", "apps", "--device", self.args.udid, "--bundle-id", self.args.bundle_id)
+        _, processes, _ = devicectl("device", "info", "processes", "--device", self.args.udid)
+        if not apps or not apps.get("apps") or not processes:
+            return []
+        url = apps["apps"][0]["url"]
+        return [p["processIdentifier"] for p in processes.get("runningProcesses", [])
+                if p.get("executable", "").startswith(url)]
+
+    def terminate(self):
+        for pid in self.pids():
+            devicectl("device", "process", "terminate", "--device", self.args.udid, "--pid", str(pid))
+
+    def reinstall(self):
+        """Installs over the app instead of uninstalling it first: an uninstall drops the Local Network
+        permission, and the prompt it brings back blocks every export until someone taps Allow. The
+        reinstalled binary still starts with nothing in the page cache."""
+        code, _, output = devicectl("device", "install", "app", "--device", self.args.udid, self.args.app, timeout=300)
+        if code != 0:
+            sys.exit("install failed: %s" % output)
+
+    def background(self):
+        devicectl("device", "process", "launch", "--device", self.args.udid, "com.apple.Preferences")
+
+    def foreground(self):
+        devicectl("device", "process", "launch", "--device", self.args.udid, self.args.bundle_id)
+
+    def xctrace_target(self):
+        return self.args.bundle_id
+
+    def copy_crash_report(self, since_ns, destination):
+        """The newest HackerNewsDemo .ips the phone wrote since the recording began, for this bundle."""
+        for _ in range(10):
+            _, listing, _ = devicectl("device", "info", "files", "--device", self.args.udid,
+                                      "--domain-type", "systemCrashLogs")
+            candidates = []
+            for entry in (listing or {}).get("files", []):
+                name = entry.get("relativePath") or ""
+                if not (os.path.basename(name).startswith("HackerNewsDemo") and name.endswith(".ips")):
+                    continue
+                modified = entry.get("metadata", {}).get("lastModDate")
+                when = datetime.datetime.strptime(modified, "%Y-%m-%dT%H:%M:%S.%fZ").replace(
+                    tzinfo=datetime.timezone.utc).timestamp() * 1e9 if modified else 0
+                if when >= since_ns - 5e9:
+                    candidates.append((when, name))
+            for _, name in sorted(candidates, reverse=True):
+                with tempfile.TemporaryDirectory() as directory:
+                    local = os.path.join(directory, os.path.basename(name))
+                    devicectl("device", "copy", "from", "--device", self.args.udid, "--domain-type", "systemCrashLogs",
+                              "--source", name, "--destination", local)
+                    try:
+                        header = json.loads(open(local).readline())
+                    except (OSError, ValueError):
+                        continue
+                    if header.get("bundleID") == self.args.bundle_id:
+                        shutil.copy(local, destination)
+                        return name
+            time.sleep(2)
+        return None
+
+    def describe(self):
+        _, details, _ = devicectl("device", "info", "details", "--device", self.args.udid)
+        hardware = (details or {}).get("hardwareProperties", {})
+        device = (details or {}).get("deviceProperties", {})
+        cpus = (details or {}).get("properties", {}).get("hardware", {}).get("cpuCount", {}).get("logicalCores")
+        return {"target": "device", "udid_sha256": hashlib.sha256(self.args.udid.encode()).hexdigest(),
+                "device_model": hardware.get("marketingName"), "device_product_type": hardware.get("productType"),
+                "device_os_version": device.get("osVersionNumber"), "device_os_build": device.get("osBuildUpdate"),
+                "target_cpus": cpus}
+
+
+def prepare(target, args, scenario):
+    target.terminate()
     kind = scenario.get("prepare")
     if kind == "reinstall":
-        simctl("uninstall", args.udid, BUNDLE_ID)
-        simctl("install", args.udid, args.app, check=True)
+        target.reinstall()
     elif kind == "prime":
-        env = dict(os.environ)
-        env.update({"SIMCTL_CHILD_" + k: v for k, v in app_environment(args, {"app_scenario": "idle"}).items()})
-        simctl("launch", args.udid, BUNDLE_ID, env=env)
+        target.launch(app_environment(args, {"app_scenario": "idle"}))
         time.sleep(6)
-        simctl("terminate", args.udid, BUNDLE_ID)
+        target.terminate()
         time.sleep(1)
 
 
-def drive(args, scenario, actions, started_ns, log_entries):
+def drive(target, args, scenario, actions, started_ns, log_entries):
     for at, action in actions:
         delay = at - (wall_ns() - started_ns) / 1e9
         if delay > 0:
             time.sleep(delay)
         before = wall_ns()
         if action == "launch":
-            env = dict(os.environ)
-            env.update({"SIMCTL_CHILD_" + k: v for k, v in app_environment(args, scenario).items()})
-            simctl("launch", args.udid, BUNDLE_ID, env=env)
+            target.launch(app_environment(args, scenario))
         elif action == "background":
-            simctl("launch", args.udid, "com.apple.Preferences")
+            target.background()
         elif action == "foreground":
-            simctl("launch", args.udid, BUNDLE_ID)
+            target.foreground()
         log_entries.append({"action": action, "requested_ns": before, "returned_ns": wall_ns()})
 
 
@@ -250,7 +405,19 @@ def sample_footprint(out, stop):
             stop.wait(0.25)
 
 
-def record(args, scenario, recipe, trace):
+def recording_started(path, deadline):
+    """Waits for xctrace to report that it records; on a device that takes seconds after it starts."""
+    while time.time() < deadline:
+        try:
+            if "Ctrl-C to stop" in open(path).read():
+                return True
+        except OSError:
+            pass
+        time.sleep(0.1)
+    return False
+
+
+def record(target, args, scenario, recipe, trace):
     command = ["xcrun", "xctrace", "record", "--no-prompt"]
     if recipe.get("template"):
         command += ["--template", recipe["template"]]
@@ -266,22 +433,24 @@ def record(args, scenario, recipe, trace):
     else:
         # xctrace drops --env for a simulator launch, so the settings go in as `-NAME value` launch
         # arguments, which the app reads from UserDefaults.
-        command += ["--launch", "--", args.app]
-        for key, value in app_environment(args, scenario).items():
-            command += ["-" + key, value]
+        command += ["--launch", "--", target.xctrace_target()] + launch_arguments(app_environment(args, scenario))
     log(" ".join(command))
     actions_log = []
     started = wall_ns()
-    with open(os.path.join(args.out, "xctrace.log"), "w") as output:
+    xctrace_log = os.path.join(args.out, "xctrace.log")
+    with open(xctrace_log, "w") as output:
         process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT)
         driver = None
         sampler_stop = threading.Event()
         sampler = None
-        if scenario.get("footprint"):
+        if scenario.get("footprint") and target.samples_footprint:
             sampler = threading.Thread(target=sample_footprint, args=(args.out, sampler_stop), daemon=True)
             sampler.start()
+        if args.device and recording_started(xctrace_log, time.time() + 60):
+            # Actions run on the recording's clock, not xctrace's start, which on a device leads it by seconds.
+            started = wall_ns()
         if actions:
-            driver = threading.Thread(target=drive, args=(args, scenario, actions, started, actions_log))
+            driver = threading.Thread(target=drive, args=(target, args, scenario, actions, started, actions_log))
             driver.start()
         try:
             status = process.wait(timeout=scenario["seconds"] + 90)
@@ -361,11 +530,14 @@ def main():
     parser.add_argument("--out", required=True)
     parser.add_argument("--crash-type")
     parser.add_argument("--measured", type=int, default=1)
+    parser.add_argument("--device", action="store_true", help="--udid names a USB-connected iPhone, not a simulator")
+    parser.add_argument("--bundle-id", default=BUNDLE_ID)
+    parser.add_argument("--host", default="localhost", help="host of the fault server as the app reaches it")
     args = parser.parse_args()
 
     config = json.load(open(os.path.join(EVAL_DIR, "scenarios.json")))
     scenario = next(s for s in config["scenarios"] if s["id"] == args.scenario)
-    recipe = config["recipes"][scenario["recipe"]]
+    recipe = config["recipes"][scenario.get("device_recipe", scenario["recipe"]) if args.device else scenario["recipe"]]
     os.makedirs(args.out, exist_ok=True)
 
     # A collector or recording left behind by an interrupted run would take this run's data.
@@ -379,7 +551,7 @@ def main():
     server = FaultServer(args.out, scenario.get("fault"))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        run(args, scenario, recipe, collector, server)
+        run(Device(args) if args.device else Simulator(args), args, scenario, recipe, collector, server)
     finally:
         if collector.poll() is None:
             collector.send_signal(signal.SIGTERM)
@@ -401,7 +573,7 @@ def collector_listening():
         return False
 
 
-def run(args, scenario, recipe, collector, server):
+def run(target, args, scenario, recipe, collector, server):
     for _ in range(40):
         if collector.poll() is not None:
             sys.exit("collector exited: see collector.log")
@@ -411,27 +583,26 @@ def run(args, scenario, recipe, collector, server):
     else:
         sys.exit("collector never listened")
 
-    prepare(args, scenario)
+    prepare(target, args, scenario)
     trace = os.path.join(args.out, "run.trace")
-    status, started, ended, actions = record(args, scenario, recipe, trace)
+    status, started, ended, actions = record(target, args, scenario, recipe, trace)
     if recipe.get("all_processes"):
-        simctl("terminate", args.udid, BUNDLE_ID)
+        target.terminate()
 
     after = scenario.get("after")
     after_window = None
+    crash_report = None
     if after:
-        env = dict(os.environ)
-        env.update({"SIMCTL_CHILD_" + k: v for k, v in app_environment(args, {"app_scenario": after}).items()})
         after_started = wall_ns()
-        simctl("launch", "--terminate-running-process", args.udid, BUNDLE_ID, env=env)
+        target.launch(app_environment(args, {"app_scenario": after}), terminate_existing=True)
         time.sleep(12)
-        simctl("terminate", args.udid, BUNDLE_ID)
+        target.terminate()
         after_window = [after_started, wall_ns()]
-        report = latest_crash_report(started)
-        if report:
-            shutil.copy(report, os.path.join(args.out, "crash.ips"))
+        crash_report = target.copy_crash_report(started, os.path.join(args.out, "crash.ips"))
     else:
         time.sleep(2)
+    if args.device:
+        target.terminate()
 
     collector.send_signal(signal.SIGTERM)
     try:
@@ -447,15 +618,18 @@ def run(args, scenario, recipe, collector, server):
     info = {
         "scenario": args.scenario, "app_scenario": scenario["app_scenario"], "arm": scenario.get("arm", "on"),
         "recipe": recipe, "round": args.round, "seq": args.seq, "seed": args.seed, "crash_type": args.crash_type,
-        "udid": args.udid, "measured": args.measured, "xctrace_status": status,
+        "udid": hashlib.sha256(args.udid.encode()).hexdigest() if args.device else args.udid,
+        "bundle_id": args.bundle_id, "measured": args.measured, "xctrace_status": status,
         "record_started_ns": started, "record_ended_ns": ended, "after": after, "after_window_ns": after_window,
-        "actions": actions, "tables": exported, "export_error": export_error,
+        "actions": actions, "tables": exported, "export_error": export_error, "crash_report": crash_report,
         "host": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip(),
         "xcode": subprocess.run(["xcodebuild", "-version"], capture_output=True, text=True).stdout.split("\n")[0],
         "host_cpus": int(subprocess.run(["sysctl", "-n", "hw.ncpu"], capture_output=True, text=True).stdout.strip() or 0),
         "computer": os.environ.get("REVYL_COMPUTER_ID") or os.environ.get("EVAL_COMPUTER"),
         "app_sha256": hashlib.sha256(open(os.path.join(args.app, "HackerNewsDemo"), "rb").read()).hexdigest(),
+        "host_model": subprocess.run(["sysctl", "-n", "hw.model"], capture_output=True, text=True).stdout.strip(),
     }
+    info.update(target.describe())
     with open(os.path.join(args.out, "run.json"), "w") as f:
         json.dump(info, f, indent=1)
     if os.environ.get("EVAL_DROP_TRACE"):
