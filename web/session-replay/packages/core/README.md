@@ -43,6 +43,10 @@ flowchart LR
   - : The default animator: it adds the motion declared since the frame on screen, declared animations (`an`) and scroll offsets (`sc`, `ss`), at the playback time; see [declared motion](#declared-motion).
 - `animationProgress(animation, timeMs)`, `animationValue(animation, progress)`, `animationValueAt(animation, timeMs)`, `animationEndMs(animation)`, `applyKeyPathDelta(wireframe, keyPath, before, after, anchor, layer)`, `scrollOffsetAt(offsets, timeMs)`, `cubicBezier(points, x)`, `springProgress(spring, seconds)`, `ANIMATION_KEY_PATHS`
   - : The parts of `declaredAnimator`. `springProgress` solves the damped harmonic oscillator `CASpringAnimation` models, `mass·x″ + damping·x′ + stiffness·x = 0`, exactly for underdamped, critically damped and overdamped springs.
+- `touchScrollAnimator`, `tapTransitionAnimator`, `MOTION_MODELS`
+  - : Opt-in animators that re-time the blend between two frames from the session's touches; see [motion models](#motion-models). Put them before `declaredAnimator` in `animators`.
+- `rigidGroup(from, to)`, `dragPaths(touches, axis)`, `dragPosition(path, timeMs)`, `dragProgress(paths, fromMs, toMs, timeMs, delta)`, `tapTimes(touches)`, `criticalSpring(ms, rate?)`, `DECELERATION_RATE`, `TRANSITION_SPRING_RATE`, `SWAP_MS`
+  - : The parts of the motion models.
 - `toSessionFile(records, sessionId, resource?)`, `fromSessionFile(file)`
   - : Pack one session as a `SessionFile` and back. Bodies are copied as captured; resource attributes are cut to `SESSION_FILE_RESOURCE_KEYS`.
 - `renderAt(ctx, timeline, timeMs, { scale?, images?, tweenMs?, animators?, touches? })` (from `@otel-session-replay/core/render`)
@@ -61,16 +65,25 @@ flowchart LR
 otel-session-replay list <logs>...
 otel-session-replay export <logs>... [--session <session.id>] [--output session.json.gz]
 otel-session-replay render <logs or session file>... --output <dir> [--fps 30 | --at <epoch ms>,...]
-    [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--no-touches]
+    [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--motion <model>,...] [--no-touches]
 ```
 
-`list` prints each session's id, start, length and record count. `render` draws frames with `renderAt` to `frame-00000.png` and onwards, one per `1/fps` second from `--from` to `--to` (seconds after the first frame; default the whole session), or at the epoch milliseconds given by `--at`, and writes `frames.json`: for each PNG, `timeMs`, the captured frame it starts from (`frameTimeMs`, `sequence`), the tween `progress`, `screen` and the wireframe count. It needs `@napi-rs/canvas`, an optional peer dependency, and uses Inter from `/usr/share/fonts` when installed, as `Examples/SessionReplayPlayer/render.js` does. `--tween-ms 0` renders the step player's frames. `export` writes one session as a session file, gzipped when the name ends in `.gz`. Text and images stay masked exactly as the app captured them, since bodies are copied unchanged; resource attributes are cut to service, OS, device model and SDK, so identifiers such as `device.id` or `user.hash` don't leave.
+`list` prints each session's id, start, length and record count. `render` draws frames with `renderAt` to `frame-00000.png` and onwards, one per `1/fps` second from `--from` to `--to` (seconds after the first frame; default the whole session), or at the epoch milliseconds given by `--at`, and writes `frames.json`: for each PNG, `timeMs`, the captured frame it starts from (`frameTimeMs`, `sequence`), the tween `progress`, `screen` and the wireframe count. It needs `@napi-rs/canvas`, an optional peer dependency, and uses Inter from `/usr/share/fonts` when installed, as `Examples/SessionReplayPlayer/render.js` does. `--tween-ms 0` renders the step player's frames. `--motion scroll,transition` adds the [motion models](#motion-models) by name. `export` writes one session as a session file, gzipped when the name ends in `.gz`. Text and images stay masked exactly as the app captured them, since bodies are copied unchanged; resource attributes are cut to service, OS, device model and SDK, so identifiers such as `device.id` or `user.hash` don't leave.
 
 ## Description
 
 A session file is JSON: `{ format: "otel-session-replay", version: 1, session: { id, startMs, endMs }, resource, records }`, where each record is `[offsetMs, kind, body, sequence?, screen?]` and `kind` is `s`, `m`, `r` or `c` for snapshot, mutation, resource and click. The 70-second Replay Lab fixture is 249 KB as JSON and 79 KB gzipped, from 379 KB of OTLP JSON.
 
 Timeline order is by `sequence` where records carry it, else by time. A mutation before the first snapshot is dropped. A frame's screen is `app.screen.name` when the record has it, else the body's `scr`.
+
+### Motion models
+
+Between two captured frames, `playbackStateAt` blends linearly when they are close and eases in over the last `maxTweenMs` otherwise, which knows nothing of when or how the app moved. The motion models re-time that blend from the touches the session recorded (`tch`), so the same captured frames show at their own times and only the path between them changes:
+
+- `touchScrollAnimator` (`scroll`): content that moves rigidly between the two frames, at least three wireframes keeping their size and moving by the same offset, follows the finger of the drag that moves it. After lift-off it decelerates as `UIScrollView` does, keeping `DECELERATION_RATE` (0.998) of its velocity per millisecond from the release velocity, and arrives at the next frame's offset on time. Wireframes entering or leaving with the content slide with it instead of fading.
+- `tapTransitionAnimator` (`transition`): when a tap lifts off before the next frame and that frame follows within 700 ms, the blend holds until lift-off, then follows UIKit's navigation and sheet spring, critically damped at `TRANSITION_SPRING_RATE` (12 rad/s, about half way in 120 ms), when content moves together, or a `SWAP_MS` (100 ms) swap when it doesn't, as a tab switch does.
+
+Neither runs by default.
 
 ### Declared motion
 

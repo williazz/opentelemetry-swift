@@ -51,3 +51,19 @@ export {
   type Spring,
   type TimingFunction,
 } from "./animation.js";
+export {
+  DECELERATION_RATE,
+  MOTION_MODELS,
+  SWAP_MS,
+  TRANSITION_SPRING_RATE,
+  criticalSpring,
+  tapTimes,
+  tapTransitionAnimator,
+  dragPaths,
+  dragPosition,
+  dragProgress,
+  rigidGroup,
+  touchScrollAnimator,
+  type DragPath,
+  type RigidGroup,
+} from "./motion.js";

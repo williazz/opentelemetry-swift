@@ -4,18 +4,19 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { parseArgs } from "node:util";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildTimeline, fromSessionFile, isSessionFile, listSessions, parseOtlpJson, parseOtlpProtobuf, toReplayRecords, toSessionFile } from "../dist/index.js";
+import { MOTION_MODELS, buildTimeline, declaredAnimator, fromSessionFile, isSessionFile, listSessions, parseOtlpJson, parseOtlpProtobuf, toReplayRecords, toSessionFile } from "../dist/index.js";
 import { renderAt } from "../dist/render.js";
 
 const USAGE = `Usage:
   otel-session-replay list <logs>...
   otel-session-replay export <logs>... [--session <session.id>] [--output <file.json | file.json.gz>]
   otel-session-replay render <logs or session file>... --output <dir> [--fps 30 | --at <epoch ms>,...]
-      [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--no-touches]
+      [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--motion <model>,...] [--no-touches]
 
 render draws what <otel-session-replay> shows at each time, tweens, declared animations and touch marks
 included, to PNGs with @napi-rs/canvas, and writes <dir>/frames.json. --from and --to are seconds after
 the session's first frame (default: the whole session); --at takes epoch milliseconds instead.
+--motion adds motion models that re-time the tween between frames (${Object.keys(MOTION_MODELS).join(", ")}).
 
 <logs> are OTLP log exports: JSON (one ExportLogsServiceRequest, an array, or JSON Lines) or protobuf
 (one request, or the Collector file exporter's length-delimited stream), optionally gzip-compressed.
@@ -62,6 +63,7 @@ const { positionals, values } = parseArgs({
     to: { type: "string" },
     scale: { type: "string" },
     "tween-ms": { type: "string" },
+    motion: { type: "string" },
     "no-touches": { type: "boolean" },
     help: { type: "boolean", short: "h" },
   },
@@ -136,12 +138,15 @@ async function render() {
   }
   const scale = Number(values.scale ?? 1);
   const tweenMs = values["tween-ms"] === undefined ? undefined : Number(values["tween-ms"]);
+  const models = values.motion ? values.motion.split(",") : [];
+  for (const name of models) if (!MOTION_MODELS[name]) fail(`unknown motion model ${name}; known: ${Object.keys(MOTION_MODELS).join(", ")}`);
+  const animators = models.length ? [...models.map((name) => MOTION_MODELS[name]), declaredAnimator] : undefined;
   mkdirSync(values.output, { recursive: true });
   const index = [];
   for (const timeMs of times) {
     const vp = timeline.frames[Math.max(0, timeline.frames.findLastIndex((f) => f.timeMs <= timeMs))].viewport;
     const canvas = createCanvas(Math.round(vp.width * scale), Math.round(vp.height * scale));
-    const state = renderAt(canvas.getContext("2d"), timeline, timeMs, { scale, images, tweenMs, touches: !values["no-touches"] });
+    const state = renderAt(canvas.getContext("2d"), timeline, timeMs, { scale, images, tweenMs, animators, touches: !values["no-touches"] });
     const file = `frame-${String(index.length).padStart(5, "0")}.png`;
     writeFileSync(join(values.output, file), canvas.toBuffer("image/png"));
     const frame = timeline.frames[state.frameIndex];
@@ -149,6 +154,6 @@ async function render() {
                  screen: state.screen, wireframes: state.wireframes.length });
   }
   writeFileSync(join(values.output, "frames.json"), JSON.stringify({ sessionId, renderer: "@otel-session-replay/core renderAt", scale,
-    tweenMs: tweenMs ?? 450, gaps: timeline.gaps, frames: index }, null, 1));
+    tweenMs: tweenMs ?? 450, motion: models, gaps: timeline.gaps, frames: index }, null, 1));
   process.stderr.write(`${index.length} frames from session ${sessionId} to ${values.output}\n`);
 }
