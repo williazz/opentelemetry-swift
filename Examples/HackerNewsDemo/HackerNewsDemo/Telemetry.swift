@@ -17,6 +17,9 @@ import ScreenInstrumentation
 import SignPostIntegration
 import MetricKit
 import MetricKitInstrumentation
+#if NETWORK_CONNECTIVITY
+  import NetworkStatus
+#endif
 import SessionReplay
 import Sessions
 import Users
@@ -192,6 +195,10 @@ enum Telemetry {
       tracerProviderBuilder = tracerProviderBuilder
         .add(spanProcessor: ScopeSkippingSpanProcessor(ScreenSpanProcessor(), skipping: scopesAboutThePast))
     }
+    #if NETWORK_CONNECTIVITY
+      tracerProviderBuilder = tracerProviderBuilder
+        .add(spanProcessor: ScopeSkippingSpanProcessor(NetworkConnectivitySpanProcessor(), skipping: scopesAboutThePast))
+    #endif
     tracerProviderBuilder = tracerProviderBuilder.add(spanProcessor: BatchSpanProcessor(spanExporter: spanExporter))
     // The eval measures the SDK, so it leaves out the demo's own timeline and records every span
     // as a signpost interval, which is how SignPostIntegration reaches Instruments.
@@ -210,10 +217,19 @@ enum Telemetry {
     let exportLogProcessor: LogRecordProcessor = InstrumentsEvalScenario.isEnabled
       ? batchLogProcessor
       : TimelineLogRecordProcessor(nextProcessor: batchLogProcessor)
+    #if NETWORK_CONNECTIVITY
+      let connectivityLogProcessor: LogRecordProcessor = ScopeSkippingLogRecordProcessor(
+        NetworkConnectivityLogRecordProcessor(nextProcessor: exportLogProcessor),
+        skipping: scopesAboutThePast,
+        nextProcessor: exportLogProcessor
+      )
+    #else
+      let connectivityLogProcessor = exportLogProcessor
+    #endif
     let vitalsLogProcessor = ScopeSkippingLogRecordProcessor(
-      VitalsLogRecordProcessor(nextProcessor: exportLogProcessor),
+      VitalsLogRecordProcessor(nextProcessor: connectivityLogProcessor),
       skipping: scopesWithoutVitals,
-      nextProcessor: exportLogProcessor
+      nextProcessor: connectivityLogProcessor
     )
     OpenTelemetry.registerLoggerProvider(loggerProvider:
       LoggerProviderBuilder()
@@ -230,6 +246,9 @@ enum Telemetry {
     )
 
     SessionEventInstrumentation.install()
+    #if NETWORK_CONNECTIVITY
+      NetworkChangeInstrumentation.install()
+    #endif
 
     // Installed in didFinishLaunching, before the app first becomes active, so it sees the
     // activation that ends the cold start.

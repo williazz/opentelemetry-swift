@@ -68,6 +68,33 @@ def wall_ns():
     return time.time_ns()
 
 
+def ensure_tool(name):
+    binary = os.path.expanduser("~/eval/.tools/%s" % name)
+    source = os.path.join(HERE, "%s.swift" % name)
+    if not os.path.exists(binary) or os.path.getmtime(binary) < os.path.getmtime(source):
+        os.makedirs(os.path.dirname(binary), exist_ok=True)
+        subprocess.run(["xcrun", "swiftc", "-O", source, "-o", binary], check=True)
+    return binary
+
+
+# The simulator shares the host's network, so the host losing its primary IPv4 service is what an
+# app sees as losing its connection, while localhost, which carries the OTLP exports and the
+# scenario's requests, keeps working. A detached watchdog restores the service after
+# NETWORK_WATCHDOG_SECONDS even if this process dies.
+NETWORK_WATCHDOG_SECONDS = 60
+
+
+def network_down():
+    netstate = ensure_tool("netstate")
+    subprocess.Popen(["sudo", "-n", "sh", "-c", "sleep %d; %s up" % (NETWORK_WATCHDOG_SECONDS, netstate)],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    subprocess.run(["sudo", "-n", netstate, "down"], capture_output=True)
+
+
+def network_up():
+    subprocess.run(["sudo", "-n", ensure_tool("netstate"), "up"], capture_output=True)
+
+
 def ensure_collector():
     directory = os.path.join(EVAL_HOME, ".collector", COLLECTOR_VERSION)
     binary = os.path.join(directory, "otelcol")
@@ -380,6 +407,20 @@ def drive(target, args, scenario, actions, started_ns, log_entries):
             target.background()
         elif action == "foreground":
             target.foreground()
+        elif action == "net-down":
+            network_down()
+        elif action == "net-up":
+            network_up()
+        elif action.startswith("net-flap:"):
+            # net-flap:<period ms>:<toggles>, starting with down; an even count ends up.
+            _, period_ms, toggles = action.split(":")
+            for toggle in range(int(toggles)):
+                at_ns = wall_ns()
+                (network_down if toggle % 2 == 0 else network_up)()
+                log_entries.append({"action": "net-down" if toggle % 2 == 0 else "net-up", "requested_ns": at_ns,
+                                    "returned_ns": wall_ns(), "flap": True})
+                time.sleep(max(0, int(period_ms) / 1000 - (wall_ns() - at_ns) / 1e9))
+            network_up()
         log_entries.append({"action": action, "requested_ns": before, "returned_ns": wall_ns()})
 
 
@@ -439,6 +480,10 @@ def record(target, args, scenario, recipe, trace):
         command += ["--launch", "--", target.xctrace_target()] + launch_arguments(app_environment(args, scenario))
     log(" ".join(command))
     actions_log = []
+    pathwatch = None
+    if scenario.get("pathwatch"):
+        pathwatch = subprocess.Popen([ensure_tool("pathwatch")], stdout=open(os.path.join(args.out, "path.jsonl"), "w"),
+                                     stderr=subprocess.DEVNULL)
     started = wall_ns()
     xctrace_log = os.path.join(args.out, "xctrace.log")
     with open(xctrace_log, "w") as output:
@@ -470,6 +515,8 @@ def record(target, args, scenario, recipe, trace):
         sampler_stop.set()
         if sampler:
             sampler.join(timeout=5)
+        if pathwatch:
+            pathwatch.terminate()
     return status, started, wall_ns(), actions_log
 
 
@@ -542,6 +589,7 @@ def main():
     scenario = next(s for s in config["scenarios"] if s["id"] == args.scenario)
     recipe = config["recipes"][scenario.get("device_recipe", scenario["recipe"]) if args.device else scenario["recipe"]]
     os.makedirs(args.out, exist_ok=True)
+    drives_network = any(str(action).startswith("net-") for _, action in scenario.get("drive", []))
 
     # A collector or recording left behind by an interrupted run would take this run's data.
     subprocess.run(["pkill", "-f", "otelcol --config"], capture_output=True)
@@ -556,6 +604,8 @@ def main():
     try:
         run(Device(args) if args.device else Simulator(args), args, scenario, recipe, collector, server)
     finally:
+        if drives_network:
+            network_up()
         if collector.poll() is None:
             collector.send_signal(signal.SIGTERM)
             try:

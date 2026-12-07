@@ -21,8 +21,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL_DIR = os.path.dirname(HERE)
 DEVICE = "iPhone 18 Pro Max"
-RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-0"
-APP = os.path.expanduser("~/eval/dd2/Build/Products/Release-iphonesimulator/HackerNewsDemo.app")
+RUNTIME = os.environ.get("EVAL_RUNTIME", "com.apple.CoreSimulator.SimRuntime.iOS-27-0")
+APP = os.path.expanduser(os.environ.get("EVAL_APP", "~/eval/dd2/Build/Products/Release-iphonesimulator/HackerNewsDemo.app"))
 BUNDLE_ID = "io.opentelemetry.HackerNewsDemo"
 
 
@@ -59,7 +59,7 @@ def main():
     args = parser.parse_args()
 
     config = json.load(open(os.path.join(EVAL_DIR, "scenarios.json")))
-    scenarios = [s["id"] for s in config["scenarios"] if args.device or not s.get("device_only")]
+    scenarios = [s["id"] for s in config["scenarios"] if (args.device or not s.get("device_only")) and s.get("round", True)]
     if args.only:
         scenarios = [s for s in scenarios if s in args.only.split(",")]
     order = list(scenarios)
