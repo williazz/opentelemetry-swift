@@ -57,6 +57,9 @@ final class ReplayPipeline: @unchecked Sendable {
   private var scheduler: ReplayScheduler
   private var generation = 0
   private var isRunning = false
+  private var pendingCaptures = 0
+  private var walkWaits = false
+  static let maximumPendingCaptures = 2
 
   init(config: SessionReplayConfig, source: ReplayCaptureSource, logger: Logger,
        currentSession: @escaping @Sendable () -> ReplaySession?,
@@ -133,15 +136,30 @@ final class ReplayPipeline: @unchecked Sendable {
     captureQueue.async { [recorder] in recorder.requestSnapshot() }
   }
 
-  /// Walks the view tree now and hands the result to the capture queue.
+  /// Walks the view tree now, schedules the next walk, and hands the result to the capture queue.
+  /// While `maximumPendingCaptures` captures wait on the queue, the walk waits for one to finish.
   @MainActor
   func walk() {
+    let waits: Bool = lock.withLock {
+      guard pendingCaptures < Self.maximumPendingCaptures else {
+        walkWaits = true
+        return true
+      }
+      pendingCaptures += 1
+      return false
+    }
+    guard !waits else { return }
     let start = uptime()
     let capture = source.capture()
     let duration = uptime() - start
     let micros = Int((duration * 1_000_000).rounded())
     let timestamp = Date()
     let screenName = currentScreenName()
+    let next: TimeInterval? = lock.withLock {
+      scheduler.walked(at: start, duration: duration)
+      return isRunning ? scheduler.delay(from: uptime()) : nil
+    }
+    if let next { scheduleTick(after: next) }
     captureQueue.async { [self] in
       recorder.countWalk(mainThreadMicros: micros)
       if let capture { recorder.countDeferredWork(mainThreadMicros: capture.deferredMainThreadMicros, slowestMicros: capture.slowestDeferredMicros) }
@@ -156,8 +174,11 @@ final class ReplayPipeline: @unchecked Sendable {
       }
       if !changed { recorder.flushTouches(at: timestamp) }
       let delay: TimeInterval? = lock.withLock {
-        scheduler.walked(at: start, duration: duration, changed: changed)
-        return isRunning ? scheduler.delay(from: uptime()) : nil
+        pendingCaptures -= 1
+        let moved = scheduler.found(changed: changed, inWalkAt: start)
+        let resumes = walkWaits
+        walkWaits = false
+        return isRunning && (moved || resumes) ? scheduler.delay(from: uptime()) : nil
       }
       if let delay { scheduleTick(after: delay) }
     }

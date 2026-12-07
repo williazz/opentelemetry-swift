@@ -29,7 +29,7 @@
 - `minimumInterval`, `maximumInterval`
   - : The shortest and longest time between walks, in seconds. Default `0.25` and `2`. The interval grows by 1.5× while the screen stays unchanged and resets on a change or a touch.
 - `mainThreadBudget`
-  - : The largest share of main-thread time walks may take, 0...1. Default `0.02`. A slow walk stretches the interval until its cost fits.
+  - : The largest share of main-thread time walks may take, 0...1. Default `0.02`. Walks may spend up to 100 ms of main-thread time saved while idle, so one slow walk doesn't pause replay; once that is spent, the interval stretches until the cost fits.
 - `fullSnapshotInterval`
   - : Seconds between full snapshots when mutations would otherwise continue. Default `60`.
 - `maximumWireframes`

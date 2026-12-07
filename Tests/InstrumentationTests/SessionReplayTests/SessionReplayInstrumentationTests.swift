@@ -57,6 +57,44 @@ final class SessionReplayInstrumentationTests: XCTestCase {
     }
   }
 
+  private final class Clock: @unchecked Sendable {
+    var now: TimeInterval = 0
+  }
+
+  func testWalksGoOnWhileCapturesQueueAndWaitOnceTwoArePending() throws {
+    try MainActor.assumeIsolated {
+      let logs = RecordedLogs()
+      let manager = try SessionManager(persistence: MemoryPersistence())
+      _ = manager.getSession()
+      let source = ScriptedSource()
+      source.frames = (1 ... 3).map { [CapturedWireframe(shape($0, 0, 0, 390, 844))] }
+      let queue = DispatchQueue(label: "test.capture")
+      let clock = Clock()
+      let ticks = Ticks()
+      let pipeline = ReplayPipeline(config: SessionReplayConfig(), source: source, logger: logs.logger,
+                                    currentSession: { SessionReplayInstrumentation.replaySession(of: manager.peekSession()) },
+                                    captureQueue: queue, uptime: { clock.now },
+                                    scheduleOnMain: { delay, _ in ticks.delays.append(delay) })
+      pipeline.start()
+      queue.suspend()
+
+      pipeline.walk()
+      clock.now = 0.25
+      pipeline.walk()
+      clock.now = 0.5
+      pipeline.walk()
+
+      XCTAssertEqual(source.frames.count, 1, "the third walk waits for a capture to finish")
+      XCTAssertEqual(ticks.delays, [0, 0.25, 0.25], "each walk schedules the next before its capture runs")
+
+      queue.resume()
+      queue.sync {}
+
+      XCTAssertEqual(ticks.delays.count, 4, "the first capture to finish resumes the waiting walk")
+      XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent, ReplayConstants.mutationEvent])
+    }
+  }
+
   func testAWalkAndATapCarryTheScreenNameReadOnTheMainThread() throws {
     try MainActor.assumeIsolated {
       let logs = RecordedLogs()
