@@ -111,4 +111,90 @@
       XCTAssertEqual(rootSpans().last?.endTime, resumedFrame)
     }
   }
+
+  extension MincoreLaunchInstrumentationTests {
+    func testFirstCommitLaunchEndsWhenTheForegroundEventFinishes() {
+      install(configuration: firstCommit)
+      let committed = Date(timeIntervalSince1970: 1_002.45)
+
+      post(didFinishLaunching, at: Date(timeIntervalSince1970: 1_002.3))
+      post(willEnterForeground, at: Date(timeIntervalSince1970: 1_002.35))
+      clock.now = committed
+      eventQueue.finishCurrentEvent()
+      post(didBecomeActive, at: Date(timeIntervalSince1970: 1_002.5))
+      firstFrameReader.displayFrame(at: Date(timeIntervalSince1970: 1_002.52))
+
+      let launch = rootSpans().first
+      XCTAssertEqual(launch?.name, "app.start")
+      XCTAssertEqual(launch?.startTime, processStart)
+      XCTAssertEqual(launch?.endTime, committed)
+      XCTAssertEqual(firstFrameReader.readCount, 0)
+    }
+
+    func testFirstCommitLaunchWithoutScenesEndsWhenLaunchingFinishes() {
+      install(configuration: firstCommit)
+      let committed = Date(timeIntervalSince1970: 1_002.4)
+
+      post(didFinishLaunching, at: Date(timeIntervalSince1970: 1_002.3))
+      clock.now = committed
+      eventQueue.finishCurrentEvent()
+      post(didBecomeActive, at: Date(timeIntervalSince1970: 1_002.5))
+
+      XCTAssertEqual(rootSpans().first?.endTime, committed)
+    }
+
+    func testFirstCommitLaunchTakesTheFrameOfTheLatestForegroundEvent() {
+      install(configuration: firstCommit)
+      let committed = Date(timeIntervalSince1970: 1_002.45)
+
+      post(didFinishLaunching, at: Date(timeIntervalSince1970: 1_002.3))
+      clock.now = Date(timeIntervalSince1970: 1_002.31)
+      eventQueue.finishCurrentEvent()
+      post(willEnterForeground, at: Date(timeIntervalSince1970: 1_002.35))
+      clock.now = committed
+      eventQueue.finishCurrentEvent()
+      post(didBecomeActive, at: Date(timeIntervalSince1970: 1_002.5))
+
+      XCTAssertEqual(rootSpans().first?.endTime, committed)
+    }
+
+    func testFirstCommitLaunchInstalledLateEndsWhenTheActivationEventFinishes() {
+      install(configuration: firstCommit)
+      let committed = Date(timeIntervalSince1970: 1_002.55)
+
+      post(didBecomeActive, at: Date(timeIntervalSince1970: 1_002.5))
+      XCTAssertTrue(rootSpans().isEmpty)
+      clock.now = committed
+      eventQueue.finishCurrentEvent()
+
+      XCTAssertEqual(rootSpans().first?.endTime, committed)
+    }
+
+    func testFirstCommitLaunchLeftBeforeItsCommitIsAbandoned() {
+      install(configuration: firstCommit)
+      let left = Date(timeIntervalSince1970: 1_002.52)
+
+      post(willEnterForeground, at: Date(timeIntervalSince1970: 1_002.35))
+      post(didBecomeActive, at: Date(timeIntervalSince1970: 1_002.5))
+      post(didEnterBackground, at: left)
+      eventQueue.finishCurrentEvent()
+
+      let launch = rootSpans().first
+      XCTAssertEqual(launch?.endTime, left)
+      XCTAssertEqual(launch?.attributes["app.start.outcome"], .string("abandoned"))
+    }
+
+    func testAfterActivationLaunchStillEndsAtTheFrameAfterBecomingActive() {
+      install()
+
+      post(didFinishLaunching, at: Date(timeIntervalSince1970: 1_002.3))
+      post(willEnterForeground, at: Date(timeIntervalSince1970: 1_002.35))
+      clock.now = Date(timeIntervalSince1970: 1_002.45)
+      eventQueue.finishCurrentEvent()
+      post(didBecomeActive, at: becameActive)
+      firstFrameReader.displayFrame(at: firstFrame)
+
+      XCTAssertEqual(rootSpans().first?.endTime, firstFrame)
+    }
+  }
 #endif

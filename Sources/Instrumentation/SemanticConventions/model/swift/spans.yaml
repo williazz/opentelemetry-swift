@@ -25,7 +25,7 @@ groups:
       | `activationStart` | A prewarmed launch resumed. The same time as `initializerStart`, because Apple says a prewarm runs no application code | `activationStart` |
       | `didFinishLaunchingEnd` | `didFinishLaunchingNotification`, if the instrumentation was installed before it | `domContentLoadedEventEnd` |
       | `sceneConnectStart` | The first `UIScene.willConnectNotification` of the launch | none |
-      | `firstFrameDisplayed` | The first frame displayed after `didBecomeActive`, read as for `AppStart` | First paint |
+      | `firstFrameDisplayed` | The first frame displayed after `didBecomeActive`, read as for `AppStart`; with `firstFrame: .firstCommit`, the end of the first Core Animation commit after the app entered the foreground, or after `didFinishLaunching` in an app without scenes | First paint |
 
       The span's timestamps depend on `app.start.type`:
 

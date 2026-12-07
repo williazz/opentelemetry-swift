@@ -27,11 +27,12 @@ public struct AppLaunchInstrumentationConfiguration: Equatable, Sendable {
     case prewarmed
   }
 
-  /// The frame that ends an `app.resume` span.
+  /// The frame that ends an `app.start` or `app.resume` span.
   public enum FirstFrame: Sendable {
     /// The second display refresh after the app becomes active, read with a `CADisplayLink`. A
-    /// resume becomes active only after the system's app-switch animation, so on the iOS simulator
-    /// this ends a resume about 450 ms after the frame Apple's launch measurement ends it at.
+    /// launch becomes active tens of milliseconds after its first frame, and a resume only after
+    /// the system's app-switch animation, so on the iOS simulator this ends a launch about 65 ms
+    /// and a resume about 450 ms after the frame Apple's launch measurement ends them at.
     case afterActivation
     /// The end of the first Core Animation commit after the app enters the foreground, which is
     /// where Apple's launch measurement (`com.apple.app_launch_measurement`) ends a launch and a
@@ -68,10 +69,10 @@ public struct AppLaunchInstrumentationConfiguration: Equatable, Sendable {
   /// its pages were sampled, since the environment variable names its type either way.
   public var coldPageInRatio: Double
 
-  /// The frame that ends each `app.resume` span. Defaults to `.afterActivation`, which every
-  /// earlier release used. `.firstCommit` matches the frame Instruments ends a resume at. Only
-  /// platforms with a `CADisplayLink` read either frame; on macOS a span ends when the app becomes
-  /// active.
+  /// The frame that ends each `app.start` and `app.resume` span. Defaults to `.afterActivation`,
+  /// which every earlier release used. `.firstCommit` matches the frame Instruments ends a launch
+  /// and a resume at. Only platforms with a `CADisplayLink` read either frame; on macOS a span
+  /// ends when the app becomes active.
   public var firstFrame: FirstFrame
 
   /// - Parameters:

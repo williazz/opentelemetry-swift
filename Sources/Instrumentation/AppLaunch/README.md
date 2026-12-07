@@ -38,7 +38,7 @@ MincoreLaunchInstrumentation.install(
 <dt><code>coldPageInRatio</code></dt>
 <dd>A number above 0 and at most 1 giving the share of sampled code a launch must page in from disk to count as <code>cold</code>. Defaults to <code>0.5</code>. Note that how high the ratio goes depends on the app, so check the ratios yours reports before changing this.</dd>
 <dt><code>firstFrame</code></dt>
-<dd>The frame that ends each <code>app.resume</code> span. Defaults to <code>.afterActivation</code>, the second display refresh after the app becomes active, which every earlier release used. <code>.firstCommit</code> ends it where Apple's launch measurement does, at the end of the first Core Animation commit after the app enters the foreground. A resume becomes active only after the app-switch animation, so on the iOS simulator <code>.afterActivation</code> ends a resume about 449 ms after that frame. See <a href="docs/accuracy.md#first-frame">First frame</a>.</dd>
+<dd>The frame that ends each <code>app.start</code> and <code>app.resume</code> span. Defaults to <code>.afterActivation</code>, the second display refresh after the app becomes active, which every earlier release used. <code>.firstCommit</code> ends it where Apple's launch measurement does, at the end of the first Core Animation commit after the app enters the foreground. A launch becomes active tens of milliseconds after that frame and a resume only after the app-switch animation, so on the iOS simulator <code>.afterActivation</code> ends a launch about 66 ms, and a resume about 449 ms, after it. See <a href="docs/accuracy.md#first-frame">First frame</a>.</dd>
 </dl>
 
 Spans also carry `session.id` and `session.previous_id` once you register the [Sessions](../Sessions/README.md) span processor. To see why the library recorded a start, or why it did not, turn on [debug logging](docs/lifecycle.md#debugging).
@@ -47,7 +47,7 @@ Spans also carry `session.id` and `session.previous_id` once you register the [S
 
 The [federated registry](../SemanticConventions/model/swift/spans.yaml) defines both spans and every attribute they carry. The schema follows W3C `PerformanceNavigationTiming`: a time origin, `xxxStart` and `xxxEnd` timestamps, a `type` and an `activationStart`. Each phase is a child span, because OpenTelemetry is deprecating span events.
 
-An `app.start` span runs from process start to the first frame displayed after the app first becomes active, read with a `CADisplayLink`. A prewarmed launch starts instead at the first timestamp app code recorded, because its process began before the user launched the app.
+An `app.start` span runs from process start to the first frame displayed after the app first becomes active, read with a `CADisplayLink`, or with `firstFrame: .firstCommit` to the end of the first Core Animation commit after the app entered the foreground. A prewarmed launch starts instead at the first timestamp app code recorded, because its process began before the user launched the app.
 
 | Child span              | Parent             | Runs from                                                            | To                                 |
 | ----------------------- | ------------------ | -------------------------------------------------------------------- | ---------------------------------- |
