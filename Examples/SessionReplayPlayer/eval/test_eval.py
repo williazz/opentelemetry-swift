@@ -245,6 +245,19 @@ def test_gap_cost_counts_deferred_turns_in_the_longest_main_thread_turn():
     assert result["slow_turn_records"] == 1
 
 
+def test_gap_cost_counts_gaps_between_consecutive_walks_over_the_stall_limit():
+    bodies = [{"v": 1, "ts": 1000, "st": [1, 1000, 1000, 0]}, {"v": 1, "ts": 3500, "st": [2, 2000, 1000, 0]},
+              {"v": 1, "ts": 8000, "st": [5, 5000, 1000, 0]}, {"v": 1, "ts": 10000, "st": [6, 6000, 1000, 0]}]
+    records = [{"eventName": "session.replay.mutation", "body": {"stringValue": json.dumps(b)}} for b in bodies]
+    with tempfile.TemporaryDirectory() as directory:
+        run_dir = Path(directory)
+        (run_dir / "logs.jsonl").write_text(json.dumps({"resourceLogs": [{"scopeLogs": [{"logRecords": records}]}]}) + "\n")
+        (run_dir / "run.json").write_text(json.dumps({"run_id": "s", "arm": "after"}))
+        result = gap_cost.measure(run_dir)
+    assert result["walk_gap_ms_max"] == 2500
+    assert result["stall_gaps"] == 1
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items()) if name.startswith("test_") and callable(fn)]
     failures = 0

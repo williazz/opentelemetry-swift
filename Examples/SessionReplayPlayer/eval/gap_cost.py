@@ -16,6 +16,9 @@ the recording moved; without it (replay off) they are left out. Writes eval/gap-
   counter. None when the SDK predates it; such an SDK runs no deferred turns.
 - turn_ms_max and slow_turn_records: the same as walk_ms_max and slow_walk_records over every
   main-thread turn replay ran, walks and deferred turns alike.
+- walk_gap_ms_max and stall_gaps: the longest time between two consecutive walks, and the number of
+  such gaps over 2.25 s, the 2 s longest interval plus timer slack. Only gaps between records of
+  consecutive walks are visible, since walks that find no change send no record.
 - body_kb_per_min_motion and body_kb_per_min_still: replay record body bytes per minute of motion
   or still time, by the motion flag of the 30 fps sample nearest each record's `ts`.
 - rss_mb_p50: the app's resident memory from Revyl's perf stream.
@@ -27,6 +30,7 @@ import json
 from pathlib import Path
 
 FRAME_MS = 1000 / 60
+STALL_MS = 2250
 
 
 def replay_bodies(logs: Path) -> list[dict]:
@@ -57,6 +61,7 @@ def measure(run_dir: Path) -> dict:
     slowest_ms = [st[2] / 1000 for _, st in counters if len(st) > 2]
     deferred_ms = [st[3] / 1000 for _, st in counters if len(st) > 3]
     turn_ms = [max(st[2:4]) / 1000 for _, st in counters if len(st) > 2]
+    walk_gaps_ms = [t1 - t0 for (t0, c0), (t1, c1) in zip(counters, counters[1:]) if c1[0] - c0[0] == 1]
 
     motion_csv = run_dir / "eval" / "motion-step.csv"
     samples = list(csv.DictReader(motion_csv.open())) if motion_csv.exists() else []
@@ -95,6 +100,8 @@ def measure(run_dir: Path) -> dict:
         "deferred_ms_max": round(max(deferred_ms), 3) if deferred_ms else None,
         "turn_ms_max": round(max(turn_ms), 3) if turn_ms else None,
         "slow_turn_records": sum(ms > FRAME_MS for ms in turn_ms) if turn_ms else None,
+        "walk_gap_ms_max": max(walk_gaps_ms) if walk_gaps_ms else None,
+        "stall_gaps": sum(ms > STALL_MS for ms in walk_gaps_ms) if walk_gaps_ms else None,
         "body_kb_per_min_motion": round(motion_bytes / 1024 / motion_minutes, 1) if motion_minutes else None,
         "body_kb_per_min_still": round(still_bytes / 1024 / still_minutes, 1) if still_minutes else None,
         "rss_mb_p50": round(percentile(rss, 0.5), 1) if rss else None,

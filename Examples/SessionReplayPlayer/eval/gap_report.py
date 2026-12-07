@@ -41,7 +41,7 @@ COST = {"main_thread_share": ("cost", "main_thread_share"), "main_thread_ms_per_
 PIXEL = tuple(f"{m}_{w}" for m in ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes") for w in ("motion", "still"))
 MOTION_KEYS = ("ssim_edges_motion", "ssim_edges_still", "replay_changes_per_s_motion", "shift_pt_motion", *PIXEL)
 GAP_COST = ("walk_ms_interval_p50", "walk_ms_interval_p99", "walk_ms_max", "slow_walk_records", "body_kb_per_min_motion",
-            "body_kb_per_min_still", "rss_mb_p50", "deferred_ms_max", "turn_ms_max", "slow_turn_records")
+            "body_kb_per_min_still", "rss_mb_p50", "deferred_ms_max", "turn_ms_max", "slow_turn_records", "walk_gap_ms_max", "stall_gaps")
 
 
 def p50_of(value: Any) -> float | None:
@@ -108,7 +108,8 @@ COST_METRICS = ["main_thread_share", "main_thread_ms_per_walk", "logs_wire_kb_pe
                 "walk_ms_interval_p99", "body_kb_per_min_motion", "rss_mb_p50"]
 COMPARE_METRICS = ["v0_ssim_edges_motion", "v0_ssim_edges_still", "v1_ssim_edges_motion", "v1_ssim_edges_still",
                    *FIDELITY,
-                   *COST_METRICS, "walk_ms_max", "slow_walk_records", "turn_ms_max", "slow_turn_records"]
+                   *COST_METRICS, "walk_ms_max", "slow_walk_records", "turn_ms_max", "slow_turn_records",
+                   "walk_gap_ms_max", "stall_gaps"]
 
 
 def main() -> None:
