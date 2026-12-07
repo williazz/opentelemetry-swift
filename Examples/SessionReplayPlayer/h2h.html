@@ -344,7 +344,7 @@ const SIDES = (params.get("sides") || "after").split(",");
 const listed = params.get("manifest") ? await (await fetch(params.get("manifest"))).json() : null;
 const pairs = listed ? listed.filter((p) => p.before && p.after) : await fetch("data/holes.json").then((r) => (r.ok ? r.json() : []), () => []);
 apps = pairs.length ? pairs.map((p) => ({ ...p, app: `fix-${p.app}`, mode: "pair",
-  name: SIDES.length > 1 ? `${p.app}: before/after capture-hole fix` : `${p.app}: recording / replay` }))
+  name: SIDES.length > 1 ? p.title ?? `${p.app}: before/after capture-hole fix` : `${p.app}: recording / replay` }))
   : listed ?? await (await fetch("data/h2h.json")).json();
 $("app").replaceChildren(...apps.map((a, i) => new Option(a.name || `${a.app}: C0 / C1`, i)));
 const start = Math.max(0, apps.findIndex((a) => a.app === params.get("app")));
