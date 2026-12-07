@@ -247,7 +247,7 @@ const tapCache = new WeakMap<Timeline, number[]>();
 
 /**
  * The animator for tap-driven transitions. When a tap comes before the next frame and that frame follows within
- * MAX_RESPONSE_MS, the blend between the frames is re-timed to the transition the tap started: held until
+ * MAX_RESPONSE_MS of it, the blend between the frames is re-timed to the transition the tap started: held until
  * lift-off, then UIKit's spring when content moves together (a push, pop or sheet), or a quick swap when
  * it doesn't (a tab switch). Each captured frame still shows at its own time. Opt in by putting it before
  * `declaredAnimator` in `animators`.
@@ -262,7 +262,7 @@ export const tapTransitionAnimator: Animator = (state, timeline) => {
   let tap: number | undefined;
   for (const t of taps) if (t < next.timeMs && t > current.timeMs - TRANSITION_MS) tap = t;
   if (tap === undefined) return state;
-  if (current.timeMs < tap && next.timeMs - tap > MAX_RESPONSE_MS) return state;
+  if (next.timeMs - tap > MAX_RESPONSE_MS) return state;
   const curve = rigidGroup(current, next) ? (ms: number) => criticalSpring(ms)  : swapProgress;
   const from = curve(current.timeMs - tap);
   const span = curve(next.timeMs - tap) - from;

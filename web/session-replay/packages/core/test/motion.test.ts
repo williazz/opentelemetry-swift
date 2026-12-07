@@ -105,4 +105,9 @@ describe("tapTransitionAnimator", () => {
     const t = buildTimeline([push(900, 0, tap), push(2000, -100)]);
     for (const ms of [1500, 1800]) expect(x(t, ms)).toBe(x(t, ms, [declaredAnimator]));
   });
+
+  it("leaves the blend alone after a record that came soon after the tap but before a late change", () => {
+    const t = buildTimeline([push(900, 0, tap), push(1100, 0), push(2000, -100)]);
+    for (const ms of [1200, 1500, 1800]) expect(x(t, ms)).toBe(x(t, ms, [declaredAnimator]));
+  });
 });
