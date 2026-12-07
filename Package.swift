@@ -6,6 +6,7 @@ import PackageDescription
 
 enum PackageTraitName {
   static let otlpGRPC = "OTLPGRPC"
+  static let otlpGRPCSwift2 = "OTLPGRPCSwift2"
   static let prometheus = "Prometheus"
   static let swiftObservabilityAPIBridges = "SwiftObservabilityAPIBridges"
   static let jaeger = "Jaeger"
@@ -16,7 +17,11 @@ enum PackageTraitName {
 let packageTraits: [Trait] = [
   .trait(
     name: PackageTraitName.otlpGRPC,
-    description: "Adds the OTLP exporter over gRPC."
+    description: "Adds the deprecated OTLP exporter over gRPC built on grpc-swift 1. Removed in 4.0; use OTLPGRPCSwift2 instead."
+  ),
+  .trait(
+    name: PackageTraitName.otlpGRPCSwift2,
+    description: "Adds the OTLP exporter over gRPC built on grpc-swift-2, for iOS 18 / macOS 15 and later."
   ),
   .trait(
     name: PackageTraitName.prometheus,
@@ -80,6 +85,10 @@ let package = Package(
       targets: ["OpenTelemetryProtocolExporterGrpc"]
     ),
     .library(
+      name: "OpenTelemetryProtocolExporterGrpcSwift2",
+      targets: ["OpenTelemetryProtocolExporterGrpcSwift2"]
+    ),
+    .library(
       name: "OpenTelemetryProtocolExporterHTTP",
       targets: ["OpenTelemetryProtocolExporterHttp"]
     ),
@@ -92,6 +101,7 @@ let package = Package(
       targets: ["BaggagePropagationProcessor"]
     ),
     .library(name: "Sessions", targets: ["Sessions"]),
+    .library(name: "Users", targets: ["Users"]),
     .executable(name: "ConcurrencyContext", targets: ["ConcurrencyContext"]),
     .executable(name: "loggingTracer", targets: ["LoggingTracer"]),
     .executable(name: "StableMetricSample", targets: ["StableMetricSample"]),
@@ -99,8 +109,11 @@ let package = Package(
   traits: Set(packageTraits + [.default(enabledTraits: enableAllTraits ? Set(packageTraits.map(\.name)) : [])]),
   dependencies: [
     .package(url: "https://github.com/apple/swift-atomics.git", from: "1.3.1"),
-    .package(url: "https://github.com/apple/swift-nio.git", from: "2.105.2"),
+    .package(url: "https://github.com/apple/swift-nio.git", from: "2.105.3"),
     .package(url: "https://github.com/grpc/grpc-swift.git", exact: "1.27.6"),
+    .package(url: "https://github.com/grpc/grpc-swift-2.git", from: "2.4.4"),
+    .package(url: "https://github.com/grpc/grpc-swift-nio-transport.git", from: "2.13.3"),
+    .package(url: "https://github.com/grpc/grpc-swift-protobuf.git", from: "2.5.0"),
     .package(
       url: "https://github.com/apple/swift-protobuf.git",
       from: "1.41.0"
@@ -226,6 +239,29 @@ let package = Package(
       path: "Sources/Exporters/OpenTelemetryProtocolGrpc"
     ),
     .target(
+      name: "OpenTelemetryProtocolExporterGrpcSwift2",
+      dependencies: [
+        "OpenTelemetrySdk",
+        "OpenTelemetryProtocolExporterCommon",
+        .product(
+          name: "GRPCCore",
+          package: "grpc-swift-2",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
+        .product(
+          name: "GRPCNIOTransportHTTP2",
+          package: "grpc-swift-nio-transport",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
+        .product(
+          name: "GRPCProtobuf",
+          package: "grpc-swift-protobuf",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
+      ],
+      path: "Sources/Exporters/OpenTelemetryProtocolGrpcSwift2"
+    ),
+    .target(
       name: "InMemoryExporter",
       dependencies: [
         "OpenTelemetrySdk"
@@ -258,6 +294,15 @@ let package = Package(
       ],
       path: "Sources/Instrumentation/Sessions",
       exclude: ["README.md"]
+    ),
+    .target(
+      name: "Users",
+      dependencies: [
+        "OpenTelemetryApi",
+        "OpenTelemetrySdk",
+      ],
+      path: "Sources/Instrumentation/Users",
+      exclude: ["README.md", "img"]
     ),
     .target(
       name: "InstrumentationCommon",
@@ -346,8 +391,46 @@ let package = Package(
         "OpenTelemetryProtocolExporterGrpc",
         "OpenTelemetryProtocolExporterHttp",
         "SharedTestUtils",
+        .product(
+          name: "GRPC",
+          package: "grpc-swift",
+          condition: .whenTrait(PackageTraitName.otlpGRPC)
+        ),
+        .product(
+          name: "NIO",
+          package: "swift-nio",
+          condition: .whenTrait(PackageTraitName.otlpGRPC)
+        ),
+        .product(
+          name: "Logging",
+          package: "swift-log",
+          condition: .whenTrait(PackageTraitName.otlpGRPC)
+        ),
       ],
       path: "Tests/ExportersTests/OpenTelemetryProtocol"
+    ),
+    .testTarget(
+      name: "OpenTelemetryProtocolExporterGrpcSwift2Tests",
+      dependencies: [
+        "OpenTelemetryProtocolExporterGrpcSwift2",
+        "SharedTestUtils",
+        .product(
+          name: "GRPCCore",
+          package: "grpc-swift-2",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
+        .product(
+          name: "GRPCNIOTransportHTTP2",
+          package: "grpc-swift-nio-transport",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
+        .product(
+          name: "GRPCProtobuf",
+          package: "grpc-swift-protobuf",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
+      ],
+      path: "Tests/ExportersTests/OpenTelemetryProtocolGrpcSwift2"
     ),
     .testTarget(
       name: "InMemoryExporterTests",
@@ -384,6 +467,14 @@ let package = Package(
       ],
       path: "Tests/InstrumentationTests/SessionTests"
     ),
+    .testTarget(
+      name: "UsersTests",
+      dependencies: [
+        "Users",
+        "OpenTelemetrySdk",
+      ],
+      path: "Tests/InstrumentationTests/UsersTests"
+    ),
     .executableTarget(
       name: "ConcurrencyContext",
       dependencies: [
@@ -402,11 +493,16 @@ let package = Package(
       name: "LogsSample",
       dependencies: [
         "OpenTelemetrySdk",
-        "OpenTelemetryProtocolExporterGrpc",
+        "OpenTelemetryProtocolExporterGrpcSwift2",
         .product(
-          name: "GRPC",
-          package: "grpc-swift",
-          condition: .whenTrait(PackageTraitName.otlpGRPC)
+          name: "GRPCCore",
+          package: "grpc-swift-2",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
+        .product(
+          name: "GRPCNIOTransportHTTP2",
+          package: "grpc-swift-nio-transport",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
         ),
       ],
       path: "Examples/Logs Sample"
@@ -415,8 +511,18 @@ let package = Package(
       name: "StableMetricSample",
       dependencies: [
         "OpenTelemetrySdk",
-        "OpenTelemetryProtocolExporterGrpc",
+        "OpenTelemetryProtocolExporterGrpcSwift2",
         "StdoutExporter",
+        .product(
+          name: "GRPCCore",
+          package: "grpc-swift-2",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
+        .product(
+          name: "GRPCNIOTransportHTTP2",
+          package: "grpc-swift-nio-transport",
+          condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+        ),
       ],
       path: "Examples/Stable Metric Sample",
       exclude: ["README.md"]
@@ -486,9 +592,11 @@ extension Package {
         ),
         .library(name: "ZipkinExporter", targets: ["ZipkinExporter"]),
         .executable(name: "OTLPExporter", targets: ["OTLPExporter"]),
+        .executable(name: "OTLPGRPCSwift2Exporter", targets: ["OTLPGRPCSwift2Exporter"]),
         .executable(name: "OTLPHTTPExporter", targets: ["OTLPHTTPExporter"]),
         .library(name: "SignPostIntegration", targets: ["SignPostIntegration"]),
         .library(name: "ResourceExtension", targets: ["ResourceExtension"]),
+        .library(name: "Vitals", targets: ["Vitals"]),
         .library(
           name: "MetricKitInstrumentation",
           targets: ["MetricKitInstrumentation"]
@@ -621,6 +729,29 @@ extension Package {
           ]
         ),
         .executableTarget(
+          name: "OTLPGRPCSwift2Exporter",
+          dependencies: [
+            "OpenTelemetrySdk",
+            "OpenTelemetryProtocolExporterGrpcSwift2",
+            "StdoutExporter",
+            .product(
+              name: "GRPCCore",
+              package: "grpc-swift-2",
+              condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+            ),
+            .product(
+              name: "GRPCNIOTransportHTTP2",
+              package: "grpc-swift-nio-transport",
+              condition: .whenTrait(PackageTraitName.otlpGRPCSwift2)
+            ),
+            "ZipkinExporter",
+            "ResourceExtension",
+            "SignPostIntegration",
+          ],
+          path: "Examples/OTLP gRPC Swift 2 Exporter",
+          exclude: ["README.md"]
+        ),
+        .executableTarget(
           name: "OTLPHTTPExporter",
           dependencies: [
             "OpenTelemetrySdk",
@@ -669,6 +800,25 @@ extension Package {
             "OpenTelemetrySdk",
           ],
           path: "Tests/InstrumentationTests/SDKResourceExtensionTests"
+        ),
+        .target(
+          name: "Vitals",
+          dependencies: [
+            "OpenTelemetryApi",
+            "OpenTelemetrySdk",
+            "InstrumentationSemanticConventions",
+          ],
+          path: "Sources/Instrumentation/Vitals",
+          exclude: ["README.md", "img"]
+        ),
+        .testTarget(
+          name: "VitalsTests",
+          dependencies: [
+            "Vitals",
+            "InstrumentationSemanticConventions",
+            "OpenTelemetrySdk",
+          ],
+          path: "Tests/InstrumentationTests/VitalsTests"
         ),
         .target(
           name: "MetricKitInstrumentation",

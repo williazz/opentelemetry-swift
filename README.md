@@ -85,7 +85,8 @@ Integrations that need a third-party package are behind [package traits](https:/
 
 | Trait | Adds | Products |
 | --- | --- | --- |
-| `OTLPGRPC` | The OTLP exporter over gRPC | `OpenTelemetryProtocolExporter` |
+| `OTLPGRPC` | The deprecated OTLP exporter over gRPC, built on grpc-swift 1. Removed in 4.0. | `OpenTelemetryProtocolExporter` |
+| `OTLPGRPCSwift2` (iOS 18, macOS 15, tvOS 18, watchOS 11, visionOS 2) | The OTLP exporter over gRPC, built on grpc-swift-2 | `OpenTelemetryProtocolExporterGrpcSwift2` |
 | `Prometheus` | The Prometheus exporter | `PrometheusExporter` |
 | `SwiftObservabilityAPIBridges` | Bridges for the Swift Log, Swift Metrics, and Swift Distributed Tracing APIs | `OTelSwiftLog`, `OTelSwiftTracing`, `SwiftMetricsShim` |
 | `Jaeger` | The Jaeger exporter | `JaegerExporter` |
@@ -124,6 +125,31 @@ Before 3.0.0 every integration was always available. If your build now fails, en
 
 If you only import this package's modules, the compiler names the missing trait instead, for example "'JaegerSpanExporter' is unavailable: JaegerExporter requires the `Jaeger` package trait."
 
+#### Migrating the OTLP gRPC exporter to grpc-swift-2
+
+`OpenTelemetryProtocolExporter` is built on grpc-swift 1, which is in maintenance mode. It's deprecated and will be removed in 4.0. Its replacement, `OpenTelemetryProtocolExporterGrpcSwift2`, is built on grpc-swift-2 and needs at least iOS 18, macOS 15, tvOS 18, watchOS 11 or visionOS 2. To move to it, enable `OTLPGRPCSwift2` instead of `OTLPGRPC`, depend on `OpenTelemetryProtocolExporterGrpcSwift2` and import it. Its `OtlpTraceExporter`, `OtlpMetricExporter` and `OtlpLogExporter` don't take a grpc-swift 1 `channel:`:
+
+- Pass a `GRPCClient` you run yourself with `client:`, so several exporters can share it. Call `runConnections()` before exporting. Shutting down an exporter doesn't stop the client.
+- Or pass a `ClientTransport` with `transport:`. The exporter then owns the client, runs it and stops it on shutdown.
+- There's no `logger:` parameter.
+- `OtlpConfiguration.compression` only takes effect when the transport enables the algorithm. Enable gzip in the transport's `compression.enabledAlgorithms`, as in the snippet below.
+
+```swift
+// OpenTelemetryProtocolExporter (grpc-swift 1)
+let channel = ClientConnection.insecure(group: group).connect(host: "localhost", port: 4317)
+let exporter = OtlpTraceExporter(channel: channel)
+
+// OpenTelemetryProtocolExporterGrpcSwift2
+let transport = try HTTP2ClientTransport.Posix(
+  target: .dns(host: "localhost", port: 4317),
+  transportSecurity: .plaintext,
+  config: .defaults { $0.compression = .init(algorithm: .none, enabledAlgorithms: .gzip) }
+)
+let exporter = OtlpTraceExporter(transport: transport)
+```
+
+The [OTLP Exporter](Examples/OTLP%20Exporter) and [OTLP gRPC Swift 2 Exporter](Examples/OTLP%20gRPC%20Swift%202%20Exporter) examples export the same telemetry with each exporter.
+
 ## Documentation
 
 Official documentation for the library can be found in the official opentelemetry [documentation  page](https://opentelemetry.io/docs/instrumentation/swift/), including:
@@ -133,6 +159,8 @@ Official documentation for the library can be found in the official opentelemetr
 * [Libraries](https://opentelemetry.io/docs/instrumentation/swift/libraries/) that provide automatic instrumentation
 
 ## Current status
+
+For status across OpenTelemetry languages, see [Language APIs & SDKs](https://opentelemetry.io/status/#language-apis--sdks).
 
 ### API and SDK
 
@@ -170,6 +198,8 @@ Add the products you need to your target and follow their setup instructions; ad
 | [`ResourceExtension`](Sources/Instrumentation/SDKResourceExtension/README.md) | Application, device, OS and SDK resource attributes | Apple platforms |
 | [`SignPostIntegration`](Sources/Instrumentation/SignPostIntegration/README.md) | Connect spans to Apple signposts | Apple platforms; APIs differ by platform |
 | [`Sessions`](Sources/Instrumentation/Sessions/README.md) | Session lifecycle events and attribution for spans and logs | Apple platforms and Linux |
+| [`Users`](Sources/Instrumentation/Users/README.md) | A persistent `user.hash` on spans and logs | Apple platforms and Linux; experimental, unreleased on `main` |
+| [`Vitals`](Sources/Instrumentation/Vitals/README.md) | CPU, memory and battery readings on spans and logs | Apple platforms, battery on iOS, visionOS and watchOS; experimental, unreleased on `main` |
 | [`MetricKitInstrumentation`](Sources/Instrumentation/MetricKit/README.md) | MetricKit performance and diagnostic payloads | Where MetricKit is available; excludes macOS and tvOS |
 | [`Crash`](Sources/Instrumentation/Crash/README.md) | KSCrash crash reporting | Apple platforms; unreleased on `main`, not in 2.6.0 |
 | [`MincoreLaunchInstrumentation`](Sources/Instrumentation/AppLaunch/README.md) | App launch and resume spans, with `cold` and `warm` measured from code-page residency | Apple platforms except watchOS; experimental, unreleased on `main` |

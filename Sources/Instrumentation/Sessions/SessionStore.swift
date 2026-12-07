@@ -132,6 +132,25 @@ final class SessionStore: @unchecked Sendable {
     defaultPersistence.recordKey
   }
 
+  private enum PersistenceChange {
+    case save(Session, clearsLegacySession: Bool)
+    case clear
+  }
+
+  /// Work that must follow a change's persistence attempt, such as publishing lifecycle events.
+  /// A caller acknowledges every follow-up it releases before running any of them, so the work
+  /// for several changes starts as one batch.
+  struct PersistenceFollowUp {
+    /// Identifies the work a follow-up's `run` performs, such as one manager's publisher.
+    final class Owner: Sendable {}
+
+    /// Follow-ups with the same owner share one `run`. Holding the owner keeps its identity
+    /// unique while the follow-up waits, even after the object that issued it is released.
+    let owner: Owner
+    let acknowledge: () -> Void
+    let run: () -> Void
+  }
+
   private let persistence: any SessionPersistence
   private let lock = NSLock()
   private var pendingSession: Session?
@@ -140,8 +159,30 @@ final class SessionStore: @unchecked Sendable {
   /// Prevents an older SDK from replacing a record written with a newer schema.
   private var isWriteBlockedByFutureRecord = false
   private var shouldClearLegacyAfterNextSave = false
+  private var isPersistenceRequested = false
+  private var isPersisting = false
+  /// Follow-ups for changes requested while another caller persists. Each waits until a write
+  /// that includes its change has been attempted.
+  private var followUpsAwaitingPersistence: [PersistenceFollowUp] = []
+  /// Continuations scheduled since a claim last ended with nothing requested.
+  private var chainedContinuations = 0
+  /// The one continuation that may run. Claims that end while it waits, such as the save timer's,
+  /// leave their follow-ups to it instead of starting more chains. A claim that ends with nothing
+  /// requested retires it, so a backed-off continuation cannot delay later follow-ups.
+  private var scheduledContinuation: UInt64?
+  private var lastContinuation: UInt64 = 0
   private let saveInterval: TimeInterval
+  private let continuationQueue = DispatchQueue(label: "io.opentelemetry.sessions.persistence")
   private var saveTimer: Timer?
+
+  /// Writes one caller makes before handing the rest to `continuationQueue`, when follow-ups wait,
+  /// or to the retry timer. A storage observer that starts a session on every write, as one can
+  /// with a zero session timeout, would otherwise keep its caller writing forever.
+  static let maxWritesPerClaim = 4
+
+  /// Delay before the second chained continuation. Each later one waits twice as long, up to the
+  /// save interval, so follow-ups that every write requests back off instead of looping.
+  static let firstContinuationBackoff: TimeInterval = 0.001
 
   init(persistence: any SessionPersistence, saveInterval: TimeInterval = 30) {
     self.persistence = persistence
@@ -172,33 +213,46 @@ final class SessionStore: @unchecked Sendable {
   }
 
   func scheduleSave(session: Session) {
+    requestScheduledSave(session: session)
+    persistRequestedChanges()
+  }
+
+  func saveImmediately(session: Session) {
+    requestImmediateSave(session: session)
+    persistRequestedChanges()
+  }
+
+  /// Records a throttled save. Call `persistRequestedChanges()` after releasing caller locks.
+  func requestScheduledSave(session: Session) {
     let timerToSchedule: Timer? = lock.withLock {
       guard !isWriteBlockedByFutureRecord else { return nil }
       isClearPending = false
       pendingSession = session
       guard let timer = locked_makeSaveTimerIfNeeded() else { return nil }
-      _ = locked_save(session: session)
+      isPersistenceRequested = true
       return timer
     }
 
     scheduleTimerOnMainIfNeeded(timerToSchedule)
   }
 
-  func saveImmediately(session: Session) {
-    let timerToSchedule: Timer? = lock.withLock {
-      guard !isWriteBlockedByFutureRecord else { return nil }
+  /// Records a save to attempt at once. Call `persistRequestedChanges()` after releasing caller locks.
+  func requestImmediateSave(session: Session) {
+    lock.withLock {
+      guard !isWriteBlockedByFutureRecord else { return }
       isClearPending = false
       pendingSession = session
-      guard !locked_save(session: session) else { return nil }
-      return locked_makeSaveTimerIfNeeded()
+      isPersistenceRequested = true
     }
-
-    scheduleTimerOnMainIfNeeded(timerToSchedule)
   }
 
   func load() -> LoadedSession? {
-    return lock.withLock {
+    var isRecordUnreadable = false
+    let loadedSession: LoadedSession? = lock.withLock {
       guard !isClearPending else { return nil }
+      guard !isPersisting, !isPersistenceRequested else {
+        return (pendingSession ?? previousSavedSession).map { LoadedSession(session: $0, source: .current) }
+      }
       if let data = persistence.read() {
         if let storedVersion = try? PropertyListDecoder().decode(PersistedSessionRecordVersion.self, from: data) {
           if storedVersion.version > PersistedSessionRecord.currentVersion {
@@ -238,7 +292,8 @@ final class SessionStore: @unchecked Sendable {
         // Session persistence is a cache. Drop unreadable records so later writes can recover.
         isWriteBlockedByFutureRecord = false
         shouldClearLegacyAfterNextSave = false
-        _ = persistence.clear()
+        isRecordUnreadable = true
+        isPersisting = true
       } else {
         isWriteBlockedByFutureRecord = false
       }
@@ -253,43 +308,52 @@ final class SessionStore: @unchecked Sendable {
       previousSavedSession = legacySession
       return LoadedSession(session: legacySession, source: .legacyKeys)
     }
+
+    if isRecordUnreadable {
+      _ = persistence.clear()
+      finish(persistClaimedChanges())
+    }
+    return loadedSession
   }
 
   /// Replaces a legacy record after its missing fields have been supplied.
   func migrate(_ loadedSession: LoadedSession, to session: Session) {
     guard loadedSession.requiresMigration else { return }
-    let timerToSchedule: Timer? = lock.withLock {
+    lock.withLock {
       pendingSession = session
       shouldClearLegacyAfterNextSave = loadedSession.source == .legacyKeys
-      guard !locked_save(session: session) else { return nil }
       // The decoded v1 session can equal the v2 value when the new decision is `.sampled`.
       // Clear the deduplication baseline so the timer still writes the newer schema.
       previousSavedSession = nil
-      return locked_makeSaveTimerIfNeeded()
+      isPersistenceRequested = true
     }
-
-    scheduleTimerOnMainIfNeeded(timerToSchedule)
+    persistRequestedChanges()
   }
 
   func clear() {
-    let (timerToInvalidate, timerToSchedule): (Timer?, Timer?) = lock.withLock {
+    requestClear()
+    persistRequestedChanges()
+  }
+
+  /// Records a clear and drops pending saves. Call `persistRequestedChanges()` after releasing caller locks.
+  func requestClear() {
+    let timerToInvalidate: Timer? = lock.withLock {
       let timer = saveTimer
       saveTimer = nil
       pendingSession = nil
       previousSavedSession = nil
       isClearPending = false
       shouldClearLegacyAfterNextSave = false
-      guard !isWriteBlockedByFutureRecord else { return (timer, nil) }
-      guard !locked_clear() else { return (timer, nil) }
+      guard !isWriteBlockedByFutureRecord else { return timer }
       isClearPending = true
-      return (timer, locked_makeSaveTimerIfNeeded())
+      isPersistenceRequested = true
+      return timer
     }
     timerToInvalidate?.invalidate()
-    scheduleTimerOnMainIfNeeded(timerToSchedule)
   }
 
   func teardown() {
-    let timer = lock.withLock {
+    let (timer, followUps) = lock.withLock {
       let timer = saveTimer
       saveTimer = nil
       pendingSession = nil
@@ -297,39 +361,211 @@ final class SessionStore: @unchecked Sendable {
       isClearPending = false
       isWriteBlockedByFutureRecord = false
       shouldClearLegacyAfterNextSave = false
-      _ = persistence.clear()
-      if let userDefaultsPersistence = persistence as? UserDefaultsSessionPersistence {
-        userDefaultsPersistence.clearLegacySession()
-      }
-      return timer
+      isPersistenceRequested = false
+      chainedContinuations = 0
+      scheduledContinuation = nil
+      guard !isPersisting else { return (timer, [PersistenceFollowUp]()) }
+      let followUps = followUpsAwaitingPersistence
+      followUpsAwaitingPersistence = []
+      return (timer, followUps)
     }
     timer?.invalidate()
-  }
-
-  private func savePendingSession() {
-    let timerToInvalidate: Timer? = lock.withLock {
-      if isClearPending {
-        guard locked_clear() else { return nil }
-        isClearPending = false
-        let timer = saveTimer
-        saveTimer = nil
-        return timer
-      }
-      if let pendingSession,
-         previousSavedSession != pendingSession {
-        _ = locked_save(session: pendingSession)
-      }
-      return nil
-    }
-    timerToInvalidate?.invalidate()
-  }
-
-  private func locked_clear() -> Bool {
-    guard persistence.clear() else { return false }
+    _ = persistence.clear()
     if let userDefaultsPersistence = persistence as? UserDefaultsSessionPersistence {
       userDefaultsPersistence.clearLegacySession()
     }
-    return true
+    finish((followUps, nil))
+  }
+
+  private enum PersistenceClaim {
+    case claimed
+    case deferred
+    case idle
+  }
+
+  /// Writes requested changes without holding `lock`, because storage can run observer code synchronously.
+  ///
+  /// One caller persists at a time. A call made while another caller is persisting, including a
+  /// reentrant call from a storage observer, returns at once and leaves its change to that caller.
+  ///
+  /// - Parameter followUp: Work that must follow this change's persistence attempt. It runs on
+  ///   this thread after the writes, or, when another caller is persisting, on the thread of the
+  ///   caller that attempts a write including this change.
+  func persistRequestedChanges(then followUp: PersistenceFollowUp? = nil) {
+    let claim: PersistenceClaim = lock.withLock {
+      if isPersisting {
+        if let followUp {
+          followUpsAwaitingPersistence.append(followUp)
+        }
+        return .deferred
+      }
+      guard isPersistenceRequested else { return .idle }
+      isPersisting = true
+      return .claimed
+    }
+    switch claim {
+    case .deferred:
+      return
+    case .idle:
+      finish(([], nil), leading: followUp)
+    case .claimed:
+      finish(persistClaimedChanges(), leading: followUp)
+    }
+  }
+
+  /// Writes the requested changes, at most `maxWritesPerClaim` of them, then releases the claim.
+  /// Returns the follow-ups whose changes were attempted.
+  private func persistClaimedChanges() -> (followUps: [PersistenceFollowUp], timer: Timer?) {
+    var writes = 0
+    var attemptedFollowUps: [PersistenceFollowUp] = []
+    while true {
+      let next: (change: PersistenceChange?, released: Release?) = lock.withLock {
+        if writes < Self.maxWritesPerClaim, let change = locked_takeRequestedChange() {
+          attemptedFollowUps += followUpsAwaitingPersistence
+          followUpsAwaitingPersistence = []
+          return (change, nil)
+        }
+        return (nil, locked_releasePersistenceClaim())
+      }
+      guard let change = next.change else {
+        let released = next.released ?? Release(followUps: [], timer: nil, continuation: nil)
+        if let continuation = released.continuation {
+          continuationQueue.asyncAfter(deadline: .now() + continuation.delay) { [weak self] in
+            self?.runContinuation(continuation.id)
+          }
+        }
+        return (attemptedFollowUps + released.followUps, released.timer)
+      }
+      writes += 1
+      let isPersisted = persist(change)
+      let (timerToInvalidate, timerToSchedule) = lock.withLock {
+        locked_recordResult(of: change, isPersisted: isPersisted)
+      }
+      timerToInvalidate?.invalidate()
+      scheduleTimerOnMainIfNeeded(timerToSchedule)
+    }
+  }
+
+  private func runContinuation(_ id: UInt64) {
+    let isCurrent = lock.withLock {
+      guard scheduledContinuation == id else { return false }
+      scheduledContinuation = nil
+      return true
+    }
+    if isCurrent {
+      persistRequestedChanges()
+    }
+  }
+
+  /// Returns the latest requested change, or `nil` when none remains.
+  private func locked_takeRequestedChange() -> PersistenceChange? {
+    guard isPersistenceRequested else { return nil }
+    isPersistenceRequested = false
+    if isClearPending {
+      return .clear
+    }
+    if let pendingSession, !isWriteBlockedByFutureRecord {
+      return .save(pendingSession, clearsLegacySession: shouldClearLegacyAfterNextSave)
+    }
+    return nil
+  }
+
+  private struct Release {
+    let followUps: [PersistenceFollowUp]
+    let timer: Timer?
+    let continuation: (id: UInt64, delay: TimeInterval)?
+  }
+
+  /// Ends the caller's persistence. A change still requested stays queued with the follow-ups
+  /// waiting for it, and goes to the backed-off continuation when follow-ups wait, or to the retry
+  /// timer. With nothing requested, no write will include the follow-ups, so they are handed back.
+  private func locked_releasePersistenceClaim() -> Release {
+    isPersisting = false
+    guard isPersistenceRequested else {
+      chainedContinuations = 0
+      scheduledContinuation = nil
+      let followUps = followUpsAwaitingPersistence
+      followUpsAwaitingPersistence = []
+      return Release(followUps: followUps, timer: nil, continuation: nil)
+    }
+    guard !followUpsAwaitingPersistence.isEmpty else {
+      return Release(followUps: [], timer: locked_makeSaveTimerIfNeeded(), continuation: nil)
+    }
+    guard scheduledContinuation == nil else {
+      return Release(followUps: [], timer: nil, continuation: nil)
+    }
+    lastContinuation += 1
+    scheduledContinuation = lastContinuation
+    let delay = chainedContinuations == 0
+      ? 0
+      : min(saveInterval, Self.firstContinuationBackoff * pow(2, Double(chainedContinuations - 1)))
+    chainedContinuations += 1
+    return Release(followUps: [], timer: nil, continuation: (lastContinuation, delay))
+  }
+
+  private func finish(_ released: (followUps: [PersistenceFollowUp], timer: Timer?),
+                      leading followUp: PersistenceFollowUp? = nil) {
+    scheduleTimerOnMainIfNeeded(released.timer)
+    let followUps = (followUp.map { [$0] } ?? []) + released.followUps
+    followUps.forEach { $0.acknowledge() }
+    var ranOwners = Set<ObjectIdentifier>()
+    for followUp in followUps where ranOwners.insert(ObjectIdentifier(followUp.owner)).inserted {
+      followUp.run()
+    }
+  }
+
+  private func persist(_ change: PersistenceChange) -> Bool {
+    switch change {
+    case let .save(session, clearsLegacySession):
+      guard let data = try? PropertyListEncoder().encode(PersistedSessionRecord(session: session)),
+            persistence.write(data)
+      else {
+        return false
+      }
+      if clearsLegacySession,
+         let userDefaultsPersistence = persistence as? UserDefaultsSessionPersistence {
+        userDefaultsPersistence.clearLegacySession()
+      }
+      return true
+    case .clear:
+      guard persistence.clear() else { return false }
+      if let userDefaultsPersistence = persistence as? UserDefaultsSessionPersistence {
+        userDefaultsPersistence.clearLegacySession()
+      }
+      return true
+    }
+  }
+
+  /// Applies a persistence result while `lock` is held and returns the timers to invalidate and schedule.
+  private func locked_recordResult(of change: PersistenceChange, isPersisted: Bool) -> (Timer?, Timer?) {
+    switch change {
+    case let .save(session, clearsLegacySession):
+      guard isPersisted else { return (nil, locked_makeSaveTimerIfNeeded()) }
+      guard !isClearPending else { return (nil, nil) }
+      if clearsLegacySession {
+        shouldClearLegacyAfterNextSave = false
+      }
+      previousSavedSession = session
+      if pendingSession == session {
+        pendingSession = nil
+      }
+      return (nil, nil)
+    case .clear:
+      guard isClearPending else { return (nil, nil) }
+      guard isPersisted else { return (nil, locked_makeSaveTimerIfNeeded()) }
+      isClearPending = false
+      let timer = saveTimer
+      saveTimer = nil
+      return (timer, nil)
+    }
+  }
+
+  private func savePendingSession() {
+    lock.withLock {
+      guard isClearPending || (pendingSession != nil && previousSavedSession != pendingSession) else { return }
+      isPersistenceRequested = true
+    }
+    persistRequestedChanges()
   }
 
   /// Creates the retry timer while `lock` is held, if this store does not already own one.
@@ -366,25 +602,5 @@ final class SessionStore: @unchecked Sendable {
       return
     }
     RunLoop.main.add(timer, forMode: .common)
-  }
-
-  /// Persists a complete record while `lock` is held.
-  @discardableResult
-  private func locked_save(session: Session) -> Bool {
-    guard !isWriteBlockedByFutureRecord else { return false }
-    guard let data = try? PropertyListEncoder().encode(PersistedSessionRecord(session: session)) else {
-      return false
-    }
-    guard persistence.write(data) else {
-      return false
-    }
-    if shouldClearLegacyAfterNextSave,
-       let userDefaultsPersistence = persistence as? UserDefaultsSessionPersistence {
-      userDefaultsPersistence.clearLegacySession()
-    }
-    shouldClearLegacyAfterNextSave = false
-    previousSavedSession = session
-    pendingSession = nil
-    return true
   }
 }
