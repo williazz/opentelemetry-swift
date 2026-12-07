@@ -190,6 +190,7 @@ def app_environment(args, scenario):
     }
     if args.crash_type:
         environment["INSTRUMENTS_EVAL_CRASH"] = args.crash_type
+    environment.update(json.loads(os.environ.get("EVAL_APP_ENV") or "{}"))
     return environment
 
 
@@ -454,6 +455,7 @@ def run(args, scenario, recipe, collector, server):
         "xcode": subprocess.run(["xcodebuild", "-version"], capture_output=True, text=True).stdout.split("\n")[0],
         "host_cpus": int(subprocess.run(["sysctl", "-n", "hw.ncpu"], capture_output=True, text=True).stdout.strip() or 0),
         "computer": os.environ.get("REVYL_COMPUTER_ID") or os.environ.get("EVAL_COMPUTER"),
+        "app_env": json.loads(os.environ.get("EVAL_APP_ENV") or "{}"),
         "app_sha256": hashlib.sha256(open(os.path.join(args.app, "HackerNewsDemo"), "rb").read()).hexdigest(),
     }
     with open(os.path.join(args.out, "run.json"), "w") as f:

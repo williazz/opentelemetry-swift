@@ -434,6 +434,39 @@ def _launch_measurements(run, name):
     return out
 
 
+LIFECYCLE_EXPECTED = {"background": ["inactive", "background"], "foreground": ["foreground", "active"]}
+
+
+def lifecycle(run, activations):
+    """`device.app.lifecycle` events around each drive action: the states expected for it, the ones
+    found within 1.5 s, and for a return to the foreground, `foreground` against Apple's activation
+    Begin and `active` against its End."""
+    events = sorted((l["time_ns"], l.get("attributes", {}).get("ios.app.state")) for l in run.logs
+                    if l["event_name"] == "device.app.lifecycle")
+    pairs = []
+    for action in run.info.get("actions", []):
+        expected = LIFECYCLE_EXPECTED.get(action["action"])
+        if not expected:
+            continue
+        t0 = action["requested_ns"]
+        found = [(t, state) for t, state in events if t0 - 0.5e9 <= t <= t0 + 1.5e9]
+        states = [state for _, state in found]
+        row = dict(action=action["action"], expected=";".join(expected), found=";".join(str(s) for s in states),
+                   detected=all(s in states for s in expected), exact=states == expected)
+        for state in expected:
+            t = next((t for t, s in found if s == state), None)
+            row["%s_after_request_ms" % state] = ms((t - t0) / 1e9) if t is not None else None
+        if action["action"] == "foreground" and run.aligned:
+            near = [(b, e) for b, e in activations if abs(b - run.t(t0)) < 2]
+            if near:
+                xb, xe = near[0]
+                for state, truth in (("foreground", xb), ("active", xe)):
+                    t = next((t for t, s in found if s == state), None)
+                    row["%s_minus_apple_ms" % state] = ms(run.t(t) - truth) if t is not None else None
+        pairs.append(pair(run, "lifecycle", **row))
+    return pairs
+
+
 def launch(run):
     pairs, metrics = [], []
     if run.info["app_scenario"] not in ("launch", "bgfg") or not run.aligned:
@@ -477,6 +510,7 @@ def launch(run):
                           {l["event_name"] or "log" for l in run.logs if t0 - 0.5e9 <= l["time_ns"] <= t0 + 1.5e9})
             pairs.append(pair(run, "background", otel_records_near=";".join(near),
                               otel_background_event=any(re.search(r"background|session\.end", n) for n in near)))
+        pairs += lifecycle(run, xr)
     return pairs, metrics
 
 
