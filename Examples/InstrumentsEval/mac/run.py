@@ -21,6 +21,7 @@ import gzip
 import hashlib
 import http.client
 import http.server
+import importlib.util
 import json
 import os
 import pwd
@@ -40,6 +41,7 @@ EVAL_DIR = os.path.dirname(HERE)
 BUNDLE_ID = "io.opentelemetry.HackerNewsDemo"
 EVAL_HOME = os.path.expanduser(os.environ.get("EVAL_HOME", "~/eval"))
 SERVER_PORT = 4400
+DEVICE_PAGE_SIZE = 16384
 # EVAL_COLLECTOR_PORT moves the collector off 4318 when something else on the Mac listens there.
 COLLECTOR_PORT = int(os.environ.get("EVAL_COLLECTOR_PORT", "4318"))
 # Same pin as Scripts/run-integration-tests.sh.
@@ -564,6 +566,47 @@ def main():
         server.server_close()
 
 
+def launch_accuracy_script():
+    path = os.path.join(os.path.dirname(os.path.dirname(EVAL_DIR)), "Scripts", "compare-app-launch-accuracy.py")
+    spec = importlib.util.spec_from_file_location("compare_app_launch_accuracy", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def text_segments(out, app):
+    """Each app image's __TEXT range, [load_addr, vmsize, name], read the way
+    Scripts/compare-app-launch-accuracy.py reads it (binary load addresses from the trace, sizes
+    from `otool`), so a scorer without otool can classify page faults. Uses the virtual-memory
+    table, else time-profile when that names no app binary."""
+    script = launch_accuracy_script()
+    for schema in ("virtual-memory", "time-profile"):
+        path = os.path.join(out, "tables", schema + ".xml.gz")
+        if not os.path.exists(path):
+            continue
+        with tempfile.NamedTemporaryFile(suffix=".xml") as plain:
+            with gzip.open(path, "rb") as f:
+                shutil.copyfileobj(f, plain)
+            plain.flush()
+            segments = script.text_segments(plain.name, app)
+        if segments:
+            return [[address, size, name] for address, size, name in segments], schema
+    return [], None
+
+
+def launched_pid(out):
+    """The pid xctrace launched, else (for --all-processes) the newest HackerNewsDemo process."""
+    try:
+        toc = ET.parse(os.path.join(out, "toc.xml")).getroot()
+    except (OSError, ET.ParseError):
+        return None
+    for process in toc.iter("process"):
+        if process.get("type") == "launched":
+            return int(process.get("pid"))
+    pids = [int(p.get("pid")) for p in toc.iter("process") if p.get("name") == "HackerNewsDemo" and p.get("pid")]
+    return max(pids) if pids else None
+
+
 def sync_signposts(out):
     """The app's `sync` events in the exported tables; none means the scenario never ran, as when a
     locked phone keeps the app from becoming active."""
@@ -649,6 +692,11 @@ def run(target, args, scenario, recipe, collector, server):
     }
     info.update(target.describe())
     info["sync_signposts"] = sync_signposts(args.out)
+    info["launched_pid"] = launched_pid(args.out)
+    if args.device:
+        info["page_size"] = DEVICE_PAGE_SIZE
+    if scenario["app_scenario"] in ("launch", "bgfg"):
+        info["text_segments"], info["text_segments_source"] = text_segments(args.out, args.app)
     if not info["sync_signposts"]:
         info["failed"] = "no sync signposts in trace: the scenario never ran"
     with open(os.path.join(args.out, "run.json"), "w") as f:
