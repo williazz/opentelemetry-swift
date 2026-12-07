@@ -14,3 +14,7 @@ Real captures from HackerNewsDemo's Replay Lab on a Revyl iOS simulator (iPhone 
 `.otlp.jsonl.gz` files hold one `ExportLogsServiceRequest` per line; `.otlp.pb.gz` files hold the binary requests, each prefixed by its length as a 4-byte big-endian integer. The session files were made from them with `otel-session-replay export`. The OTLP files keep the simulator's resource attributes as sent, including its throwaway `device.id`.
 
 `replay-lab.recording.json` maps the v2-shown replay onto its Revyl recording. `videoStartEpochMs` is the app-clock time of the recording's first frame: 19 of 20 touch-downs matched to Revyl's action times within 30 ms, minus the recording's measured 1,028 ms pixel delay, by the eval's `match_touch_offset` and `estimate_video_latency`.
+
+## `sync/`
+
+A synthetic session for the live sync check in [`e2e/sync.spec.ts`](../e2e/sync.spec.ts). `logs.jsonl` holds 600 full snapshots over 60 s, one every 100 ms from epoch 1,765,000,000,000 ms, each filling the screen with a colour that encodes its index. `recording.webm` is the same session rendered at 30 fps, starting 500 ms before the first record (`runs.json` sets `videoStartEpochMs`). Reading both colours on each presented frame gives the replay's and the recording's times directly. Both files come from `Examples/SessionReplayPlayer/e2e/make-sync-fixture.mjs` on `dev/session-replay`.

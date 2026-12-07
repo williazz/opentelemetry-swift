@@ -1,0 +1,38 @@
+name: Session Replay Viewer
+
+on:
+  push:
+    branches: [dev/session-replay-viewer]
+    paths: ["web/session-replay/**", ".github/workflows/SessionReplayViewer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web/session-replay
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/session-replay/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/session-replay/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r --filter ./packages/core --filter ./packages/element run build
+      - run: pnpm -r --filter ./packages/core --filter ./packages/element run test
+      - name: The committed embed bundle matches its source
+        run: git diff --exit-code -- embed/
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Live sync on Chromium and WebKit
+        run: pnpm exec playwright test -c playwright.sync.config.ts
