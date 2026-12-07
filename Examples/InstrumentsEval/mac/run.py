@@ -20,6 +20,7 @@ import http.server
 import json
 import os
 import pwd
+import random
 import re
 import shutil
 import signal
@@ -222,7 +223,54 @@ def drive(args, scenario, actions, started_ns, log_entries):
             simctl("launch", args.udid, "com.apple.Preferences")
         elif action == "foreground":
             simctl("launch", args.udid, BUNDLE_ID)
+        elif action == "taps":
+            tap_lab(args, log_entries)
+            continue
         log_entries.append({"action": action, "requested_ns": before, "returned_ns": wall_ns()})
+
+
+TAP_PASSES = 2
+TAP_INTERVAL_S = 0.6
+
+
+def tap_lab(args, log_entries):
+    """Taps every TapLab target TAP_PASSES times, in an order shuffled from the run's seed, with
+    simulated HID touches (AXe), once the app has written where its targets are."""
+    layout = None
+    deadline = time.time() + 30
+    while time.time() < deadline and layout is None:
+        container = simctl("get_app_container", args.udid, BUNDLE_ID, "data").stdout.strip()
+        path = os.path.join(container, "tmp", "taplab.json")
+        if container and os.path.exists(path):
+            try:
+                layout = json.load(open(path))
+            except ValueError:
+                layout = None
+        if layout is None:
+            time.sleep(0.25)
+    if layout is None:
+        log_entries.append({"action": "taps", "error": "no layout"})
+        return
+    with open(os.path.join(args.out, "taplab.json"), "w") as f:
+        json.dump(layout, f, indent=1)
+    rng = random.Random(args.seed)
+    order = []
+    for _ in range(TAP_PASSES):
+        targets = list(layout["targets"])
+        rng.shuffle(targets)
+        order += targets
+    start = time.time()
+    for index, target in enumerate(order):
+        delay = start + index * TAP_INTERVAL_S - time.time()
+        if delay > 0:
+            time.sleep(delay)
+        x, y = int(round(target["x"])), int(round(target["y"]))
+        before = wall_ns()
+        result = subprocess.run(["axe", "tap", "-x", str(x), "-y", str(y), "--udid", args.udid],
+                                capture_output=True, text=True)
+        log_entries.append({"action": "tap", "target": target["name"], "x": x, "y": y, "scale": layout["scale"],
+                            "requested_ns": before, "returned_ns": wall_ns(), "status": result.returncode,
+                            "error": result.stderr[-200:] if result.returncode else None})
 
 
 def app_pid():

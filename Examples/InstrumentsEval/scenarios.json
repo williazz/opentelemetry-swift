@@ -147,6 +147,45 @@
    "seconds": 28,
    "arm": "off",
    "footprint": true
+  },
+  {
+   "id": "taps-on",
+   "app_scenario": "taps",
+   "recipe": "common",
+   "seconds": 50,
+   "arm": "taps",
+   "drive": [
+    [
+     9,
+     "taps"
+    ]
+   ]
+  },
+  {
+   "id": "taps-off",
+   "app_scenario": "taps",
+   "recipe": "common",
+   "seconds": 50,
+   "arm": "notaps",
+   "drive": [
+    [
+     9,
+     "taps"
+    ]
+   ]
+  },
+  {
+   "id": "taps-replay",
+   "app_scenario": "taps",
+   "recipe": "common",
+   "seconds": 50,
+   "arm": "replaytaps",
+   "drive": [
+    [
+     9,
+     "taps"
+    ]
+   ]
   }
  ],
  "crash_types": [

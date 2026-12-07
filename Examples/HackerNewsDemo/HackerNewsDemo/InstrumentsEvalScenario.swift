@@ -18,7 +18,9 @@ import UIKit
 // Examples/InstrumentsEval/score/xctrace_tables.py.
 enum InstrumentsEvalScenario {
   static let scenarioSetting = "INSTRUMENTS_EVAL"
-  /// `on` (every instrumentation), `off` (no OpenTelemetry at all) or `noreplay` (all but replay).
+  /// `on` (every instrumentation), `off` (no OpenTelemetry at all), `noreplay` (all but replay),
+  /// `taps` (all but replay, plus InteractionInstrumentation), `notaps` (all but replay) or
+  /// `replaytaps` (every instrumentation, with replay recording touches).
   static let armSetting = "INSTRUMENTS_EVAL_ARM"
   static let seedSetting = "INSTRUMENTS_EVAL_SEED"
   /// Base URL of the harness's fault server, which serves `/eval/bytes` and proxies OTLP.
@@ -33,7 +35,8 @@ enum InstrumentsEvalScenario {
   static var isEnabled: Bool { scenario != nil }
   static var arm: String { TelemetryConfig.setting(armSetting) ?? "on" }
   static var startsTelemetry: Bool { arm != "off" }
-  static var replayEnabled: Bool { arm == "on" }
+  static var replayEnabled: Bool { arm == "on" || arm == "replaytaps" }
+  static var interactionEnabled: Bool { arm == "taps" }
   static var seed: UInt64 { TelemetryConfig.setting(seedSetting).flatMap(UInt64.init) ?? 1 }
   static var serverURL: URL {
     TelemetryConfig.setting(serverSetting).flatMap(URL.init(string:)) ?? URL(string: "http://localhost:4400")!
@@ -88,6 +91,7 @@ enum InstrumentsEvalScenario {
       case "crash-report": idle(seconds: 5)
       case "bgfg": idle(seconds: 18)
       case "tour": runTour()
+      case "taps": runTaps()
       default: mark("unknown-scenario=\(scenario)")
       }
       finish()
@@ -379,6 +383,26 @@ enum InstrumentsEvalScenario {
     sync()
     mark("crash type=\(crashType.rawValue)")
     crashType.trigger()
+  }
+
+  // MARK: Taps
+
+  /// How long the app holds TapLab on screen while the harness taps it.
+  static let tapSeconds: TimeInterval = 32
+
+  private static func runTaps() {
+    TapLab.removeLayout()
+    DispatchQueue.main.sync {
+      MainActor.assumeIsolated {
+        let lab = TapLabViewController()
+        lab.modalPresentationStyle = .fullScreen
+        keyWindow()?.rootViewController?.present(lab, animated: false)
+      }
+    }
+    Thread.sleep(forTimeInterval: 1.5)
+    let count = DispatchQueue.main.sync { MainActor.assumeIsolated { TapLab.writeLayout() } }
+    mark("taps ready targets=\(count)")
+    idle(seconds: tapSeconds)
   }
 
   // MARK: Overhead tour

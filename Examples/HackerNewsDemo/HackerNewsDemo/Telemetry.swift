@@ -17,6 +17,7 @@ import ScreenInstrumentation
 import SignPostIntegration
 import MetricKit
 import MetricKitInstrumentation
+import InteractionInstrumentation
 import SessionReplay
 import Sessions
 import Users
@@ -116,7 +117,8 @@ enum TelemetryConfig {
   static var replayConfig: SessionReplayConfig {
     let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
     let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
-    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
+    let touches = InstrumentsEvalScenario.arm == "replaytaps"
+      || setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
     return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
   }
 
@@ -141,6 +143,7 @@ enum TelemetryConfig {
 enum Telemetry {
   nonisolated(unsafe) private static var urlSessionInstrumentation: URLSessionInstrumentation?
   nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
+  @MainActor private(set) static var interactionInstrumentation: InteractionInstrumentation?
   nonisolated(unsafe) private static var metricKitInstrumentation: MetricKitInstrumentation?
   nonisolated(unsafe) private static var batchLogProcessor: LogRecordProcessor?
 
@@ -271,6 +274,11 @@ enum Telemetry {
     // Installed from didFinishLaunching, on the main thread, so the run loop observer is in
     // place for the first hang. Hangs are reported through the TracerProvider registered above.
     AppHangInstrumentation.install(configuration: TelemetryConfig.hangConfig)
+
+    if InstrumentsEvalScenario.interactionEnabled {
+      interactionInstrumentation = InteractionInstrumentation(configuration: InteractionConfiguration(
+        capturesWidgetName: true, capturesCoordinates: true, capturesScreenClicks: true))
+    }
 
     // The demo leaves MetricKit out; the eval subscribes so the coverage matrix can say what it
     // delivers on the device it runs on.
