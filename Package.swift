@@ -650,6 +650,10 @@ extension Package {
           targets: ["MincoreLaunchInstrumentation"]
         ),
         .library(name: "AppHang", targets: ["AppHang"]),
+        .library(
+          name: "InteractionInstrumentation",
+          targets: ["InteractionInstrumentation"]
+        ),
       ])
       targets.append(contentsOf: [
         .target(
@@ -827,6 +831,22 @@ extension Package {
             "OpenTelemetrySdk",
           ],
           path: "Tests/InstrumentationTests/SignPostIntegrationTests"
+        ),
+        .target(
+          name: "InteractionInstrumentation",
+          dependencies: [
+            "OpenTelemetryApi"
+          ],
+          path: "Sources/Instrumentation/Interaction",
+          exclude: ["README.md"]
+        ),
+        .testTarget(
+          name: "InteractionInstrumentationTests",
+          dependencies: [
+            "InteractionInstrumentation",
+            "OpenTelemetrySdk",
+          ],
+          path: "Tests/InstrumentationTests/InteractionTests"
         ),
         .target(
           name: "ResourceExtension",
