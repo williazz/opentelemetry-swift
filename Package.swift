@@ -690,9 +690,11 @@ extension Package {
         .target(
           name: "NetworkStatus",
           dependencies: [
-            "OpenTelemetryApi"
+            "OpenTelemetryApi",
+            "OpenTelemetrySdk",
           ],
           path: "Sources/Instrumentation/NetworkStatus",
+          exclude: ["README.md"],
           linkerSettings: [
             .linkedFramework("CoreTelephony", .when(platforms: [.iOS]))
           ]
