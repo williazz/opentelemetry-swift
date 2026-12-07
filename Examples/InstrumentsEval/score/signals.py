@@ -193,16 +193,45 @@ def jitter(run):
     # Control windows: the 2 s before each phase, after the previous phase's tail.
     for t in phases:
         windows.append((t[0] - 2.2, t[0] - 0.2, "control", 0.0))
+    device_hitches = instrument_hitches(run)
+    fps = fps_estimates(run)
     for start, end, label, designed in windows:
         hitch_count, missed = hitches_in(updates, period, start, end)
         busy = main_thread_busy(run, start, end)
         inside = [e for e in events if start <= e[0] < end + 0.2]
         o_busy = [e[1]["attributes"].get("device.jitter.busy_time") for e in inside]
+        device = {}
+        if device_hitches is not None:
+            hit = [h for h in device_hitches if start <= h[0] < end]
+            device.update(x_instrument_hitches=len(hit), x_instrument_hitch_ms=ms(sum(h[1] for h in hit)))
+        if fps is not None:
+            seen = [f for s_, e_, f in fps if s_ < end and start < e_]
+            device.update(x_fps_min=min(seen) if seen else None)
         pairs.append(pair(run, "jitter", window=label, designed_busy_rate=designed, window_s=round(end - start, 3),
                           frame_period_ms=ms(period), x_hitches=hitch_count, x_missed_frames=missed,
                           x_main_busy_rate=round(busy / (end - start), 4),
-                          o_events=len(inside), o_busy_time_p50=statistics.median(o_busy) if o_busy else None))
+                          o_events=len(inside), o_busy_time_p50=statistics.median(o_busy) if o_busy else None, **device))
     return pairs, metrics
+
+
+def instrument_hitches(run):
+    """The Hitches instrument's hitches in the app (device only): [(start_s, duration_s)], or None
+    when the recording has no Hitches table."""
+    if not run.has_table("hitches"):
+        return None
+    return sorted((r.num("start") / 1e9, (r.num("duration") or 0) / 1e9) for r in run.table("hitches") if run.is_app(r))
+
+
+def fps_estimates(run):
+    """Core Animation FPS's per-interval estimates (device only): [(start_s, end_s, fps)], or None."""
+    if not run.has_table("core-animation-fps-estimate"):
+        return None
+    out = []
+    for r in run.table("core-animation-fps-estimate"):
+        start, period, fps = r.num("interval"), r.num("period") or 0, r.num("fps")
+        if start is not None and fps is not None:
+            out.append((start / 1e9, (start + period) / 1e9, fps))
+    return out
 
 
 # Network ---------------------------------------------------------------------------------------
@@ -248,6 +277,47 @@ def network(run):
                           o_dur_ms=ms((s["end_ns"] - s["start_ns"]) / 1e9) if s else None))
     for key, s in by_index.items():
         pairs.append(pair(run, "http", outcome="FP", key=key, o_dur_ms=ms((s["end_ns"] - s["start_ns"]) / 1e9)))
+    p, m = http_traffic(run, spans)
+    return pairs + p, metrics + m
+
+
+def http_traffic(run, spans):
+    """Spans against the HTTP Traffic instrument's URLSession task intervals, which only a device
+    fills; a recording with no app task leaves this signal out."""
+    tasks = {}
+    for r in run.table("com-apple-cfnetwork-task-intervals"):
+        url = r.text("url") or ""
+        if not run.is_app(r) or "/eval/" not in url:
+            continue
+        m = re.search(r"[?&]i=([^&]+)", url)
+        tasks[m.group(1) if m else ("refused" if "refused" in url else url)] = r
+    pairs, metrics = [], []
+    connections = [r for r in run.table("NetworkConnectionStats") if run.is_app(r)]
+    if run.has_table("NetworkConnectionStats"):
+        metrics.append(metric(run, "http-traffic", "network_connections", len(connections), "count"))
+    if not tasks or not run.aligned:
+        return pairs, metrics
+    by_key = {}
+    for s in spans:
+        url = s["attributes"].get("http.url") or s["attributes"].get("url.full") or ""
+        m = re.search(r"[?&]i=([^&]+)", url)
+        by_key[m.group(1) if m else ("refused" if "refused" in url else url)] = s
+    for key, r in tasks.items():
+        start = r.num("start") / 1e9
+        duration = (r.num("duration") or 0) / 1e9
+        row = dict(key=key, x_start_s=round(start, 6), x_dur_ms=ms(duration), x_successful=r.text("successful"),
+                   x_error_code=r.text("error-code"))
+        s = by_key.pop(key, None)
+        if s is None:
+            pairs.append(pair(run, "http-traffic", outcome="FN", **row))
+            continue
+        o_start, o_end = run.t(s["start_ns"]), run.t(s["end_ns"])
+        pairs.append(pair(run, "http-traffic", outcome="TP", **row, o_dur_ms=ms(o_end - o_start),
+                          start_err_ms=ms(o_start - start), end_err_ms=ms(o_end - (start + duration)),
+                          dur_err_ms=ms((o_end - o_start) - duration),
+                          o_error=s["status"].get("code") in (2, "STATUS_CODE_ERROR") or bool(s["attributes"].get("error.type"))))
+    for key, s in by_key.items():
+        pairs.append(pair(run, "http-traffic", outcome="FP", key=key, o_dur_ms=ms((s["end_ns"] - s["start_ns"]) / 1e9)))
     return pairs, metrics
 
 
@@ -292,7 +362,7 @@ def cpu(run):
     pairs, metrics = [], []
     if run.info["app_scenario"] != "cpu" or not run.aligned:
         return pairs, metrics
-    cores = run.info.get("host_cpus") or 1
+    cores = run.info.get("target_cpus") or run.info.get("host_cpus") or 1
     samples = []
     for r in run.table("time-profile"):
         if run.is_app(r, "process") or run.is_app(r, "thread"):
@@ -434,6 +504,21 @@ def _launch_measurements(run, name):
     return out
 
 
+def _lifecycle_launch(run):
+    """The App Launch instrument's launch (device only): from the app's first Initializing period to the
+    end of Initial Frame Rendering, with the period names joined, or None."""
+    rows = sorted((r.num("start"), r.num("duration") or 0, r.text("period") or "") for r in run.table("life-cycle-period")
+                  if run.is_app(r) and r.num("start") is not None)
+    first = next((i for i, r in enumerate(rows) if r[2].startswith("Initializing")), None)
+    if first is None:
+        return None
+    rendered = next((r for r in rows[first:] if r[2] == "Launching - Initial Frame Rendering"), None)
+    if rendered is None:
+        return None
+    periods = [r[2] for r in rows[first:] if r[0] <= rendered[0]]
+    return rows[first][0] / 1e9, (rendered[0] + rendered[1]) / 1e9, ";".join(periods)
+
+
 def launch(run):
     pairs, metrics = [], []
     if run.info["app_scenario"] not in ("launch", "bgfg") or not run.aligned:
@@ -454,6 +539,18 @@ def launch(run):
         pairs.append(pair(run, "launch", outcome="FN", x_dur_ms=ms(x[0][1] - x[0][0])))
     elif spans:
         pairs.append(pair(run, "launch", outcome="FP"))
+    lifecycle = _lifecycle_launch(run)
+    if lifecycle:
+        (xb, xe, periods) = lifecycle
+        row = dict(x_dur_ms=ms(xe - xb), expected_type=expected_type, x_periods=periods)
+        if spans:
+            s = spans[0]
+            o_start, o_end = run.t(s["start_ns"]), run.t(s["end_ns"])
+            pairs.append(pair(run, "launch-lifecycle", outcome="TP", **row, o_dur_ms=ms(o_end - o_start),
+                              dur_err_ms=ms((o_end - o_start) - (xe - xb)), start_err_ms=ms(o_start - xb),
+                              end_err_ms=ms(o_end - xe), o_type=s["attributes"].get("app.start.type")))
+        else:
+            pairs.append(pair(run, "launch-lifecycle", outcome="FN", **row))
     if run.info["app_scenario"] == "bgfg":
         xr = _launch_measurements(run, "ApplicationActivationFirstFramePresentation")
         xr = [i for i in xr if not x or i[1] > x[0][1] + 0.5]
@@ -655,6 +752,26 @@ def overhead(run):
     ]
     for module, seconds in sorted(by_module.items()):
         metrics.append(metric(run, "overhead", "sdk_cpu_s:" + module, round(seconds, 4), "s"))
+    device_hitches = instrument_hitches(run)
+    if device_hitches is not None:
+        inside = [h for h in device_hitches if start <= h[0] < end]
+        metrics += [metric(run, "overhead", "instrument_hitches", len(inside), "count"),
+                    metric(run, "overhead", "instrument_hitch_ms", ms(sum(h[1] for h in inside)), "ms")]
+    if run.has_table("ProcessSubsystemPowerImpact"):
+        impact = {}
+        # Row kinds 1 and 2 re-aggregate the same time; kind 0 holds the per-interval impacts.
+        for r in run.table("ProcessSubsystemPowerImpact"):
+            if not run.is_app(r) or r.text("row-kind") != "0":
+                continue
+            t, duration = r.num("start"), r.num("duration") or 0
+            if t is None or not (start <= t / 1e9 < end):
+                continue
+            for column in ("cpu-impact", "display-impact", "gpu-impact", "networking-impact"):
+                value = r.num(column)
+                if value is not None:
+                    impact[column] = impact.get(column, 0.0) + value * duration / 1e9
+        for column, value in sorted(impact.items()):
+            metrics.append(metric(run, "overhead", "power_" + column.replace("-", "_") + "_s", round(value, 4), "impact*s"))
     return pairs, metrics
 
 

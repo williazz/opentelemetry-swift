@@ -33,6 +33,8 @@ class Run:
             if os.path.exists(os.path.join(directory, "footprint.jsonl")) else []
         self.pid = self._pid()
         self._align()
+        if not self.footprint and self.aligned:
+            self.footprint = self._sysmon_footprint()
 
     # Tables -----------------------------------------------------------------------------------
 
@@ -41,7 +43,7 @@ class Run:
         if schema not in self._tables:
             rows, seen = [], set()
             for path in sorted(glob.glob(os.path.join(self.dir, "tables", schema + ".xml.gz")) +
-                               glob.glob(os.path.join(self.dir, "tables", schema + "-*.xml.gz"))):
+                               glob.glob(os.path.join(self.dir, "tables", schema + "-[0-9]*.xml.gz"))):
                 for row in X.load(path):
                     key = tuple((k, (v.get("fmt") if v is not None else None), (v.text if v is not None else None))
                                 for k, v in sorted(row.items()))
@@ -50,6 +52,10 @@ class Run:
                         rows.append(row)
             self._tables[schema] = rows
         return self._tables[schema]
+
+    def has_table(self, schema):
+        """Whether the recording exported the schema at all, as opposed to exporting it empty."""
+        return bool(glob.glob(os.path.join(self.dir, "tables", schema + ".xml.gz")))
 
     def is_app(self, row, column="process"):
         text = row.text(column) or ""
@@ -104,6 +110,18 @@ class Run:
         else:
             self.offset_ns = None
             self.sync_spread_ms = None
+
+    def _sysmon_footprint(self):
+        """On a device, phys_footprint comes from xctrace's Activity Monitor (sysmon-process, about 1 Hz),
+        put on the wall clock so the memory scorers read it like `footprint` samples."""
+        out = []
+        for r in self.table("sysmon-process"):
+            value = r.num("memory-physical-footprint")
+            if value is None or not self.is_app(r):
+                continue
+            wall = int(r.num("time") + self.offset_ns)
+            out.append({"pid": self.pid, "before_ns": wall, "after_ns": wall, "bytes": int(value), "source": "sysmon-process"})
+        return out
 
     def t(self, wall_ns):
         """Wall-clock nanoseconds (OTel, server log) to seconds on the trace's time base."""
