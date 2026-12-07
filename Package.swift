@@ -645,7 +645,8 @@ extension Package {
         .target(
           name: "NetworkStatus",
           dependencies: [
-            "OpenTelemetryApi"
+            "OpenTelemetryApi",
+            "OpenTelemetrySdk",
           ],
           path: "Sources/Instrumentation/NetworkStatus",
           linkerSettings: [
