@@ -91,6 +91,9 @@
     private func appDidFinishLaunching() {
       let time = dependencies.now()
       lock.withLock { _didFinishLaunchingTime = time }
+      // An app without scenes commits its first frame while UIKit finishes launching it. A
+      // scene-based app enters the foreground later, which takes the frame again.
+      firstCommitReader?.arm()
     }
 
     private func sceneWillConnect() {
@@ -164,11 +167,10 @@
         record(.firstFrame(didBecomeActiveTime))
         return
       }
-      let commitReader: FirstCommitReader? = if case .resume = start { firstCommitReader } else { nil }
-      let firstFrameReader: FirstFrameReader = commitReader ?? displayFrameReader
-      // A first commit can precede `didBecomeActive`, which a resume reaches only after the
-      // app-switch animation, so that end isn't floored at it.
-      let floor: Date? = commitReader == nil ? didBecomeActiveTime : nil
+      let firstFrameReader: FirstFrameReader = firstCommitReader ?? displayFrameReader
+      // A first commit precedes `didBecomeActive`: a launch becomes active after its first frame,
+      // and a resume only after the app-switch animation. So that end isn't floored at it.
+      let floor: Date? = firstCommitReader == nil ? didBecomeActiveTime : nil
       // Publishing the callback and checking that the activation is still the current one happen
       // under one lock. An app that left the foreground while the start was being prepared found
       // no callback to abandon, so without this the assignment would leave a stale one for the
