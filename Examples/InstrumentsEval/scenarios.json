@@ -152,35 +152,35 @@
    "id": "netflap",
    "app_scenario": "netflap",
    "recipe": "common",
-   "seconds": 52,
+   "seconds": 60,
    "pathwatch": true,
    "drive": [
-    [
-     12,
-     "net-down"
-    ],
-    [
-     15,
-     "net-up"
-    ],
     [
      18,
      "net-down"
     ],
     [
-     19,
+     21,
      "net-up"
     ],
     [
-     22,
-     "net-flap:250:24"
-    ],
-    [
-     38,
+     24,
      "net-down"
     ],
     [
-     40,
+     25,
+     "net-up"
+    ],
+    [
+     28,
+     "net-flap:250:24"
+    ],
+    [
+     44,
+     "net-down"
+    ],
+    [
+     46,
      "net-up"
     ]
    ]

@@ -16,12 +16,12 @@ Both run on one booted iPhone 18 Pro Max simulator, interleaved in a seeded orde
 ## Truth
 
 The host's own `NWPathMonitor` (`mac/pathwatch.swift`, `path.jsonl`). The simulator shares the host's network, so
-taking the host's default route away (`route delete default`) is the connection loss the app sees; `localhost`, which
-carries the OTLP exports and the scenario's requests, keeps working. A satisfied path over Ethernet is `wired`, an
-unsatisfied one `unavailable`.
+the host losing its primary IPv4 service (`mac/netstate.swift` removes its state from configd and restores it) is the
+connection loss the app sees; `localhost`, which carries the OTLP exports and the scenario's requests, keeps working.
+A satisfied path over Ethernet is `wired`, an unsatisfied one `unavailable`.
 
-`netflap` drives, in seconds from the start of the recording: route down at 12, up at 15, down at 18, up at 19, 24
-toggles every 250 ms from 22 (a flap), down at 38, up at 40. The app emits a span and a log record every 100 ms and a
+`netflap` drives, in seconds from the start of the recording: network down at 18, up at 21, down at 24, up at 25,
+24 toggles every 250 ms from 28 (a flap), down at 44, up at 46. The app emits a span and a log record every 100 ms and a
 request every second for 40 s.
 
 ## Rules
@@ -40,7 +40,7 @@ Bug 2, no `network.change` event:
    250 ms of the truth's: recall 60/60.
 5. After: at least 99 % of events match a path change of the same type within 250 ms (precision), and every event's
    `network.connection.previous.type` is the type of the event before it (the first: the truth before it).
-6. After: no run has more than 5 + its recording length / 10 s events (12 for a 52 s recording); the last event of
+6. After: no run has more than 5 + its recording length / 10 s events (11 for a 60 s recording); the last event of
    every run has the final truth type.
 7. Before: no `network.change` event.
 
@@ -50,6 +50,14 @@ Cost (`netcost`, 20 alternating blocks of 2,000 signals per run, thread CPU time
 
 ## Expected
 
-Rules 1–8 hold. Detection error p50 under 50 ms; the change after the flap budget is spent (up at 40 s) is reported
+Rules 1–8 hold. Detection error p50 under 50 ms; the change after the flap budget is spent (up at 46 s) is reported
 late, with an emission delay of about 2 s, and its timestamp still within 250 ms. Added CPU about 0.5 µs per signal
 with one attribute.
+
+## Amendment, before any measured run
+
+The first pilot (n = 1, unscored) took the host's default route away instead. The host's `NWPathMonitor` saw every
+change, the simulated app's saw none, and the app started its scenario 11.7 s into the recording, before the first
+change was due. The harness now removes the primary IPv4 service's state from configd, which a host check showed
+reaching `NWPathMonitor` within 150 ms, and every drive time moved 6 s later in a 60 s recording. The rules are
+unchanged.
