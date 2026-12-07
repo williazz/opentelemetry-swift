@@ -42,6 +42,7 @@ KSCrash is installed once per process. Creating the instrumentation again is saf
 | `maxStackTraceBytes` | 25 KB | Caps `exception.stacktrace` in UTF-8 bytes, see [Report size](#report-size) |
 | `reportStyle` | `.unsymbolicated` | KSCrash's `AppleReportStyle`, see [Symbolication](#symbolication) |
 | `enableSwapCxaThrow` | `false` | Off by default to keep launch cost low; turn on for actionable C++ exception traces |
+| `crashEventName` | `.deviceCrash` | The event crashes are reported as: `device.crash`, or `app.crash` with `.appCrash`, see [Crash Event Schema](#crash-event-schema) |
 
 ### Report size
 
@@ -78,6 +79,15 @@ Crashes are reported on the next launch as log events with:
 - `exception.message`: the most descriptive text KSCrash recorded, see below
 - `exception.stacktrace`: Apple-format crash report, see [Report size](#report-size)
 - `session.id` / `session.previous_id`: the session that was current when the crash happened
+
+With `crashEventName = .appCrash`, crashes are reported as the [`app.crash`](https://github.com/open-telemetry/semantic-conventions-client-side/blob/b445d40e030b453b480b8829a5755f5d02e04ef2/model/app/events.yaml) event of the OpenTelemetry client-side semantic conventions instead, with the same attributes plus those the conventions ask for when a later launch reports the crash, all read from the crashed run's report:
+
+- `app.crash.id`: KSCrash's report ID
+- `app.build_id`: the UUID of the app's main executable, which also identifies its dSYM
+- `os.name` / `os.version`: the OS the app crashed on, e.g. `iOS` and `27.0.0`
+- `service.version`: the app version that crashed, e.g. `1.4 (52)`, as the SDK's resource writes it
+
+Only one of the two events is emitted for a crash, so a backend never counts a crash twice. `device.crash` stays the default until consumers move to `app.crash`.
 
 `exception.type` and `exception.message` are read from KSCrash's structured report (its `Report` model), not parsed from the Apple-format text.
 

@@ -35,6 +35,11 @@ public class KSCrashInstrumentationConfig: KSCrashConfiguration {
   /// https://github.com/kstenerud/KSCrash/blob/2.6.0/Sources/KSCrashFilters/include/KSCrashReportFilterAppleFmt.h
   public var reportStyle: AppleReportStyle = .unsymbolicated
 
+  /// The event crashes are reported as. The default, `.deviceCrash`, keeps the `device.crash`
+  /// event this instrumentation has always emitted; `.appCrash` opts in to the `app.crash` event of
+  /// the OpenTelemetry client-side semantic conventions instead. Only one is emitted per crash.
+  public var crashEventName: CrashEventName = .deviceCrash
+
   /// A fresh configuration with the defaults, so changes made by one caller never leak to another.
   public static var `default`: KSCrashInstrumentationConfig {
     KSCrashInstrumentationConfig()
@@ -196,8 +201,9 @@ public class KSCrashInstrumentation: Instrumentation {
   // Report a KSCrash report in Apple format
   private static func reportCrash(crashReport: CrashReportDictionary, report: CrashSummary.Report?) {
     let rawCrash: [String: Any] = crashReport.value
+    let eventName = installedConfig.crashEventName
     let log: any LogRecordBuilder = logger.logRecordBuilder()
-      .setEventName("device.crash")
+      .setEventName(eventName.rawValue)
 
     // Type and message come from KSCrash's structured report. The Apple-format text is only parsed
     // for the message when the report cannot be decoded, e.g. one that was only partly written.
@@ -211,6 +217,10 @@ public class KSCrashInstrumentation: Instrumentation {
 
     // Attempt to recover the original crash context
     attributes = recoverCrashContext(from: rawCrash, log: log, attributes: attributes)
+
+    if eventName == .appCrash, let report {
+      attributes.merge(CrashEventName.appCrashAttributes(of: report)) { current, _ in current }
+    }
 
     // Get stack trace in Apple format and emit log event in async callback. Symbols are demangled
     // first so any that the report style shows are readable.
