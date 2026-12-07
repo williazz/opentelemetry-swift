@@ -78,9 +78,15 @@
       typealias ConnectionType = SemanticConventions.Network.ConnectionTypeValues
       switch status {
       case .satisfied, .requiresConnection:
-        if usesInterfaceType(.wifi) { return ConnectionType.wifi.description }
-        if usesInterfaceType(.cellular) { return ConnectionType.cell.description }
-        if usesInterfaceType(.wiredEthernet) { return ConnectionType.wired.description }
+        if usesInterfaceType(.wifi) {
+          return ConnectionType.wifi.description
+        }
+        if usesInterfaceType(.cellular) {
+          return ConnectionType.cell.description
+        }
+        if usesInterfaceType(.wiredEthernet) {
+          return ConnectionType.wired.description
+        }
         return ConnectionType.unknown.description
       case .unsatisfied:
         return ConnectionType.unavailable.description

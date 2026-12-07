@@ -112,7 +112,9 @@
       case CTRadioAccessTechnologyLTE: .lte
       default: nil
       }
-      if let subtype { return subtype.description }
+      if let subtype {
+        return subtype.description
+      }
       if #available(iOS 14.1, *) {
         switch radioAccessTechnology {
         case CTRadioAccessTechnologyNRNSA: return Subtype.nrnsa.description

@@ -31,7 +31,7 @@
         (.satisfied, [.wifi, .cellular], "wifi"),
         (.satisfied, [.other], "unknown"),
         (.requiresConnection, [.wiredEthernet], "wired"),
-        (.unsatisfied, [.wifi], "unavailable"),
+        (.unsatisfied, [.wifi], "unavailable")
       ]
       for (status, uses, expected) in cases {
         XCTAssertEqual(NetworkMonitor.connectionType(status: status, usesInterfaceType: { uses.contains($0) }), expected,
@@ -47,7 +47,7 @@
         "network.carrier.name": .string("Carrier"),
         "network.carrier.icc": .string("us"),
         "network.carrier.mcc": .string("310"),
-        "network.carrier.mnc": .string("260"),
+        "network.carrier.mnc": .string("260")
       ])
     }
 
@@ -159,7 +159,7 @@
       XCTAssertEqual(event.attributes, [
         "network.connection.type": .string("wifi"),
         "network.connection.previous.type": .string("cell"),
-        "network.connection.previous.subtype": .string("lte"),
+        "network.connection.previous.subtype": .string("lte")
       ])
     }
 
@@ -227,7 +227,7 @@
           (CTRadioAccessTechnologyLTE, "lte"),
           (CTRadioAccessTechnologyNRNSA, "nrnsa"),
           (CTRadioAccessTechnologyNR, "nr"),
-          ("CTRadioAccessTechnologyFuture", nil),
+          ("CTRadioAccessTechnologyFuture", nil)
         ]
         for (technology, expected) in cases {
           XCTAssertEqual(NetworkStatus.connectionSubtype(radioAccessTechnology: technology), expected, technology)
@@ -277,7 +277,9 @@
     private let lock = NSLock()
     private var changes: [(NetworkConnectionState, NetworkConnectionState, Date)] = []
 
-    var all: [(NetworkConnectionState, NetworkConnectionState, Date)] { lock.withLock { changes } }
+    var all: [(NetworkConnectionState, NetworkConnectionState, Date)] {
+      lock.withLock { changes }
+    }
 
     func record(_ previous: NetworkConnectionState, _ current: NetworkConnectionState, _ time: Date) {
       lock.withLock { changes.append((previous, current, time)) }
@@ -305,9 +307,17 @@
       )
     }
 
-    var events: [ReadableLogRecord] { exporter.getFinishedLogRecords() }
-    var scheduled: [(due: UInt64, delay: TimeInterval, work: @Sendable () -> Void)] { lock.withLock { pending } }
-    var time: UInt64 { lock.withLock { nanoseconds } }
+    var events: [ReadableLogRecord] {
+      exporter.getFinishedLogRecords()
+    }
+
+    var scheduled: [(due: UInt64, delay: TimeInterval, work: @Sendable () -> Void)] {
+      lock.withLock { pending }
+    }
+
+    var time: UInt64 {
+      lock.withLock { nanoseconds }
+    }
 
     func advance(seconds: TimeInterval) {
       lock.withLock { nanoseconds += UInt64(seconds * 1e9) }

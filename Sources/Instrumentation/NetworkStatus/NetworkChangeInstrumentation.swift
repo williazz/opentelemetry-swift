@@ -37,7 +37,7 @@
     public static let previousConnectionSubtype = "network.connection.previous.subtype"
 
     private static let installLock = NSLock()
-    nonisolated(unsafe) private static var installed: NetworkChangeInstrumentation?
+    private nonisolated(unsafe) static var installed: NetworkChangeInstrumentation?
 
     private let loggerProvider: LoggerProvider?
     private let lock = NSLock()
@@ -58,7 +58,9 @@
                                configuration: NetworkChangeConfig = NetworkChangeConfig(),
                                loggerProvider: LoggerProvider? = nil) -> NetworkChangeInstrumentation {
       installLock.withLock {
-        if let installed { return installed }
+        if let installed {
+          return installed
+        }
         let instrumentation = NetworkChangeInstrumentation(configuration: configuration, loggerProvider: loggerProvider)
         connectivity.addObserver { previous, current, time in
           instrumentation.connectionDidChange(from: previous, to: current, at: time)

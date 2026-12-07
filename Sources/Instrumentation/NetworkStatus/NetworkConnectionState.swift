@@ -49,10 +49,12 @@ public struct NetworkConnectionState: Equatable, Sendable {
       (.carrierName, carrierName),
       (.carrierIcc, carrierIcc),
       (.carrierMcc, carrierMcc),
-      (.carrierMnc, carrierMnc),
+      (.carrierMnc, carrierMnc)
     ]
     for (key, value) in optional {
-      if let value { attributes[key.rawValue] = .string(value) }
+      if let value {
+        attributes[key.rawValue] = .string(value)
+      }
     }
     return attributes
   }

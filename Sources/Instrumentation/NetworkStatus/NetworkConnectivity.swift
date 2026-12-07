@@ -25,7 +25,7 @@
     public static let shared = NetworkConnectivity()
 
     private static let installLock = NSLock()
-    nonisolated(unsafe) private static var spanProcessorInstalled = false
+    private nonisolated(unsafe) static var spanProcessorInstalled = false
 
     private let monitor: NetworkMonitor?
     #if os(iOS) && !targetEnvironment(macCatalyst)
