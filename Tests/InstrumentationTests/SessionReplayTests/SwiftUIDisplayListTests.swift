@@ -47,9 +47,36 @@
     }
 
     @MainActor
+    func testTextInAScrollViewFollowsItsScrollPosition() throws {
+      let host = UIHostingController(rootView: ScrollView {
+        VStack(spacing: 20) {
+          Text("Scrolled title").font(.title)
+          ForEach(0 ..< 40, id: \.self) { Text("Row \($0)") }
+        }
+      })
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let title = try XCTUnwrap(read(host, budgetPerCall: 1, until: 41).texts.first { $0.text.string == "Scrolled title" })
+      let scrollView = try XCTUnwrap(scrollViews(in: host.view).first)
+      let before = title.frame(in: host.view)
+
+      scrollView.contentOffset.y += 100
+
+      XCTAssertEqual(title.frame(in: host.view).minY, before.minY - 100, accuracy: 0.5)
+      XCTAssertEqual(title.frame(in: host.view).minX, before.minX, accuracy: 0.5)
+    }
+
+    @MainActor
     func testReturnsNilForPlainUIKitView() {
       var budget: TimeInterval = 1
       XCTAssertNil(SwiftUIDisplayList.textRuns(in: UIView(), budget: &budget))
+    }
+
+    @MainActor
+    private func scrollViews(in view: UIView) -> [UIScrollView] {
+      view.subviews.flatMap { ($0 as? UIScrollView).map { [$0] } ?? scrollViews(in: $0) }
     }
 
     @MainActor
