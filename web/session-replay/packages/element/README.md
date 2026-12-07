@@ -5,7 +5,7 @@
 The **`<otel-session-replay>`** custom element, from `@otel-session-replay/element`, plays one session of OpenTelemetry session replay logs on a canvas, tweening wireframes between captured frames at the display's refresh rate.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/williazz/opentelemetry-swift@db860811/web/session-replay/embed/otel-session-replay.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/williazz/opentelemetry-swift@93a84ef8/web/session-replay/embed/otel-session-replay.js"></script>
 <otel-session-replay src="session.json.gz"></otel-session-replay>
 ```
 
@@ -148,11 +148,11 @@ Importing the package on a server is safe: the class extends a stub when `HTMLEl
 ### Embed on any page
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/williazz/opentelemetry-swift@db860811/web/session-replay/embed/otel-session-replay.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/williazz/opentelemetry-swift@93a84ef8/web/session-replay/embed/otel-session-replay.js"></script>
 <otel-session-replay src="/replays/session.json.gz" autoplay loop style="height: 720px"></otel-session-replay>
 ```
 
-The bundle is 34.1 kB, 12.9 kB gzipped, with no dependencies. Host the session file anywhere the page can fetch it.
+The bundle is 48.9 kB, 17.2 kB gzipped, with no dependencies. Host the session file anywhere the page can fetch it.
 
 ### Play a dropped OTLP export
 
