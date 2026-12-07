@@ -234,7 +234,12 @@ enum Telemetry {
     // Installed in didFinishLaunching, before the app first becomes active, so it sees the
     // activation that ends the cold start.
     if !IntegrationTestScenario.installsAppLaunchLate {
-      MincoreLaunchInstrumentation.install()
+      // `APPLAUNCH_FIRST_FRAME=firstCommit` and `APPLAUNCH_LIFECYCLE_EVENTS=on` turn on the opt-in
+      // AppLaunch behaviour; without them the instrumentation keeps its defaults.
+      MincoreLaunchInstrumentation.install(configuration: AppLaunchInstrumentationConfiguration(
+        firstFrame: TelemetryConfig.setting("APPLAUNCH_FIRST_FRAME") == "firstCommit" ? .firstCommit : .afterActivation,
+        recordsLifecycleEvents: TelemetryConfig.setting("APPLAUNCH_LIFECYCLE_EVENTS") == "on"
+      ))
     }
 
     // Installed after the providers are registered, because the first screen appears right
