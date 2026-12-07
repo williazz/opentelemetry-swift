@@ -93,14 +93,14 @@
     }
 
     func update(to next: NetworkConnectionState, at time: Date) {
-      let (previous, observers): (NetworkConnectionState?, [Observer]) = lock.withLock {
+      let (previous, notified): (NetworkConnectionState?, [Observer]) = lock.withLock {
         let previous = state
         guard previous != next else { return (nil, []) }
         state = next
-        return (previous, observers)
+        return (previous, self.observers)
       }
       guard let previous else { return }
-      observers.forEach { $0(previous, next, time) }
+      notified.forEach { $0(previous, next, time) }
     }
   }
 
