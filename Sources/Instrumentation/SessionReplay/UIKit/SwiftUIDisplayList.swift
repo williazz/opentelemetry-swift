@@ -136,6 +136,10 @@
       switch payload.label {
       case "effect":
         let parts = Array(Mirror(reflecting: payload.value).children)
+        if let trace = ReplayTrace.shared, let kind = parts.first {
+          trace.note("dlfx", Double(placed.minY), Double(frame.minY),
+                     "d\(read.lists.count) \(kind.label ?? "-") \(type(of: kind.value)) f=\(placed) \(String(String(describing: kind.value).prefix(240)))")
+        }
         guard parts.count == 2, read.lists.count < 32, let items = child(parts[1].value, "items") else { return }
         read.lists.append((elements(of: items), 0, placed.origin))
       case "content":
@@ -143,6 +147,7 @@
               let kind = Mirror(reflecting: content).children.first,
               let first = Mirror(reflecting: kind.value).children.first?.value else { return }
         if kind.label == "text", let text = attributedString(in: first), text.length > 0 {
+          ReplayTrace.shared?.note("dltx", Double(placed.minY), Double(frame.minY), "d\(read.lists.count) \(String(text.string.prefix(24)))")
           read.runs.append(TextRun(frame: placed, text: text))
         } else if kind.label == "drawing", let drawing = first as? NSObject, let text = RenderBoxText.text(of: drawing) {
           read.runs.append(TextRun(frame: placed, text: text))

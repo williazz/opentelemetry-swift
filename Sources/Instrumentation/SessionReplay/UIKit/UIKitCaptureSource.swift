@@ -284,6 +284,21 @@
         pushedGroups += 1
       }
       let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0, budget: &swiftUITextBudget) : nil } ?? []
+      if let trace = ReplayTrace.shared, let view, Self.isSwiftUIHost(view), !swiftUIText.isEmpty {
+        trace.note("dlhost", Double(frame.minY), Double(swiftUIText.count), "\(type(of: view)) f=\(frame) safe=\(view.safeAreaInsets)")
+        var stack: [UIView] = view.subviews
+        while let next = stack.popLast() {
+          if let scroll = next as? UIScrollView {
+            let inHost = scroll.convert(scroll.bounds, to: view)
+            trace.note("dlsv", Double(scroll.contentOffset.y), Double(scroll.adjustedContentInset.top),
+                       "\(type(of: scroll)) frame=\(scroll.frame) bounds=\(scroll.bounds) inHost=\(inHost) content=\(scroll.contentSize) layer=\(type(of: scroll.layer))")
+          }
+          stack.append(contentsOf: next.subviews)
+        }
+        for run in swiftUIText.prefix(12) {
+          trace.note("dlrun", Double(run.frame.minY), Double(run.frame.height), String(run.text.string.prefix(24)))
+        }
+      }
       let mark = swiftUITextFrames.count
       swiftUITextFrames.append(contentsOf: swiftUIText.map { $0.frame.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {
