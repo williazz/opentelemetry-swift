@@ -55,6 +55,39 @@ def wall_ns():
     return time.time_ns()
 
 
+def ensure_pathwatch():
+    binary = os.path.expanduser("~/eval/.pathwatch/pathwatch")
+    source = os.path.join(HERE, "pathwatch.swift")
+    if not os.path.exists(binary) or os.path.getmtime(binary) < os.path.getmtime(source):
+        os.makedirs(os.path.dirname(binary), exist_ok=True)
+        subprocess.run(["xcrun", "swiftc", "-O", source, "-o", binary], check=True)
+    return binary
+
+
+def default_gateway():
+    result = subprocess.run(["route", "-n", "get", "default"], capture_output=True, text=True)
+    match = re.search(r"gateway:\s*(\S+)", result.stdout)
+    return match.group(1) if match else None
+
+
+# The simulator shares the host's network, so taking the host's default route away is what an app
+# sees as losing its connection, while localhost, which carries the OTLP exports, keeps working.
+# A detached watchdog puts the route back after ROUTE_WATCHDOG_SECONDS even if this process dies.
+ROUTE_WATCHDOG_SECONDS = 60
+
+
+def route_down(gateway):
+    subprocess.Popen(["sudo", "-n", "sh", "-c", "sleep %d; route -n get default >/dev/null 2>&1 || route -q add default %s"
+                      % (ROUTE_WATCHDOG_SECONDS, gateway)],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    subprocess.run(["sudo", "-n", "route", "-q", "delete", "default"], capture_output=True)
+
+
+def route_up(gateway):
+    if default_gateway() is None:
+        subprocess.run(["sudo", "-n", "route", "-q", "add", "default", gateway], capture_output=True)
+
+
 def ensure_collector():
     directory = os.path.expanduser("~/eval/.collector/%s" % COLLECTOR_VERSION)
     binary = os.path.join(directory, "otelcol")
@@ -222,6 +255,20 @@ def drive(args, scenario, actions, started_ns, log_entries):
             simctl("launch", args.udid, "com.apple.Preferences")
         elif action == "foreground":
             simctl("launch", args.udid, BUNDLE_ID)
+        elif action == "net-down":
+            route_down(args.gateway)
+        elif action == "net-up":
+            route_up(args.gateway)
+        elif action.startswith("net-flap:"):
+            # net-flap:<period ms>:<toggles>, starting with down; an even count ends up.
+            _, period_ms, toggles = action.split(":")
+            for toggle in range(int(toggles)):
+                at_ns = wall_ns()
+                (route_down if toggle % 2 == 0 else route_up)(args.gateway)
+                log_entries.append({"action": "net-down" if toggle % 2 == 0 else "net-up", "requested_ns": at_ns,
+                                    "returned_ns": wall_ns(), "flap": True})
+                time.sleep(max(0, int(period_ms) / 1000 - (wall_ns() - at_ns) / 1e9))
+            route_up(args.gateway)
         log_entries.append({"action": action, "requested_ns": before, "returned_ns": wall_ns()})
 
 
@@ -271,6 +318,10 @@ def record(args, scenario, recipe, trace):
             command += ["-" + key, value]
     log(" ".join(command))
     actions_log = []
+    pathwatch = None
+    if scenario.get("pathwatch"):
+        pathwatch = subprocess.Popen([ensure_pathwatch()], stdout=open(os.path.join(args.out, "path.jsonl"), "w"),
+                                     stderr=subprocess.DEVNULL)
     started = wall_ns()
     with open(os.path.join(args.out, "xctrace.log"), "w") as output:
         process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT)
@@ -298,6 +349,8 @@ def record(args, scenario, recipe, trace):
         sampler_stop.set()
         if sampler:
             sampler.join(timeout=5)
+        if pathwatch:
+            pathwatch.terminate()
     return status, started, wall_ns(), actions_log
 
 
@@ -367,6 +420,9 @@ def main():
     scenario = next(s for s in config["scenarios"] if s["id"] == args.scenario)
     recipe = config["recipes"][scenario["recipe"]]
     os.makedirs(args.out, exist_ok=True)
+    args.gateway = default_gateway()
+    if any(str(action).startswith("net-") for _, action in scenario.get("drive", [])) and not args.gateway:
+        sys.exit("no default route to take away")
 
     # A collector or recording left behind by an interrupted run would take this run's data.
     subprocess.run(["pkill", "-f", "otelcol --config"], capture_output=True)
@@ -381,6 +437,8 @@ def main():
     try:
         run(args, scenario, recipe, collector, server)
     finally:
+        if args.gateway:
+            route_up(args.gateway)
         if collector.poll() is None:
             collector.send_signal(signal.SIGTERM)
             try:

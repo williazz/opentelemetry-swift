@@ -88,6 +88,8 @@ enum InstrumentsEvalScenario {
       case "crash-report": idle(seconds: 5)
       case "bgfg": idle(seconds: 18)
       case "tour": runTour()
+      case "netflap": runNetworkFlap()
+      case "netcost": runNetworkCost()
       default: mark("unknown-scenario=\(scenario)")
       }
       finish()

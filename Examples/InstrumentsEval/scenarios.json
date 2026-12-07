@@ -147,6 +147,49 @@
    "seconds": 28,
    "arm": "off",
    "footprint": true
+  },
+  {
+   "id": "netflap",
+   "app_scenario": "netflap",
+   "recipe": "common",
+   "seconds": 52,
+   "pathwatch": true,
+   "drive": [
+    [
+     12,
+     "net-down"
+    ],
+    [
+     15,
+     "net-up"
+    ],
+    [
+     18,
+     "net-down"
+    ],
+    [
+     19,
+     "net-up"
+    ],
+    [
+     22,
+     "net-flap:250:24"
+    ],
+    [
+     38,
+     "net-down"
+    ],
+    [
+     40,
+     "net-up"
+    ]
+   ]
+  },
+  {
+   "id": "netcost",
+   "app_scenario": "netcost",
+   "recipe": "common",
+   "seconds": 30
   }
  ],
  "crash_types": [

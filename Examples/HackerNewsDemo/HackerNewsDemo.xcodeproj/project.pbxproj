@@ -12,6 +12,7 @@
 		DB286FE12ED0000000F39808 /* Users in Frameworks */ = {isa = PBXBuildFile; productRef = DB286FE02ED0000000F39808 /* Users */; };
 		DB286F4C2EC3007300F39808 /* Sessions in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F4B2EC3007300F39808 /* Sessions */; };
 		DB286FF12ED0000000F39808 /* Vitals in Frameworks */ = {isa = PBXBuildFile; productRef = DB286FF02ED0000000F39808 /* Vitals */; };
+		DB286FF12ED0000000F3A808 /* NetworkStatus in Frameworks */ = {isa = PBXBuildFile; productRef = DB286FF02ED0000000F3A808 /* NetworkStatus */; };
 		DD0000012EC3007300F39808 /* ScreenInstrumentation in Frameworks */ = {isa = PBXBuildFile; productRef = DD0000022EC3007300F39808 /* ScreenInstrumentation */; };
 		DB2870012ED0000000F39808 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = DB2870002ED0000000F39808 /* SessionReplay */; };
 		DB286F4E2EC3007300F39808 /* ResourceExtension in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F4D2EC3007300F39808 /* ResourceExtension */; };
@@ -61,6 +62,7 @@
 				DB286F4C2EC3007300F39808 /* Sessions in Frameworks */,
 				DB286FE12ED0000000F39808 /* Users in Frameworks */,
 				DB286FF12ED0000000F39808 /* Vitals in Frameworks */,
+				DB286FF12ED0000000F3A808 /* NetworkStatus in Frameworks */,
 				DD0000012EC3007300F39808 /* ScreenInstrumentation in Frameworks */,
 				DB2870012ED0000000F39808 /* SessionReplay in Frameworks */,
 				DB286F4E2EC3007300F39808 /* ResourceExtension in Frameworks */,
@@ -134,6 +136,7 @@
 				DB286F4B2EC3007300F39808 /* Sessions */,
 				DB286FE02ED0000000F39808 /* Users */,
 				DB286FF02ED0000000F39808 /* Vitals */,
+				DB286FF02ED0000000F3A808 /* NetworkStatus */,
 				DD0000022EC3007300F39808 /* ScreenInstrumentation */,
 				DB2870002ED0000000F39808 /* SessionReplay */,
 				DB286F4D2EC3007300F39808 /* ResourceExtension */,
@@ -564,6 +567,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
 			productName = Vitals;
+		};
+		DB286FF02ED0000000F3A808 /* NetworkStatus */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
+			productName = NetworkStatus;
 		};
 		DD0000022EC3007300F39808 /* ScreenInstrumentation */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -18,8 +18,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL_DIR = os.path.dirname(HERE)
 DEVICE = "iPhone 18 Pro Max"
-RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-0"
-APP = os.path.expanduser("~/eval/dd2/Build/Products/Release-iphonesimulator/HackerNewsDemo.app")
+RUNTIME = os.environ.get("EVAL_RUNTIME", "com.apple.CoreSimulator.SimRuntime.iOS-27-0")
+APP = os.path.expanduser(os.environ.get("EVAL_APP", "~/eval/dd2/Build/Products/Release-iphonesimulator/HackerNewsDemo.app"))
 
 
 def simulator():
