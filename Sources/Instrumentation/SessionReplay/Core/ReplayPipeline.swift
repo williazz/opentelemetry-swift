@@ -52,7 +52,7 @@ final class ReplayPipeline: @unchecked Sendable {
   private var isRunning = false
   private var pendingCaptures = 0
   private var walkWaits = false
-  static let maximumPendingCaptures = 2
+  static let maximumPendingCaptures = 4
 
   init(config: SessionReplayConfig, source: ReplayCaptureSource, logger: Logger,
        currentSession: @escaping @Sendable () -> ReplaySession?,
