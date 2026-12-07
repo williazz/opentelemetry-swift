@@ -22,7 +22,7 @@
 </head>
 <body>
 <header>
-  <nav><a href="index.html">Player</a> · <a href="compare.html">Before/after</a> · <a href="compare.html?manifest=data/runs.json">Single runs</a> · <a href="h2h.html">Head to head</a> · <a href="motion.html">Motion</a></nav>
+  <nav><a href="index.html">Player</a> · <a href="compare.html">Side by side</a> · <a href="compare.html?manifest=data/runs.json">Single runs</a> · <a href="h2h.html">Head to head</a> · <a href="motion.html">Motion</a></nav>
   <label for="run">Run</label><select id="run"></select>
   <span id="single-controls"><button id="play">Play</button>
   <select id="speed"><option>1</option><option>2</option><option>4</option></select>×
@@ -40,14 +40,16 @@
 "use strict";
 // A manifest lists runs: {id, label, about, logs, video, videoStartEpochMs}. videoStartEpochMs is
 // the app-clock time of the recording's first frame, as the eval aligns it (touches + video latency).
-// An entry with before and after runs (demo/build_holes.py) shows both pairs through pair-view.js;
-// without a manifest the page opens data/holes.json.
+// An entry with before and after runs (demo/build_holes.py) shows the after run's recording beside its
+// replay through pair-view.js, or both pairs with ?sides=before,after; without a manifest the page opens
+// data/holes.json.
 const $ = (id) => document.getElementById(id);
 const video = $("video"), canvas = $("screen"), ctx = canvas.getContext("2d");
 const HOLE_MS = 1000;
 let runs = [], run = null, timeline = null, images = new Map(), loading = 0, looping = false;
 
 let pairView = null;
+const SIDES = (new URLSearchParams(location.search).get("sides") || "after").split(",");
 function showPairs(on) {
   for (const id of ["single", "single-scrub", "single-controls", "about"]) $(id).hidden = on;
   $("pairs").hidden = !on;
@@ -61,7 +63,7 @@ async function loadRun(index) {
     showPairs(true);
     const { mountPairView } = await import("./pair-view.js");
     if (load !== loading) return;
-    pairView = await mountPairView($("pairs"), next);
+    pairView = await mountPairView($("pairs"), next, SIDES);
     return;
   }
   showPairs(false);
@@ -132,7 +134,7 @@ $("run").onchange = (e) => loadRun(Number(e.target.value));
   const params = new URLSearchParams(location.search);
   if (params.get("manifest") || !params.get("logs")) {
     runs = await (await fetch(params.get("manifest") || "data/holes.json")).json();
-    runs = runs.map((r) => (r.before ? { ...r, id: r.app, label: `${r.app}: before ${r.before.id} / after ${r.after.id}` } : r));
+    runs = runs.map((r) => (r.before ? { ...r, id: r.app, label: SIDES.length > 1 ? `${r.app}: before ${r.before.id} / after ${r.after.id}` : `${r.app}: ${r.after.id}` } : r));
   } else {
     runs = [{ id: "run", label: "run", logs: params.get("logs"), video: params.get("video"),
               videoStartEpochMs: Number(params.get("start")) }];
