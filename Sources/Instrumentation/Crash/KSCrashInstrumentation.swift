@@ -182,23 +182,27 @@ public class KSCrashInstrumentation: Instrumentation {
         continue
       }
 
-      // Report crash as log event
-      reportCrash(crashReport: crashReport, reportJSON: reportStore.reportData(for: id)?.value)
-      // Delete processed report
+      // A partly written report that cannot be decoded is still reported, from its Apple-format text.
+      let report = reportStore.reportData(for: id).flatMap {
+        try? JSONDecoder().decode(CrashSummary.Report.self, from: $0.value)
+      }
+      if report.map(ProcessKill.isProcessKill) != true {
+        reportCrash(crashReport: crashReport, report: report)
+      }
       reportStore.deleteReport(with: id)
     }
   }
 
   // Report a KSCrash report in Apple format
-  private static func reportCrash(crashReport: CrashReportDictionary, reportJSON: Data?) {
+  private static func reportCrash(crashReport: CrashReportDictionary, report: CrashSummary.Report?) {
     let rawCrash: [String: Any] = crashReport.value
     let log: any LogRecordBuilder = logger.logRecordBuilder()
       .setEventName("device.crash")
 
     // Type and message come from KSCrash's structured report. The Apple-format text is only parsed
     // for the message when the report cannot be decoded, e.g. one that was only partly written.
-    let summary = reportJSON.flatMap {
-      CrashSummary(reportJSON: $0, diagnosis: CrashReportFilterDoctor.diagnoseCrash(rawCrash))
+    let summary = report.map {
+      CrashSummary(report: $0, diagnosis: CrashReportFilterDoctor.diagnoseCrash(rawCrash))
     }
 
     var attributes: [String: AttributeValue] = [

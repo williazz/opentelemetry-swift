@@ -86,7 +86,7 @@ Crashes are reported on the next launch as log events with:
 - the exception name for an uncaught NSException (`NSRangeException`) or C++ exception (`std::runtime_error`)
 - the Mach exception and its signal, as in the Apple report's `Exception Type` line (`EXC_BAD_ACCESS (SIGSEGV)`)
 - the signal (`SIGABRT`) when there is no Mach exception
-- KSCrash's report type otherwise, e.g. `termination` for an app that was killed without crashing
+- KSCrash's report type otherwise, e.g. `termination` for an app the OS killed while the user was using it, see [Kills](#kills)
 
 `exception.message` is the first of these that KSCrash recorded:
 
@@ -99,6 +99,15 @@ Crashes are reported on the next launch as log events with:
 The message describes the crash for people. It is not meant as a grouping key: the same root cause can produce different text (an NSException reason or `fatalError` message can include values), and different causes can share text (every force unwrap reads the same). Backends should group on the symbolicated stack trace. If a report cannot be decoded, `exception.type` is `crash` and the message is taken from the Apple-format text.
 
 See [Examples](#examples) for what real crashes are reported as.
+
+## Kills
+
+KSCrash also writes a report, on the next launch, for a run that ended without crashing, exiting cleanly or being replaced by an OS or app upgrade. Most of those runs were killed: swiped away in the app switcher, stopped by a debugger, Instruments or `simctl`, or reclaimed by the OS while suspended. These are not crashes, so they are deleted without being reported:
+
+- a termination KSCrash cannot explain (its `termination_reason` is `unexplained`)
+- a termination for memory, CPU, thermal state or battery while the user could not see the app
+
+A termination for memory, CPU, thermal state or battery while the app was in use, such as exceeding its memory limit on screen, is still reported, with `exception.type` `termination`. KSCrash's own reason for the previous run's end stays available from `KSCrash.shared.previousTerminationReason`.
 
 ## Session Integration
 
