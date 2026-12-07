@@ -52,7 +52,10 @@ final class ReplayPipeline: @unchecked Sendable {
   private var isRunning = false
   private var pendingCaptures = 0
   private var walkWaits = false
-  static let maximumPendingCaptures = 4
+  private var lastWalk: TimeInterval?
+  /// Past this many pending captures, walks slow to one per `maximumInterval`.
+  static let slowingPendingCaptures = 2
+  static let maximumPendingCaptures = 16
 
   init(config: SessionReplayConfig, source: ReplayCaptureSource, logger: Logger,
        currentSession: @escaping @Sendable () -> ReplaySession?,
@@ -135,19 +138,27 @@ final class ReplayPipeline: @unchecked Sendable {
   }
 
   /// Walks the view tree now, schedules the next walk, and hands the result to the capture queue.
-  /// While `maximumPendingCaptures` captures wait on the queue, the walk waits for one to finish.
+  /// While `slowingPendingCaptures` captures wait on the queue, walks come one per
+  /// `maximumInterval`; while `maximumPendingCaptures` wait, the walk waits for one to finish.
   @MainActor
   func walk() {
-    let waits: Bool = lock.withLock {
-      guard pendingCaptures < Self.maximumPendingCaptures else {
+    let now = uptime()
+    let wait: (waits: Bool, retry: TimeInterval?) = lock.withLock {
+      if pendingCaptures >= Self.maximumPendingCaptures {
         walkWaits = true
-        return true
+        return (true, nil)
+      }
+      if pendingCaptures >= Self.slowingPendingCaptures, let lastWalk, now - lastWalk < config.maximumInterval {
+        walkWaits = true
+        return (true, lastWalk + config.maximumInterval - now)
       }
       pendingCaptures += 1
-      return false
+      lastWalk = now
+      return (false, nil)
     }
-    guard !waits else {
-      ReplayTrace.shared?.note("waits")
+    guard !wait.waits else {
+      ReplayTrace.shared?.note("waits", (wait.retry ?? -1) * 1000)
+      if let retry = wait.retry { scheduleTick(after: retry) }
       return
     }
     let start = uptime()

@@ -61,36 +61,51 @@ final class SessionReplayInstrumentationTests: XCTestCase {
     var now: TimeInterval = 0
   }
 
-  func testWalksGoOnWhileCapturesQueueAndWaitOnceFourArePending() throws {
+  func testWalksSlowToTheMaximumIntervalWhileCapturesQueueAndWaitAtSixteen() throws {
     try MainActor.assumeIsolated {
       let logs = RecordedLogs()
       let manager = try SessionManager(persistence: MemoryPersistence())
       _ = manager.getSession()
       let source = ScriptedSource()
-      source.frames = (1 ... 6).map { [CapturedWireframe(shape($0, 0, 0, 390, 844))] }
+      source.frames = (1 ... 20).map { [CapturedWireframe(shape($0, 0, 0, 390, 844))] }
       let queue = DispatchQueue(label: "test.capture")
       let clock = Clock()
       let ticks = Ticks()
-      let pipeline = ReplayPipeline(config: SessionReplayConfig(), source: source, logger: logs.logger,
+      let config = SessionReplayConfig()
+      let pipeline = ReplayPipeline(config: config, source: source, logger: logs.logger,
                                     currentSession: { SessionReplayInstrumentation.replaySession(of: manager.peekSession()) },
                                     captureQueue: queue, uptime: { clock.now },
                                     scheduleOnMain: { delay, _ in ticks.delays.append(delay) })
       pipeline.start()
       queue.suspend()
 
-      for walk in 0 ..< 5 {
-        clock.now = Double(walk) * 0.25
+      pipeline.walk()
+      clock.now = 0.25
+      pipeline.walk()
+      clock.now = 0.5
+      pipeline.walk()
+
+      XCTAssertEqual(source.frames.count, 18, "the third walk waits while two captures are pending")
+      XCTAssertEqual(try XCTUnwrap(ticks.delays.last), 0.25 + config.maximumInterval - 0.5, accuracy: 1e-9,
+                     "and comes back one maximum interval after the last walk")
+
+      for walk in 1 ... 14 {
+        clock.now = 0.25 + Double(walk) * (config.maximumInterval + 0.01)
         pipeline.walk()
       }
+      XCTAssertEqual(source.frames.count, 4, "walks go on, one per maximum interval, until sixteen captures are pending")
 
-      XCTAssertEqual(source.frames.count, 2, "the fifth walk waits for a capture to finish")
-      XCTAssertEqual(ticks.delays, [0, 0.25, 0.25, 0.25, 0.25], "each walk schedules the next before its capture runs")
+      clock.now += config.maximumInterval + 0.01
+      let ticksBeforeWaiting = ticks.delays.count
+      pipeline.walk()
+      XCTAssertEqual(source.frames.count, 4, "the walk waits once sixteen captures are pending")
+      XCTAssertEqual(ticks.delays.count, ticksBeforeWaiting, "and only a finished capture brings it back")
 
       queue.resume()
       queue.sync {}
 
-      XCTAssertEqual(ticks.delays.count, 6, "the first capture to finish resumes the waiting walk")
-      XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent] + Array(repeating: ReplayConstants.mutationEvent, count: 3))
+      XCTAssertGreaterThan(ticks.delays.count, ticksBeforeWaiting, "a finished capture resumes the waiting walk")
+      XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent] + Array(repeating: ReplayConstants.mutationEvent, count: 15))
     }
   }
 
