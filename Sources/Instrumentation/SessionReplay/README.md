@@ -27,9 +27,9 @@
 - `privacy`
   - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`) and `images` (`.placeholder` or `.content`). Default `.all` and `.placeholder`. Secure text entry is always masked. See [Privacy](#privacy).
 - `minimumInterval`, `maximumInterval`
-  - : The shortest and longest time between walks, in seconds. Default `0.25` and `2`. The interval grows by 1.5× while the screen stays unchanged and resets on a change or a touch.
+  - : The shortest and longest time between walks, in seconds. Default `0.25` and `0.8`. The interval grows by 1.5× while the screen stays unchanged and resets on a change or a touch. A change no touch announces, such as content arriving from the network, waits at most `maximumInterval` for a walk.
 - `mainThreadBudget`
-  - : The largest share of main-thread time walks may take, 0...1. Default `0.02`. Walks may spend up to 100 ms of main-thread time saved while idle, so one slow walk doesn't pause replay; once that is spent, the interval stretches until the cost fits.
+  - : The largest share of main-thread time walks may take, 0...1. Default `0.02`. Walks may spend up to 100 ms of main-thread time saved while idle, so one slow walk doesn't pause replay; once that is spent, the interval stretches until the cost fits, up to `maximumInterval`.
 - `fullSnapshotInterval`
   - : Seconds between full snapshots when mutations would otherwise continue. Default `60`.
 - `maximumWireframes`

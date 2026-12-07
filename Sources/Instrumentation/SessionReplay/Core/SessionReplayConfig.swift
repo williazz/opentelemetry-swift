@@ -56,11 +56,12 @@ public struct SessionReplayConfig: Sendable {
   public var privacy: ReplayPrivacy
   /// The shortest time between two view-tree walks, in seconds.
   public var minimumInterval: TimeInterval
-  /// The longest time between two walks while the screen stays unchanged, in seconds.
+  /// The longest time between two walks, in seconds: while the screen stays unchanged, and when
+  /// walks outrun the main-thread budget. A change that no touch announces waits at most this long.
   public var maximumInterval: TimeInterval
   /// The largest share of main-thread time walks may take, 0...1. Walks may spend up to 100 ms
   /// saved while idle, so one slow walk doesn't pause replay; past that, the interval stretches
-  /// until the cost fits.
+  /// until the cost fits, up to `maximumInterval`.
   public var mainThreadBudget: Double
   /// Seconds between full snapshots when only mutations would otherwise be sent, so a player can
   /// start mid-session and lost records stop mattering.
@@ -87,7 +88,7 @@ public struct SessionReplayConfig: Sendable {
   public init(sampleRate: Double = 1,
               privacy: ReplayPrivacy = .default,
               minimumInterval: TimeInterval = 0.25,
-              maximumInterval: TimeInterval = 2,
+              maximumInterval: TimeInterval = 0.8,
               mainThreadBudget: Double = 0.02,
               fullSnapshotInterval: TimeInterval = 60,
               maximumWireframes: Int = 1500,

@@ -9,7 +9,8 @@ import Foundation
 /// back off towards `maximumInterval` while it does not, come early after a touch, and stretch
 /// once their main-thread time outruns the budget. The budget is a bucket: it fills at
 /// `mainThreadBudget` seconds per second up to `burst`, and each walk drains its duration, so one
-/// slow walk spends saved time instead of stopping replay.
+/// slow walk spends saved time instead of stopping replay. Its debt is capped at one
+/// `maximumInterval` of budget, so the budget never holds a walk back past `maximumInterval`.
 struct ReplayScheduler {
   let minimumInterval: TimeInterval
   let maximumInterval: TimeInterval
@@ -42,7 +43,7 @@ struct ReplayScheduler {
   /// schedules the next one at the current interval. Call it on the main thread as the walk ends,
   /// before its result is known, so a slow capture queue never holds back the next walk.
   mutating func walked(at start: TimeInterval, duration: TimeInterval) {
-    credit = min(Self.burst, credit + (start - creditTime) * mainThreadBudget) - duration
+    credit = max(-maximumInterval * mainThreadBudget, min(Self.burst, credit + (start - creditTime) * mainThreadBudget) - duration)
     creditTime = start
     lastWalk = start
     pulledForward = false

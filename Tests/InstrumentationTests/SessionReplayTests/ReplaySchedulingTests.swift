@@ -71,6 +71,30 @@ final class ReplaySchedulingTests: XCTestCase {
     XCTAssertEqual(scheduler.delay(from: 0.25), 0.75, accuracy: 1e-9)
   }
 
+  func testTheBudgetNeverHoldsAWalkBackPastTheMaximumInterval() {
+    var scheduler = ReplayScheduler(config: config, now: 0)
+    scheduler.walked(at: 0, duration: 0.5)
+    XCTAssertEqual(scheduler.delay(from: 0), 2, accuracy: 1e-9)
+
+    scheduler.walked(at: 2, duration: 0)
+    _ = scheduler.found(changed: true, inWalkAt: 2)
+    XCTAssertEqual(scheduler.delay(from: 2), 0.25, accuracy: 1e-9)
+  }
+
+  func testDefaultWalksAreNeverMoreThanAFractionOfASecondApart() {
+    var scheduler = ReplayScheduler(config: .default, now: 0)
+    var now = 0.0
+    var delays: [Double] = []
+    for duration in [0, 0, 0, 0, 0, 0, 0.05, 0.05, 0.05] {
+      scheduler.walked(at: now, duration: duration)
+      _ = scheduler.found(changed: false, inWalkAt: now)
+      delays.append(scheduler.delay(from: now))
+      now += delays.last!
+    }
+
+    XCTAssertEqual(delays.max()!, 0.8, accuracy: 1e-9)
+  }
+
   func testATouchBringsTheNextWalkForwardButNotPastTheBudget() {
     var scheduler = ReplayScheduler(config: config, now: 0)
     scheduler.walked(at: 0, duration: 0)
