@@ -209,7 +209,8 @@ def cost(on, off):
 
 def analyze(rows, summaries):
     arms = sorted({s["arm"] for s in summaries})
-    result = {"runs": {arm: sum(1 for s in summaries if s["arm"] == arm and s["ok"]) for arm in arms}}
+    result = {"runs": {arm: sum(1 for s in summaries if s["arm"] == arm and s["ok"]) for arm in arms},
+              "failed_runs": [s["run_id"] for s in summaries if not s["ok"]]}
     off = [r for r in rows if r["arm"] == "notaps"]
     for arm in arms:
         on = [r for r in rows if r["arm"] == arm]
@@ -219,8 +220,8 @@ def analyze(rows, summaries):
             section["cost_vs_notaps"] = cost(on, off)
             taps_on = sum(s["taps"] for s in summaries if s["arm"] == arm and s["ok"])
             section["sampled_interaction_cpu_us_per_tap"] = {
-                "main": round(sum(s["interaction_main_cpu_s"] for s in summaries if s["arm"] == arm) / taps_on * 1e6, 2) if taps_on else None,
-                "all": round(sum(s["interaction_cpu_s"] for s in summaries if s["arm"] == arm) / taps_on * 1e6, 2) if taps_on else None,
+                "main": round(sum(s["interaction_main_cpu_s"] for s in summaries if s["arm"] == arm and s["ok"]) / taps_on * 1e6, 2) if taps_on else None,
+                "all": round(sum(s["interaction_cpu_s"] for s in summaries if s["arm"] == arm and s["ok"]) / taps_on * 1e6, 2) if taps_on else None,
             }
         for field in ("main_thread_cpu_s", "hangs", "unpaired_clicks", "clicks"):
             section[field] = stats.summary([s[field] for s in summaries if s["arm"] == arm and s["ok"]])
