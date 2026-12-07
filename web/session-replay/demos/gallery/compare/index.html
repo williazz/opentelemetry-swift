@@ -59,12 +59,11 @@
     }
 
     async function playBoth(replay, fromS) {
+      replay.syncTo(video, { startEpochMs: mapping.videoStartEpochMs });
       replay.pause();
       replay.playbackRate = 1;
       replay.seek(fromS);
-      video.currentTime = fromS + offsetS;
-      await new Promise((r) => (video.onseeked = r));
-      await Promise.all([video.play(), replay.play()]);
+      await replay.play();
     }
 
     setInterval(() => {
@@ -81,7 +80,6 @@
         const replay = await load(d.id);
         await playBoth(replay, from);
         await sleep(segment * 1000);
-        video.pause();
         replay.pause();
       }
     };
