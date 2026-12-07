@@ -965,6 +965,11 @@ extension Package {
           path: "Tests/InstrumentationTests/AppLaunchTests"
         ),
       ])
+      for name in ["SessionReplay", "SessionReplayTests"] {
+        targets.first { $0.name == name }?.dependencies.append(
+          .target(name: "InteractionInstrumentation", condition: .when(platforms: [.iOS]))
+        )
+      }
     #endif
 
     return self

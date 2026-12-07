@@ -44,6 +44,9 @@
     private static let maximumScrollSamples = 600
     private static let stillTicksBeforeStop = 6
     private var changeMonitor: ReplayChangeMonitor?
+    private lazy var touchObserver = ReplayTouchObserver(onTouches: touches, onClick: clicks) { [weak self] view in
+      self?.suppressesTouch(on: view) ?? false
+    }
     /// Called on the first layer change after each walk, when `walksOnChange` is on.
     var onChange: (@MainActor () -> Void)?
 
@@ -171,10 +174,8 @@
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
 
       for window in windows {
-        if config.recordsTouches, window.gestureRecognizers?.contains(where: { $0 is ReplayTouchRecognizer }) != true {
-          window.addGestureRecognizer(ReplayTouchRecognizer(onTouches: touches, onClick: clicks) { [weak self] view in
-            self?.suppressesTouch(on: view) ?? false
-          })
+        if config.recordsTouches {
+          touchObserver.watch(window)
         }
         let layer = window.layer
         walk(layer: layer, root: layer, origin: window.frame.origin, clip: window.frame, opacity: 1, depth: 0)
