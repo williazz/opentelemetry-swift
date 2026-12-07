@@ -58,7 +58,7 @@ Do round 2's deferred reads plus `03181336` keep every main-thread turn replay r
 | `after` | `03181336` | `43575701` | `6ef790a3` |
 
 Twenty runs per arm and app, arms interleaved by `drive/batch.py` with seed 47146 for Wikipedia and
-47147 for HackerNewsDemo, three workers per app, both apps at once. The run ids are `wkt*` and
+47147 for HackerNewsDemo, three workers, Wikipedia first and HackerNewsDemo after it. The run ids are `wkt*` and
 `hnt*`. Scenarios and settings are as in rounds 1 and 2: `wikipedia-v1` and `tour-v1`, replay on
 with defaults, touches recorded, text and images unmasked.
 
