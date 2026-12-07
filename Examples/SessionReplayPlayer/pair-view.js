@@ -3,8 +3,10 @@
 // with its recording in the element's beside slot, so the element's control bar drives both. Needs replay-player.js
 // loaded as ReplayPlayer for the step viewer, and in v1/ the V1 core build, for the V1 tween and for its motion models
 // when the build has them, and the element's embed build, otel-session-replay.js.
-// An entry is {app, before, after}, shown as sides (default both; ["after"] for one pair); each run is {id, label, sessionId, logs, video, videoStartEpochMs,
-// endEpochMs, taps, walks, holes: [{startMs, endMs, sdkMs}], longestWalkGapMs} from demo/build_holes.py.
+// An entry is {app, title?, before, after}, shown as sides: one run, with a Build menu that swaps both players to the
+// other run at the same scenario moment, or both runs side by side. Each run is {id, label, sessionId, logs, video,
+// videoStartEpochMs, endEpochMs, taps, walks, holes: [{startMs, endMs, sdkMs}], longestWalkGapMs, openAtMs?} from
+// demo/build_holes.py; openAtMs is where the view opens.
 const HOLE_MS = 1000, SYNC_SEEK_S = 0.25, FRAME_CALLBACKS = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
 const VERMILION = "#D55E00", BLUE = "#0072B2";
 
@@ -17,6 +19,11 @@ const STYLE = `
 .pv-lead { display: flex; flex-direction: column; gap: 4px; }
 .pv-lead .pv-captions { display: flex; gap: 16px; }
 .pv-lead .pv-captions figcaption { flex: 1; }
+.pv-labels { display: flex; justify-content: center; align-items: flex-end; gap: 16px; }
+.pv-labels div { display: flex; flex-direction: column; align-items: center; text-align: center; white-space: nowrap; }
+.pv-labels b { font-size: clamp(11px, 3vw, 14px); line-height: 1.2; }
+.pv-labels span { color: #888; font-size: 12px; font-variant-numeric: tabular-nums; }
+.pv select { max-width: 100%; }
 .pv otel-session-replay { --otel-replay-device-radius: 20px; }
 .pv-pair.before { background: #E69F0014; } .pv-pair.after { background: #0072B214; }
 .pv figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -67,9 +74,11 @@ function mapByTaps(t, from, to) {
   return i + 1 < count ? Math.min(mapped, to[i + 1]) : mapped;
 }
 
-export async function mountPairView(root, entry, sides = ["before", "after"]) {
+export async function mountPairView(root, entry, sides = ["before", "after"], options = {}) {
   if (!document.getElementById("pv-style")) document.head.append(el("style", { id: "pv-style" }, STYLE));
+  root.pvTeardown?.();
   root.replaceChildren();
+  const teardown = new AbortController();
   const single = sides.length === 1;
   const runs = Object.fromEntries(sides.map((s) => [s, entry[s]]));
   const title = (s) => (single ? "" : `${s === "before" ? "Before" : "After"} · `);
@@ -91,7 +100,11 @@ export async function mountPairView(root, entry, sides = ["before", "after"]) {
   const ANIMATORS = { step: null, v1: undefined, v1m: models && [...models, V1.declaredAnimator] };
 
   const viewer = el("select", { class: "pv-viewer", title: "How the replay fills the time between records" });
-  for (const [v, label] of [["step", "V0 step"], ["v1", "V1 tween"], ...(models ? [["v1m", "V1 + motion models"]] : [])]) viewer.append(new Option(label, v, v === "v1", v === "v1"));
+  const chosenViewer = options.viewer ?? "v1";
+  for (const [v, label] of [["step", "V0 step"], ["v1", "V1 tween"], ...(models ? [["v1m", "V1 + motion models"]] : [])]) viewer.append(new Option(label, v, v === chosenViewer, v === chosenViewer));
+  const build = el("select", { class: "pv-build", title: "Which SDK build's run both players show" });
+  const switchable = single && entry.before && entry.after;
+  if (switchable) for (const s of ["before", "after"]) build.append(new Option(`${s === "before" ? "before fix" : "after fix"}: ${entry[s].label.replace(/^(before|after): /, "")}`, s, s === sides[0], s === sides[0]));
   const prevGap = el("button", { text: "◀ gap", title: "Seek to the previous walk gap over 1 s" });
   const nextGap = el("button", { text: "gap ▶", title: "Seek to the next walk gap over 1 s" });
   const lanes = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -100,6 +113,7 @@ export async function mountPairView(root, entry, sides = ["before", "after"]) {
   if (single) lanes.style.height = "22px";
   const cells = {};
   const player = el("otel-session-replay", { "aria-label": "Revyl recording beside its replay" });
+  const labels = el("div", { class: "pv-labels" });
   const pairs = sides.map((s, index) => {
     const r = runs[s], video = el("video", { muted: "", playsinline: "", preload: "auto" });
     video.muted = true;
@@ -114,19 +128,24 @@ export async function mountPairView(root, entry, sides = ["before", "after"]) {
     if (index === 0) {
       video.slot = "beside";
       player.append(video);
-      return el("div", { class: `pv-pair pv-lead ${s}` }, player, el("div", { class: "pv-captions" }, recordingCaption, replayCaption), status);
+      recordingCaption.replaceChildren(`Revyl session ${r.revylSessionId.slice(0, 8)}`);
+      replayCaption.replaceChildren(...[...replayCaption.childNodes].slice(2));
+      const run = `${r.id} · ${s} fix`;
+      labels.append(el("div", {}, el("b", { text: "Recording (Revyl video)" }), el("span", { text: run })),
+        el("div", {}, el("b", { text: "Replay (OTel logs)" }), el("span", { text: run })));
+      return el("div", { class: `pv-pair pv-lead ${s}` }, labels, player, el("div", { class: "pv-captions" }, recordingCaption, replayCaption), status);
     }
     return el("div", { class: `pv-pair ${s}` },
       el("figure", {}, video, recordingCaption),
       el("figure", {}, el("div", { class: "pv-stage" }, canvas), replayCaption, status));
   });
   root.append(el("div", { class: "pv" },
-    el("div", { class: "pv-row" }, el("label", { text: "Replay" }), viewer, prevGap, nextGap),
+    el("div", { class: "pv-row" }, ...(switchable ? [el("label", { text: "Build" }), build] : []), el("label", { text: "Replay" }), viewer, prevGap, nextGap),
     el("div", { class: "pv-track" }, lanes),
+    el("div", { class: "pv-grid" }, ...pairs),
     el("p", { class: "pv-legend", text: (single
       ? "One scripted session: its Revyl recording beside the replay built from the same run's logs, on the recording's clock. Under the replay"
-      : "Two runs of the same scripted session, before and after the capture-hole fix, each beside its own Revyl recording. The before recording drives the clock; the after run follows it tap by tap. Under each replay") + ": the time since the SDK last walked the screen, and since its newest replay record. A walk gap over 1 s that the SDK chose (not the app blocking its own main thread), when it did not look at the screen at all, is marked in vermilion here and on the lane" + (single ? " above (grey ticks are walks)" : "s above (before on top, after below; grey ticks are walks)") + ". A screen that doesn't change between walks sends no record, so record age alone isn't a hole. Replay picks how the replay fills the time between records: V0 step holds each record until the next, V1 tween (the viewer's default) blends them, and V1 + motion models also re-times each blend from the recorded touches: drags scroll with the finger and decelerate, taps start UIKit's transition spring." }),
-    el("div", { class: "pv-grid" }, ...pairs)));
+      : "Two runs of the same scripted session, before and after the capture-hole fix, each beside its own Revyl recording. The before recording drives the clock; the after run follows it tap by tap. Under each replay") + ": the time since the SDK last walked the screen, and since its newest replay record. A walk gap over 1 s that the SDK chose (not the app blocking its own main thread), when it did not look at the screen at all, is marked in vermilion here and on the lane" + (single ? " above (grey ticks are walks)" : "s above (before on top, after below; grey ticks are walks)") + ". A screen that doesn't change between walks sends no record, so record age alone isn't a hole. Replay picks how the replay fills the time between records: V0 step holds each record until the next, V1 tween (the viewer's default) blends them, and V1 + motion models also re-times each blend from the recorded touches: drags scroll with the finger and decelerate, taps start UIKit's transition spring." })));
 
   const [lead, follow] = sides;
   const B = runs[lead], A = follow ? runs[follow] : null, vb = cells[lead].video, va = follow ? cells[follow].video : null;
@@ -172,9 +191,17 @@ export async function mountPairView(root, entry, sides = ["before", "after"]) {
   }
   const renderLead = (ctx, _timeline, timeMs, options) => drawReplay(lead, ctx, timeMs, options.scale, options.touches !== false);
   function sizePlayer() {
-    const { width, height } = timelines[lead].frames[0].viewport, scale = viewHeight() / height;
-    player.style.height = `${Math.round(viewHeight() + 24)}px`;
-    player.style.width = `${Math.max(480, Math.round(2 * width * scale + 16 + 24))}px`;
+    const { width, height } = timelines[lead].frames[0].viewport, inset = 24, gap = 16;
+    const room = single ? root.clientWidth - 16 : Infinity;
+    let view = viewHeight();
+    const natural = (2 * width * view) / height + gap + inset;
+    if (natural > room) view = ((room - gap - inset) * height) / (2 * width);
+    const playerWidth = Math.floor(Math.min(room, Math.max(480, natural)));
+    const device = Math.floor(width * Math.min((playerWidth - inset - gap) / 2 / width, view / height));
+    player.style.height = `${Math.round(view + inset)}px`;
+    player.style.width = `${playerWidth}px`;
+    labels.style.width = `${playerWidth}px`;
+    for (const label of labels.children) label.style.width = `${device}px`;
   }
 
   function drawStatus(s, timeMs) {
@@ -247,7 +274,17 @@ export async function mountPairView(root, entry, sides = ["before", "after"]) {
   nextGap.onclick = () => { const g = gapsOnClock.find((x) => x.startMs > nowMs() + 600); if (g) { vb.pause(); seekMs(g.startMs - 500); } };
   prevGap.onclick = () => { const g = gapsOnClock.findLast((x) => x.startMs < nowMs() - 600); if (g) { vb.pause(); seekMs(g.startMs - 500); } };
   lanes.onclick = (e) => { const r = lanes.getBoundingClientRect(); vb.pause(); seekMs(startMs + ((e.clientX - r.left) / r.width) * (endMs - startMs)); };
-  window.addEventListener("resize", () => { lanesWidth = 0; sizePlayer(); drawBefore(); drawAfter(); });
-  seekMs(startMs);
-  return { pause: () => { for (const v of videos) v.pause(); }, player };
+  window.addEventListener("resize", () => { lanesWidth = 0; sizePlayer(); drawBefore(); drawAfter(); }, { signal: teardown.signal });
+  root.pvTeardown = () => { teardown.abort(); for (const v of videos) { v.pause(); v.removeAttribute("src"); v.load(); } };
+  const openAt = options.startMs ?? B.openAtMs ?? startMs;
+  seekMs(Math.min(endMs, Math.max(startMs, openAt)));
+  if (options.playing) vb.play();
+  const view = { pause: () => { for (const v of videos) v.pause(); }, player, side: lead };
+  build.onchange = async () => {
+    const other = build.value, playing = !vb.paused, at = mapByTaps(nowMs(), B.taps, entry[other].taps);
+    const next = await mountPairView(root, entry, [other], { startMs: at, viewer: viewer.value, playing, onBuild: options.onBuild });
+    Object.assign(view, next);
+    options.onBuild?.(other);
+  };
+  return view;
 }

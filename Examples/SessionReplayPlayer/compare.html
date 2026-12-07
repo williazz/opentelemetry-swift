@@ -49,7 +49,7 @@ const HOLE_MS = 1000;
 let runs = [], run = null, timeline = null, images = new Map(), loading = 0, looping = false;
 
 let pairView = null;
-const SIDES = (new URLSearchParams(location.search).get("sides") || "after").split(",");
+let SIDES = [(new URLSearchParams(location.search).get("sides") || "after").split(",")[0]];
 function showPairs(on) {
   for (const id of ["single", "single-scrub", "single-controls", "about"]) $(id).hidden = on;
   $("pairs").hidden = !on;
@@ -63,7 +63,7 @@ async function loadRun(index) {
     showPairs(true);
     const { mountPairView } = await import("./pair-view.js");
     if (load !== loading) return;
-    pairView = await mountPairView($("pairs"), next, SIDES);
+    pairView = await mountPairView($("pairs"), next, SIDES, { onBuild: (side) => { SIDES = [side]; const u = new URL(location); u.searchParams.set("sides", side); history.replaceState(null, "", u); } });
     return;
   }
   showPairs(false);
@@ -134,7 +134,7 @@ $("run").onchange = (e) => loadRun(Number(e.target.value));
   const params = new URLSearchParams(location.search);
   if (params.get("manifest") || !params.get("logs")) {
     runs = await (await fetch(params.get("manifest") || "data/holes.json")).json();
-    runs = runs.map((r) => (r.before ? { ...r, id: r.app, label: SIDES.length > 1 ? `${r.app}: before ${r.before.id} / after ${r.after.id}` : `${r.app}: ${r.after.id}` } : r));
+    runs = runs.map((r) => (r.before ? { ...r, id: r.app, label: r.title ?? `${r.app}: capture-hole fix` } : r));
   } else {
     runs = [{ id: "run", label: "run", logs: params.get("logs"), video: params.get("video"),
               videoStartEpochMs: Number(params.get("start")) }];
