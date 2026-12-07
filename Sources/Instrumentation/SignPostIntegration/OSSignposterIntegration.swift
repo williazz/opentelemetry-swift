@@ -27,7 +27,9 @@ public class OSSignposterIntegration: SpanProcessor {
   }
 
   public func onStart(parentContext: SpanContext?, span: ReadableSpan) {
-    let state = osSignposter.beginInterval("Span", id: .exclusive, "\(span.name, privacy: .public)")
+    let state = osSignposter.beginInterval("Span",
+                                           id: OSSignpostID(span.context.spanId.rawValue),
+                                           "\(span.name, privacy: .public)")
     ossignposterQueue.sync {
       spanIdToStateMap[span.context.spanId.hexString] = state
     }

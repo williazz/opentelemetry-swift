@@ -27,12 +27,12 @@
     }
 
     public func onStart(parentContext: SpanContext?, span: ReadableSpan) {
-      let signpostID = OSSignpostID(log: osLog, object: self)
+      let signpostID = OSSignpostID(span.context.spanId.rawValue)
       os_signpost(.begin, log: osLog, name: "Span", signpostID: signpostID, "%{public}@", span.name)
     }
 
     public func onEnd(span: ReadableSpan) {
-      let signpostID = OSSignpostID(log: osLog, object: self)
+      let signpostID = OSSignpostID(span.context.spanId.rawValue)
       os_signpost(.end, log: osLog, name: "Span", signpostID: signpostID)
     }
 
