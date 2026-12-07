@@ -20,8 +20,9 @@
       /// position of any UIKit view the run is drawn inside.
       let frame: CGRect
       let text: NSAttributedString
-      /// The innermost UIKit view hosting the run's group, such as a `ScrollView`'s content
-      /// container, and the run's frame in it. UIKit scrolls that view without a new display list.
+      /// The innermost UIKit view the run's group is laid out in, such as the `UIScrollView` of a
+      /// SwiftUI `ScrollView`, and the run's frame in that view's coordinates. The display list
+      /// carries no scroll position: UIKit applies it, insets included.
       let container: Weak<UIView>?
       let frameInContainer: CGRect
 
@@ -178,11 +179,12 @@
       }
     }
 
-    /// The UIKit view a `platformGroup` effect draws its items into, such as `HostingScrollView`'s
-    /// content container, whose items are laid out in that view's coordinates.
+    /// The UIKit view a `platformGroup` effect lays its items out in. For a `ScrollView` the group's
+    /// view holds a `UIScrollView`, and the items are in that scroll view's content coordinates.
     private static func platformView(of effect: Any) -> UIView? {
-      guard let group = Mirror(reflecting: effect).children.first, group.label == "platformGroup" else { return nil }
-      return group.value as? UIView
+      guard let group = Mirror(reflecting: effect).children.first, group.label == "platformGroup",
+            let view = group.value as? UIView else { return nil }
+      return view.subviews.first { $0 is UIScrollView } ?? view
     }
 
     private static func elements(of items: Any) -> [Any] {
