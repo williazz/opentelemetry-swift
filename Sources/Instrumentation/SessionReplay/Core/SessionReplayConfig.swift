@@ -58,8 +58,9 @@ public struct SessionReplayConfig: Sendable {
   public var minimumInterval: TimeInterval
   /// The longest time between two walks while the screen stays unchanged, in seconds.
   public var maximumInterval: TimeInterval
-  /// The largest share of main-thread time walks may take, 0...1. A slow walk stretches the
-  /// interval until its cost fits.
+  /// The largest share of main-thread time walks may take, 0...1. Walks may spend up to 100 ms
+  /// saved while idle, so one slow walk doesn't pause replay; past that, the interval stretches
+  /// until the cost fits.
   public var mainThreadBudget: Double
   /// Seconds between full snapshots when only mutations would otherwise be sent, so a player can
   /// start mid-session and lost records stop mattering.
