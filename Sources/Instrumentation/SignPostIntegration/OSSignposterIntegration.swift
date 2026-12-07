@@ -15,32 +15,38 @@ public class OSSignposterIntegration: SpanProcessor {
   public let isEndRequired = true
   public let osSignposter: OSSignposter
   public let ossignposterQueue = DispatchQueue(label: "org.opentelemetry.ossignposterIntegration")
-  private var spanIdToStateMap: [String: OSSignpostIntervalState] = [:]
+  // OSSignposter cannot set an interval's begin or end time, so the intervals go through `os_signpost`
+  // on the same log.
+  private let osLog: OSLog
+  private var spanIdToBeginTicks: [SpanId: UInt64] = [:]
 
   public init() {
-    osSignposter = OSSignposter(subsystem: "OpenTelemetry", category: .pointsOfInterest)
+    osLog = OSLog(subsystem: "OpenTelemetry", category: .pointsOfInterest)
+    osSignposter = OSSignposter(logHandle: osLog)
   }
 
   /// Creates a processor that emits signposts to the supplied log.
   public init(log: OSLog) {
+    osLog = log
     osSignposter = OSSignposter(logHandle: log)
   }
 
   public func onStart(parentContext: SpanContext?, span: ReadableSpan) {
-    let state = osSignposter.beginInterval("Span",
-                                           id: OSSignpostID(span.context.spanId.rawValue),
-                                           "\(span.name, privacy: .public)")
+    let beginTicks = SpanSignpostTime.beginTicks(of: span)
     ossignposterQueue.sync {
-      spanIdToStateMap[span.context.spanId.hexString] = state
+      spanIdToBeginTicks[span.context.spanId] = beginTicks
     }
+    os_signpost(.begin, log: osLog, name: "Span", signpostID: OSSignpostID(span.context.spanId.rawValue),
+                SpanSignpostTime.beginFormat, span.name, beginTicks)
   }
 
   public func onEnd(span: ReadableSpan) {
-    let state = ossignposterQueue.sync {
-      spanIdToStateMap.removeValue(forKey: span.context.spanId.hexString)
+    let beginTicks = ossignposterQueue.sync {
+      spanIdToBeginTicks.removeValue(forKey: span.context.spanId)
     }
-    if let state {
-      osSignposter.endInterval("Span", state)
+    if let beginTicks {
+      os_signpost(.end, log: osLog, name: "Span", signpostID: OSSignpostID(span.context.spanId.rawValue),
+                  SpanSignpostTime.endFormat, SpanSignpostTime.endTicks(of: span, beginTicks: beginTicks))
     }
   }
 
