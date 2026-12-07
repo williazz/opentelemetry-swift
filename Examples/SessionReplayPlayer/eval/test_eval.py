@@ -145,6 +145,16 @@ def test_video_latency_is_p10_touch_to_change_delay_minus_one_frame():
     assert abs(latency.latency_ms - true_latency) <= frame_ms
 
 
+def test_video_latency_drops_a_stray_early_change():
+    frame_ms = 16.7
+    touches = [0.0, 5_000.0, 10_000.0, 15_000.0, 20_000.0, 25_000.0]
+    lags = [306.0, 1074.0, 1120.0, 1125.0, 1138.0, 1193.0]
+    latency = fx.estimate_video_latency(touches, [t + lag for t, lag in zip(touches, lags)], frame_ms)
+    assert latency.stray_lags_ms == [306.0]
+    assert latency.used == 5
+    assert latency.latency_ms >= lags[1] - frame_ms
+
+
 def test_video_latency_ignores_out_of_range_delays():
     latency = fx.estimate_video_latency([0.0, 10_000.0], [2_000.0, 13_000.0], 16.7)
     assert latency.latency_ms is None and latency.used == 0

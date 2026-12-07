@@ -8,7 +8,7 @@ import math
 import re
 import statistics
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -360,14 +360,19 @@ class VideoLatency:
     lags_ms: list[float]
     used: int
     frame_ms: float
+    stray_lags_ms: list[float] = field(default_factory=list)
 
 
 def estimate_video_latency(touch_video_ms: Sequence[float], changed_frame_ms: Sequence[float], frame_ms: float,
-                           quiet_ms: float = 300.0, max_ms: float = 1500.0, q: float = 0.1) -> VideoLatency:
+                           quiet_ms: float = 300.0, max_ms: float = 1500.0, q: float = 0.1,
+                           stray_ms: float = 250.0) -> VideoLatency:
     """Video pipeline latency D: per touch (its time mapped into the video by the touch anchor),
     the delay to the first changed video frame at or after it; D is the q-quantile of the delays in
     [0, max_ms] minus one frame. A touch is skipped when the video already changed within quiet_ms
-    before it, because the first change after it would belong to an earlier animation."""
+    before it, because the first change after it would belong to an earlier animation. A delay more
+    than stray_ms below the median is dropped as stray: no response can reach the video before the
+    pipeline delay, so such a change was not caused by the touch (a cursor blink, a late load), and
+    one of them among a few touches would otherwise set the quantile."""
     changes = sorted(changed_frame_ms)
     lags: list[float] = []
     for t in touch_video_ms:
@@ -380,7 +385,10 @@ def estimate_video_latency(touch_video_ms: Sequence[float], changed_frame_ms: Se
                 lags.append(lag)
     if not lags:
         return VideoLatency(None, [], 0, frame_ms)
-    return VideoLatency(max(0.0, quantile(lags, q) - frame_ms), sorted(lags), len(lags), frame_ms)
+    floor = statistics.median(lags) - stray_ms
+    kept = sorted(v for v in lags if v >= floor)
+    strays = sorted(v for v in lags if v < floor)
+    return VideoLatency(max(0.0, quantile(kept, q) - frame_ms), kept, len(kept), frame_ms, strays)
 
 
 @dataclass(frozen=True)
