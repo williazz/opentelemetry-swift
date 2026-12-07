@@ -23,6 +23,8 @@ branch	dev/signpost-accuracy	fix(signpost): pair overlapping spans and honour ex
 branch	dev/crash-accuracy	fix(crash): drop false crashes after kills, symbolicate, add app.crash opt-in	-
 branch	dev/network-connectivity	feat(network): add connectivity to every signal and network.change	-
 branch	dev/interaction-taps	feat(interaction): record taps as app.widget.click without replay	taps
+branch	dev/applaunch-accuracy	fix(applaunch): end launch and resume at first commit, add lifecycle events	applaunch
 patch	navhangfix
 patch	fossaguard
 patch	runnerfix
+patch	xcode27fix

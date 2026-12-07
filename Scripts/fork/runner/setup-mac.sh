@@ -14,16 +14,7 @@ REPO_URL=https://github.com/williazz/opentelemetry-swift
 LABELS=${RUNNER_LABELS:-revyl-mac,macos-latest}
 DIR="$HOME/actions-runner"
 
-# The workflows pick the first device of the newest runtime that has devices. GitHub's
-# macos-26 image tops out at iOS 26.5; iOS 27 rejects the integration suite's
-# content-available-only push ("Notification has no user visible content",
-# UNErrorDomain 1401). Deleting the iOS 27 devices makes iOS 26.5 the newest.
-xcrun simctl shutdown all >/dev/null 2>&1 || true
-for runtime in $(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.platform == "iOS" and (.version | startswith("27"))) | .identifier'); do
-  for udid in $(xcrun simctl list devices -j | jq -r --arg rt "$runtime" '.devices[$rt][]?.udid'); do
-    xcrun simctl delete "$udid"
-  done
-done
+bash "$(dirname "$0")/pin-simulators.sh"
 
 brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
 

@@ -1,0 +1,68 @@
+From 125fec2a1fb2141a3c9f3661f1867b59635a5f06 Mon Sep 17 00:00:00 2001
+From: williazz <billy@revyl.ai>
+Date: Mon, 7 Dec 2026 21:58:51 +0000
+Subject: [PATCH] fix(fork): build watchos and export coverage under xcode 27
+
+The fork's runners have Xcode 27.2, where two Build and Test steps break
+before any test fails:
+- watchOS: the linker driver rejects -fprofile-instr-generate ("unknown
+  argument"), and the build links without it. Pass the flag only to
+  Xcode 26 and older.
+- macOS: SwiftPM builds one test bundle per test target and writes
+  coverage under .build/out, so llvm-cov finds no
+  opentelemetry-swiftPackageTests binary. Ask swift test for the
+  coverage path and export every test bundle.
+---
+ .github/workflows/BuildAndTest.yml | 12 ++++++++++--
+ Makefile                           |  5 ++++-
+ 2 files changed, 14 insertions(+), 3 deletions(-)
+
+diff --git a/.github/workflows/BuildAndTest.yml b/.github/workflows/BuildAndTest.yml
+index 980ac847..70e4fa30 100644
+--- a/.github/workflows/BuildAndTest.yml
++++ b/.github/workflows/BuildAndTest.yml
+@@ -88,8 +88,16 @@ jobs:
+       run: |
+         curl -Os https://uploader.codecov.io/latest/macos/codecov
+         chmod +x codecov
+-        xcrun llvm-cov export -ignore-filename-regex="pb\.swift|grpc\.swift" -format="lcov" .build/debug/opentelemetry-swiftPackageTests.xctest/Contents/MacOS/opentelemetry-swiftPackageTests -instr-profile .build/debug/codecov/default.profdata > .build/debug/codecov/coverage_report.lcov
+-        ./codecov -f .build/debug/codecov/coverage_report.lcov
++        # Xcode 27's SwiftPM builds one test bundle per test target and keeps coverage
++        # under .build/out, so ask it where the data is and export every bundle.
++        CODECOV_DIR=$(dirname "$(swift test --show-codecov-path --enable-all-traits --enable-code-coverage)")
++        binaries=()
++        for bundle in .build/debug/*.xctest; do
++          binary="$bundle/Contents/MacOS/$(basename "$bundle" .xctest)"
++          if [ ${#binaries[@]} -eq 0 ]; then binaries+=("$binary"); else binaries+=(-object "$binary"); fi
++        done
++        xcrun llvm-cov export -ignore-filename-regex="pb\.swift|grpc\.swift" -format="lcov" "${binaries[@]}" -instr-profile "$CODECOV_DIR/default.profdata" > "$CODECOV_DIR/coverage_report.lcov"
++        ./codecov -f "$CODECOV_DIR/coverage_report.lcov"
+   iOS:
+     needs: should-run
+     if: ${{ needs.should-run.outputs.should-run == 'true' }}
+diff --git a/Makefile b/Makefile
+index d54fa19d..bc4148f7 100644
+--- a/Makefile
++++ b/Makefile
+@@ -30,6 +30,9 @@ XCODEBUILD_OPTIONS_WATCHOS=\
+     -retry-tests-on-failure \
+ 	-workspace .
+ 
++# Xcode 27's linker driver rejects -fprofile-instr-generate, and builds watchOS without it.
++WATCHOS_PROFILE_LDFLAGS := $(shell xcodebuild -version 2>/dev/null | awk 'NR == 1 && $$2 + 0 < 27 { print "-fprofile-instr-generate" }')
++
+ XCODEBUILD_OPTIONS_VISIONOS=\
+ 	-configuration Debug \
+ 	-destination '$(VISIONOS_DESTINATION)' \
+@@ -68,7 +71,7 @@ build-for-testing-tvos:
+ 
+ .PHONY: build-for-testing-watchos
+ build-for-testing-watchos:
+-	set -o pipefail && OTEL_SWIFT_ENABLE_ALL_TRAITS=1 xcodebuild OTHER_LDFLAGS="$(OTHER_LDFLAGS) -fprofile-instr-generate" $(XCODEBUILD_OPTIONS_WATCHOS) build-for-testing | xcbeautify
++	set -o pipefail && OTEL_SWIFT_ENABLE_ALL_TRAITS=1 xcodebuild OTHER_LDFLAGS="$(OTHER_LDFLAGS) $(WATCHOS_PROFILE_LDFLAGS)" $(XCODEBUILD_OPTIONS_WATCHOS) build-for-testing | xcbeautify
+ 
+ .PHONY: build-for-testing-visionos
+ build-for-testing-visionos:
+-- 
+2.56.1
+

@@ -1,4 +1,4 @@
-"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps>
+"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch>
 
 Prints the paragraph squash.sh adds to the commit message."""
 import re,sys
@@ -33,6 +33,9 @@ if which in ('timeline', 'views'):
 elif which=='taps':
     pat=r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
     sub('Package.swift', pat, lambda m: m.group(1)+m.group(2))
+elif which=='applaunch':
+    pat=r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
+    sub('Sources/Instrumentation/AppLaunch/Core/PlatformLifecycle.swift', pat, lambda m: m.group(1)+m.group(2))
 elif which=='hangs':
     pat=r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
     sub(D+'HackerNewsDemo/Telemetry.swift', pat, lambda m: m.group(2)+m.group(1))
@@ -92,6 +95,7 @@ NOTES = {
     "timeline": "Conflict resolution: kept both floating bars (screen stack and telemetry)\nin SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and the timeline both see\nevery record.",
     "views": "Conflict resolution: kept both floating bars (telemetry and screen\nstack) in SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and upstream's timeline\nboth see every record.",
     "taps": "Conflict resolution: kept the AppHang and InteractionInstrumentation\nproducts side by side in Package.swift.",
+    "applaunch": "Conflict resolution: PlatformLifecycle.swift imports both\nInstrumentationCommon, for feat(screen)'s shared first-frame reader, and\nOpenTelemetryApi.",
     "hangs": "Conflict resolution: kept both the screen-navigation and the hang, anr\nand anr-report integration scenarios; linked AppHang beside SwiftProtobuf\nin the demo project; imported both AppHang and Combine in Telemetry.swift;\nand emptied the demo's coming-soon list, since vitals made CPU and Memory\nTest live upstream and this commit makes Trigger App Hang live.",
     "replay": "Conflict resolution: kept ScreenInstrumentation and SessionReplay side by\nside in Package.swift, the demo project and Telemetry.swift. The replay\nlab is a fourth tab after Telemetry and Settings. Replay starts before\nAppHang installs. The Vitals log processor skips the replay scope\nthrough the chain the screen and timeline processors already use.",
     "jitter": "Merged dev/apphang-jitter into feat/hangs first, keeping both the\\nframework-only hang filter and the jitter assertions in HangTests.swift.",

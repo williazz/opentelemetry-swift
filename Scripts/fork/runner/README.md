@@ -12,7 +12,12 @@ Each Mac has:
 - `/Applications/Xcode_27.2.app`;
 - iOS, tvOS, watchOS, visionOS and macOS SDKs, with simulator runtimes for iOS 18.5 to 27.2 and for tvOS, watchOS and visionOS 27.2.
 
-`setup-mac.sh` deletes the iOS 27 simulator devices, so jobs use iOS 26.5, which is also what GitHub's `macos-26` image uses. iOS 27 rejects the integration suite's content-available-only push with "Notification has no user visible content" (UNErrorDomain 1401).
+`pin-simulators.sh` makes the jobs run on 26.5 simulators, the newest on GitHub's `macos-26` image, while building with Xcode 27.2. It downloads the 26.5 runtimes (`xcodebuild -downloadPlatform`, no Apple ID needed), gives each runtime a device, and deletes every 27 device. Base code fails on the 27 runtimes, independent of the stack:
+- iOS 27 rejects the integration suite's content-available-only push with "Notification has no user visible content" (UNErrorDomain 1401);
+- visionOS 27's `CADisplayLink` never ticks in `DisplayLinkFirstFrameReaderTests`;
+- the AppHang hang tests time out on iOS, tvOS and watchOS 27.
+
+Rerun it only while the runner is idle: remove the runner's `revyl-mac` and `macos-latest` labels, wait until GitHub reports it not busy, run the script, then add the labels back.
 
 ## Routing
 
@@ -43,6 +48,7 @@ ID=$(revyl computer list --persistent --label purpose=otel-swift-fork-ci --json 
 
 # 2. Register the runner and install it as a service. Rerunning replaces the old registration.
 revyl computer upload "$ID" Scripts/fork/runner/setup-mac.sh setup-mac.sh
+revyl computer upload "$ID" Scripts/fork/runner/pin-simulators.sh pin-simulators.sh
 export RUNNER_TOKEN=$(gh api -X POST repos/williazz/opentelemetry-swift/actions/runners/registration-token --jq .token)
 revyl computer exec "$ID" --timeout 20m --env RUNNER_TOKEN --env RUNNER_NAME=otel-ci-mac-N -- bash ./setup-mac.sh
 
