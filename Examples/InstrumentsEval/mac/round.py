@@ -59,7 +59,8 @@ def main():
     args = parser.parse_args()
 
     config = json.load(open(os.path.join(EVAL_DIR, "scenarios.json")))
-    scenarios = [s["id"] for s in config["scenarios"] if (args.device or not s.get("device_only")) and s.get("round", True)]
+    scenarios = [s["id"] for s in config["scenarios"] if (args.device or not s.get("device_only"))
+                 and (s.get("round", True) or (args.only and not args.device))]
     if args.only:
         scenarios = [s for s in scenarios if s in args.only.split(",")]
     order = list(scenarios)

@@ -519,13 +519,50 @@ def _lifecycle_launch(run):
     return rows[first][0] / 1e9, (rendered[0] + rendered[1]) / 1e9, ";".join(periods)
 
 
+VM_DISK_READ = "File Backed Page In"
+VM_CACHE_HIT = "Page Cache Hit"
+VM_COLD_RATIO = 0.5
+
+
+def _vm_launch_type(run, until_s):
+    """Apple's launch type from the virtual-memory table, the way Scripts/compare-app-launch-accuracy.py
+    reads it: `warm` when most __TEXT pages the app touched before its first frame were page cache
+    hits before its first file-backed page-in. Needs run.json's text_segments; None without them."""
+    segments = run.info.get("text_segments") or []
+    if not segments or not run.has_table("virtual-memory"):
+        return None
+    page_size = run.info.get("page_size") or 16384
+    page = lambda address: address - address % page_size
+    headers = {start for start, _, _ in segments}
+    events = []
+    for r in run.table("virtual-memory"):
+        start, address = r.num("start"), r.num("address")
+        if start is None or address is None or not run.is_app(r) or start / 1e9 >= until_s:
+            continue
+        if any(lo <= address < lo + size for lo, size, _ in segments) and page(address) not in headers:
+            events.append((start, r.text("operation") or "", address))
+    events.sort()
+    reads = [e for e in events if e[1] == VM_DISK_READ]
+    first_read = reads[0][0] if reads else float("inf")
+    touched = {page(e[2]) for e in events}
+    pre_cached = {page(e[2]) for e in events if e[1] == VM_CACHE_HIT and e[0] < first_read}
+    return dict(vm_type="warm" if len(pre_cached) >= VM_COLD_RATIO * max(len(touched), 1) else "cold",
+                vm_touched_pages=len(touched), vm_pre_cached_pages=len(pre_cached),
+                vm_disk_read_pages=len({page(e[2]) for e in reads}))
+
+
 def launch(run):
     pairs, metrics = [], []
     if run.info["app_scenario"] not in ("launch", "bgfg") or not run.aligned:
         return pairs, metrics
     x = _launch_measurements(run, "ApplicationFirstFramePresentation")
     spans = [s for s in run.otel_spans("app.start") if run.t(s["end_ns"]) > 0]
-    expected_type = {"launch-cold": "cold", "launch-warm": "warm"}.get(run.info["scenario"])
+    expected_type = {"launch-cold": "cold", "launch-warm": "warm", "launch-cold-vm": "cold", "launch-purge-vm": "cold",
+                     "launch-over-vm": "cold", "launch-warm-vm": "warm"}.get(run.info["scenario"])
+    vm = _vm_launch_type(run, x[0][1]) if x else None
+    label_type = expected_type
+    if vm:
+        expected_type = vm["vm_type"]
     if x and spans:
         (xb, xe), s = x[0], spans[0]
         o_start, o_end = run.t(s["start_ns"]), run.t(s["end_ns"])
@@ -534,7 +571,8 @@ def launch(run):
                           end_err_ms=ms(o_end - xe), o_type=s["attributes"].get("app.start.type"),
                           expected_type=expected_type,
                           o_outcome=s["attributes"].get("app.start.outcome"),
-                          o_page_in_ratio=s["attributes"].get("app.start.pages.text.page_in_ratio")))
+                          o_page_in_ratio=s["attributes"].get("app.start.pages.text.page_in_ratio"),
+                          **(dict(label_type=label_type, **vm) if vm else {})))
     elif x:
         pairs.append(pair(run, "launch", outcome="FN", x_dur_ms=ms(x[0][1] - x[0][0])))
     elif spans:

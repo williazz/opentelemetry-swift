@@ -107,6 +107,14 @@
     "Core Animation FPS",
     "Thermal State"
    ]
+  },
+  "launch-vm": {
+   "instruments": [
+    "os_signpost",
+    "Virtual Memory Trace"
+   ],
+   "all_processes": true,
+   "launch_at": 3
   }
  },
  "scenarios": [
@@ -331,6 +339,38 @@
    "app_scenario": "netcost",
    "recipe": "common",
    "seconds": 30
+  },
+  {
+   "id": "launch-cold-vm",
+   "app_scenario": "launch",
+   "recipe": "launch-vm",
+   "seconds": 14,
+   "prepare": "reinstall",
+   "round": false
+  },
+  {
+   "id": "launch-purge-vm",
+   "app_scenario": "launch",
+   "recipe": "launch-vm",
+   "seconds": 14,
+   "prepare": "reinstall-purge",
+   "round": false
+  },
+  {
+   "id": "launch-over-vm",
+   "app_scenario": "launch",
+   "recipe": "launch-vm",
+   "seconds": 14,
+   "prepare": "install-over",
+   "round": false
+  },
+  {
+   "id": "launch-warm-vm",
+   "app_scenario": "launch",
+   "recipe": "launch-vm",
+   "seconds": 14,
+   "prepare": "prime",
+   "round": false
   }
  ],
  "crash_types": [

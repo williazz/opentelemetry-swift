@@ -26,6 +26,7 @@ import json
 import os
 import pwd
 import re
+import resource
 import shutil
 import signal
 import subprocess
@@ -279,6 +280,13 @@ class Simulator:
         simctl("uninstall", self.args.udid, self.args.bundle_id)
         simctl("install", self.args.udid, self.args.app, check=True)
 
+    def install_over(self):
+        simctl("install", self.args.udid, self.args.app, check=True)
+
+    def purge_page_cache(self):
+        subprocess.run(["sync"], check=True)
+        subprocess.run(["sudo", "-n", "purge"], check=True)
+
     def background(self):
         simctl("launch", self.args.udid, "com.apple.Preferences")
 
@@ -390,6 +398,11 @@ def prepare(target, args, scenario):
     kind = scenario.get("prepare")
     if kind == "reinstall":
         target.reinstall()
+    elif kind == "install-over":
+        target.install_over()
+    elif kind == "reinstall-purge":
+        target.reinstall()
+        target.purge_page_cache()
     elif kind == "prime":
         target.launch(app_environment(args, {"app_scenario": "idle"}))
         time.sleep(6)
@@ -745,8 +758,7 @@ def run(target, args, scenario, recipe, collector, server):
     info.update(target.describe())
     info["sync_signposts"] = sync_signposts(args.out)
     info["launched_pid"] = launched_pid(args.out)
-    if args.device:
-        info["page_size"] = DEVICE_PAGE_SIZE
+    info["page_size"] = DEVICE_PAGE_SIZE if args.device else resource.getpagesize()
     if scenario["app_scenario"] in ("launch", "bgfg"):
         info["text_segments"], info["text_segments_source"] = text_segments(args.out, args.app)
     if not info["sync_signposts"]:
