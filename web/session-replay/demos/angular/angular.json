@@ -49,7 +49,14 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "allowedHosts": true
+            "allowedHosts": true,
+            "prebundle": {
+              "exclude": [
+                "@otel-session-replay/angular",
+                "@otel-session-replay/element",
+                "@otel-session-replay/core"
+              ]
+            }
           },
           "configurations": {
             "production": {
