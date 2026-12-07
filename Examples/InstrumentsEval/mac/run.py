@@ -16,6 +16,7 @@ Writes into --out: run.json, the xctrace trace's table of contents and exported 
 import argparse
 import concurrent.futures
 import datetime
+import glob
 import gzip
 import hashlib
 import http.client
@@ -563,6 +564,23 @@ def main():
         server.server_close()
 
 
+def sync_signposts(out):
+    """The app's `sync` events in the exported tables; none means the scenario never ran, as when a
+    locked phone keeps the app from becoming active."""
+    sys.path.insert(0, os.path.join(EVAL_DIR, "score"))
+    import xctrace_tables
+    times = set()
+    for path in glob.glob(os.path.join(out, "tables", "os-signpost*.xml.gz")) + \
+            glob.glob(os.path.join(out, "tables", "PointsOfInterestEvents*.xml.gz")):
+        try:
+            rows = xctrace_tables.load(path)
+        except ET.ParseError:
+            continue
+        times.update(r.num("time") for r in rows
+                     if r.text("subsystem") == "io.opentelemetry.instruments-eval" and r.text("name") == "sync")
+    return len(times)
+
+
 def collector_listening():
     try:
         connection = http.client.HTTPConnection("127.0.0.1", COLLECTOR_PORT, timeout=1)
@@ -630,11 +648,16 @@ def run(target, args, scenario, recipe, collector, server):
         "host_model": subprocess.run(["sysctl", "-n", "hw.model"], capture_output=True, text=True).stdout.strip(),
     }
     info.update(target.describe())
+    info["sync_signposts"] = sync_signposts(args.out)
+    if not info["sync_signposts"]:
+        info["failed"] = "no sync signposts in trace: the scenario never ran"
     with open(os.path.join(args.out, "run.json"), "w") as f:
         json.dump(info, f, indent=1)
     if os.environ.get("EVAL_DROP_TRACE"):
         shutil.rmtree(trace, ignore_errors=True)
-    log("done %s status=%s tables=%d" % (args.scenario, status, len(exported)))
+    log("done %s status=%s tables=%d sync=%d" % (args.scenario, status, len(exported), info["sync_signposts"]))
+    if info.get("failed"):
+        sys.exit(info["failed"])
 
 
 if __name__ == "__main__":

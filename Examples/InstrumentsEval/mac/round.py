@@ -54,6 +54,7 @@ def main():
     parser.add_argument("--udid", help="iPhone UDID (with --device)")
     parser.add_argument("--app", default=APP)
     parser.add_argument("--bundle-id", default=BUNDLE_ID)
+    parser.add_argument("--max-failures-in-a-row", type=int, default=2, help="stop the round after this many failed runs")
     parser.add_argument("--host", help="Mac address the app reaches (with --device; default: the USB link's)")
     args = parser.parse_args()
 
@@ -83,6 +84,7 @@ def main():
         f.write(json.dumps({"round": args.round, "seed": args.seed, "order": order, "crash_type": crash_type,
                             "udid": logged_udid, "target": "device" if args.device else "simulator",
                             "measured": args.measured, "started_at": time.time()}) + "\n")
+    failed_in_a_row = 0
     for position, scenario in enumerate(order, 1):
         seq = "%d.%d" % (args.round, position)
         out = os.path.join(args.out, "r%02d-%02d-%s" % (args.round, position, scenario))
@@ -93,6 +95,9 @@ def main():
             command += ["--crash-type", crash_type]
         result = subprocess.run(command)
         print("round %d %s %s exit=%d" % (args.round, seq, scenario, result.returncode), flush=True)
+        failed_in_a_row = failed_in_a_row + 1 if result.returncode else 0
+        if failed_in_a_row >= args.max_failures_in_a_row:
+            sys.exit("round %d stopped: %d runs in a row failed (a locked or disconnected phone?)" % (args.round, failed_in_a_row))
 
 
 if __name__ == "__main__":
