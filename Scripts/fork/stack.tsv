@@ -24,5 +24,7 @@ fold	dev/apphang-jitter	feat/hangs	jitter
 branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay
 branch	dev/session-replay-viewer	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay
 branch	dev/signpost-accuracy	fix(signpost): pair overlapping spans and honour explicit times	-
+branch	dev/crash-accuracy	fix(crash): drop false crashes after kills, symbolicate, add app.crash opt-in	-
+branch	dev/network-connectivity	feat(network): add connectivity to every signal and network.change	-
 patch	navhangfix
 patch	fossaguard
