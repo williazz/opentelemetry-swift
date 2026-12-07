@@ -246,6 +246,8 @@ def app_environment(args, scenario):
     }
     if args.crash_type:
         environment["INSTRUMENTS_EVAL_CRASH"] = args.crash_type
+    if os.environ.get("EVAL_SIGNPOST"):
+        environment["INSTRUMENTS_EVAL_SIGNPOST"] = os.environ["EVAL_SIGNPOST"]
     return environment
 
 

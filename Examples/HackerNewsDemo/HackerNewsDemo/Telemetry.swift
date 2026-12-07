@@ -203,7 +203,7 @@ enum Telemetry {
     // The eval measures the SDK, so it leaves out the demo's own timeline and records every span
     // as a signpost interval, which is how SignPostIntegration reaches Instruments.
     tracerProviderBuilder = InstrumentsEvalScenario.isEnabled
-      ? tracerProviderBuilder.add(spanProcessor: SignPostIntegration())
+      ? tracerProviderBuilder.add(spanProcessor: InstrumentsEvalScenario.signpostProcessor())
       : tracerProviderBuilder.add(spanProcessor: TimelineSpanProcessor())
     OpenTelemetry.registerTracerProvider(tracerProvider:
       tracerProviderBuilder.build()
