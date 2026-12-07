@@ -77,8 +77,8 @@ function size(canvas, viewport, height) {
   return scale * devicePixelRatio;
 }
 
-const fmt = (s) => s == null ? "–" : s.missing ? "missed" : `${(s.progress_error ?? 0).toFixed(2)} · held ${Math.round((s.held_share ?? 0) * 100)}%`;
-const short = (s) => s == null ? "–" : s.missing ? "×" : (s.progress_error ?? 0).toFixed(2);
+const fmt = (s) => s == null ? "–" : s.missing ? "missed" : `${s.progress_error == null ? "–" : s.progress_error.toFixed(2)} · held ${s.held_share == null ? "–" : Math.round(s.held_share * 100) + "%"}`;
+const short = (s) => s == null ? "–" : s.missing ? "×" : s.progress_error == null ? "–" : s.progress_error.toFixed(2);
 
 function listEvents() {
   const motion = $("motion").value;
