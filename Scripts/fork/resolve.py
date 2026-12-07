@@ -1,4 +1,4 @@
-"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|hangs|replay|jitter>
+"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps>
 
 Prints the paragraph squash.sh adds to the commit message."""
 import re,sys
@@ -9,12 +9,15 @@ def sub(p, pat, fn):
     open(p,'w').write(s)
 D='Examples/HackerNewsDemo/'
 which=sys.argv[1]
-if which=='timeline':
+if which in ('timeline', 'views'):
+    # timeline: #1340 squashed onto a stack with #1321. views: #1321 squashed onto an
+    # upstream main that already has #1340. The conflicts are the same, sides swapped.
     pat=r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
     def hn(m): return m.group(1)+m.group(2)
     sub(D+'HackerNewsDemo/HackerNewsDemo.swift', pat, hn)
     def tel(m):
         a,b=m.group(1),m.group(2)
+        if which=='views': a,b=b,a
         if 'batchLogProcessor' in a:
             return ("    let exportLogProcessor = TimelineLogRecordProcessor(\n"
                     "      nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)\n"
@@ -27,6 +30,9 @@ if which=='timeline':
             return a
         raise SystemExit('unexpected Telemetry.swift conflict:\n'+a+'\n---\n'+b)
     sub(D+'HackerNewsDemo/Telemetry.swift', pat, tel)
+elif which=='taps':
+    pat=r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
+    sub('Package.swift', pat, lambda m: m.group(1)+m.group(2))
 elif which=='hangs':
     pat=r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
     sub(D+'HackerNewsDemo/Telemetry.swift', pat, lambda m: m.group(2)+m.group(1))
@@ -84,6 +90,8 @@ elif which=='jitter':
 
 NOTES = {
     "timeline": "Conflict resolution: kept both floating bars (screen stack and telemetry)\nin SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and the timeline both see\nevery record.",
+    "views": "Conflict resolution: kept both floating bars (telemetry and screen\nstack) in SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and upstream's timeline\nboth see every record.",
+    "taps": "Conflict resolution: kept the AppHang and InteractionInstrumentation\nproducts side by side in Package.swift.",
     "hangs": "Conflict resolution: kept both the screen-navigation and the hang, anr\nand anr-report integration scenarios; linked AppHang beside SwiftProtobuf\nin the demo project; imported both AppHang and Combine in Telemetry.swift;\nand emptied the demo's coming-soon list, since vitals made CPU and Memory\nTest live upstream and this commit makes Trigger App Hang live.",
     "replay": "Conflict resolution: kept ScreenInstrumentation and SessionReplay side by\nside in Package.swift, the demo project and Telemetry.swift. The replay\nlab is a fourth tab after Telemetry and Settings. Replay starts before\nAppHang installs. The Vitals log processor skips the replay scope\nthrough the chain the screen and timeline processors already use.",
     "jitter": "Merged dev/apphang-jitter into feat/hangs first, keeping both the\\nframework-only hang filter and the jitter assertions in HangTests.swift.",

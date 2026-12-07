@@ -20,4 +20,8 @@ while IFS=$'\t' read -r kind a b c d; do
 done < "$items"
 rm -f "$items"
 test -z "$(git status --porcelain --untracked-files=no)"
+if git grep -nE '^(<{7}|>{7})( |$)' HEAD; then
+  echo "conflict markers left in the stack" >&2
+  exit 1
+fi
 echo "CLEAN $(git rev-parse HEAD)"

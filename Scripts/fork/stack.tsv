@@ -13,19 +13,16 @@
 # fork branches linked from williazz's open upstream issues after the last
 # branch line, titled from the PR or issue.
 
-pr	1343	fix(sdk): apply attribute limits to processor-added attributes	-	-
-pr	1352	fix(sessions): publish each session transition after its own save	-	-
-pr	1321	feat(screen): record navigations and first draw for swiftui/uikit	-	-
-pr	1340	feat(demo): show the app's own telemetry in hackernewsdemo	timeline	-
+pr	1321	feat(screen): record navigations and first draw for swiftui/uikit	views	-
 branch	doc/mincore-fields	docs(applaunch): add missing app launch and resume traits	-
 branch	feat/otlp-http-retries	feat(otlp-http): retry transient failures with jittered backoff	-
 branch	feat/hangs	feat(apphang): record main-thread hangs, jitter and anrs	hangs
-fold	dev/apphang-jitter	feat/hangs	jitter
 branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay
 branch	dev/session-replay-viewer	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay
 branch	dev/signpost-accuracy	fix(signpost): pair overlapping spans and honour explicit times	-
 branch	dev/crash-accuracy	fix(crash): drop false crashes after kills, symbolicate, add app.crash opt-in	-
 branch	dev/network-connectivity	feat(network): add connectivity to every signal and network.change	-
+branch	dev/interaction-taps	feat(interaction): record taps as app.widget.click without replay	taps
 patch	navhangfix
 patch	fossaguard
 patch	runnerfix
