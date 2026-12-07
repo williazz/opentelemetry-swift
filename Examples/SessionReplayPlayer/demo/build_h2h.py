@@ -6,7 +6,7 @@
 The representative run of an arm is the one whose motion pixel diff is closest to the arm's median: the
 step viewer's for C0, V1's for C1. Motion segments are the C0 run's runs of motion samples, labelled by the
 scenario step they start in. Each cell's scores are the median pixel diff and edge SSIM of the motion
-samples in its segment; the C1 run's segment is found through the matching scenario step. Writes data/h2h.json and
+samples in its segment; the C1 run's segment is found through the matching scenario tap. Writes data/h2h.json and
 data/h2h/<app>/, linking logs and the C0 recording, and copies the V1 renderer to v1/ when given.
 """
 import argparse
@@ -68,9 +68,19 @@ def step_index(steps: list[dict[str, Any]], t: float) -> int:
     return max(0, max((i for i, s in enumerate(steps) if s["t_epoch_ms"] <= t), default=0))
 
 
-def mapped(t: float, steps_from: list[dict[str, Any]], steps_to: list[dict[str, Any]]) -> float:
-    i = step_index(steps_from, t)
-    return steps_to[i]["t_epoch_ms"] + t - steps_from[i]["t_epoch_ms"]
+def taps(run_dir: str) -> list[float]:
+    """Device-clock time of each scenario action: the touch anchor's video start plus the action's
+    start in the video. The driver's step times run 3-9 s ahead of the taps, by a different amount
+    in each run, so they can't align two runs."""
+    alignment = json.load(open(os.path.join(run_dir, "eval", "summary.json")))["alignment"]
+    start = alignment["touches"]["video_start_epoch_ms"]
+    actions = json.load(open(os.path.join(run_dir, "revyl", "timeline.json")))["actions"]
+    return [start + a["video_timestamp_start"] * 1000 for a in actions if a.get("video_timestamp_start") is not None]
+
+
+def mapped(t: float, taps_from: list[float], taps_to: list[float]) -> float:
+    i = max((k for k, tap in enumerate(taps_from[:len(taps_to)]) if tap <= t), default=0)
+    return taps_to[i] + t - taps_from[i]
 
 
 def segment_median(points: list[tuple[float, bool, float]], start: float, end: float) -> float | None:
@@ -99,18 +109,20 @@ def build_app(app: str, root: str, rows: list[dict[str, str]], out: str) -> dict
             f.write(logs)
         replay_session = json.load(open(os.path.join(d, "eval", "summary.json")))["session_id"]
         entry["runs"][arm] = {"id": ids[arm], "sessionId": replay_session, "logs": f"data/h2h/{app}/{arm}.jsonl",
-                              "steps": [s["t_epoch_ms"] for s in runs[arm]["steps"]]}
+                              "taps": taps(d)}
     link(os.path.realpath(os.path.join(dirs["c0"], "recording.mp4")), os.path.join(target, "recording.mp4"))
     entry["video"] = f"data/h2h/{app}/recording.mp4"
     entry["videoStartEpochMs"] = summary["alignment"]["aligned_video_start_epoch_ms"]
+    entry["alignment"] = {"method": summary["alignment"]["chosen"], "offsetMs": summary["alignment"]["offset_ms"]}
     entry["endEpochMs"] = runs["c0"]["end_epoch_ms"]
     cells = {"c0v0": (dirs["c0"], "step"), "c0v1": (dirs["c0"], "v1"), "c1v1": (dirs["c1"], "v1")}
     points = {(cell, metric): samples(d, viewer, metric) for cell, (d, viewer) in cells.items() for metric in ("ssim_edges", "pixel_diff")}
-    steps0, steps1 = runs["c0"]["steps"], runs["c1"]["steps"]
+    steps0 = runs["c0"]["steps"]
+    taps0, taps1 = entry["runs"]["c0"]["taps"], entry["runs"]["c1"]["taps"]
     entry["segments"] = []
     for start, end in segments(points[("c0v0", "ssim_edges")]):
         step = steps0[step_index(steps0, start)]
-        window = {"c0v0": (start, end), "c0v1": (start, end), "c1v1": (mapped(start, steps0, steps1), mapped(end, steps0, steps1))}
+        window = {"c0v0": (start, end), "c0v1": (start, end), "c1v1": (mapped(start, taps0, taps1), mapped(end, taps0, taps1))}
         entry["segments"].append({
             "kind": motion_kind(step), "step": step["name"], "startMs": start, "endMs": end,
             **{key: {cell: segment_median(points[(cell, metric)], *window[cell]) for cell in cells}

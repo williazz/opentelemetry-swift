@@ -28,6 +28,8 @@
   #segments .kind { font-weight: 600; }
   #segments .nums { color: #888; font-variant-numeric: tabular-nums; }
   #legend { color: #888; font-size: 12px; max-width: 110ch; }
+  .drift { font-variant-numeric: tabular-nums; color: #888; font-size: 12px; max-width: 34ch; }
+  .drift.hole { color: #D55E00; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -37,19 +39,21 @@
   <label for="kind">Motion</label>
   <select id="kind"><option value="">all</option><option>push/pop</option><option>scroll</option><option>sheet</option><option>keyboard</option><option>tab</option><option>launch</option></select>
   <button id="play">Play</button>
+  <button id="prev-tap" title="Seek to the previous tap">◀ tap</button><button id="next-tap" title="Seek to the next tap">tap ▶</button>
+  <button id="prev-frame" title="Back one video frame">◀ frame</button><button id="next-frame" title="Forward one video frame">frame ▶</button>
   <label><input type="checkbox" id="heatmap"> diff heatmap</label>
   <label for="speed">Speed</label><select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>
   <span id="clock" class="score">0.0 s</span>
 </header>
 <div class="row"><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"></div>
-<p id="legend">One clock drives every cell: the C0 run's app time. The C1 run is a separate run, aligned to it step by step. Scores are medians over the current motion segment's motion samples at 30 fps: pixel diff, the share of pixels pixelmatch counts as different from the recording (lower is better), and edge SSIM (higher is better). The heatmap marks in vermilion the pixels that differ from the recording frame on screen, below the status bar; anti-aliased edges don't count.</p>
+<p id="legend">One clock drives every cell: the recording's current time, mapped to the C0 run's app time by the measured video latency. The C1 run is a separate run, aligned to it tap by tap. Under each cell, replay − video is the age of the newest replay record the cell draws from: a few hundred milliseconds between captures, and a capture hole, marked in vermilion, when the SDK recorded nothing for over a second. Scores are medians over the current motion segment's motion samples at 30 fps: pixel diff, the share of pixels pixelmatch counts as different from the recording (lower is better), and edge SSIM (higher is better). The heatmap marks in vermilion the pixels that differ from the recording frame on screen, below the status bar; anti-aliased edges don't count.</p>
 <main>
   <div><p id="legend">Motion segments · pixel diff %, C0+V0 / C0+V1 / C1+V1</p><ul id="segments"></ul></div>
   <div id="grid">
-    <figure><video id="video" muted playsinline preload="auto"></video><figcaption id="cap-rec"></figcaption></figure>
-    <figure><div class="stage"><canvas id="c0v0"></canvas><canvas class="heat" id="c0v0-heat"></canvas></div><figcaption id="cap-c0v0"></figcaption></figure>
-    <figure><div class="stage"><canvas id="c0v1"></canvas><canvas class="heat" id="c0v1-heat"></canvas></div><figcaption id="cap-c0v1"></figcaption></figure>
-    <figure><div class="stage"><canvas id="c1v1"></canvas><canvas class="heat" id="c1v1-heat"></canvas></div><figcaption id="cap-c1v1"></figcaption></figure>
+    <figure><video id="video" muted playsinline preload="auto"></video><figcaption id="cap-rec"></figcaption><span class="drift" id="drift-rec"></span></figure>
+    <figure><div class="stage"><canvas id="c0v0"></canvas><canvas class="heat" id="c0v0-heat"></canvas></div><figcaption id="cap-c0v0"></figcaption><span class="drift" id="drift-c0v0"></span></figure>
+    <figure><div class="stage"><canvas id="c0v1"></canvas><canvas class="heat" id="c0v1-heat"></canvas></div><figcaption id="cap-c0v1"></figcaption><span class="drift" id="drift-c0v1"></span></figure>
+    <figure><div class="stage"><canvas id="c1v1"></canvas><canvas class="heat" id="c1v1-heat"></canvas></div><figcaption id="cap-c1v1"></figcaption><span class="drift" id="drift-c1v1"></span></figure>
   </div>
 </main>
 <script src="replay-player.js"></script>
@@ -65,7 +69,8 @@ const CELLS = [
   { id: "c0v1", title: "C0 + V1 (tween)" },
   { id: "c1v1", title: "C1 + V1" },
 ];
-let apps = [], app = null, state = null, current = -1;
+let apps = [], app = null, state = null, current = -1, loading = 0, looping = false;
+const FRAME_S = 1 / 60, HOLE_MS = 1000;
 
 function loadImages(resources) {
   const images = new Map();
@@ -78,22 +83,23 @@ function loadImages(resources) {
 }
 
 async function loadApp(index) {
-  app = apps[index];
-  video.pause(); $("play").textContent = "Play";
-  const [c0Text, c1Text] = await Promise.all([app.runs.c0.logs, app.runs.c1.logs].map(async (url) => (await fetch(url)).text()));
-  const v0 = ReplayPlayer.buildTimeline(ReplayPlayer.parseOtlpLogs(c0Text), app.runs.c0.sessionId);
-  const v1c0 = buildTimeline(toReplayRecords(parseOtlpJson(c0Text)), app.runs.c0.sessionId);
-  const v1c1 = buildTimeline(toReplayRecords(parseOtlpJson(c1Text)), app.runs.c1.sessionId);
-  state = {
-    v0, v1c0, v1c1,
-    images: { v0: await loadImages(v0.resources), c0: await loadImages(v1c0.resources), c1: await loadImages(v1c1.resources) },
-    startMs: v0.frames[0].timeMs,
-  };
-  $("cap-rec").innerHTML = `<b>Revyl recording</b> · C0 run ${app.runs.c0.id}<br><span class="score">reference</span>`;
+  const load = ++loading, next = apps[index];
+  video.pause();
+  const [c0Text, c1Text] = await Promise.all([next.runs.c0.logs, next.runs.c1.logs].map(async (url) => (await fetch(url)).text()));
+  const v0 = ReplayPlayer.buildTimeline(ReplayPlayer.parseOtlpLogs(c0Text), next.runs.c0.sessionId);
+  const v1c0 = buildTimeline(toReplayRecords(parseOtlpJson(c0Text)), next.runs.c0.sessionId);
+  const v1c1 = buildTimeline(toReplayRecords(parseOtlpJson(c1Text)), next.runs.c1.sessionId);
+  const images = { v0: await loadImages(v0.resources), c0: await loadImages(v1c0.resources), c1: await loadImages(v1c1.resources) };
+  if (load !== loading) return;
+  app = next;
+  state = { v0, v1c0, v1c1, images, startMs: v0.frames[0].timeMs };
+  const latency = app.alignment.method === "touches+latency" ? `video lags the app by ${-app.alignment.offsetMs} ms` : `aligned by ${app.alignment.method}`;
+  $("cap-rec").innerHTML = `<b>Revyl recording</b> · C0 run ${app.runs.c0.id}<br><span class="score">reference; ${latency}</span>`;
   current = -2;
   listSegments();
   video.src = app.video;
   await new Promise((done) => { video.onloadedmetadata = done; });
+  if (load !== loading) return;
   $("scrub").min = Math.max(0, (state.startMs - app.videoStartEpochMs) / 1000);
   $("scrub").max = Math.min(video.duration, (app.endEpochMs - app.videoStartEpochMs) / 1000);
   const jump = Number(params.get("t"));
@@ -115,12 +121,36 @@ function listSegments() {
   }).filter(Boolean));
 }
 
-function mapToC1(timeMs) {
-  const from = app.runs.c0.steps, to = app.runs.c1.steps;
+function tapBefore(timeMs) {
+  const from = app.runs.c0.taps, count = Math.min(from.length, app.runs.c1.taps.length);
   let i = 0;
-  while (i + 1 < from.length && from[i + 1] <= timeMs) i += 1;
-  const mapped = to[i] + (timeMs - from[i]);
-  return i + 1 < to.length ? Math.min(mapped, to[i + 1]) : mapped;
+  while (i + 1 < count && from[i + 1] <= timeMs) i += 1;
+  return i;
+}
+
+function mapToC1(timeMs) {
+  const i = tapBefore(timeMs), to = app.runs.c1.taps;
+  const mapped = to[i] + (timeMs - app.runs.c0.taps[i]);
+  return i + 1 < Math.min(app.runs.c0.taps.length, to.length) ? Math.min(mapped, to[i + 1]) : mapped;
+}
+
+function lastRecordMs(timeline, timeMs) {
+  let lo = 0, hi = timeline.frames.length - 1;
+  if (timeline.frames[0].timeMs > timeMs) return null;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (timeline.frames[mid].timeMs <= timeMs) lo = mid; else hi = mid - 1;
+  }
+  return timeline.frames[lo].timeMs;
+}
+
+function showDrift(id, recordMs, timeMs, note = "") {
+  const el = $(`drift-${id}`);
+  if (recordMs == null) { el.textContent = `replay − video: no record yet${note}`; el.classList.remove("hole"); return; }
+  const drift = recordMs - timeMs;
+  el.textContent = `replay − video: ${drift <= 0 ? "−" : "+"}${(Math.abs(drift) / 1000).toFixed(2)} s` +
+    (-drift > HOLE_MS ? ` · capture hole: no record for ${(-drift / 1000).toFixed(1)} s` : "") + note;
+  el.classList.toggle("hole", -drift > HOLE_MS);
 }
 
 function segmentAt(timeMs) {
@@ -138,10 +168,10 @@ function size(canvas, viewport, height) {
   return scale * devicePixelRatio;
 }
 
-function draw() {
+function draw(videoS = video.currentTime) {
   if (!state) return;
-  const timeMs = app.videoStartEpochMs + video.currentTime * 1000;
-  const height = Math.max(240, Math.min(window.innerHeight - 200, 760, ((window.innerWidth - 340) / 4) * 2.1));
+  const timeMs = app.videoStartEpochMs + videoS * 1000;
+  const height = Math.max(240, Math.min(window.innerHeight - 280, 760, ((window.innerWidth - 340) / 4) * 2.1));
   video.style.height = `${height}px`;
   const frame = ReplayPlayer.frameAt(state.v0, timeMs) || state.v0.frames[0];
   const c0v0 = $("c0v0"), ctx0 = c0v0.getContext("2d");
@@ -152,6 +182,13 @@ function draw() {
   const c1Time = mapToC1(timeMs);
   const c1v1 = $("c1v1");
   renderAt(c1v1.getContext("2d"), state.v1c1, c1Time, { scale: size(c1v1, state.v1c1.frames[0].viewport, height), images: state.images.c1 });
+
+  showDrift("c0v0", frame.timeMs <= timeMs ? frame.timeMs : null, timeMs);
+  showDrift("c0v1", lastRecordMs(state.v1c0, timeMs), timeMs);
+  const tap = tapBefore(timeMs), shift = c1Time - timeMs;
+  showDrift("c1v1", lastRecordMs(state.v1c1, c1Time), c1Time,
+    ` · C1 clock = C0 ${shift < 0 ? "−" : "+"} ${(Math.abs(shift) / 1000).toFixed(3)} s, anchored at tap ${tap + 1}`);
+  $("drift-rec").textContent = `video ${videoS.toFixed(3)} s = app time ${((timeMs - state.startMs) / 1000).toFixed(3)} s`;
 
   const index = segmentAt(timeMs);
   if (index !== current) {
@@ -167,7 +204,7 @@ function draw() {
     for (const li of $("segments").children) li.classList.toggle("current", Number(li.dataset.index) === index);
   }
   if (document.body.classList.contains("heat")) for (const cell of CELLS) heat($(cell.id), $(`${cell.id}-heat`), frame.viewport);
-  $("scrub").value = video.currentTime;
+  $("scrub").value = videoS;
   $("clock").textContent = `${((timeMs - state.startMs) / 1000).toFixed(1)} s`;
 }
 
@@ -243,23 +280,46 @@ function seek(timeMs) {
   draw();
 }
 
+const FRAME_CALLBACKS = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+
+function onVideoFrame(now, frame) {
+  draw(frame.mediaTime);
+  video.requestVideoFrameCallback(onVideoFrame);
+}
+
 function tick() {
   draw();
-  if (!video.paused) requestAnimationFrame(tick);
+  if (video.paused) looping = false;
+  else requestAnimationFrame(tick);
+}
+
+function seekTap(direction) {
+  const taps = app.runs.c0.taps, now = app.videoStartEpochMs + video.currentTime * 1000;
+  const target = direction > 0 ? taps.find((t) => t > now + 1) : taps.findLast((t) => t < now - 1);
+  if (target != null) { video.pause(); seek(target); }
 }
 
 $("play").onclick = () => {
-  if (video.paused) { video.playbackRate = Number($("speed").value); video.play(); $("play").textContent = "Pause"; requestAnimationFrame(tick); }
-  else { video.pause(); $("play").textContent = "Play"; }
+  if (video.paused) { video.playbackRate = Number($("speed").value); video.play(); }
+  else video.pause();
 };
-video.onended = () => { $("play").textContent = "Play"; };
-video.onseeked = draw;
+video.onplay = () => {
+  $("play").textContent = "Pause";
+  if (!FRAME_CALLBACKS && !looping) { looping = true; requestAnimationFrame(tick); }
+};
+video.onpause = () => { $("play").textContent = "Play"; if (!FRAME_CALLBACKS) draw(); };
+if (FRAME_CALLBACKS) video.requestVideoFrameCallback(onVideoFrame);
+else video.onseeked = () => draw();
+$("prev-tap").onclick = () => seekTap(-1);
+$("next-tap").onclick = () => seekTap(1);
+$("prev-frame").onclick = () => { video.pause(); video.currentTime = Math.max(Number($("scrub").min), video.currentTime - FRAME_S); };
+$("next-frame").onclick = () => { video.pause(); video.currentTime = Math.min(Number($("scrub").max), video.currentTime + FRAME_S); };
 $("speed").onchange = (e) => { video.playbackRate = Number(e.target.value); };
 $("scrub").oninput = (e) => { video.currentTime = Number(e.target.value); draw(); };
 $("heatmap").onchange = (e) => { document.body.classList.toggle("heat", e.target.checked); draw(); };
 $("kind").onchange = () => { listSegments(); current = -2; draw(); };
 $("app").onchange = (e) => { const u = new URL(location); u.searchParams.set("app", apps[e.target.value].app); u.searchParams.delete("t"); history.replaceState(null, "", u); loadApp(Number(e.target.value)); };
-window.onresize = draw;
+window.onresize = () => draw();
 
 apps = await (await fetch(params.get("manifest") || "data/h2h.json")).json();
 $("app").replaceChildren(...apps.map((a, i) => new Option(a.app, i)));

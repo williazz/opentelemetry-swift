@@ -15,6 +15,8 @@
   canvas { display: block; }
   input[type=range] { flex: 1; min-width: 240px; }
   #about { color: #888; max-width: 60ch; }
+  #drift { color: #888; font-variant-numeric: tabular-nums; }
+  #drift.hole { color: #D55E00; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -29,7 +31,7 @@
 <p id="about"></p>
 <main>
   <figure><video id="video" muted playsinline preload="auto"></video><figcaption>Screen recording</figcaption></figure>
-  <figure><div id="stage"><canvas id="screen"></canvas></div><figcaption>Replay rebuilt from OTLP logs</figcaption></figure>
+  <figure><div id="stage"><canvas id="screen"></canvas></div><figcaption>Replay rebuilt from OTLP logs</figcaption><span id="drift"></span></figure>
 </main>
 <script src="replay-player.js"></script>
 <script>
@@ -38,55 +40,74 @@
 // the app-clock time of the recording's first frame, as the eval aligns it (touches + video latency).
 const $ = (id) => document.getElementById(id);
 const video = $("video"), canvas = $("screen"), ctx = canvas.getContext("2d");
-let runs = [], run = null, timeline = null, images = new Map();
+const HOLE_MS = 1000;
+let runs = [], run = null, timeline = null, images = new Map(), loading = 0, looping = false;
 
 async function loadRun(index) {
-  run = runs[index];
-  $("about").textContent = run.about || "";
-  const records = ReplayPlayer.parseOtlpLogs(await (await fetch(run.logs)).text());
+  const load = ++loading, next = runs[index];
+  video.pause();
+  const records = ReplayPlayer.parseOtlpLogs(await (await fetch(next.logs)).text());
   const sessions = ReplayPlayer.sessions(records);
-  timeline = ReplayPlayer.buildTimeline(records, run.sessionId || sessions[sessions.length - 1].id);
-  images = new Map();
-  await Promise.all([...timeline.resources].map(([key, r]) => new Promise((done) => {
+  const nextTimeline = ReplayPlayer.buildTimeline(records, next.sessionId || sessions[sessions.length - 1].id);
+  const nextImages = new Map();
+  await Promise.all([...nextTimeline.resources].map(([key, r]) => new Promise((done) => {
     const image = new Image();
-    image.onload = () => { images.set(key, image); done(); };
+    image.onload = () => { nextImages.set(key, image); done(); };
     image.onerror = done;
     image.src = `data:${r.mimeType};base64,${r.data}`;
   })));
+  if (load !== loading) return;
+  run = next; timeline = nextTimeline; images = nextImages;
+  $("about").textContent = run.about || "";
   video.src = run.video;
   await new Promise((done) => { video.onloadedmetadata = done; });
+  if (load !== loading) return;
   $("scrub").max = video.duration;
   video.currentTime = Math.max(0, (timeline.frames[0].timeMs - run.videoStartEpochMs) / 1000);
   draw();
 }
 
-function draw() {
+function draw(videoS = video.currentTime) {
   if (!timeline) return;
-  const timeMs = run.videoStartEpochMs + video.currentTime * 1000;
+  const timeMs = run.videoStartEpochMs + videoS * 1000;
   const frame = ReplayPlayer.composeAt(timeline, timeMs) || timeline.frames[0];
   const height = Math.min(window.innerHeight - 180, 900);
   const scale = height / frame.viewport.height;
   canvas.width = Math.round(frame.viewport.width * scale); canvas.height = Math.round(height);
   video.style.height = `${canvas.height}px`;
   ReplayPlayer.render(ctx, frame, { scale, images, touches: ReplayPlayer.touchesNear(timeline, timeMs, 400) });
-  $("scrub").value = video.currentTime;
-  $("clock").textContent = `${video.currentTime.toFixed(1)} s`;
+  const shown = timeline.frames.findLast((f) => f.timeMs <= timeMs), drift = shown ? shown.timeMs - timeMs : null;
+  $("drift").textContent = drift == null ? "replay − video: no record yet" :
+    `replay − video: −${(-drift / 1000).toFixed(2)} s` + (-drift > HOLE_MS ? ` · capture hole: no record for ${(-drift / 1000).toFixed(1)} s` : "");
+  $("drift").classList.toggle("hole", drift != null && -drift > HOLE_MS);
+  $("scrub").value = videoS;
+  $("clock").textContent = `${videoS.toFixed(1)} s`;
+}
+
+const FRAME_CALLBACKS = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+
+function onVideoFrame(now, frame) {
+  draw(frame.mediaTime);
+  video.requestVideoFrameCallback(onVideoFrame);
 }
 
 function tick() {
   draw();
-  if (!video.paused) requestAnimationFrame(tick);
+  if (video.paused) looping = false;
+  else requestAnimationFrame(tick);
 }
 
-$("play").onclick = () => {
-  if (video.paused) { video.play(); $("play").textContent = "Pause"; requestAnimationFrame(tick); }
-  else { video.pause(); $("play").textContent = "Play"; }
+$("play").onclick = () => { if (video.paused) video.play(); else video.pause(); };
+video.onplay = () => {
+  $("play").textContent = "Pause";
+  if (!FRAME_CALLBACKS && !looping) { looping = true; requestAnimationFrame(tick); }
 };
-video.onended = () => { $("play").textContent = "Play"; };
-video.onseeked = draw;
+video.onpause = () => { $("play").textContent = "Play"; if (!FRAME_CALLBACKS) draw(); };
+if (FRAME_CALLBACKS) video.requestVideoFrameCallback(onVideoFrame);
+else video.onseeked = () => draw();
 $("speed").onchange = (e) => { video.playbackRate = Number(e.target.value); };
 $("scrub").oninput = (e) => { video.currentTime = Number(e.target.value); };
-$("run").onchange = (e) => { video.pause(); $("play").textContent = "Play"; loadRun(Number(e.target.value)); };
+$("run").onchange = (e) => loadRun(Number(e.target.value));
 
 (async () => {
   const params = new URLSearchParams(location.search);
