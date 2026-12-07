@@ -58,9 +58,13 @@
       window.rootViewController = host
       window.isHidden = false
       defer { window.isHidden = true }
+      host.additionalSafeAreaInsets = UIEdgeInsets(top: 62, left: 0, bottom: 0, right: 0)
       let title = try XCTUnwrap(read(host, budgetPerCall: 1, until: 41).texts.first { $0.text.string == "Scrolled title" })
       let scrollView = try XCTUnwrap(scrollViews(in: host.view).first)
       let before = title.frame(in: host.view)
+      XCTAssertGreaterThan(scrollView.adjustedContentInset.top, 0)
+      XCTAssertEqual(before.minY, title.frame.minY + scrollView.adjustedContentInset.top, accuracy: 0.5,
+                     "text sits below the scroll view's top inset, which the display list does not carry")
 
       scrollView.contentOffset.y += 100
 
