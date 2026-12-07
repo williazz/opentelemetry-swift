@@ -486,3 +486,71 @@ struct SeededGenerator: RandomNumberGenerator {
     return z ^ (z >> 31)
   }
 }
+
+// Diagnostic probe for REVL-48943: on each lifecycle notification, writes a `probe` signpost and
+// starts a display link and a run-loop observer that log their first ticks, so the scorer can
+// place every candidate first-frame boundary beside Apple's launch measurement.
+enum LaunchProbe {
+  static func wall() -> UInt64 { UInt64(Date().timeIntervalSince1970 * 1_000_000_000) }
+
+  static func emit(_ label: String) {
+    os_signpost(.event, log: InstrumentsEvalScenario.signpostLog, name: "probe", "%{public}@ wall=%{public}llu media=%{public}f", label, wall(), CACurrentMediaTime())
+  }
+
+  final class Ticker: NSObject {
+    let label: String
+    var count = 0
+    var link: CADisplayLink?
+    init(label: String) { self.label = label }
+    @objc func tick(_ link: CADisplayLink) {
+      count += 1
+      let now = CACurrentMediaTime()
+      os_signpost(.event, log: InstrumentsEvalScenario.signpostLog, name: "probe",
+                  "tick from=%{public}@ n=%{public}d wall=%{public}llu media=%{public}f ts=%{public}f tts=%{public}f",
+                  label, count, wall(), now, link.timestamp, link.targetTimestamp)
+      if count >= 8 { link.invalidate(); self.link = nil }
+    }
+  }
+
+  nonisolated(unsafe) static var tickers: [Ticker] = []
+
+  static func startTicks(_ label: String) {
+    let ticker = Ticker(label: label)
+    let link = CADisplayLink(target: ticker, selector: #selector(Ticker.tick(_:)))
+    ticker.link = link
+    link.add(to: .main, forMode: .common)
+    tickers.append(ticker)
+    var turns = 0
+    let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 2_000_001) { observer, _ in
+      turns += 1
+      emit("beforeWaiting from=\(label) n=\(turns)")
+      if turns >= 4, let observer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes) }
+    }
+    CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+  }
+
+  static func install() {
+    let names: [(Notification.Name, String)] = [
+      (UIApplication.didFinishLaunchingNotification, "app.didFinishLaunching"),
+      (UIApplication.willEnterForegroundNotification, "app.willEnterForeground"),
+      (UIApplication.didBecomeActiveNotification, "app.didBecomeActive"),
+      (UIApplication.willResignActiveNotification, "app.willResignActive"),
+      (UIApplication.didEnterBackgroundNotification, "app.didEnterBackground"),
+      (UIScene.willConnectNotification, "scene.willConnect"),
+      (UIScene.willEnterForegroundNotification, "scene.willEnterForeground"),
+      (UIScene.didActivateNotification, "scene.didActivate"),
+      (UIScene.willDeactivateNotification, "scene.willDeactivate"),
+      (UIScene.didEnterBackgroundNotification, "scene.didEnterBackground"),
+    ]
+    for (name, label) in names {
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+        emit(label)
+        if !label.contains("Background"), !label.contains("Resign"), !label.contains("Deactivate") {
+          startTicks(label)
+        }
+      }
+    }
+    emit("probe.install")
+    startTicks("probe.install")
+  }
+}

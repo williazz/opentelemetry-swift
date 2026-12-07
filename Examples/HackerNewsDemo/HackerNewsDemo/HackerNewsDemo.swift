@@ -28,6 +28,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   var logger: Logger?
 
   func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    LaunchProbe.install()
     if !InstrumentsEvalScenario.isEnabled || InstrumentsEvalScenario.startsTelemetry {
       Telemetry.start()
     }
