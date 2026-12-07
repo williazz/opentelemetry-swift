@@ -23,5 +23,6 @@ branch	feat/hangs	feat(apphang): record main-thread hangs, jitter and anrs	hangs
 fold	dev/apphang-jitter	feat/hangs	jitter
 branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay
 branch	dev/session-replay-viewer	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay
+branch	dev/signpost-accuracy	fix(signpost): pair overlapping spans and honour explicit times	-
 patch	navhangfix
 patch	fossaguard
