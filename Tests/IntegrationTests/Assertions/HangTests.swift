@@ -151,8 +151,12 @@ final class HangTests: XCTestCase {
       let attributes = jitter.record.attributes
       XCTAssertEqual(attributes.double("device.jitter.busy_rate_threshold"), 0.5)
       XCTAssertEqual(attributes.double("device.jitter.period"), 1)
-      XCTAssertGreaterThanOrEqual(try XCTUnwrap(attributes.double("device.jitter.busy_time")), 0.5)
+      XCTAssertEqual(attributes.double("device.jitter.hitch_time_ratio_threshold"), 0.05)
       XCTAssertGreaterThan(try XCTUnwrap(attributes.int("device.jitter.pass_count")), 0)
+      let busyTime = try XCTUnwrap(attributes.double("device.jitter.busy_time"))
+      let hitchTime = try XCTUnwrap(attributes.double("device.jitter.hitch_time"), "the demo counts hitches")
+      XCTAssertNotNil(attributes.int("device.jitter.hitch_count"), "the demo counts hitches")
+      XCTAssertTrue(busyTime >= 0.5 || hitchTime >= 0.05, "busy \(busyTime) s, hitches \(hitchTime) s: neither threshold")
       XCTAssertEqual(attributes.string(Self.sessionIdKey), probe.span.attributes.string(Self.sessionIdKey))
     }
   }

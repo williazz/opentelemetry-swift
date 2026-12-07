@@ -30,8 +30,15 @@ public struct AppHangInstrumentationConfiguration: Sendable {
   /// many short stalls that no single hang reports. `nil`, the default, turns jitter off.
   public var jitterBusyRate: Double?
 
-  /// The rolling window `jitterBusyRate` is measured over. Sustained load reports about once per
-  /// period.
+  /// The share of `jitterPeriod` frames may reach the display late, summed over every late frame,
+  /// before a `device.jitter` log event: 0.01 means 10 ms per second, past which Apple's hitch
+  /// time ratio says hitches greatly impact the user. A display link times every frame while this
+  /// is set, which wakes the main thread once per frame. `nil`, the default, leaves hitches
+  /// uncounted. Only on platforms with `CADisplayLink` and UIKit's application state.
+  public var jitterHitchTimeRatio: Double?
+
+  /// The rolling window `jitterBusyRate` and `jitterHitchTimeRatio` are measured over. Jitter is
+  /// reported at most once per period.
   public var jitterPeriod: TimeInterval = 1
 
   /// How often the watchdog thread looks for an ongoing hang.
@@ -99,6 +106,10 @@ extension AppHangInstrumentationConfiguration {
     if let rate = configuration.jitterBusyRate, !(rate > 0 && rate <= 1) {
       report("`jitterBusyRate` must be above 0 and at most 1, so jitter is not reported.")
       validated.jitterBusyRate = nil
+    }
+    if let ratio = configuration.jitterHitchTimeRatio, !(ratio > 0 && ratio <= 1) {
+      report("`jitterHitchTimeRatio` must be above 0 and at most 1, so hitches are not counted.")
+      validated.jitterHitchTimeRatio = nil
     }
     if let threshold = configuration.anrThreshold, !(threshold > validated.hangThreshold) {
       report("`anrThreshold` must be above `hangThreshold`, so ANRs are not reported.")

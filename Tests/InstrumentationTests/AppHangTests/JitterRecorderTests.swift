@@ -28,7 +28,8 @@ final class JitterRecorderTests: XCTestCase {
   }
 
   private var jitter: HangDetector.Jitter {
-    HangDetector.Jitter(end: end, busyTime: 0.54, passCount: 9, busyRate: 0.5, period: 1)
+    HangDetector.Jitter(end: end, busyTime: 0.54, passCount: 9, hitchTime: 0, hitchCount: 0,
+                        busyRate: 0.5, hitchTimeRatio: nil, period: 1)
   }
 
   func testJitterIsEmittedAsALogEvent() throws {
@@ -43,6 +44,23 @@ final class JitterRecorderTests: XCTestCase {
     XCTAssertEqual(record.attributes["device.jitter.pass_count"], .int(9))
     XCTAssertEqual(record.attributes["device.jitter.busy_rate_threshold"], .double(0.5))
     XCTAssertEqual(record.attributes["device.jitter.period"], .double(1))
+    XCTAssertNil(record.attributes["device.jitter.hitch_time"], "hitches aren't counted")
+    XCTAssertNil(record.attributes["device.jitter.hitch_count"])
+    XCTAssertNil(record.attributes["device.jitter.hitch_time_ratio_threshold"])
+  }
+
+  func testHitchesAreEmittedWhenCounted() throws {
+    let hitching = HangDetector.Jitter(end: end, busyTime: 0.2, passCount: 30, hitchTime: 0.15, hitchCount: 9,
+                                       busyRate: nil, hitchTimeRatio: 0.01, period: 1)
+
+    makeRecorder().record(hitching)
+
+    let record = try XCTUnwrap(exporter.getFinishedLogRecords().first)
+    XCTAssertEqual(record.attributes["device.jitter.hitch_time"], .double(0.15))
+    XCTAssertEqual(record.attributes["device.jitter.hitch_count"], .int(9))
+    XCTAssertEqual(record.attributes["device.jitter.hitch_time_ratio_threshold"], .double(0.01))
+    XCTAssertEqual(record.attributes["device.jitter.busy_time"], .double(0.2))
+    XCTAssertNil(record.attributes["device.jitter.busy_rate_threshold"], "no busy rate was set")
   }
 
   func testNothingIsEmittedWhileADebuggerIsAttached() {

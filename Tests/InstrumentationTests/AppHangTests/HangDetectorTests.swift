@@ -414,6 +414,90 @@ final class HangDetectorTests: XCTestCase {
     XCTAssertEqual(runPasses(detector, count: 5, busy: 0.06).count, 0)
   }
 
+  // MARK: - Hitches
+
+  /// Reports `count` late frames, each `hitch` late and `every` after the last, and collects the
+  /// jitter the watchdog would find after each one.
+  private func runHitches(_ detector: HangDetector, count: Int, hitch: TimeInterval,
+                          every: TimeInterval = 0.25) -> [HangDetector.Jitter] {
+    var jitters: [HangDetector.Jitter] = []
+    for _ in 0 ..< count {
+      clock.advance(every)
+      detector.recordHitch(duration: hitch)
+      jitters += [detector.jitterIsDue()].compactMap { $0 }
+    }
+    return jitters
+  }
+
+  private func countHitches(ratio: Double) {
+    configuration.jitterHitchTimeRatio = ratio
+    configuration.jitterPeriod = 1
+  }
+
+  func testLateFramesThatReachTheHitchTimeRatioAreJitter() throws {
+    countHitches(ratio: 0.05)
+    let detector = makeDetector()
+
+    let jitters = runHitches(detector, count: 2, hitch: 0.03125)
+
+    let jitter = try XCTUnwrap(jitters.first)
+    XCTAssertEqual(jitters.count, 1)
+    XCTAssertEqual(jitter.hitchCount, 2)
+    XCTAssertEqual(jitter.hitchTime, 0.0625, accuracy: 0.000_001)
+    XCTAssertEqual(jitter.end, clock.date(at: 0.5))
+    XCTAssertEqual(jitter.hitchTimeRatio, 0.05)
+    XCTAssertNil(jitter.busyRate)
+  }
+
+  func testLateFramesBelowTheHitchTimeRatioAreNoJitter() {
+    countHitches(ratio: 0.1)
+    let detector = makeDetector()
+
+    XCTAssertEqual(runHitches(detector, count: 12, hitch: 0.0078125).count, 0)
+  }
+
+  func testSustainedHitchesReportAtMostOncePerPeriod() {
+    countHitches(ratio: 0.01)
+    let detector = makeDetector()
+
+    XCTAssertEqual(runHitches(detector, count: 12, hitch: 0.03125).count, 3)
+  }
+
+  func testALateFrameAsLongAsAHangIsNotJitter() {
+    countHitches(ratio: 0.01)
+    let detector = makeDetector()
+
+    XCTAssertEqual(runHitches(detector, count: 4, hitch: 0.25).count, 0)
+  }
+
+  func testLateFramesAreNotCountedUnlessConfigured() {
+    turnJitterOn()
+    let detector = makeDetector()
+
+    XCTAssertEqual(runHitches(detector, count: 12, hitch: 0.2).count, 0)
+  }
+
+  func testLateFramesInTheBackgroundAreNotJitter() {
+    countHitches(ratio: 0.01)
+    let detector = makeDetector()
+    detector.enteredBackground()
+
+    XCTAssertEqual(runHitches(detector, count: 12, hitch: 0.03125).count, 0)
+  }
+
+  func testBusyJitterCarriesTheHitchesInItsWindow() throws {
+    turnJitterOn()
+    configuration.jitterHitchTimeRatio = 1
+    let detector = makeDetector()
+    _ = runHitches(detector, count: 1, hitch: 0.03125, every: 0.05)
+
+    let jitter = try XCTUnwrap(runPasses(detector, count: 9, busy: 0.06).first)
+
+    XCTAssertEqual(jitter.hitchCount, 1)
+    XCTAssertEqual(jitter.hitchTime, 0.03125, accuracy: 0.000_001)
+    XCTAssertEqual(jitter.passCount, 9)
+  }
+
   func testPassesInTheBackgroundAreNotJitter() {
     turnJitterOn()
     let detector = makeDetector()

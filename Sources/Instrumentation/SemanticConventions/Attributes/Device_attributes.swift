@@ -27,6 +27,29 @@ extension FederatedSemanticConventions {
     case jitterBusyTime = "device.jitter.busy_time"
 
     /**
+     How many late frames `device.jitter.hitch_time` was spent in.
+
+     - Requires: Value type should be `Int`
+    */
+    case jitterHitchCount = "device.jitter.hitch_count"
+
+    /**
+     Seconds frames reached the display late over the last `device.jitter.period`, summed over every late frame.
+
+     - Note: A frame shown more than one and a half display intervals after the previous one is a hitch, and its hitch time is the delay past one interval, as in Apple's hitch time ratio. A delay as long as a hang is left to the hang. Counted in tenths of the period, as `device.jitter.busy_time` is.
+
+     - Requires: Value type should be `Double`
+    */
+    case jitterHitchTime = "device.jitter.hitch_time"
+
+    /**
+     The share of `device.jitter.period` the app configured as hitch time, from 0 to 1.
+
+     - Requires: Value type should be `Double`
+    */
+    case jitterHitchTimeRatioThreshold = "device.jitter.hitch_time_ratio_threshold"
+
+    /**
      How many run loop passes `device.jitter.busy_time` was spent in.
 
      - Requires: Value type should be `Int`

@@ -106,6 +106,19 @@ final class AppHangInstrumentationTests: XCTestCase {
     }
   }
 
+  func testHitchesAreNotCountedByDefault() {
+    XCTAssertNil(AppHangInstrumentationConfiguration().jitterHitchTimeRatio)
+  }
+
+  func testJitterHitchTimeRatioOutsideZeroToOneStopsCountingHitches() {
+    for ratio in [0, -0.01, 1.5, .nan] {
+      var configuration = AppHangInstrumentationConfiguration()
+      configuration.jitterHitchTimeRatio = ratio
+
+      XCTAssertNil(AppHangInstrumentationConfiguration.validated(configuration).jitterHitchTimeRatio, "\(ratio)")
+    }
+  }
+
   func testJitterPeriodThatIsNotPositiveIsReplaced() {
     var configuration = AppHangInstrumentationConfiguration()
     configuration.jitterBusyRate = 0.5
