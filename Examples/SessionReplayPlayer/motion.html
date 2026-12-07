@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session replay motion audit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  [hidden] { display: none !important; }
+  :root { color-scheme: light dark; font: 14px -apple-system, system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  header, .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  main { display: flex; gap: 16px; align-items: flex-start; }
+  .cells { display: flex; gap: 12px; align-items: flex-start; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  figcaption { color: #888; font-size: 12px; max-width: 30ch; }
+  figcaption b { color: CanvasText; }
+  video, .stage { border: 1px solid #8884; border-radius: 20px; overflow: hidden; background: #fff; display: block; }
+  canvas { display: block; }
+  input[type=range] { flex: 1; min-width: 240px; }
+  #events { list-style: none; margin: 0; padding: 0; max-height: 80vh; overflow: auto; min-width: 300px; font-size: 12px; }
+  #events li { padding: 4px 6px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  #events li.on { background: #0072B233; }
+  #events .nums { font-variant-numeric: tabular-nums; color: #888; white-space: nowrap; }
+  .score { font-variant-numeric: tabular-nums; }
+  #legend { color: #888; max-width: 120ch; margin: 0; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="index.html">Player</a> · <a href="compare.html">Before/after</a> · <a href="h2h.html">Head to head</a> · <b>Motion</b></nav>
+  <label for="app">App</label><select id="app"></select>
+  <label for="motion">Motion</label><select id="motion"></select>
+  <button id="play">Play</button>
+  <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select>×
+  <label><input type="checkbox" id="loop" checked> loop event</label>
+  <button id="prev-frame" title="Back one recording frame">◀ frame</button><button id="next-frame" title="Forward one recording frame">frame ▶</button>
+  <span id="clock" class="score">0.0 s</span>
+</header>
+<div class="row"><input type="range" id="scrub" min="0" max="0" step="0.001" value="0"></div>
+<p id="legend">Each scenario step is an event of one motion class. One clock drives every cell: the recording's time, mapped to the app's clock by the measured video latency. Pick a class to list its events; an event plays from just before its action to the end of its motion, looping. Under each replay, and in the list as V0 / V1 / V1+motion: progress error, the mean gap between how far the replay and the recording have got through the motion (0 to 1, lower is better; a replay that misses the motion scores 1), and held share, the share of the recording's moving frames where the replay showed no change.</p>
+<main>
+  <ul id="events"></ul>
+  <div class="cells">
+    <figure><video id="video" muted playsinline preload="auto"></video><figcaption><b>Revyl recording</b><br><span id="cap-rec"></span></figcaption></figure>
+    <figure><div class="stage"><canvas id="step"></canvas></div><figcaption><b>V0 step</b> · each record until the next<br><span id="cap-step" class="score"></span></figcaption></figure>
+    <figure><div class="stage"><canvas id="v1"></canvas></div><figcaption><b>V1 tween</b> · blends records up to 450 ms apart<br><span id="cap-v1" class="score"></span></figcaption></figure>
+    <figure><div class="stage"><canvas id="v1m"></canvas></div><figcaption><b>V1 + motion models</b> · <span id="models"></span><br><span id="cap-v1m" class="score"></span></figcaption></figure>
+  </div>
+</main>
+<script src="replay-player.js"></script>
+<script type="module">
+import * as M from "./v1/index.js";
+import { renderAt } from "./v1/render.js";
+
+const $ = (id) => document.getElementById(id);
+const video = $("video");
+const FRAME_S = 1 / 60, LEAD_MS = 400, TAIL_MS = 400;
+const FRAME_CALLBACKS = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+let manifest = null, run = null, state = null, event = null, loading = 0, looping = false;
+
+function loadImages(resources) {
+  const images = new Map();
+  return Promise.all([...resources].map(([key, r]) => new Promise((done) => {
+    const image = new Image();
+    image.onload = () => { images.set(key, image); done(); };
+    image.onerror = done;
+    image.src = `data:${r.mimeType};base64,${r.data}`;
+  }))).then(() => images);
+}
+
+function size(canvas, viewport, height) {
+  const scale = height / viewport.height;
+  canvas.width = Math.round(viewport.width * scale * devicePixelRatio);
+  canvas.height = Math.round(height * devicePixelRatio);
+  canvas.style.width = `${Math.round(viewport.width * scale)}px`;
+  canvas.style.height = `${Math.round(height)}px`;
+  return scale * devicePixelRatio;
+}
+
+const fmt = (s) => s == null ? "–" : s.missing ? "missed" : `${(s.progress_error ?? 0).toFixed(2)} · held ${Math.round((s.held_share ?? 0) * 100)}%`;
+const short = (s) => s == null ? "–" : s.missing ? "×" : (s.progress_error ?? 0).toFixed(2);
+
+function listEvents() {
+  const motion = $("motion").value;
+  const list = run.events.filter((e) => motion === "all" || e.motion === motion);
+  $("events").replaceChildren(...list.map((e) => {
+    const li = document.createElement("li");
+    li.dataset.index = e.index;
+    li.innerHTML = `<span><b>${e.motion}</b> · ${e.step}</span><span class="nums" title="progress error, V0 / V1 / V1+motion">${short(e.scores.step)} / ${short(e.scores.v1)} / ${short(e.scores.v1m)}</span>`;
+    li.onclick = () => pick(e);
+    return li;
+  }));
+  if (list.length) pick(list[0]);
+}
+
+function pick(e) {
+  event = e;
+  for (const li of $("events").children) li.classList.toggle("on", Number(li.dataset.index) === e.index);
+  for (const v of ["step", "v1", "v1m"]) $(`cap-${v}`).textContent = fmt(e.scores[v]);
+  video.pause();
+  seek(e.startMs - LEAD_MS);
+}
+
+function seek(timeMs) {
+  video.currentTime = Math.max(0, (timeMs - run.videoStartEpochMs) / 1000);
+  draw();
+}
+
+function draw(mediaTime) {
+  if (!state) return;
+  const t = mediaTime ?? video.currentTime;
+  const timeMs = run.videoStartEpochMs + t * 1000;
+  if (event && $("loop").checked && !video.paused && timeMs > event.endMs + TAIL_MS) { seek(event.startMs - LEAD_MS); return; }
+  $("clock").textContent = `${t.toFixed(2)} s`;
+  $("scrub").value = String(t);
+  const height = Math.min(560, window.innerHeight - 220);
+  video.style.height = `${height}px`;
+  const frame = ReplayPlayer.frameAt(state.v0, timeMs) || state.v0.frames[0];
+  const step = $("step");
+  ReplayPlayer.render(step.getContext("2d"), frame, { scale: size(step, frame.viewport, height), images: state.images.v0, touches: ReplayPlayer.touchesNear(state.v0, timeMs, 400) });
+  const vp = state.v1.frames[0].viewport;
+  const v1 = $("v1");
+  renderAt(v1.getContext("2d"), state.v1, timeMs, { scale: size(v1, vp, height), images: state.images.v1 });
+  const v1m = $("v1m");
+  renderAt(v1m.getContext("2d"), state.v1, timeMs, { scale: size(v1m, vp, height), images: state.images.v1, animators: state.animators });
+}
+
+async function loadRun(index) {
+  const load = ++loading;
+  run = manifest.runs[index];
+  video.pause();
+  const text = await (await fetch(run.logs)).text();
+  if (load !== loading) return;
+  const v0 = ReplayPlayer.buildTimeline(ReplayPlayer.parseOtlpLogs(text), run.sessionId);
+  const v1 = M.buildTimeline(M.toReplayRecords(M.parseOtlpJson(text)), run.sessionId);
+  const images = { v0: await loadImages(v0.resources), v1: await loadImages(v1.resources) };
+  const animators = [...manifest.models.map((m) => M.MOTION_MODELS[m]), M.declaredAnimator];
+  state = { v0, v1, images, animators };
+  $("models").textContent = manifest.models.join(", ");
+  $("cap-rec").textContent = `run ${run.id} · ${run.label}`;
+  video.src = run.video;
+  await new Promise((done) => { if (video.readyState >= 1) done(); else video.onloadedmetadata = done; });
+  $("scrub").max = String(video.duration);
+  const classes = [...new Set(run.events.map((e) => e.motion))].sort();
+  const wanted = new URLSearchParams(location.search).get("motion");
+  $("motion").replaceChildren(new Option("all", "all"), ...classes.map((c) => new Option(c, c, c === wanted, c === wanted)));
+  listEvents();
+}
+
+function tick() {
+  draw();
+  if (video.paused) looping = false;
+  else requestAnimationFrame(tick);
+}
+
+function onVideoFrame(now, frame) {
+  draw(frame.mediaTime);
+  video.requestVideoFrameCallback(onVideoFrame);
+}
+
+if (!M.MOTION_MODELS) throw new Error("v1/ is a V1 core build without motion models; build dev/session-replay-viewer-motion into it");
+manifest = await (await fetch(new URLSearchParams(location.search).get("manifest") || "data/motion.json")).json();
+const wantedApp = new URLSearchParams(location.search).get("app");
+manifest.runs.forEach((r, i) => $("app").append(new Option(r.app, String(i), r.app === wantedApp, r.app === wantedApp)));
+$("app").onchange = () => loadRun(Number($("app").value));
+$("motion").onchange = listEvents;
+$("play").onclick = () => { if (video.paused) { video.playbackRate = Number($("speed").value); video.play(); } else video.pause(); };
+$("speed").onchange = () => { video.playbackRate = Number($("speed").value); };
+$("scrub").oninput = () => { video.currentTime = Number($("scrub").value); draw(); };
+$("prev-frame").onclick = () => { video.pause(); video.currentTime = Math.max(0, video.currentTime - FRAME_S); };
+$("next-frame").onclick = () => { video.pause(); video.currentTime = video.currentTime + FRAME_S; };
+video.onplay = () => { $("play").textContent = "Pause"; if (!FRAME_CALLBACKS && !looping) { looping = true; requestAnimationFrame(tick); } };
+video.onpause = () => { $("play").textContent = "Play"; draw(); };
+if (FRAME_CALLBACKS) video.requestVideoFrameCallback(onVideoFrame);
+video.onseeked = () => draw();
+window.addEventListener("resize", () => draw());
+await loadRun(Math.max(0, Number($("app").value)));
+</script>
+</body>
+</html>

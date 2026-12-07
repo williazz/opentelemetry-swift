@@ -5,8 +5,9 @@
 For each class it counts events and apps, the captured replay records inside each event's motion, the
 recording's own timing (from the action to 10 % and to 90 % of the motion's progress), and per viewer the
 median held share, the share of events whose motion the replay misses, the median |lag|, the median progress
-error and relative velocity error, and a severity (the median progress error, counting a missed motion as 1), with order-statistic 95 % confidence intervals for the medians. Classes rank by
-events per tour times the --rank-viewer's severity. Writes
+error and relative velocity error, a severity (the median progress error over events the replay shows at all) and the share it misses, with order-statistic 95 % confidence intervals for the medians. Classes rank by
+events per tour times the --rank-viewer's severity, and separately by missed events per tour, which no
+viewer can fix. Writes
 <out>/classes.csv, <out>/events.csv and <out>/classes.md.
 """
 from __future__ import annotations
@@ -126,10 +127,12 @@ def main() -> None:
             out[f"{v}_abs_lag_ms"] = median_ci([abs(r[f"{v}_lag_ms"]) for r in rows if r.get(f"{v}_lag_ms") is not None])
             out[f"{v}_progress_err"] = median_ci([r.get(f"{v}_progress_error") for r in rows])
             out[f"{v}_rel_vel_err"] = median_ci([r.get(f"{v}_relative_velocity_error") for r in rows])
-            severity = [1.0 if r.get(f"{v}_missing") else r.get(f"{v}_progress_error") for r in rows]
-            severity = [s for s in severity if s is not None]
-            out[f"{v}_severity"] = round(fx.quantile(severity, 0.5), 3) if severity else None
+            captured = [r[f"{v}_progress_error"] for r in rows if not r.get(f"{v}_missing") and r.get(f"{v}_progress_error") is not None]
+            out[f"{v}_severity"] = round(fx.quantile(captured, 0.5), 3) if captured else None
+            out[f"{v}_missing_share"] = round(sum(missing) / len(missing), 3) if missing else None
         out["rank_score"] = round(out["per_tour"] * (out.get(f"{args.rank_viewer}_severity") or 0), 3)
+        out["missed_per_tour"] = round(out["per_tour"] * (out.get(f"{args.rank_viewer}_missing_share") or 0), 3)
+        out["missed_by_app"] = " ".join(f"{a}:{sum(1 for r in rows if r['app'] == a and r.get(f'{args.rank_viewer}_missing'))}/{sum(1 for r in rows if r['app'] == a)}" for a in apps)
         classes.append(out)
     classes.sort(key=lambda c: -c["rank_score"])
     with (args.out / "classes.csv").open("w", newline="") as handle:
@@ -137,7 +140,7 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(classes)
     cols = ["motion", "events", "apps", "per_tour", "records_in_motion", "motion_ms", "to90_ms"] + \
-        [f"{v}_{k}" for v in viewers for k in ("held", "missing", "abs_lag_ms", "progress_err", "severity")] + ["rank_score"]
+        [f"{v}_{k}" for v in viewers for k in ("held", "missing", "abs_lag_ms", "progress_err", "severity")] + ["rank_score", "missed_per_tour", "missed_by_app"]
     lines = [f"Runs: {total_runs} ({', '.join(f'{a} {n}' for a, n in sorted(runs_per_app.items()))}). Medians with 95 % CIs.", "",
              "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
     lines += ["| " + " | ".join(str(c.get(k, "")) for k in cols) + " |" for c in classes]

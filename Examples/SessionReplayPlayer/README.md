@@ -6,6 +6,7 @@ The player rebuilds frames from `session.replay.*` OpenTelemetry log records, ex
 | --- | --- |
 | `index.html` | Plays a logs file in the browser, with a session picker, scrubber, frame list and cost figures. |
 | `compare.html` | Plays a screen recording beside the replay rebuilt from the same session, on one clock. |
+| `motion.html` | Plays each scenario step's motion, filtered by class, beside V0 step, the V1 tween and V1 with its motion models, with each one's progress error and held share from `eval/motion_audit.py`. `demo/build_motion.py` writes its `data/motion.json`. |
 | `render.js` | Writes PNG frames from a logs file, for diffs and CI. |
 | `otlp_receiver.py` | An OTLP/HTTP logs receiver that writes each request to `<run>/logs.jsonl`. |
 | `drive/`, `eval/` | Drives the HackerNewsDemo app on a Revyl simulator and scores the replay against its recording ([eval README](eval/README.md)). |
@@ -35,7 +36,7 @@ http://localhost:8765/compare.html?logs=eval/fixtures/synthetic/logs.jsonl&video
 
 ## Check live sync
 
-`npm run test:sync` plays `h2h.html` and `compare.html` in headless Chromium and WebKit on a synthetic session whose every record and video frame carries a colour code, and fails when the replay drifts from the presented frame. [Time sync](eval/README.md#primary-metrics) explains the metrics and the bar. `h2h.html` imports the V1 renderer from `v1/`, the `packages/core` build of `dev/session-replay-viewer`; CI builds it there.
+`npm run test:sync` plays `h2h.html` and `compare.html` in headless Chromium and WebKit on a synthetic session whose every record and video frame carries a colour code, and fails when the replay drifts from the presented frame. [Time sync](eval/README.md#primary-metrics) explains the metrics and the bar. `h2h.html` imports the V1 renderer from `v1/`, the `packages/core` build of `dev/session-replay-viewer`; CI builds it there. The before/after view in `compare.html` uses it too: its Replay menu picks V0 step, the V1 tween (default) or, when `v1/` is a build of `dev/session-replay-viewer-motion`, V1 with its opt-in motion models, which `motion.html` needs.
 
 ## Build a demo site
 

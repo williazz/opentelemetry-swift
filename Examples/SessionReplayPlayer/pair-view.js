@@ -1,5 +1,6 @@
 // Before/after view for the capture-hole study: each run's Revyl recording beside its replay, one clock
-// for both pairs, and each run's walk gaps marked. Needs replay-player.js loaded as ReplayPlayer.
+// for both pairs, and each run's walk gaps marked. Needs replay-player.js loaded as ReplayPlayer for the
+// step viewer, and the V1 core build in v1/ for the V1 tween, and for its motion models when the build has them.
 // An entry is {app, before, after}; each run is {id, label, sessionId, logs, video, videoStartEpochMs,
 // endEpochMs, taps, walks, holes: [{startMs, endMs, sdkMs}], longestWalkGapMs} from demo/build_holes.py.
 const HOLE_MS = 1000, SYNC_SEEK_S = 0.25, FRAME_CALLBACKS = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
@@ -72,7 +73,17 @@ export async function mountPairView(root, entry) {
     images[s] = await loadImages(timelines[s].resources);
   }
   const recordTimes = Object.fromEntries(sides.map((s) => [s, timelines[s].frames.map((f) => f.timeMs)]));
+  const V1 = await import("./v1/index.js"), { renderAt } = await import("./v1/render.js");
+  const v1 = {}, v1Images = {};
+  for (const [i, s] of sides.entries()) {
+    v1[s] = V1.buildTimeline(V1.toReplayRecords(V1.parseOtlpJson(texts[i])), runs[s].sessionId);
+    v1Images[s] = await loadImages(v1[s].resources);
+  }
+  const models = V1.MOTION_MODELS ? [V1.MOTION_MODELS.scroll, V1.MOTION_MODELS.transition] : null;
+  const ANIMATORS = { step: null, v1: undefined, v1m: models && [...models, V1.declaredAnimator] };
 
+  const viewer = el("select", { title: "How the replay fills the time between records" });
+  for (const [v, label] of [["step", "V0 step"], ["v1", "V1 tween"], ...(models ? [["v1m", "V1 + motion models"]] : [])]) viewer.append(new Option(label, v, v === "v1", v === "v1"));
   const play = el("button", { text: "Play" }), speed = el("select");
   for (const v of ["0.25", "0.5", "1", "2", "4"]) speed.append(new Option(v, v, v === "1", v === "1"));
   const prevGap = el("button", { text: "◀ gap", title: "Seek to the previous walk gap over 1 s, in either run" });
@@ -98,9 +109,9 @@ export async function mountPairView(root, entry) {
           `longest with the app's main thread blocking: ${wall} s`), status));
   });
   root.append(el("div", { class: "pv" },
-    el("div", { class: "pv-row" }, play, el("label", { text: "Speed" }), speed, prevGap, nextGap, clock),
+    el("div", { class: "pv-row" }, play, el("label", { text: "Speed" }), speed, el("label", { text: "Replay" }), viewer, prevGap, nextGap, clock),
     el("div", { class: "pv-track" }, scrub, lanes),
-    el("p", { class: "pv-legend", text: "Two runs of the same scripted session, before and after the capture-hole fix, each beside its own Revyl recording. The before recording drives the clock; the after run follows it tap by tap. Under each replay: the time since the SDK last walked the screen, and since its newest replay record. A walk gap over 1 s that the SDK chose (not the app blocking its own main thread), when it did not look at the screen at all, is marked in vermilion here and on the lanes above (before on top, after below; grey ticks are walks). A screen that doesn't change between walks sends no record, so record age alone isn't a hole." }),
+    el("p", { class: "pv-legend", text: "Two runs of the same scripted session, before and after the capture-hole fix, each beside its own Revyl recording. The before recording drives the clock; the after run follows it tap by tap. Under each replay: the time since the SDK last walked the screen, and since its newest replay record. A walk gap over 1 s that the SDK chose (not the app blocking its own main thread), when it did not look at the screen at all, is marked in vermilion here and on the lanes above (before on top, after below; grey ticks are walks). A screen that doesn't change between walks sends no record, so record age alone isn't a hole. Replay picks how the replay fills the time between records: V0 step holds each record until the next, V1 tween (the viewer's default) blends them, and V1 + motion models also re-times each blend from the recorded touches: drags scroll with the finger and decelerate, taps start UIKit's transition spring." }),
     el("div", { class: "pv-grid" }, ...pairs)));
 
   const B = runs.before, A = runs.after, vb = cells.before.video, va = cells.after.video;
@@ -147,7 +158,8 @@ export async function mountPairView(root, entry) {
       canvas.style.width = `${Math.round(frame.viewport.width * scale)}px`; canvas.style.height = `${Math.round(height)}px`;
       video.style.height = `${Math.round(height)}px`;
     }
-    ReplayPlayer.render(canvas.getContext("2d"), frame, { scale: scale * devicePixelRatio, images: images[s], touches: ReplayPlayer.touchesNear(timeline, timeMs, 400) });
+    if (viewer.value === "step") ReplayPlayer.render(canvas.getContext("2d"), frame, { scale: scale * devicePixelRatio, images: images[s], touches: ReplayPlayer.touchesNear(timeline, timeMs, 400) });
+    else renderAt(canvas.getContext("2d"), v1[s], timeMs, { scale: scale * devicePixelRatio, images: v1Images[s], animators: ANIMATORS[viewer.value] });
     const walk = lastAtOrBefore(runs[s].walks, timeMs), record = lastAtOrBefore(recordTimes[s], timeMs);
     const walkAge = walk == null ? null : timeMs - walk, recordAge = record == null ? null : timeMs - record;
     const hole = runs[s].holes.find((h) => h.startMs <= timeMs && timeMs < h.endMs);
@@ -191,6 +203,7 @@ export async function mountPairView(root, entry) {
   vb.onplay = () => { play.textContent = "Pause"; if (!FRAME_CALLBACKS && !looping) { looping = true; requestAnimationFrame(tick); } };
   vb.onpause = () => { play.textContent = "Play"; va.pause(); drawBefore(); drawAfter(); };
   vb.onended = () => va.pause();
+  viewer.onchange = () => { drawBefore(); drawAfter(); };
   speed.onchange = () => { vb.playbackRate = Number(speed.value); va.playbackRate = Number(speed.value); };
   scrub.oninput = () => { vb.currentTime = Number(scrub.value); drawBefore(); };
   const nowMs = () => B.videoStartEpochMs + vb.currentTime * 1000;
