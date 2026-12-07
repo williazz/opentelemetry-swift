@@ -94,13 +94,17 @@ def score_flap(run_dir):
     events = sorted((r for r in logs if r["event_name"] == "network.change"), key=lambda r: r["time_ns"])
     changes = timeline[1:]
     isolated = [c for c in changes if not (window and window[0] <= c[0] <= window[1])]
-    matched, errors, delays = 0, [], []
+    commands = [a for a in info.get("actions", []) if a["action"] in ("net-down", "net-up") and not a.get("flap")]
+    matched, errors, command_lags, delays = 0, [], [], []
     for at, state in isolated:
         candidates = [e for e in events if e["attributes"].get(TYPE) == state and abs(e["time_ns"] - at) <= MATCH_NS]
         if candidates:
             event = min(candidates, key=lambda e: abs(e["time_ns"] - at))
             matched += 1
             errors.append((event["time_ns"] - at) / 1e6)
+            before = [a for a in commands if a["requested_ns"] <= event["time_ns"]]
+            if before:
+                command_lags.append((event["time_ns"] - before[-1]["returned_ns"]) / 1e6)
     true_events, chained = 0, 0
     previous = state_at(timeline, events[0]["time_ns"] - MATCH_NS) if events else None
     for event in events:
@@ -116,7 +120,7 @@ def score_flap(run_dir):
         "n": len(events), "in_flap": len(in_flap), "flap_changes": len(changes) - len(isolated),
         "isolated_changes": len(isolated), "isolated_reported": matched, "true": true_events, "chained": chained,
         "last_matches_final": bool(events) and events[-1]["attributes"].get(TYPE) == timeline[-1][1],
-        "start_errors_ms": errors, "emission_delays_ms": delays,
+        "start_errors_ms": errors, "command_lags_ms": command_lags, "emission_delays_ms": delays,
         "duration_s": (info["record_ended_ns"] - info["record_started_ns"]) / 1e9,
     }
     return result
@@ -160,6 +164,7 @@ def summarize(flaps, costs):
         "flap_changes_per_run": stats.summary([e["flap_changes"] for e in events]),
         "last_matches_final": sum(1 for e in events if e["last_matches_final"]),
         "start_error_ms": stats.summary(sorted(x for e in events for x in e["start_errors_ms"])),
+        "command_lag_ms": stats.summary(sorted(x for e in events for x in e["command_lags_ms"])),
         "emission_delay_ms": stats.summary(sorted(x for e in events for x in e["emission_delays_ms"])),
     }
     if costs:
