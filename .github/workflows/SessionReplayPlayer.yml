@@ -25,10 +25,11 @@ jobs:
           ref: dev/session-replay-viewer
           path: viewer
           persist-credentials: false
-      - name: Build the V1 renderer the head-to-head page imports
+      - name: Build the V1 renderer the head-to-head page imports, beside the player element it plays in
         run: |
           npx --yes -p typescript@5.9.3 tsc -p "$GITHUB_WORKSPACE/viewer/web/session-replay/packages/core/tsconfig.json"
           cp -r "$GITHUB_WORKSPACE/viewer/web/session-replay/packages/core/dist" v1
+          cp "$GITHUB_WORKSPACE/viewer/web/session-replay/embed/otel-session-replay.js" v1/
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - name: Live sync on Chromium and WebKit

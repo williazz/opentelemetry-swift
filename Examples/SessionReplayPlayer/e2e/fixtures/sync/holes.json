@@ -1,0 +1,41 @@
+[
+ {
+  "app": "sync",
+  "before": {
+   "id": "sync",
+   "label": "sync fixture",
+   "sessionId": "sync-fixture",
+   "revylSessionId": "sync-fixture",
+   "logs": "e2e/fixtures/sync/logs.jsonl",
+   "video": "e2e/fixtures/sync/recording.webm",
+   "videoStartEpochMs": 1764999999500,
+   "endEpochMs": 1765000060000,
+   "taps": [
+    1765000000000
+   ],
+   "walks": [],
+   "holes": [],
+   "longestSdkGapMs": 0,
+   "longestWalkGapMs": 0,
+   "arm": "before"
+  },
+  "after": {
+   "id": "sync",
+   "label": "sync fixture",
+   "sessionId": "sync-fixture",
+   "revylSessionId": "sync-fixture",
+   "logs": "e2e/fixtures/sync/logs.jsonl",
+   "video": "e2e/fixtures/sync/recording.webm",
+   "videoStartEpochMs": 1764999999500,
+   "endEpochMs": 1765000060000,
+   "taps": [
+    1765000000000
+   ],
+   "walks": [],
+   "holes": [],
+   "longestSdkGapMs": 0,
+   "longestWalkGapMs": 0,
+   "arm": "after"
+  }
+ }
+]

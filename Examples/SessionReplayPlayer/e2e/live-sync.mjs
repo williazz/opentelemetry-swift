@@ -65,6 +65,7 @@ const KINDS = {
   h2h: { video: "#video", canvas: "#c0v0", scrub: "#scrub", play: "#play", speed: "#speed", manifestParam: "manifest", manifestDefault: "data/h2h.json" },
   compare: { video: "#video", canvas: "#screen", scrub: "#scrub", play: "#play", speed: "#speed", manifestParam: "manifest", manifestDefault: "data/runs.json" },
   element: { video: "#video", element: "otel-session-replay", scrub: "#scrub", play: "#play", speed: "#speed", manifestParam: "manifest", manifestDefault: "runs.json" },
+  pair: { video: "#pairs video", element: "#pairs otel-session-replay", pair: true, viewer: "#pairs .pv-viewer", manifestParam: "manifest", manifestDefault: "data/holes.json" },
 };
 
 /** Browser side: installs the sampler. Runs inside the page. */
@@ -79,7 +80,8 @@ async function installProbe({ kind, decode, palette }) {
   };
   const params = new URLSearchParams(location.search);
   const manifest = await (await fetch(params.get(kind.manifestParam) || kind.manifestDefault)).json();
-  const entry = kind.manifestDefault.includes("h2h")
+  const entry = kind.pair ? (manifest.find((a) => a.app === params.get("run")) ?? manifest[0]).after
+    : kind.manifestDefault.includes("h2h")
     ? manifest.find((a) => a.app === params.get("app")) ?? manifest[0]
     : manifest.find((r) => r.id === params.get("run")) ?? manifest[0];
   const startMs = entry.videoStartEpochMs;
@@ -245,22 +247,31 @@ export function analyse({ samples, marks, waits = [], seeks = [], startMs, frame
 export async function measure(page, server, { url, kind = "h2h", decode = "palette", browserName = "chromium", palette = null }) {
   const k = KINDS[kind];
   await page.goto(`${server.url}/${url}`);
-  await page.waitForFunction((sel) => { const v = document.querySelector(sel.video), s = document.querySelector(sel.scrub);
+  await page.waitForFunction((sel) => { const v = document.querySelector(sel.video), s = sel.scrub ? document.querySelector(sel.scrub) : null;
     const c = sel.element ? document.querySelector(sel.element)?.shadowRoot?.querySelector("canvas") : document.querySelector(sel.canvas);
-    return v && v.readyState >= 2 && c && c.width > 0 && Number(s.max) > 0; }, k, { timeout: 60_000 });
+    const r = sel.element ? document.querySelector(sel.element) : null;
+    const ready = s ? Number(s.max) > 0 : !!r && r.duration > 0 && r.syncedMedia === v;
+    return v && v.readyState >= 2 && c && c.width > 0 && ready; }, k, { timeout: 60_000 });
+  if (k.viewer) await page.selectOption(k.viewer, "step");
   await page.evaluate(installProbe, { kind: k, decode, palette });
   const wall = () => page.evaluate(() => performance.now());
   const marks = [];
   const disrupt = async (event, action) => { const at = await wall(); await action(); marks.push({ event, wall: at, endWall: await wall() }); };
-  const scrubTo = (seconds) => page.evaluate(([sel, s]) => { const el = document.querySelector(sel); el.value = String(s); el.dispatchEvent(new Event("input", { bubbles: true })); }, [k.scrub, seconds]);
-  const min = await page.evaluate((sel) => Number(document.querySelector(sel).min), k.scrub);
-  const max = await page.evaluate((sel) => Number(document.querySelector(sel).max), k.scrub);
+  const part = (name) => `${k.element} [part~="${name}"]`;
+  const wake = async () => { const box = await page.locator(k.element).boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3); await page.mouse.move(box.x + box.width / 2 + 4, box.y + box.height / 3); };
+  const scrubTo = k.scrub
+    ? (seconds) => page.evaluate(([sel, s]) => { const el = document.querySelector(sel); el.value = String(s); el.dispatchEvent(new Event("input", { bubbles: true })); }, [k.scrub, seconds])
+    : (seconds) => page.evaluate(([sel, s]) => document.querySelector(sel).seek(s), [k.element, seconds]);
+  const setSpeed = k.speed ? () => page.selectOption(k.speed, "2")
+    : async () => { await wake(); await page.click(part("speed")); await page.click(`${part("speed-menu")} [data-rate="2"]`); };
+  const min = k.scrub ? await page.evaluate((sel) => Number(document.querySelector(sel).min), k.scrub) : 0;
+  const max = await page.evaluate((sel) => (sel.scrub ? Number(document.querySelector(sel.scrub).max) : document.querySelector(sel.element).duration), k);
   await scrubTo(min + 0.5);
-  await page.click(k.play);
+  await page.click(k.play ?? part("play-button"));
   await page.waitForTimeout(4000);
   await disrupt("seek", () => scrubTo(min + (max - min) * 0.3));
   await page.waitForTimeout(3000);
-  await disrupt("speed", () => page.selectOption(k.speed, "2"));
+  await disrupt("speed", setSpeed);
   await page.waitForTimeout(3000);
   if (browserName === "chromium") {
     const cdp = await page.context().newCDPSession(page);
