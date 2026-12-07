@@ -112,6 +112,9 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   } | null = null;
   #resizeObserver: ResizeObserver | null = null;
   #onVisibility = () => this.#handleVisibility();
+  #media: HTMLMediaElement | null = null;
+  #mediaStartMs = 0;
+  #mediaListeners: AbortController | null = null;
 
   // Attribute-backed properties
 
@@ -185,15 +188,18 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     if (!(rate > 0) || !Number.isFinite(rate)) return;
     this.#rate = rate;
     if (this.#clock) this.#clock.playbackRate = rate;
+    if (this.#media && this.#media.playbackRate !== rate) this.#media.playbackRate = rate;
     if (this.#ui) this.#syncSpeedSelect();
     if (this.getAttribute("speed") !== String(rate)) this.setAttribute("speed", String(rate));
   }
 
   get paused(): boolean {
+    if (this.#media) return this.#media.paused;
     return !this.#clock?.playing;
   }
 
   get ended(): boolean {
+    if (this.#media) return this.#media.ended;
     return !!this.#clock?.ended;
   }
 
@@ -228,6 +234,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   }
 
   play(): Promise<void> {
+    if (this.#media) return this.#media.play();
     if (!this.#clock) {
       this.#autoplayPending = true;
       return Promise.resolve();
@@ -243,6 +250,10 @@ export class OtelSessionReplayElement extends HTMLElementBase {
 
   pause(): void {
     this.#autoplayPending = false;
+    if (this.#media) {
+      this.#media.pause();
+      return;
+    }
     if (!this.#clock?.playing) return;
     this.#clock.pause();
     this.#emit("pause");
@@ -255,7 +266,69 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     if (!this.#clock || !Number.isFinite(seconds)) return;
     this.#clock.seek(this.#clock.startMs + seconds * 1000);
     this.#lastTimeUpdate = -Infinity;
+    if (this.#media) {
+      this.#media.currentTime = Math.max(0, (this.#clock.time() - this.#mediaStartMs) / 1000);
+      this.#draw(this.#clock.time());
+    } else this.#draw();
+  }
+
+  /**
+   * Plays in step with `media`, such as the screen recording of the same session: the replay shows session
+   * time `startEpochMs + media.currentTime * 1000`, drawn on each video frame the media presents, and
+   * `play()`, `pause()`, `seek()` and `playbackRate` act on the media. The element's own clock stops, so the
+   * two can't drift apart through buffering, a hidden tab or a speed change. `null` returns to the element's
+   * own clock at the time shown.
+   */
+  syncTo(media: HTMLMediaElement | null, options?: { startEpochMs: number }): void {
+    this.#mediaListeners?.abort();
+    this.#mediaListeners = null;
+    this.#media = null;
+    if (!media) {
+      this.#syncPlayButton();
+      return;
+    }
+    if (!options || !Number.isFinite(options.startEpochMs)) throw new TypeError("syncTo needs options.startEpochMs, the session time at media time 0");
+    this.#clock?.pause();
+    this.#pausedByVisibility = false;
+    this.#media = media;
+    this.#mediaStartMs = options.startEpochMs;
+    const listeners = (this.#mediaListeners = new AbortController());
+    const on = (type: string, handler: () => void) => media.addEventListener(type, handler, { signal: listeners.signal });
+    on("play", () => {
+      this.#emit("play");
+      this.#syncPlayButton();
+      if (!("requestVideoFrameCallback" in media)) this.#startLoop();
+    });
+    on("pause", () => {
+      this.#emit("pause");
+      this.#syncPlayButton();
+      this.#draw();
+    });
+    on("ended", () => {
+      this.#syncPlayButton();
+      this.#emit("ended");
+    });
+    on("seeked", () => this.#draw());
+    on("ratechange", () => {
+      if (media.playbackRate > 0) this.playbackRate = media.playbackRate;
+    });
+    if ("requestVideoFrameCallback" in media) {
+      const video = media as HTMLVideoElement;
+      const onFrame = (_now: number, frame: VideoFrameCallbackMetadata) => {
+        if (this.#media !== video) return;
+        this.#draw(this.#mediaSessionMs(frame.mediaTime));
+        video.requestVideoFrameCallback(onFrame);
+      };
+      video.requestVideoFrameCallback(onFrame);
+    }
+    if (media.playbackRate > 0) this.playbackRate = media.playbackRate;
+    this.#syncPlayButton();
     this.#draw();
+  }
+
+  /** The media this element follows, or `null` when it plays on its own clock. */
+  get syncedMedia(): HTMLMediaElement | null {
+    return this.#media;
   }
 
   /** (Re)loads `source` or `src`. Called for you when either changes. */
@@ -306,7 +379,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     document.removeEventListener("visibilitychange", this.#onVisibility);
     cancelAnimationFrame(this.#frameRequest);
     this.#frameRequest = 0;
-    if (this.#clock?.playing) this.pause();
+    if (this.#clock?.playing && !this.#media) this.pause();
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, value: string | null): void {
@@ -463,6 +536,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   }
 
   #handleVisibility(): void {
+    if (this.#media) return;
     if (document.visibilityState === "hidden") {
       if (this.#clock?.playing) {
         this.pause();
@@ -479,7 +553,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     const step = () => {
       this.#frameRequest = 0;
       this.#draw();
-      if (this.#clock?.playing) this.#frameRequest = requestAnimationFrame(step);
+      if (this.#media ? !this.#media.paused : this.#clock?.playing) this.#frameRequest = requestAnimationFrame(step);
       else if (this.#clock?.ended) {
         this.#syncPlayButton();
         this.#emit("ended");
@@ -488,12 +562,18 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     this.#frameRequest = requestAnimationFrame(step);
   }
 
-  #draw(): void {
+  #mediaSessionMs(mediaSeconds: number): number {
+    return this.#mediaStartMs + mediaSeconds * 1000;
+  }
+
+  #draw(sessionMs?: number): void {
     const ui = this.#ui;
     const timeline = this.#timeline;
     const clock = this.#clock;
     if (!ui || !timeline || !clock) return;
+    if (this.#media) clock.seek(sessionMs ?? this.#mediaSessionMs(this.#media.currentTime));
     const now = clock.time();
+    const playing = !this.paused;
     const ctx = ui.canvas.getContext("2d");
     let state: PlaybackState | null;
     if (ctx && ui.canvas.width) {
@@ -512,10 +592,10 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     if (state.screen !== this.#lastScreen) {
       const firstScreen = this.#lastScreen === undefined;
       this.#lastScreen = state.screen;
-      if (!firstScreen || !clock.playing) this.#emit("screenchange");
+      if (!firstScreen || !playing) this.#emit("screenchange");
     }
     const wall = performance.now();
-    if (wall - this.#lastTimeUpdate >= 250 || !clock.playing) {
+    if (wall - this.#lastTimeUpdate >= 250 || !playing) {
       this.#lastTimeUpdate = wall;
       this.#emit("timeupdate");
     }
@@ -548,7 +628,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
 
   #syncPlayButton(): void {
     if (!this.#ui) return;
-    const playing = !!this.#clock?.playing;
+    const playing = !!this.#clock && !this.paused;
     this.#ui.play.textContent = playing ? "Pause" : "Play";
     this.#ui.play.setAttribute("aria-label", playing ? "Pause" : "Play");
   }

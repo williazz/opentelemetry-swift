@@ -59,6 +59,8 @@ flowchart LR
   - : An array of `SessionSummary` (`id`, `records`, `startMs`, `endMs`), every session in the loaded records.
 - `timeline` Read only
   - : The `Timeline` being played, or `null`.
+- `syncedMedia` Read only
+  - : The `HTMLMediaElement` passed to `syncTo()`, or `null`.
 
 ## Methods
 
@@ -70,6 +72,8 @@ flowchart LR
   - : Moves to `seconds` since the first frame, clamped to the session.
 - `load()`
   - : Reloads `source`, or `src`. Called for you when either changes.
+- `syncTo(media, { startEpochMs })`
+  - : Plays in step with `media`, an `HTMLMediaElement` such as the screen recording of the same session. The replay shows session time `startEpochMs + media.currentTime * 1000`, drawn at the media time of each frame a video presents, so buffering, a hidden tab or a speed change can't pull the two apart. `play()`, `pause()`, `seek()`, `playbackRate`, `paused` and `ended` then act on the media. `syncTo(null)` returns to the element's own clock.
 
 ## Events
 
