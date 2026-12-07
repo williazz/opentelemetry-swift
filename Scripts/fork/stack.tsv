@@ -28,3 +28,4 @@ branch	dev/crash-accuracy	fix(crash): drop false crashes after kills, symbolicat
 branch	dev/network-connectivity	feat(network): add connectivity to every signal and network.change	-
 patch	navhangfix
 patch	fossaguard
+patch	runnerfix

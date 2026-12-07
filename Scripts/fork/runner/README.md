@@ -1,0 +1,52 @@
+# Fork CI runners
+
+The fork's macOS CI jobs run on self-hosted GitHub Actions runners on Revyl Macs, because GitHub-hosted macOS runners stopped picking up the fork's jobs ("The job was not acquired by Runner of type hosted").
+
+## Pool
+
+There are nine Revyl persistent computers, `otel-ci-mac-1` through `otel-ci-mac-9`, labelled `purpose=otel-swift-fork-ci` in the Revyl Benchmarks org. Each one runs one runner under the same name. Nine runners fit a full Build and Test run (eight macOS jobs) and Integration Tests (one) side by side. Each Mac runs one runner because the workflows each pick "the first device of the newest runtime": two jobs on the same Mac could both pick the same simulator.
+
+Each Mac has:
+- an M5 Pro host with 11 vCPU;
+- macOS 26.6;
+- `/Applications/Xcode_27.2.app`;
+- iOS, tvOS, watchOS, visionOS and macOS SDKs, with simulator runtimes for iOS 18.5 to 27.2 and for tvOS, watchOS and visionOS 27.2.
+
+`setup-mac.sh` deletes the iOS 27 simulator devices, so jobs use iOS 26.5, which is also what GitHub's `macos-26` image uses. iOS 27 rejects the integration suite's content-available-only push with "Notification has no user visible content" (UNErrorDomain 1401).
+
+## Routing
+
+Each runner has the labels `self-hosted`, `macOS`, `ARM64`, `revyl-mac` and `macos-latest`. Two things send jobs to them:
+- **main and candidates.** The `fix(fork)` patch `runnerfix` changes `runs-on` in Build and Test and Integration Tests to `${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}`. The repository variable `FORK_MACOS_RUNNER` is `revyl-mac`, so those jobs only run on these Macs. To go back to GitHub-hosted runners, delete the variable.
+- **Every other branch.** Items cut from upstream main still ask for `macos-latest`, and a self-hosted runner with that label picks those jobs up. The same goes for CodeQL's macOS job. While GitHub's own runners are starved, these jobs land here.
+
+## Security
+
+The fork is public, and a runner with the `macos-latest` label would also pick up a pull request's jobs. The repository therefore sets "Require approval for fork pull request workflows" to **all external contributors** (`PUT /repos/williazz/opentelemetry-swift/actions/permissions/fork-pr-contributor-approval`, `approval_policy=all_external_contributors`). A pull request from anyone without write access runs nothing until williazz approves it. Push, `workflow_dispatch` and `schedule` runs come only from people with write access, which today is williazz alone. Before approving a fork pull request's workflows, read its diff: approved code runs on these Macs with the runner's access.
+
+## Keeping them up
+
+A Revyl persistent computer runs for at most 72 hours. Then it saves its disk and stops, and `revyl computer start` boots the same disk again. The runner is a launchd agent (`./svc.sh install`), so it reconnects to GitHub on its own about two minutes after the Mac boots.
+
+`keep-alive.sh` runs every hour from the Capy automation "otel-swift fork runner keep-alive". It starts stopped Macs, and restarts an idle Mac whose run ends within three hours so it doesn't stop mid-job. It also restarts the runner service where GitHub reports the runner offline.
+
+## Add or re-register a Mac
+
+Use the Revyl Benchmarks API key, and `gh` with admin access to the fork.
+
+```sh
+# 1. A new Mac (skip for an existing one; start it if it's stopped)
+revyl computer create --persistent --name otel-ci-mac-N --label purpose=otel-swift-fork-ci \
+  --timeout 72h --session-profile none --wait --wait-timeout 10m
+ID=$(revyl computer get otel-ci-mac-N --json | jq -r .computer_session_id)
+
+# 2. Register the runner and install it as a service. Rerunning replaces the old registration.
+revyl computer upload "$ID" Scripts/fork/runner/setup-mac.sh setup-mac.sh
+export RUNNER_TOKEN=$(gh api -X POST repos/williazz/opentelemetry-swift/actions/runners/registration-token --jq .token)
+revyl computer exec "$ID" --timeout 20m --env RUNNER_TOKEN --env RUNNER_NAME=otel-ci-mac-N -- bash ./setup-mac.sh
+
+# 3. Check that it's online
+gh api repos/williazz/opentelemetry-swift/actions/runners --jq '.runners[] | [.name, .status, .busy] | @tsv'
+```
+
+To retire a Mac, run `./config.sh remove --token <removal token>` in `~/actions-runner` on it, or delete the runner under Settings → Actions → Runners, then `revyl computer delete otel-ci-mac-N`.
