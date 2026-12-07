@@ -1,12 +1,14 @@
 """Scores how closely a replay follows its recording in motion, at a high sample rate.
 
     python eval/motion_score.py <run_dir> [--viewer step|compose|v1|frames ...] [--v1-bin f] [--frames-dir d] [--fps 30]
+        [--v1-arg=--motion --v1-arg=scroll ...] [--v1-label v1m]
 
 Run score_run.py first: this reads its alignment from eval/summary.json. The recording is sampled
 at --fps; the replay is rendered at the same app-clock times by render.js, stepping between records
 (step) or playing declared animations and scroll samples forward (compose), or by the
 otel-session-replay viewer's renderAt through its CLI (v1, --v1-bin pointing at
-packages/core/bin/otel-session-replay.mjs). --viewer frames scores
+packages/core/bin/otel-session-replay.mjs, with any --v1-arg passed to its render and the result named by
+--v1-label). --viewer frames scores
 PNGs another viewer rendered, listed in <frames-dir>/frames.json as {frames: [{timeMs, file}]};
 each sample takes the latest frame at or before its time.
 
@@ -92,15 +94,16 @@ def p50(values: list[float]) -> float | None:
 
 
 def replay_frames(run_dir: Path, viewer: str, times: list[float], session_id: str, fps: float,
-                  frames_dir: Path | None, v1_bin: Path | None) -> list[str | None]:
+                  frames_dir: Path | None, v1_bin: Path | None, v1_args: tuple[str, ...] = (),
+                  v1_label: str = "v1") -> list[str | None]:
     """The rendered replay frame for each time: rendered here for step, compose and v1, or listed in frames_dir."""
     if viewer == "v1":
         if v1_bin is None:
             raise SystemExit("--viewer v1 needs --v1-bin")
-        frames_dir = run_dir / "eval" / "cache" / f"motion-replay-v1-{fps:g}"
+        frames_dir = run_dir / "eval" / "cache" / f"motion-replay-{v1_label}-{fps:g}"
         frames_dir.mkdir(parents=True, exist_ok=True)
         subprocess.run(["node", str(v1_bin), "render", str(run_dir / "logs.jsonl"), "--output", str(frames_dir),
-                        "--at", ",".join(str(round(t)) for t in times), "--session", session_id, "--no-touches"],
+                        "--at", ",".join(str(round(t)) for t in times), "--session", session_id, "--no-touches", *v1_args],
                        check=True, stdout=subprocess.DEVNULL)
     if viewer in ("frames", "v1"):
         if frames_dir is None:
@@ -121,7 +124,7 @@ def replay_frames(run_dir: Path, viewer: str, times: list[float], session_id: st
 
 
 def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None, screens_path: Path,
-          v1_bin: Path | None = None) -> list[dict[str, Any]]:
+          v1_bin: Path | None = None, v1_args: tuple[str, ...] = (), v1_label: str = "v1") -> list[dict[str, Any]]:
     """Scores each viewer against the recording, reading and preparing each recording frame once."""
     summary = json.loads((run_dir / "eval" / "summary.json").read_text())
     if summary.get("status") != "ok":
@@ -136,7 +139,8 @@ def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None
     geo = Geometry(vp["width"], vp["height"], vp["scale"], info["width"], info["height"], ignore_top)
     samples = [s for s in samples if first_ms <= start + s.pts_ms <= last_ms]
     times = [start + s.pts_ms for s in samples]
-    paths = {v: replay_frames(run_dir, v, times, summary["session_id"], fps, frames_dir, v1_bin) for v in viewers}
+    paths = {v: replay_frames(run_dir, v, times, summary["session_id"], fps, frames_dir, v1_bin, v1_args, v1_label)
+             for v in viewers}
 
     top = geo.top_px_1x
     regions = box_regions(run_dir, summary["session_id"], times, geo, run_dir / "eval" / "cache")
@@ -174,7 +178,7 @@ def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None
                 **{k: None if value is None else round(value, 4) for k, value in pixels.items()},
             })
             previous_video[v], previous_replay_hash[v] = video, replay_hash
-    return [write_result(run_dir, summary, v, fps, rows[v]) for v in viewers]
+    return [write_result(run_dir, summary, v1_label if v == "v1" else v, fps, rows[v]) for v in viewers]
 
 
 def write_result(run_dir: Path, summary: dict[str, Any], viewer: str, fps: float, rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -208,11 +212,14 @@ def main() -> None:
     parser.add_argument("--viewer", choices=["step", "compose", "v1", "frames"], action="append",
                         help="repeat to score several viewers in one pass over the recording (default compose)")
     parser.add_argument("--v1-bin", type=Path)
+    parser.add_argument("--v1-arg", action="append", default=[], help="extra render argument for v1, repeatable")
+    parser.add_argument("--v1-label", default="v1", help="names the v1 result: eval/motion-<label>.json")
     parser.add_argument("--frames-dir", type=Path)
     parser.add_argument("--fps", type=float, default=30.0)
     parser.add_argument("--screens", type=Path, default=Path(__file__).resolve().parent / "screens.json")
     args = parser.parse_args()
-    for result in score(args.run_dir, args.viewer or ["compose"], args.fps, args.frames_dir, args.screens, args.v1_bin):
+    for result in score(args.run_dir, args.viewer or ["compose"], args.fps, args.frames_dir, args.screens, args.v1_bin,
+                        tuple(args.v1_arg), args.v1_label):
         print(json.dumps(result))
 
 

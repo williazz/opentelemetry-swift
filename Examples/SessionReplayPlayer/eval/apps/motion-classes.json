@@ -1,0 +1,253 @@
+{
+ "version": 1,
+ "notes": "Motion class of each scenario step: the transition the step's action starts, and optionally the class of the idle motion that follows it until the next action. Classes: launch (first screen and its loading), scroll (finger drag of a scroll view), programmatic-scroll (scroll-to-top or jump), paging (page or carousel swipe, or a tap that pages), nav-push, nav-pop (back button), back-swipe (interactive pop), sheet (modal or sheet present and dismiss, drag-to-dismiss included), tab, keyboard (show, hide and typing), list-reload, drawer, hero (shared-element route), fade (cross-dissolve, theme change), alert, custom (declared Core Animation, springs, Lottie).",
+ "scenarios": {
+  "icecubes-v1": {
+   "launch, add account sheet and notification prompt": [
+    "launch"
+   ],
+   "decline notifications": [
+    "alert"
+   ],
+   "close add account sheet": [
+    "sheet"
+   ],
+   "scroll timeline": [
+    "scroll"
+   ],
+   "timeline tab scrolls to top": [
+    "programmatic-scroll"
+   ],
+   "open first post": [
+    "nav-push"
+   ],
+   "scroll post": [
+    "scroll"
+   ],
+   "back to timeline": [
+    "nav-pop"
+   ],
+   "open add account sheet": [
+    "sheet"
+   ],
+   "search instances": [
+    "keyboard",
+    "list-reload"
+   ],
+   "close sheet": [
+    "sheet"
+   ],
+   "settings tab": [
+    "tab"
+   ],
+   "scroll settings": [
+    "scroll"
+   ],
+   "timeline tab, sheet returns": [
+    "sheet"
+   ]
+  },
+  "ignite-v1": {
+   "login loads": [
+    "launch"
+   ],
+   "type email": [
+    "keyboard"
+   ],
+   "log in": [
+    "nav-push"
+   ],
+   "lets go": [
+    "nav-push"
+   ],
+   "scroll components": [
+    "scroll"
+   ],
+   "open drawer": [
+    "drawer"
+   ],
+   "jump to toggle variants": [
+    "programmatic-scroll"
+   ],
+   "close drawer": [
+    "drawer"
+   ],
+   "community tab": [
+    "tab"
+   ],
+   "podcast tab": [
+    "tab"
+   ],
+   "scroll episodes": [
+    "scroll"
+   ],
+   "debug tab": [
+    "tab"
+   ],
+   "toggle dark theme": [
+    "fade"
+   ],
+   "back to welcome": [
+    "back-swipe"
+   ]
+  },
+  "wikipedia-v1": {
+   "welcome loads": [
+    "launch"
+   ],
+   "next to privacy": [
+    "paging"
+   ],
+   "next to languages": [
+    "paging"
+   ],
+   "next to topics": [
+    "paging"
+   ],
+   "skip topics": [
+    "sheet"
+   ],
+   "scroll explore feed": [
+    "scroll"
+   ],
+   "search tab": [
+    "tab",
+    "keyboard"
+   ],
+   "type query": [
+    "list-reload"
+   ],
+   "open first result": [
+    "nav-push"
+   ],
+   "scroll article": [
+    "scroll"
+   ],
+   "scroll article back": [
+    "scroll"
+   ],
+   "back to results": [
+    "nav-pop"
+   ],
+   "cancel search": [
+    "keyboard"
+   ],
+   "home tab": [
+    "tab"
+   ]
+  },
+  "tour-v1": {
+   "home loads": [
+    "launch"
+   ],
+   "scroll stories": [
+    "scroll"
+   ],
+   "open first story": [
+    "nav-push"
+   ],
+   "back to home": [
+    "back-swipe"
+   ],
+   "settings tab": [
+    "tab"
+   ],
+   "scroll settings": [
+    "scroll"
+   ],
+   "lab tab": [
+    "tab"
+   ],
+   "images": [
+    "nav-push",
+    "fade"
+   ],
+   "back from images": [
+    "back-swipe"
+   ],
+   "web view": [
+    "nav-push"
+   ],
+   "back from web view": [
+    "back-swipe"
+   ],
+   "animation": [
+    "nav-push",
+    "custom"
+   ],
+   "back from animation": [
+    "back-swipe"
+   ],
+   "sheet": [
+    "sheet"
+   ],
+   "dismiss sheet": [
+    "sheet"
+   ],
+   "keyboard": [
+    "nav-push",
+    "keyboard"
+   ],
+   "type name": [
+    "keyboard"
+   ],
+   "back from keyboard": [
+    "back-swipe"
+   ],
+   "swiftui shapes": [
+    "nav-push",
+    "custom"
+   ],
+   "back from swiftui": [
+    "back-swipe"
+   ],
+   "home tab": [
+    "tab"
+   ]
+  },
+  "wonderous-v1": {
+   "intro loads": [
+    "launch"
+   ],
+   "intro page 2": [
+    "paging"
+   ],
+   "intro page 3": [
+    "paging"
+   ],
+   "enter app": [
+    "fade"
+   ],
+   "carousel to petra": [
+    "paging"
+   ],
+   "open details": [
+    "hero"
+   ],
+   "scroll editorial": [
+    "scroll"
+   ],
+   "photos tab": [
+    "tab"
+   ],
+   "artifacts tab": [
+    "tab"
+   ],
+   "artifact carousel": [
+    "paging"
+   ],
+   "open artifact": [
+    "hero"
+   ],
+   "back from artifact": [
+    "nav-pop"
+   ],
+   "timeline tab": [
+    "tab"
+   ],
+   "back to home": [
+    "nav-pop"
+   ]
+  }
+ }
+}

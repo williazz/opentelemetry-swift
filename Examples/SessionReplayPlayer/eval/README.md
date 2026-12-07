@@ -37,6 +37,9 @@ $PY eval/score_run.py <run_dir> [--screens eval/screens.json] [--align auto|touc
                      [--fps 4] [--search-ms 3000] [--step-ms 50] [--workers 4] [--session id] [--keep-cache]
 $PY eval/aggregate.py <runs_root> [--out DIR]
 node eval/wireframes.js logs.jsonl (--all | --at t1,t2,...) [--session id] [--out file.json]
+$PY eval/motion_audit.py <run_dir> --viewer step|compose|v1|frames [--label name] [--v1-bin f] [--v1-arg=...]
+$PY eval/motion_audit_report.py <run_dir>... --viewers step,v1 [--rank-viewer v1] [--out DIR]
+$PY eval/scroll_smooth.py <run_dir> --viewer step|compose|v1|frames [--label name] [--v1-bin f] [--v1-arg=...]
 ```
 
 ### Parameters
@@ -220,6 +223,21 @@ default) are left out of OCR, replay text, boxes, SSIM and alignment on both sid
     main-thread ms per minute, per walk and as a share, from the last record's
     `st = [walks, main_thread_micros]` minus the first's; app CPU % p50 and p90 from `perf.jsonl`;
     `recording.mp4` bytes per minute of video.
+
+### Motion smoothness
+
+`motion_audit.py` scores how a replay moves, by motion class. [`apps/motion-classes.json`](apps/motion-classes.json)
+gives each scenario step a class (scroll, nav-push, sheet, tab, keyboard and so on), and the step's
+window runs from its action, shifted by the measured video latency, until the motion settles or the
+next action. It aligns the recording itself, as `--align auto` does, so it needs no prior scoring, and
+caches the recording's per-frame series in `eval/audit-video.json`, so later viewers need no recording.
+Every recording frame (60 fps on Revyl) in a window is compared with the replay rendered at the same
+app time: held share (the recording moved, the replay didn't change at all), missed motion, lag of the
+half-way point, and progress error, the mean gap between how far each side has got through the
+motion, from 0 (moves as the recording does) to about 0.5 for a replay that holds and then jumps.
+`motion_audit_report.py` pools events per class and ranks classes by events per tour times the median
+progress error, counting a missed motion as 1. `scroll_smooth.py` measures scroll velocity itself, by
+phase correlation over the middle of the screen, from touch-down to 1.5 s after lift-off.
 
 ### Aggregation
 
