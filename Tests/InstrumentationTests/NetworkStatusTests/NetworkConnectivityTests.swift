@@ -143,6 +143,74 @@
       XCTAssertEqual(exporter.getFinishedLogRecords().map(\.attributes), [["a": .int(1)]])
     }
 
+    // MARK: - network.change
+
+    func testAChangeEmitsAnEventWithTheNewAndThePreviousConnection() throws {
+      let harness = EventHarness(burst: 5, interval: 10)
+      let time = Date(timeIntervalSince1970: 100)
+
+      harness.instrumentation.connectionDidChange(from: lte, to: wifi, at: time)
+
+      let event = try XCTUnwrap(harness.events.first)
+      XCTAssertEqual(harness.events.count, 1)
+      XCTAssertEqual(event.eventName, "network.change")
+      XCTAssertEqual(event.timestamp, time)
+      XCTAssertEqual(event.instrumentationScopeInfo.name, "io.opentelemetry.network-status")
+      XCTAssertEqual(event.attributes, [
+        "network.connection.type": .string("wifi"),
+        "network.connection.previous.type": .string("cell"),
+        "network.connection.previous.subtype": .string("lte")
+      ])
+    }
+
+    func testFlappingPastTheBurstReportsOnlyTheLatestStateWhenItsTurnComes() {
+      let harness = EventHarness(burst: 2, interval: 10)
+      let states = [offline, wifi, offline, wifi, offline]
+      var previous = wifi
+      for state in states {
+        harness.instrumentation.connectionDidChange(from: previous, to: state, at: Date())
+        previous = state
+      }
+
+      XCTAssertEqual(harness.events.count, 2)
+      XCTAssertEqual(harness.scheduled.count, 1)
+      XCTAssertEqual(try XCTUnwrap(harness.scheduled.first?.delay), 10, accuracy: 0.01)
+
+      harness.advance(seconds: 10)
+      harness.runScheduled()
+
+      XCTAssertEqual(harness.events.count, 3)
+      XCTAssertEqual(harness.events.last?.attributes["network.connection.type"], .string("unavailable"))
+      XCTAssertEqual(harness.events.last?.attributes["network.connection.previous.type"], .string("wifi"))
+    }
+
+    func testFlappingBackToTheReportedStateReportsNothingMore() {
+      let harness = EventHarness(burst: 1, interval: 10)
+      harness.instrumentation.connectionDidChange(from: wifi, to: offline, at: Date())
+      harness.instrumentation.connectionDidChange(from: offline, to: wifi, at: Date())
+      harness.instrumentation.connectionDidChange(from: wifi, to: offline, at: Date())
+
+      harness.advance(seconds: 10)
+      harness.runScheduled()
+
+      XCTAssertEqual(harness.events.map { $0.attributes["network.connection.type"] }, [.string("unavailable")])
+    }
+
+    func testEventsNeverPassTheBurstPlusOnePerInterval() {
+      let harness = EventHarness(burst: 5, interval: 10)
+      var previous = wifi
+      for step in 0 ..< 300 {
+        let next = step.isMultiple(of: 2) ? offline : wifi
+        harness.instrumentation.connectionDidChange(from: previous, to: next, at: Date())
+        previous = next
+        harness.advance(seconds: 0.1)
+        harness.runScheduled(dueBy: harness.time)
+      }
+
+      XCTAssertLessThanOrEqual(harness.events.count, 5 + 3)
+      XCTAssertGreaterThanOrEqual(harness.events.count, 5 + 2)
+    }
+
     #if os(iOS) && !targetEnvironment(macCatalyst)
       func testRadioTechnologiesMapToSemanticConventionSubtypes() {
         let cases: [(String, String?)] = [
@@ -215,6 +283,53 @@
 
     func record(_ previous: NetworkConnectionState, _ current: NetworkConnectionState, _ time: Date) {
       lock.withLock { changes.append((previous, current, time)) }
+    }
+  }
+
+  /// A `NetworkChangeInstrumentation` on a fake clock, whose scheduled work runs only when asked.
+  private final class EventHarness: @unchecked Sendable {
+    private let lock = NSLock()
+    private let exporter = InMemoryLogRecordExporter()
+    private var nanoseconds: UInt64 = 1_000_000_000
+    private var pending: [(due: UInt64, delay: TimeInterval, work: @Sendable () -> Void)] = []
+    var instrumentation: NetworkChangeInstrumentation!
+
+    init(burst: Int, interval: TimeInterval) {
+      let provider = LoggerProviderBuilder()
+        .with(processors: [SimpleLogRecordProcessor(logRecordExporter: exporter)]).build()
+      instrumentation = NetworkChangeInstrumentation(
+        configuration: NetworkChangeConfig(burst: burst, interval: interval),
+        loggerProvider: provider,
+        now: { [unowned self] in lock.withLock { nanoseconds } },
+        schedule: { [unowned self] delay, work in
+          lock.withLock { pending.append((nanoseconds + UInt64(delay * 1e9), delay, work)) }
+        }
+      )
+    }
+
+    var events: [ReadableLogRecord] {
+      exporter.getFinishedLogRecords()
+    }
+
+    var scheduled: [(due: UInt64, delay: TimeInterval, work: @Sendable () -> Void)] {
+      lock.withLock { pending }
+    }
+
+    var time: UInt64 {
+      lock.withLock { nanoseconds }
+    }
+
+    func advance(seconds: TimeInterval) {
+      lock.withLock { nanoseconds += UInt64(seconds * 1e9) }
+    }
+
+    func runScheduled(dueBy deadline: UInt64 = .max) {
+      let due: [@Sendable () -> Void] = lock.withLock {
+        let ready = pending.filter { $0.due <= deadline }
+        pending.removeAll { $0.due <= deadline }
+        return ready.map(\.work)
+      }
+      due.forEach { $0() }
     }
   }
 
