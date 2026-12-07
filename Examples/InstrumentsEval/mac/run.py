@@ -21,7 +21,6 @@ import gzip
 import hashlib
 import http.client
 import http.server
-import importlib.util
 import json
 import os
 import pwd
@@ -631,12 +630,21 @@ def main():
         server.server_close()
 
 
-def launch_accuracy_script():
-    path = os.path.join(os.path.dirname(os.path.dirname(EVAL_DIR)), "Scripts", "compare-app-launch-accuracy.py")
-    spec = importlib.util.spec_from_file_location("compare_app_launch_accuracy", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def app_text_segments(table_path, app):
+    """Scripts/compare-app-launch-accuracy.py's text_segments, limited to this app's bundle: an
+    --all-processes trace also names other apps' binaries."""
+    with open(table_path, errors="replace") as table:
+        contents = table.read()
+    bundle = re.escape(os.path.basename(os.path.normpath(app)))
+    pattern = r'<binary [^>]*load-addr="(0x[0-9a-f]+)"[^>]*path="([^"]*/%s/[^"]*)"' % bundle
+    segments = []
+    for load_address, image in sorted(set(re.findall(pattern, contents))):
+        name = image.split(".app/", 1)[1]
+        output = subprocess.run(["otool", "-l", os.path.join(app, name)], capture_output=True, text=True).stdout
+        match = re.search(r"segname __TEXT\n\s+vmaddr \S+\n\s+vmsize (\S+)", output)
+        if match:
+            segments.append((int(load_address, 16), int(match.group(1), 16), name))
+    return segments
 
 
 def text_segments(out, app):
@@ -644,7 +652,6 @@ def text_segments(out, app):
     Scripts/compare-app-launch-accuracy.py reads it (binary load addresses from the trace, sizes
     from `otool`), so a scorer without otool can classify page faults. Uses the virtual-memory
     table, else time-profile when that names no app binary."""
-    script = launch_accuracy_script()
     for schema in ("virtual-memory", "time-profile"):
         path = os.path.join(out, "tables", schema + ".xml.gz")
         if not os.path.exists(path):
@@ -653,7 +660,7 @@ def text_segments(out, app):
             with gzip.open(path, "rb") as f:
                 shutil.copyfileobj(f, plain)
             plain.flush()
-            segments = script.text_segments(plain.name, app)
+            segments = app_text_segments(plain.name, app)
         if segments:
             return [[address, size, name] for address, size, name in segments], schema
     return [], None

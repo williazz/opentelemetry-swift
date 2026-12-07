@@ -558,8 +558,10 @@ def launch(run):
     x = _launch_measurements(run, "ApplicationFirstFramePresentation")
     spans = [s for s in run.otel_spans("app.start") if run.t(s["end_ns"]) > 0]
     expected_type = {"launch-cold": "cold", "launch-warm": "warm", "launch-cold-vm": "cold", "launch-purge-vm": "cold",
-                     "launch-over-vm": "cold", "launch-warm-vm": "warm"}.get(run.info["scenario"])
-    vm = _vm_launch_type(run, x[0][1]) if x else None
+                     "launch-over-vm": "cold", "launch-warm-vm": "warm", "launch-cold-applaunch": "cold",
+                     "launch-warm-applaunch": "warm"}.get(run.info["scenario"])
+    lifecycle = _lifecycle_launch(run)
+    vm = _vm_launch_type(run, x[0][1] if x else lifecycle[1]) if (x or lifecycle) else None
     label_type = expected_type
     if vm:
         expected_type = vm["vm_type"]
@@ -575,18 +577,19 @@ def launch(run):
                           **(dict(label_type=label_type, **vm) if vm else {})))
     elif x:
         pairs.append(pair(run, "launch", outcome="FN", x_dur_ms=ms(x[0][1] - x[0][0])))
-    elif spans:
+    if spans and not x and not lifecycle:
         pairs.append(pair(run, "launch", outcome="FP"))
-    lifecycle = _lifecycle_launch(run)
     if lifecycle:
         (xb, xe, periods) = lifecycle
-        row = dict(x_dur_ms=ms(xe - xb), expected_type=expected_type, x_periods=periods)
+        row = dict(x_dur_ms=ms(xe - xb), expected_type=expected_type, x_periods=periods,
+                   **(dict(label_type=label_type, **vm) if vm else {}))
         if spans:
             s = spans[0]
             o_start, o_end = run.t(s["start_ns"]), run.t(s["end_ns"])
             pairs.append(pair(run, "launch-lifecycle", outcome="TP", **row, o_dur_ms=ms(o_end - o_start),
                               dur_err_ms=ms((o_end - o_start) - (xe - xb)), start_err_ms=ms(o_start - xb),
-                              end_err_ms=ms(o_end - xe), o_type=s["attributes"].get("app.start.type")))
+                              end_err_ms=ms(o_end - xe), o_type=s["attributes"].get("app.start.type"),
+                              o_page_in_ratio=s["attributes"].get("app.start.pages.text.page_in_ratio")))
         else:
             pairs.append(pair(run, "launch-lifecycle", outcome="FN", **row))
     if run.info["app_scenario"] == "bgfg":

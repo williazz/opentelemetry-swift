@@ -45,6 +45,7 @@ ERRORS = [
 ]
 DETECTION = ["hang", "http", "signpost", "launch", "resume", "crash"]
 OVERHEAD_ARMS = ("on", "noreplay", "off")
+OVERHEAD_SCENARIOS = ("tour-on", "tour-noreplay", "tour-off")
 
 
 def read(path):
@@ -134,7 +135,7 @@ def main():
                            **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in s.items()}})
 
     effects = []
-    overhead = [m for m in metrics if m["signal"] == "overhead"]
+    overhead = [m for m in metrics if m["signal"] == "overhead" and m["scenario"] in OVERHEAD_SCENARIOS]
     for name in sorted({m["metric"] for m in overhead}):
         by_arm = {arm: [number(m["value"]) for m in overhead if m["metric"] == name and m["arm"] == arm and number(m["value"]) is not None]
                   for arm in OVERHEAD_ARMS}
