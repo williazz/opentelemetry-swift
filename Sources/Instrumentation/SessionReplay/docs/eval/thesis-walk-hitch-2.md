@@ -46,7 +46,7 @@ one 60 Hz frame (16.7 ms) on Wikipedia and HackerNewsDemo, without lowering fide
 | `after` | `8c127d74` | `cbff375d` | `27b261e2` |
 
 Ten runs per arm and app, arms interleaved by `drive/batch.py` with seed 47144 for Wikipedia and
-47145 for HackerNewsDemo, two workers each. The run ids are `wkd*` and `hnd*`. Scenarios and settings
+47145 for HackerNewsDemo, two workers each. The run ids are `wkr*` and `hnr*`. Scenarios and settings
 are as in round 1: `wikipedia-v1` and `tour-v1`, replay on with defaults, touches recorded, text
 and images unmasked.
 
