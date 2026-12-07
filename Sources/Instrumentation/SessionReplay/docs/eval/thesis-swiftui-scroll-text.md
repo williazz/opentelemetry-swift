@@ -42,3 +42,22 @@ Ship both changes if:
 
 Onboarding pixel diff drops by 1–3 pp (the onboarding text covers a small share of a mostly black screen); other
 screens move by under 0.2 pp; lag unchanged.
+
+## Result
+
+Deviation from the plan: `0a5d4e96` anchored runs on the `PlatformContainer`, whose items are in its
+`UIScrollView` subview's coordinates, so it changed nothing (inert arm below). The measured fix is `f5f70f8d`,
+which converts through the scroll view; it ran in a second batch (seed 47967: 10 after2, 4 before, about 25 min
+after the first). wst12 exported no logs and is excluded, leaving 9 after2 runs; the before arm pools 14 runs.
+
+| comparison | onboarding pixel_diff | other screens, worst CI upper | lag p50 |
+|---|---|---|---|
+| before V1 → after2 V1 + fit (rule) | 5.05 → 3.54 %, −1.51 pp [−1.52, −1.51] | +0.16 pp (UISearchController) | +63 ms [−60, +100.25] |
+| capture only (after2, V1) | −1.30 pp [−1.31, −1.30] | +0.14 pp | same runs |
+| viewer only (before, V1 + fit) | −0.13 pp [−0.13, −0.13] | +0.12 pp | 0 ms |
+| inert first fix (after, V1) | +0.00 pp [+0.00, +0.01] | +0.11 pp | +13 ms [−99, +98] |
+
+The primary and the other-screen guards pass. The lag guard misses by 0.25 ms at the upper bound; the inert arm,
+whose capture timing is identical to before, has the same ±100 ms width, so at this n the guard measures run noise.
+Walk cost on the main thread, the fix's only runtime effect, is unchanged: 4.27 → 4.37 ms per walk,
++0.10 ms [−0.11, +0.26].
