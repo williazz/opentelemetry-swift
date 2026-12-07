@@ -90,6 +90,7 @@ final class ReplayPipeline: @unchecked Sendable {
   /// Starts walking on the main queue.
   func start() {
     lock.withLock { isRunning = true }
+    ReplayStallProbe.shared?.watch(captureQueue: captureQueue)
     requestSnapshot()
     scheduleTick(after: 0)
   }
@@ -109,6 +110,7 @@ final class ReplayPipeline: @unchecked Sendable {
       scheduler.touched(at: now)
       return scheduler.delay(from: now)
     }
+    ReplayStallProbe.shared?.note("touch", (delay ?? -1) * 1000)
     captureQueue.async { [recorder] in recorder.addTouches(touches) }
     if let delay { scheduleTick(after: delay) }
   }
@@ -121,6 +123,7 @@ final class ReplayPipeline: @unchecked Sendable {
       guard isRunning, scheduler.changed(at: now) else { return nil }
       return scheduler.delay(from: now)
     }
+    ReplayStallProbe.shared?.note("changed", (delay ?? -1) * 1000)
     if let delay { scheduleTick(after: delay) }
   }
 
@@ -148,10 +151,19 @@ final class ReplayPipeline: @unchecked Sendable {
       pendingCaptures += 1
       return false
     }
-    guard !waits else { return }
+    guard !waits else {
+      ReplayStallProbe.shared?.note("waits")
+      return
+    }
+    ReplayStallProbe.shared?.walkStarted()
+    let cpuStart = ReplayStallProbe.shared == nil ? 0 : ReplayStallProbe.threadCPU()
     let start = uptime()
     let capture = source.capture()
     let duration = uptime() - start
+    if let probe = ReplayStallProbe.shared {
+      probe.note("walked", duration * 1000, (ReplayStallProbe.threadCPU() - cpuStart) * 1000)
+      if duration > 0.02 { probe.slowWalk(ms: duration * 1000, cpuMs: (ReplayStallProbe.threadCPU() - cpuStart) * 1000) }
+    }
     let micros = Int((duration * 1_000_000).rounded())
     let timestamp = Date()
     let screenName = currentScreenName()
@@ -161,6 +173,7 @@ final class ReplayPipeline: @unchecked Sendable {
     }
     if let next { scheduleTick(after: next) }
     captureQueue.async { [self] in
+      ReplayStallProbe.shared?.note("cqStart", (uptime() - start) * 1000)
       recorder.countWalk(mainThreadMicros: micros)
       if let capture { recorder.countDeferredWork(mainThreadMicros: capture.deferredMainThreadMicros, slowestMicros: capture.slowestDeferredMicros) }
       var changed = false
@@ -180,6 +193,7 @@ final class ReplayPipeline: @unchecked Sendable {
         walkWaits = false
         return isRunning && (moved || resumes) ? scheduler.delay(from: uptime()) : nil
       }
+      ReplayStallProbe.shared?.note(changed ? "cqChanged" : "cqSame", (delay ?? -1) * 1000)
       if let delay { scheduleTick(after: delay) }
     }
   }
@@ -189,9 +203,11 @@ final class ReplayPipeline: @unchecked Sendable {
       generation += 1
       return generation
     }
+    ReplayStallProbe.shared?.note("sched", delay * 1000, Double(token))
     scheduleOnMain(delay) { [weak self] in
       guard let self else { return }
       let shouldWalk = lock.withLock { isRunning && generation == token }
+      ReplayStallProbe.shared?.note(shouldWalk ? "fire" : "stale", Double(token))
       if shouldWalk { walk() }
     }
   }
