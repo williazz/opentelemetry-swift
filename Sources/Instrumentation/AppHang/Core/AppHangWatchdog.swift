@@ -39,6 +39,10 @@ final class AppHangWatchdog: @unchecked Sendable {
   private var pendingANR: (startUptime: TimeInterval, uid: String)?
   private var observer: CFRunLoopObserver?
   private var lifecycleObservers: [NSObjectProtocol] = []
+  #if canImport(UIKit) && !os(watchOS)
+    /// Only touched on the main thread; `nil` unless `jitterHitchTimeRatio` is set.
+    private var frameMonitor: FrameMonitor?
+  #endif
 
   init(configuration: AppHangInstrumentationConfiguration,
        detector: HangDetector,
@@ -79,6 +83,7 @@ final class AppHangWatchdog: @unchecked Sendable {
     }
     observeRunLoop()
     observeLifecycle()
+    monitorFrames()
     // Dispatched after `mainThread` is set, so the first poll already has a thread to capture.
     queue.async {
       self.anrRecorder.replayStored()
@@ -98,6 +103,10 @@ final class AppHangWatchdog: @unchecked Sendable {
     }
     lifecycleObservers.forEach(NotificationCenter.default.removeObserver)
     lifecycleObservers = []
+    #if canImport(UIKit) && !os(watchOS)
+      MainActor.assumeIsolated { frameMonitor?.stop() }
+      frameMonitor = nil
+    #endif
     queue.sync {
       timer?.cancel()
       timer = nil
@@ -137,10 +146,44 @@ final class AppHangWatchdog: @unchecked Sendable {
   private func observeLifecycle() {
     #if canImport(UIKit) && !os(watchOS)
       lifecycleObservers = [
-        observe(UIApplication.didEnterBackgroundNotification) { [weak self] in self?.detector.enteredBackground() },
-        observe(UIApplication.willEnterForegroundNotification) { [weak self] in self?.detector.enteringForeground() },
-        observe(UIApplication.didBecomeActiveNotification) { [weak self] in self?.detector.enteringForeground() },
+        observe(UIApplication.didEnterBackgroundNotification) { [weak self] in
+          self?.detector.enteredBackground()
+          self?.resetFrames()
+        },
+        observe(UIApplication.willEnterForegroundNotification) { [weak self] in
+          self?.detector.enteringForeground()
+          self?.resetFrames()
+        },
+        observe(UIApplication.didBecomeActiveNotification) { [weak self] in
+          self?.detector.enteringForeground()
+          self?.resetFrames()
+        },
       ]
+    #endif
+  }
+
+  /// Starts the display link that times frames for `jitterHitchTimeRatio`.
+  private func monitorFrames() {
+    #if canImport(UIKit) && !os(watchOS)
+      guard configuration.jitterHitchTimeRatio != nil else {
+        return
+      }
+      let detector = detector
+      frameMonitor = MainActor.assumeIsolated {
+        let monitor = FrameMonitor { detector.recordHitch(duration: $0) }
+        monitor.start()
+        return monitor
+      }
+    #endif
+  }
+
+  /// UIKit posts the lifecycle notifications on the main thread, where the frame monitor lives.
+  private func resetFrames() {
+    #if canImport(UIKit) && !os(watchOS)
+      guard Thread.isMainThread else {
+        return
+      }
+      MainActor.assumeIsolated { frameMonitor?.reset() }
     #endif
   }
 

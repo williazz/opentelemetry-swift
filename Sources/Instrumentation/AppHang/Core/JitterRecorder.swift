@@ -27,15 +27,23 @@ struct JitterRecorder {
       return
     }
     typealias Device = FederatedSemanticConventions.Device
+    var attributes: [String: AttributeValue] = [
+      Device.jitterBusyTime.rawValue: .double(jitter.busyTime),
+      Device.jitterPassCount.rawValue: .int(jitter.passCount),
+      Device.jitterPeriod.rawValue: .double(jitter.period),
+    ]
+    if let busyRate = jitter.busyRate {
+      attributes[Device.jitterBusyRateThreshold.rawValue] = .double(busyRate)
+    }
+    if let hitchTimeRatio = jitter.hitchTimeRatio {
+      attributes[Device.jitterHitchTime.rawValue] = .double(jitter.hitchTime)
+      attributes[Device.jitterHitchCount.rawValue] = .int(jitter.hitchCount)
+      attributes[Device.jitterHitchTimeRatioThreshold.rawValue] = .double(hitchTimeRatio)
+    }
     logger.logRecordBuilder()
       .setEventName(Self.eventName)
       .setTimestamp(jitter.end)
-      .setAttributes([
-        Device.jitterBusyTime.rawValue: .double(jitter.busyTime),
-        Device.jitterPassCount.rawValue: .int(jitter.passCount),
-        Device.jitterBusyRateThreshold.rawValue: .double(jitter.busyRate),
-        Device.jitterPeriod.rawValue: .double(jitter.period),
-      ])
+      .setAttributes(attributes)
       .emit()
   }
 }

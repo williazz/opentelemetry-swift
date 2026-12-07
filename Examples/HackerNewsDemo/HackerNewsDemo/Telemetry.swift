@@ -134,6 +134,7 @@ enum TelemetryConfig {
     config.includesSymbolNames = true
     config.recordsHangsWhileTraced = true
     config.jitterBusyRate = 0.5
+    config.jitterHitchTimeRatio = 0.01
     return config
   }
 }

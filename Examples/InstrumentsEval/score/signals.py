@@ -198,10 +198,14 @@ def jitter(run):
         busy = main_thread_busy(run, start, end)
         inside = [e for e in events if start <= e[0] < end + 0.2]
         o_busy = [e[1]["attributes"].get("device.jitter.busy_time") for e in inside]
+        o_hitches = [e[1]["attributes"].get("device.jitter.hitch_count") for e in inside]
+        o_hitch_time = [e[1]["attributes"].get("device.jitter.hitch_time") for e in inside]
         pairs.append(pair(run, "jitter", window=label, designed_busy_rate=designed, window_s=round(end - start, 3),
                           frame_period_ms=ms(period), x_hitches=hitch_count, x_missed_frames=missed,
                           x_main_busy_rate=round(busy / (end - start), 4),
-                          o_events=len(inside), o_busy_time_p50=statistics.median(o_busy) if o_busy else None))
+                          o_events=len(inside), o_busy_time_p50=statistics.median(o_busy) if o_busy else None,
+                          o_hitch_count=sum(int(h) for h in o_hitches if h is not None) if any(h is not None for h in o_hitches) else None,
+                          o_hitch_time_s=round(sum(float(h) for h in o_hitch_time if h is not None), 4) if any(h is not None for h in o_hitch_time) else None))
     return pairs, metrics
 
 
