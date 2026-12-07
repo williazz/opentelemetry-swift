@@ -144,7 +144,8 @@ public final class OtlpHttpMetricExporter: MetricExporter, @unchecked Sendable {
         }
     let request = base.createRequest(body: body, endpoint: base.endpoint)
     exporterMetrics?.addSeen(value: sentCount)
-    switch base.send(request, timeout: base.config.timeout) {
+    switch base.send(request, timeout: base.config.timeout,
+                     onLateSuccess: { [base] in base.dropFlushed(count: sentCount) }) {
     case .success:
       exporterMetrics?.addSuccess(value: sentCount)
       base.dropFlushed(count: sentCount)

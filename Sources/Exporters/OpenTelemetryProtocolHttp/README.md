@@ -12,4 +12,6 @@ When an export fails with a retryable error, the exporter keeps the batch in mem
 
 A retry can deliver the same span, log or metric point more than once. When an attempt times out or its connection drops, the exporter cannot tell whether the server received the request before the failure. It sends the data again rather than risk losing it, so the backend may store a duplicate.
 
+A flush works the same way, with one difference: if the flush times out but its request is delivered after all, the exporter then drops those signals from the queue.
+
 Deduplicate where it matters: a span by its trace ID and span ID, and a log record by its content and timestamp. To make duplicates rarer, set a timeout longer than the endpoint's slowest response.

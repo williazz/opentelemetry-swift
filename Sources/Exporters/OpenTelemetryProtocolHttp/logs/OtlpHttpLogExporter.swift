@@ -115,7 +115,8 @@ public final class OtlpHttpLogExporter: LogRecordExporter, @unchecked Sendable {
     let request = base.createRequest(body: body, endpoint: base.endpoint)
     let timeout = min(explicitTimeout ?? TimeInterval.greatestFiniteMagnitude, base.config.timeout)
     exporterMetrics?.addSeen(value: sentCount)
-    switch base.send(request, timeout: timeout) {
+    switch base.send(request, timeout: timeout,
+                     onLateSuccess: { [base] in base.dropFlushed(count: sentCount) }) {
     case .success:
       exporterMetrics?.addSuccess(value: sentCount)
       base.dropFlushed(count: sentCount)

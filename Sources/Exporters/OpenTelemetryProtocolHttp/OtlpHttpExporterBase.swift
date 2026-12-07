@@ -123,8 +123,20 @@ final class OtlpHttpExporterBase<Signal: Sendable>: @unchecked Sendable {
   /// Sends `request`, retrying transient failures under `config.retryPolicy`.
   ///
   /// Every attempt and every backoff fits within `timeout`: a retry whose backoff would
-  /// end past it is not made, and the export fails instead.
-  func send(_ request: URLRequest, timeout: TimeInterval) -> OtlpHttpSendResult {
+  /// end past it is not made, and the export fails instead. When the send fails but an
+  /// attempt that timed out succeeds later, `onLateSuccess` runs once.
+  func send(_ request: URLRequest, timeout: TimeInterval,
+            onLateSuccess: (() -> Void)? = nil) -> OtlpHttpSendResult {
+    let lateDelivery = LateDelivery(action: onLateSuccess)
+    let result = sendWithRetries(request, timeout: timeout, lateDelivery: lateDelivery)
+    if case .failure = result {
+      lateDelivery.sendFailed()
+    }
+    return result
+  }
+
+  private func sendWithRetries(_ request: URLRequest, timeout: TimeInterval,
+                               lateDelivery: LateDelivery) -> OtlpHttpSendResult {
     let deadline = retryEnvironment.now() + timeout
     let maxAttempts = config.retryPolicy?.maxAttempts ?? 1
     var request = request
@@ -133,7 +145,7 @@ final class OtlpHttpExporterBase<Signal: Sendable>: @unchecked Sendable {
       let remaining = deadline - retryEnvironment.now()
       request.timeoutInterval = remaining
       let failure: (error: Error, retryAfter: TimeInterval?)
-      switch sendOnce(request, timeout: remaining) {
+      switch sendOnce(request, timeout: remaining, lateDelivery: lateDelivery) {
       case .success:
         return .success
       case let .permanentFailure(error):
@@ -164,12 +176,16 @@ final class OtlpHttpExporterBase<Signal: Sendable>: @unchecked Sendable {
     case unknownFailure(Error)
   }
 
-  private func sendOnce(_ request: URLRequest, timeout: TimeInterval) -> AttemptResult {
+  private func sendOnce(_ request: URLRequest, timeout: TimeInterval, lateDelivery: LateDelivery) -> AttemptResult {
     let box = AttemptResultBox()
     httpClient.send(request: request) { result in
       box.complete(result)
     }
-    guard let result = box.wait(timeout: timeout) else {
+    guard let result = box.wait(timeout: timeout, onLateResult: { late in
+      if case let .success(response) = late, (200 ..< 300).contains(response.statusCode) {
+        lateDelivery.attemptSucceededLate()
+      }
+    }) else {
       return .transientFailure(HTTPClientError(description: "OTLP export timed out after \(timeout)s"), retryAfter: nil)
     }
 
@@ -282,25 +298,66 @@ private let retryAfterHeader = "Retry-After"
 /// Signals kept for the next export after a transient failure. Past this many, the oldest are dropped.
 let defaultMaxPendingSignals = 2048
 
-/// Holds one attempt's result. A response that arrives after the attempt timed out is discarded.
+/// Holds one attempt's result. A response that arrives after the attempt timed out goes to
+/// the handler `wait` was given instead.
 private final class AttemptResultBox: @unchecked Sendable {
   private let semaphore = DispatchSemaphore(value: 0)
   private let lock = NSLock()
   private var result: Result<HTTPURLResponse, Error>?
+  private var onLateResult: ((Result<HTTPURLResponse, Error>) -> Void)?
 
   func complete(_ result: Result<HTTPURLResponse, Error>) {
     lock.lock()
+    if let onLateResult {
+      lock.unlock()
+      onLateResult(result)
+      return
+    }
     self.result = result
     lock.unlock()
     semaphore.signal()
   }
 
-  func wait(timeout: TimeInterval) -> Result<HTTPURLResponse, Error>? {
-    guard semaphore.wait(timeout: .now() + max(0, timeout)) == .success else {
-      return nil
-    }
+  func wait(timeout: TimeInterval,
+            onLateResult: @escaping (Result<HTTPURLResponse, Error>) -> Void) -> Result<HTTPURLResponse, Error>? {
+    let arrived = semaphore.wait(timeout: .now() + max(0, timeout)) == .success
     lock.lock()
     defer { lock.unlock() }
+    if !arrived, result == nil {
+      self.onLateResult = onLateResult
+    }
     return result
+  }
+}
+
+/// Runs a send's late-success action once, if the send failed and one of its timed-out
+/// attempts was delivered after all.
+private final class LateDelivery: @unchecked Sendable {
+  private let lock = NSLock()
+  private let action: (() -> Void)?
+  private var sendHasFailed = false
+  private var deliveredLate = false
+  private var fired = false
+
+  init(action: (() -> Void)?) {
+    self.action = action
+  }
+
+  func attemptSucceededLate() {
+    lock.lock()
+    deliveredLate = true
+    let fire = sendHasFailed && !fired
+    fired = fired || fire
+    lock.unlock()
+    if fire { action?() }
+  }
+
+  func sendFailed() {
+    lock.lock()
+    sendHasFailed = true
+    let fire = deliveredLate && !fired
+    fired = fired || fire
+    lock.unlock()
+    if fire { action?() }
   }
 }
