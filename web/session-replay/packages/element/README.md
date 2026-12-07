@@ -35,7 +35,7 @@ flowchart LR
 - `speed` Optional
   - : The playback rate, a positive number. Default `1`.
 - `hide-controls` Optional
-  - : Hides the built-in play button, scrubber, speed menu and screen name.
+  - : Hides the built-in controls: the centre button and the control bar. Clicks on the replay then no longer play or pause; the keyboard still does.
 - `tween-ms` Optional
   - : The longest tween between two captured frames, in milliseconds. `0` steps from frame to frame. Default `450`.
 
@@ -61,6 +61,8 @@ flowchart LR
   - : The `Timeline` being played, or `null`.
 - `syncedMedia` Read only
   - : The `HTMLMediaElement` passed to `syncTo()`, or `null`.
+- `markers` Read only
+  - : An array of `ReplayMarker` (`kind`, `time`, `label`), the scrubber's markers, earliest first: a `tap` per touch, a `navigation` per new screen, labelled with the screen, and an `error` per sequence gap, labelled with the records lost. `time` is seconds since the first frame.
 
 ## Methods
 
@@ -112,13 +114,30 @@ After tweening, *animators* may change what is drawn. The default one adds the m
 
 Drawing happens in `requestAnimationFrame` while playing and on demand while paused. Touches show as rings that grow and fade for 700 ms. The frame keeps the device's aspect ratio and fits the element's content box, at the device pixel ratio, as the element resizes. When the tab is hidden, playback pauses, and resumes when it is visible again.
 
+### Controls
+
+The built-in controls follow a video player's. The control bar overlays the bottom of the player: a full-width scrubber, then play and pause, back and forward 10 seconds, current and total time, the screen shown, a markers toggle, the speed menu (0.5× to 4×) and full screen. A large play and pause button sits in the centre.
+
+While playing, the bar and centre button fade out after 2.5 seconds without pointer movement, and the pointer hides with them; moving the pointer, a key or keyboard focus on a control brings them back. While paused they stay. A click on the replay plays or pauses. On a touch screen, a tap on the replay shows or hides the controls instead, and controls grow to 48 px targets.
+
+The scrubber shows the played part in the accent colour, how far a synced video has buffered, and the markers: taps as sky-blue dots, new screens as orange ticks and lost records as vermilion diamonds. Hovering it previews the frame at that time, drawn by `renderAt`, with the time and the screen, or the label of a marker within 6 px. The full-screen button shows only where the page may enter full screen; in an `<iframe>` that needs `allow="fullscreen"`.
+
 ### Styling
 
-The element is a block, 600 px tall by default; set its `height` and `width` in CSS. Parts: `root`, `stage`, `canvas`, `message`, `controls`, `play-button`, `time`, `scrubber`, `speed`, `screen`. Custom properties: `--otel-replay-accent` (default Okabe–Ito blue `#0072B2`), `--otel-replay-device-radius`, `--otel-replay-device-border`.
+The element is a block, 600 px tall by default; set its `height` and `width` in CSS. Parts: `root`, `stage`, `canvas`, `message`, `big-play-button`, `controls`, `scrubber`, `markers`, `marker` (with `marker-tap`, `marker-navigation` or `marker-error`), `preview`, `play-button`, `skip-back-button`, `skip-forward-button`, `time`, `screen`, `markers-button`, `speed`, `speed-menu`, `fullscreen-button`. Custom properties: `--otel-replay-accent` (default Okabe–Ito blue `#0072B2`), `--otel-replay-background` (default `#141414`), `--otel-replay-device-radius`, `--otel-replay-device-border`.
 
 ### Keyboard
 
-With the element focused, <kbd>Space</kbd> or <kbd>K</kbd> plays and pauses, and <kbd>←</kbd> and <kbd>→</kbd> seek 5 seconds.
+With the element or one of its controls focused:
+
+| Key | Action |
+| --- | --- |
+| <kbd>Space</kbd>, <kbd>K</kbd> | Play or pause; on a focused button, <kbd>Space</kbd> presses the button |
+| <kbd>←</kbd>, <kbd>→</kbd> | Back or forward 10 seconds |
+| <kbd>Home</kbd>, <kbd>End</kbd> | On the scrubber, the start or the end |
+| <kbd>F</kbd> | Full screen |
+| <kbd>M</kbd> | Show or hide the markers |
+| <kbd>Esc</kbd> | Close the speed menu |
 
 ### Server rendering
 
