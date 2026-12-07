@@ -211,6 +211,25 @@ The analysis above reads those files, so re-running it on a new device needs no 
 5. Cold and warm separate by 23 binomial standard errors, so the classification is not marginal. The trace-derived comparator agrees on all ten launches, but it saturates at 0 and 1 and applies the same 0.5 constant, so that agreement tests the direction of the classification rather than the threshold. Where the threshold sits inside the empty interval is unconstrained.
 6. Every figure above rests on 10 launches, one app, one device, one OS version, and no partly cached launch. They characterise this configuration, not the method.
 
+## First frame
+
+Apple's launch measurement (`com.apple.app_launch_measurement`, the `ApplicationFirstFramePresentation` and `ApplicationActivationFirstFramePresentation` signposts) ends a launch and a resume when the app finishes its first Core Animation commit after it enters the foreground. UIKit makes that commit while it handles the event that brings the app to the foreground, before the app becomes active. `firstFrame` chooses which frame ends `app.resume`:
+
+- `.afterActivation`, the default, waits for `didBecomeActive` and ends at the second `CADisplayLink` refresh after it. A resume becomes active only once the system's app-switch animation finishes, about 410 to 430 ms after its first commit.
+- `.firstCommit` ends at that commit: it schedules a block on the main queue when the app enters the foreground, and takes the time that block runs, once the main thread has finished handling the event.
+
+Scored against those signposts by the Instruments eval harness (`Examples/InstrumentsEval` on the fork's `dev/applaunch-eval` branch), on an iPhone 18 Pro Max simulator running iOS 27.0 with Xcode 27.2: 10 runs of the `bgfg` scenario per arm, 20 resumes per arm, as p50 with a 95% distribution-free confidence interval. Errors are this library's time minus Apple's.
+
+| Span | Timestamp | `.afterActivation` | `.firstCommit` |
+| --- | --- | --- | --- |
+| `app.resume` | End error | +448.6 ms [+446.1, +453.1] | +1.8 ms [+1.7, +1.9] |
+| `app.resume` | Start error | +29.6 ms [+28.7, +32.3] | +30.2 ms [+28.8, +32.4] |
+| `app.resume` | Duration | 462.5 ms, Apple 42.8 ms | 15.8 ms, Apple 43.8 ms |
+
+A resume still starts about 30 ms after Apple's, at `willEnterForeground`: the measurement begins when SpringBoard asks for the activation, while the app's process is still suspended, so no code in the app can observe that time. With `.firstCommit` a resume therefore reads about 28 ms shorter than Apple's measurement rather than 420 ms longer.
+
+The results hold for the demo app, a scene-based UIKit app that builds its window in `scene(_:willConnectTo:options:)` and commits its first frame in that event. No device was measured. Content that appears in a later frame, such as a SwiftUI view that loads asynchronously, isn't part of either measure.
+
 ## What has been verified
 
 A platform marked `Untested` in the [platform support table](../README.md#platform-support) has had no telemetry collected from it, so its row describes what the code would record rather than what anyone has observed. The unit tests substitute their own lifecycle notifications and first-frame reader, so they cover the shared logic and verify no platform's own `PlatformLifecycle` defaults, including on the macOS host they run on. On watchOS `install` does nothing, `isInstalled` is always `false`, and no code runs at process start.

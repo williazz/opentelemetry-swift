@@ -37,6 +37,8 @@ MincoreLaunchInstrumentation.install(
 <dd>A number of seconds giving the longest launch to record, measured from process start, or from when app code first ran for a prewarmed launch. Defaults to <code>60</code>. The library <a href="docs/lifecycle.md#dropped-starts">drops</a> a longer launch.</dd>
 <dt><code>coldPageInRatio</code></dt>
 <dd>A number above 0 and at most 1 giving the share of sampled code a launch must page in from disk to count as <code>cold</code>. Defaults to <code>0.5</code>. Note that how high the ratio goes depends on the app, so check the ratios yours reports before changing this.</dd>
+<dt><code>firstFrame</code></dt>
+<dd>The frame that ends each <code>app.resume</code> span. Defaults to <code>.afterActivation</code>, the second display refresh after the app becomes active, which every earlier release used. <code>.firstCommit</code> ends it where Apple's launch measurement does, at the end of the first Core Animation commit after the app enters the foreground. A resume becomes active only after the app-switch animation, so on the iOS simulator <code>.afterActivation</code> ends a resume about 449 ms after that frame. See <a href="docs/accuracy.md#first-frame">First frame</a>.</dd>
 </dl>
 
 Spans also carry `session.id` and `session.previous_id` once you register the [Sessions](../Sessions/README.md) span processor. To see why the library recorded a start, or why it did not, turn on [debug logging](docs/lifecycle.md#debugging).

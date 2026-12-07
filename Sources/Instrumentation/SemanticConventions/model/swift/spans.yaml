@@ -111,7 +111,9 @@ groups:
       The span starts at `sceneConnectStart` if a scene connected as the app returned to the
       foreground, because UIKit connects it first, and otherwise at
       `UIApplication.willEnterForegroundNotification`. It ends at the first frame displayed after
-      the next `UIApplication.didBecomeActiveNotification`, or when the app entered the background
+      the next `UIApplication.didBecomeActiveNotification`, or, when the instrumentation is
+      configured with `firstFrame: .firstCommit`, at the end of the first Core Animation commit
+      after the app entered the foreground. It ends when the app entered the background instead
       if `app.resume.outcome` is `abandoned`.
 
       A child span `app.resume.scene_setup` runs from `sceneConnectStart` to the end of `app.resume`
