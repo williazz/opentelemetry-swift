@@ -1,11 +1,11 @@
 """Builds the motion audit demo data: per app, one run with its Revyl recording, replay logs and its scenario
 steps as motion-class events, each scored by eval/motion_audit.py for every viewer.
 
-    python demo/build_motion.py --run wikipedia=<run dir> ... --out <site dir> [--viewers step,v1,v1m]
+    python demo/build_motion.py --run wikipedia=<run dir> ... --out <site dir> [--viewers step,v1,v1m=v1m2]
         [--models scroll,transition]
 
 Each run directory needs logs.jsonl, run.json, recording.mp4, eval/audit-video.json and eval/audit-<viewer>.json
-for each viewer. Writes data/motion.json and data/motion/<app>.jsonl, linking each recording.
+for each viewer; `key=label` scores the page's `key` viewer from audit-<label>.json. Writes data/motion.json and data/motion/<app>.jsonl, linking each recording.
 """
 import argparse
 import json
@@ -23,9 +23,10 @@ MOVING_SHARE = 0.002
 SCORE_KEYS = ("held_share", "missing", "lag_ms", "progress_error")
 
 
-def events(run_dir: str, viewers: list[str]) -> tuple[float, list[dict[str, Any]]]:
+def events(run_dir: str, viewers: dict[str, str]) -> tuple[float, list[dict[str, Any]]]:
     video = json.load(open(os.path.join(run_dir, "eval", "audit-video.json")))
-    scored = {v: {e["event"]: e for e in json.load(open(os.path.join(run_dir, "eval", f"audit-{v}.json")))["events"]} for v in viewers}
+    scored = {v: {e["event"]: e for e in json.load(open(os.path.join(run_dir, "eval", f"audit-{label}.json")))["events"]}
+              for v, label in viewers.items()}
     out = []
     for e in video["events"]:
         moving = [t for t, a in zip(e["epochs"], e["activity"]) if a > MOVING_SHARE]
@@ -44,7 +45,7 @@ def main() -> None:
     parser.add_argument("--viewers", default="step,v1,v1m")
     parser.add_argument("--models", default="scroll,transition")
     args = parser.parse_args()
-    viewers = args.viewers.split(",")
+    viewers = dict(v.split("=", 1) if "=" in v else (v, v) for v in args.viewers.split(","))
     data_dir = os.path.join(args.out, "data", "motion")
     os.makedirs(data_dir, exist_ok=True)
     runs = []
