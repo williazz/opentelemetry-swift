@@ -52,9 +52,9 @@ EXPORTED_SCHEMAS = {
     "com-apple-cfnetwork-transaction-intervals", "life-cycle-period", "ProcessCPUUsage", "time-profile",
     "process-info", "device-thermal-state-intervals", "os-log", "os-signpost",
     # Device-only instruments: Activity Monitor, Hitches, Core Animation FPS, Network Connections,
-    # HTTP Traffic (task intervals, above) and Power Profiler.
+    # HTTP Traffic (task intervals, above), Power Profiler and Virtual Memory Trace.
     "sysmon-process", "hitches", "hitches-updates", "core-animation-fps-estimate", "NetworkConnectionStats",
-    "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel",
+    "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel", "virtual-memory",
 }
 
 

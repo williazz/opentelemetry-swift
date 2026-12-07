@@ -79,7 +79,8 @@
   "device-launch": {
    "instruments": [
     "os_signpost",
-    "Thermal State"
+    "Thermal State",
+    "Virtual Memory Trace"
    ],
    "all_processes": true,
    "launch_at": 3
@@ -88,7 +89,8 @@
    "template": "App Launch",
    "instruments": [
     "os_signpost",
-    "Thermal State"
+    "Thermal State",
+    "Virtual Memory Trace"
    ]
   },
   "device-power": {
