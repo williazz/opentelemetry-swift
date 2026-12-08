@@ -130,7 +130,7 @@
       }
     }
 
-    func testDumpMaterialsAndMasks() throws {
+    func testA_DumpMaterialsAndMasks() throws {
       let blur = UIViewController()
       blur.view.backgroundColor = .white
       let styles: [(String, UIBlurEffect.Style)] = [
@@ -226,6 +226,43 @@
         chunk += line + " ¦ "
       }
       XCTFail("PROBE\(n) ¦ " + chunk + "PROBE-END")
+    }
+    private static let filterKeys: [String: [String]] = [
+      "luminanceCurveMap": ["inputValues", "inputAmount"], "colorSaturate": ["inputAmount"],
+      "colorBrightness": ["inputAmount"], "gaussianBlur": ["inputRadius"],
+      "vibrantColorMatrix": ["inputColorMatrix"], "colorMatrix": ["inputColorMatrix"],
+    ]
+
+    private func filterValues(_ layer: CALayer, into lines: inout [String], depth: Int = 0) {
+      guard depth < 40 else { return }
+      for f in layer.filters ?? [] {
+        guard let o = f as? NSObject, o.responds(to: NSSelectorFromString("name")), let name = o.value(forKey: "name") as? String,
+              let keys = Self.filterKeys[name] else { continue }
+        var s = "\(NSStringFromClass(type(of: layer))) <\((layer.delegate as? UIView).map { NSStringFromClass(type(of: $0)) } ?? "")> \(r(layer.frame)) \(name)"
+        for k in keys { s += " \(k)=\(o.value(forKey: k).map { "\($0)" } ?? "nil")" }
+        lines.append(s.replacingOccurrences(of: "\n", with: " "))
+      }
+      for s in layer.sublayers ?? [] { filterValues(s, into: &lines, depth: depth + 1) }
+    }
+
+    func testB_FilterValues() throws {
+      let vc = UIViewController()
+      vc.view.backgroundColor = .white
+      let styles: [UIBlurEffect.Style] = [
+        .systemUltraThinMaterial, .systemThinMaterial, .systemMaterial, .systemThickMaterial, .systemChromeMaterial,
+        .systemUltraThinMaterialDark, .systemMaterialDark, .systemMaterialLight, .regular, .prominent, .light, .extraLight, .dark,
+      ]
+      for (i, s) in styles.enumerated() {
+        let v = UIVisualEffectView(effect: UIBlurEffect(style: s))
+        v.frame = CGRect(x: 10, y: 40 + CGFloat(i) * 60, width: 180, height: 50)
+        vc.view.addSubview(v)
+      }
+      let w = window(vc)
+      spin(0.5)
+      var lines: [String] = []
+      filterValues(w.layer, into: &lines)
+      XCTFail("FILTERS ¦ " + lines.joined(separator: " ¦ "))
+      w.isHidden = true
     }
   }
 #endif
