@@ -28,3 +28,21 @@ trace build), 12 runs each. Viewers: `v1hd` (current) and `v1dp` (no top inset, 
 - **Viewer:** `v1hd` → `v1dp`, paired on the new8 runs: startup CI upper ≤ 0 and session CI upper ≤ +0.5 pp.
 
 Effects are median differences with 95 % bootstrap CIs, as `startup_effects2.py` computes them.
+
+## Result
+
+| comparison | metric | effect, 95 % CI | rule |
+|---|---|---|---|
+| SDK new7 → new8 (`v1dp`) | startup pixel diff | +0.15 pp [−0.25, +0.54] | fails: upper not < 0 |
+| SDK new7 → new8 (`v1dp`) | session pixel diff | −0.04 pp [−0.27, +0.26] | passes |
+| SDK new7 → new8 (`v1dp`) | lag p50 | +18.75 ms [−97, +93] | passes |
+| viewer `v1hd` → `v1dp`, new8 runs | startup pixel diff | −0.10 pp [−0.10, −0.09] | passes |
+| viewer `v1hd` → `v1dp`, new8 runs | session pixel diff | ±0.00 | passes |
+
+The SDK change failed its preregistered primary. The stale page-1 text is mostly white on a near-white page, so it
+moves few pixels and the pixel diff can't see it.
+
+**Post-hoc metric, not preregistered:** the time page 1's text stays in the replay after its layers are removed. It
+was 771–4084 ms per new7 run (typically about 1160 ms) and 251–269 ms per new8 run, with one at 733 ms. Every new8
+run carries colour runs. The SDK change merged on the Captain's ruling on this evidence, with its guards passing.
+Later text-defect theses preregister a defect-specific primary like this one.
