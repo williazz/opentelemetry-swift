@@ -122,3 +122,19 @@ runs, session ±0.00, so the viewer change passes its rule. To decide the guards
 exactly (old e7a0e755 against new7 81f40455, 6 each, prefix `wsj`, seed 49900), and the SDK rule is applied to
 `wsi` and `wsj` pooled, 12 runs per arm. This is a deviation from evaluating each batch alone, declared before
 `wsj` runs.
+
+## Result
+
+`wsj` alone (6 vs 6, v1ff): startup −6.84 pp [−7.98, −5.03]; session −4.26 pp [−7.01, −0.96]; lag −84 ms
+[−136, +73]. Pooled `wsi` + `wsj`, 12 runs per arm, as the seventh amendment declared:
+
+| comparison | metric | effect [95 % CI] | rule | verdict |
+|---|---|---|---|---|
+| SDK old → new7 (v1ff) | startup window | −7.16 pp [−8.54, −6.43] | upper < 0 | pass |
+| SDK old → new7 (v1ff) | session median | −3.83 pp [−4.70, −1.72] | upper ≤ +0.5 pp | pass |
+| SDK old → new7 | lag p50 | −30 ms [−118, +74] | upper ≤ +100 ms | pass |
+| viewer v1ff → v1hd, new7 runs (paired) | startup window | −0.28 pp [−0.29, −0.27] | upper ≤ 0 | pass |
+| viewer v1ff → v1hd, old runs (paired) | startup window | −0.10 pp [−0.12, −0.08] | upper ≤ 0 | pass |
+
+The SDK at efc2a44d (the trace build of 69dcec78) and the viewer with drawn placeholders hidden for 1.5 s
+both pass. `wsh` (new5, without the glass tint) replicates the startup effect: −8.36 pp [−8.97, −7.26].
