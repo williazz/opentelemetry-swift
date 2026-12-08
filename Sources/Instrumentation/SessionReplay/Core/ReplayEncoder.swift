@@ -202,6 +202,7 @@ enum ReplayEncoder {
     if let text = wireframe.text { json.key("t"); write(text, to: &json) }
     if let imageId = wireframe.imageId { json.key("im"); json.string(imageId) }
     if let label = wireframe.label { json.key("lb"); json.string(label) }
+    if let gradient = wireframe.gradient { json.key("gr"); write(gradient, to: &json) }
     json.close()
   }
 
@@ -231,6 +232,21 @@ enum ReplayEncoder {
     if let label = update.label {
       json.key("lb"); if let label { json.string(label) } else { json.null() }
     }
+    if let gradient = update.gradient {
+      json.key("gr"); if let gradient { write(gradient, to: &json) } else { json.null() }
+    }
+    json.close()
+  }
+
+  private static func write(_ gradient: ReplayGradient, to json: inout JSONWriter) {
+    json.open()
+    json.key("ty"); json.string(gradient.kind.rawValue)
+    json.key("c")
+    json.openArray()
+    for color in gradient.colors { json.element(); json.string(color.hex) }
+    json.closeArray()
+    json.key("l"); json.numbers(gradient.locations, places: 3)
+    json.key("p"); json.numbers([gradient.startX, gradient.startY, gradient.endX, gradient.endY], places: 3)
     json.close()
   }
 

@@ -22,6 +22,22 @@
     private var wireframes: [CapturedWireframe] = []
     private var images: [Int: UIImage] = [:]
     private var visited = Set<ObjectIdentifier>()
+    /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
+    private var gradients: [ObjectIdentifier: CachedGradient] = [:]
+    struct CachedGradient {
+      let colors: [Any]
+      let locations: [NSNumber]?
+      let start: CGPoint
+      let end: CGPoint
+      let type: CAGradientLayerType
+      let gradient: ReplayGradient?
+
+      func matches(_ layer: CAGradientLayer) -> Bool {
+        guard start == layer.startPoint, end == layer.endPoint, type == layer.type,
+              locations == layer.locations, let current = layer.colors, current.count == colors.count else { return false }
+        return zip(colors, current).allSatisfy { CFEqual($0 as CFTypeRef, $1 as CFTypeRef) }
+      }
+    }
     /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
     /// draw the same text don't also become text bars.
     private var swiftUITextFrames: [CGRect] = []
@@ -198,6 +214,7 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
+      if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
       embeddedScreens.removeAll(keepingCapacity: true)
@@ -397,9 +414,41 @@
       if fill == nil, let shape = layer as? CAShapeLayer, let color = shape.fillColor.flatMap(Self.color), color.isVisible, shape.path != nil {
         fill = color
       }
-      guard fill != nil || border?.isVisible == true else { return }
+      let gradient = (layer as? CAGradientLayer).flatMap(cachedGradient(of:))
+      if fill == nil, let gradient, gradient.isOpaque { fill = gradient.averageColor }
+      guard fill != nil || border?.isVisible == true || gradient != nil else { return }
       append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill,
-             borderColor: border, borderWidth: borderWidth, cornerRadius: Double(layer.cornerRadius))
+             borderColor: border, borderWidth: borderWidth, cornerRadius: Double(layer.cornerRadius), gradient: gradient)
+    }
+
+    /// The gradient a gradient layer draws, or `nil` when it draws nothing visible.
+    private func cachedGradient(of layer: CAGradientLayer) -> ReplayGradient? {
+      let key = ObjectIdentifier(layer.model())
+      if let cached = gradients[key], cached.matches(layer) { return cached.gradient }
+      let gradient = Self.gradient(of: layer)
+      gradients[key] = CachedGradient(colors: layer.colors ?? [], locations: layer.locations, start: layer.startPoint,
+                                      end: layer.endPoint, type: layer.type, gradient: gradient)
+      return gradient
+    }
+
+    static func gradient(of layer: CAGradientLayer) -> ReplayGradient? {
+      guard let values = layer.colors, !values.isEmpty else { return nil }
+      var colors: [ReplayColor] = []
+      for value in values {
+        let object = value as CFTypeRef
+        guard CFGetTypeID(object) == CGColor.typeID, let color = Self.color(object as! CGColor) else { return nil }
+        colors.append(color)
+      }
+      guard colors.contains(where: \.isVisible) else { return nil }
+      let kind: ReplayGradient.Kind
+      switch layer.type {
+      case .radial: kind = .radial
+      case .conic: kind = .conic
+      default: kind = .axial
+      }
+      return ReplayGradient(kind: kind, colors: colors, locations: layer.locations?.map(\.doubleValue),
+                            startX: Double(layer.startPoint.x), startY: Double(layer.startPoint.y),
+                            endX: Double(layer.endPoint.x), endY: Double(layer.endPoint.y))
     }
 
     private func drawContent(of view: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
@@ -710,21 +759,22 @@
     private func append(_ kind: Wireframe.Kind, for owner: AnyObject, slot: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil) -> Int? {
       append(kind, id: identifier(of: owner) * 8 + slot, frame: frame, clip: clip, opacity: opacity, background: background,
-             borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role)
+             borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role,
+             gradient: gradient)
     }
 
     @discardableResult
     private func append(_ kind: Wireframe.Kind, id: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil) -> Int? {
       guard frame.width > 0, frame.height > 0, Self.isDrawable(frame) else { return nil }
       let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
-                                opacity: (opacity * 100).rounded() / 100, text: text, label: label)
+                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient)
       let scope = privacyScopes.last
       let textRole = text == nil ? role : max(role, scope?.minimumRole ?? .none)
       wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))
