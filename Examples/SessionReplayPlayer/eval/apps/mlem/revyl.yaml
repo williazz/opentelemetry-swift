@@ -1,0 +1,28 @@
+# Build profile for .revyl/config.yaml in the Mlem checkout made by apply.sh (.revyl/ is never
+# committed). Fill in project.id from `revyl init -y` and app_id from your own
+# `revyl app create --name otel-replay-mlem --platform ios`, then:
+#   revyl build --build-profile replay --platform ios --json
+# Mlem 2.6.1 builds with Xcode 26.4 upstream (.github/workflows), so the profile pins the closest
+# Xcode 26 image. `revyl build` doesn't upload git submodules, so setup clones MlemApiTypes at the
+# commit pinned in pin.json. The build passes only -destination, not -sdk iphonesimulator, so
+# swift-dependencies' macro plugin still builds for the host. Ad hoc signing (CODE_SIGN_IDENTITY=-)
+# keeps the keychain usable for KeychainAccess. The target's Swiftlint phase runs `swiftlint lint
+# --strict` whenever swiftlint is on PATH; the image's SwiftLint is newer than the app's and fails
+# the build on its new default rule legacy_swiftui_aspect_ratio across the app's own files, so
+# setup turns that phase into a no-op on the runner (upstream CI's build doesn't lint either).
+project:
+  id: <revyl-project-id>
+build:
+  framework: ios
+  profiles:
+    replay:
+      ios:
+        app_id: <otel-replay-mlem-app-id>
+        image: ios-macos-26-xcode-26.6
+        timeout_seconds: 3600
+        setup_commands:
+          - api=Mlem/Packages/MlemMiddleware/Sources/MlemMiddleware/MlemApiTypes; if [ ! -d "$api/Lemmy" ]; then rm -rf "$api" && git clone --quiet https://github.com/mlemgroup/MlemApiTypes.git "$api" && git -C "$api" checkout --quiet a83b49d0e0945c118b5e611b679ab2573b2c5887; fi
+          - perl -pi -e 's/swiftlint lint --strict/echo swiftlint skipped/' Mlem.xcodeproj/project.pbxproj
+        build_commands:
+          - xcodebuild -project Mlem.xcodeproj -scheme Mlem -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+        output_path: build/Build/Products/Release-iphonesimulator/Mlem.app

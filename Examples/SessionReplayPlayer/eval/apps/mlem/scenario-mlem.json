@@ -1,0 +1,26 @@
+{
+  "name": "mlem-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, guest Local feed", "action": "wait", "screen": "feed", "wait": 12},
+    {"name": "scroll feed", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "feed", "wait": 2},
+    {"name": "scroll feed more", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "feed", "wait": 2},
+    {"name": "search tab", "action": "tap", "x": 300, "y": 908, "screen": "search", "wait": 2},
+    {"name": "search communities", "action": "type", "x": 220, "y": 190, "text": "pics", "screen": "communities", "wait": 3},
+    {"name": "clear query", "action": "tap", "x": 341, "y": 84, "screen": "search-empty", "wait": 2},
+    {"name": "type post query", "action": "type", "x": 190, "y": 84, "text": "Jehan Pages", "screen": "search-empty", "wait": 2},
+    {"name": "posts scope", "action": "tap", "x": 319, "y": 133, "screen": "results", "wait": 4},
+    {"name": "open post", "action": "tap", "x": 220, "y": 245, "screen": "post", "wait": 4},
+    {"name": "open image", "action": "tap", "x": 220, "y": 390, "screen": "image", "wait": 3},
+    {"name": "close image", "action": "tap", "x": 404, "y": 87, "screen": "post", "wait": 2},
+    {"name": "scroll comments", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "post", "wait": 2},
+    {"name": "scroll comments more", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "post", "wait": 2},
+    {"name": "back to results", "action": "tap", "x": 41, "y": 84, "screen": "results", "wait": 2},
+    {"name": "close search", "action": "tap", "x": 397, "y": 84, "screen": "search", "wait": 2},
+    {"name": "settings tab", "action": "tap", "x": 370, "y": 908, "screen": "settings", "wait": 2},
+    {"name": "open media and links", "action": "tap", "x": 150, "y": 578, "screen": "media-settings", "wait": 2},
+    {"name": "back to settings", "action": "tap", "x": 41, "y": 84, "screen": "settings", "wait": 2},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "feeds tab", "action": "tap", "x": 70, "y": 908, "screen": "feed", "wait": 3}
+  ]
+}
