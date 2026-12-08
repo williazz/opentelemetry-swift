@@ -30,12 +30,15 @@ public struct WireframeMutation: Equatable, Sendable {
     public var text: ReplayText??
     public var imageId: String??
     public var label: String??
+    public var gradient: ReplayGradient??
+    public var path: ReplayPath??
 
     init(id: Int64) { self.id = id }
 
     var isEmpty: Bool {
       kind == nil && frame == nil && clip == nil && background == nil && borderColor == nil &&
-        borderWidth == nil && cornerRadius == nil && opacity == nil && text == nil && imageId == nil && label == nil
+        borderWidth == nil && cornerRadius == nil && opacity == nil && text == nil && imageId == nil && label == nil &&
+        gradient == nil && path == nil
     }
   }
 
@@ -103,6 +106,8 @@ enum WireframeDiff {
       if let text = update.text { wireframe.text = text }
       if let imageId = update.imageId { wireframe.imageId = imageId }
       if let label = update.label { wireframe.label = label }
+      if let gradient = update.gradient { wireframe.gradient = gradient }
+      if let path = update.path { wireframe.path = path }
       result[index] = wireframe
     }
     return result
@@ -121,6 +126,8 @@ enum WireframeDiff {
     if old.text != new.text { update.text = .some(new.text) }
     if old.imageId != new.imageId { update.imageId = .some(new.imageId) }
     if old.label != new.label { update.label = .some(new.label) }
+    if old.gradient != new.gradient { update.gradient = .some(new.gradient) }
+    if old.path != new.path { update.path = .some(new.path) }
     return update
   }
 

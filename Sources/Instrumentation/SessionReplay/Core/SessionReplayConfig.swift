@@ -84,6 +84,13 @@ public struct SessionReplayConfig: Sendable {
   /// Whether scroll views' content offsets are sampled at display rate while they move and sent
   /// with the next record, so a player can scroll between walks.
   public var samplesScrolling: Bool
+  /// Whether pages in `WKWebView`s are recorded with rrweb, injected into each web view the walk
+  /// meets, and sent as `session.replay.web` records. Off by default: the recorder runs inside the
+  /// page. Masking follows `privacy` and the web view's `ReplayPrivacyOverride`.
+  public var capturesWebViews: Bool
+  /// The most bytes of rrweb events each web view sends per minute. Past it, the page drops events
+  /// until its budget refills and then sends a full snapshot.
+  public var webViewBytesPerMinute: Int
 
   public init(sampleRate: Double = 1,
               privacy: ReplayPrivacy = .default,
@@ -96,7 +103,9 @@ public struct SessionReplayConfig: Sendable {
               recordsTouches: Bool = false,
               walksOnChange: Bool = false,
               capturesAnimations: Bool = false,
-              samplesScrolling: Bool = false) {
+              samplesScrolling: Bool = false,
+              capturesWebViews: Bool = false,
+              webViewBytesPerMinute: Int = 2_000_000) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
     self.minimumInterval = max(0.05, minimumInterval)
@@ -109,6 +118,8 @@ public struct SessionReplayConfig: Sendable {
     self.walksOnChange = walksOnChange
     self.capturesAnimations = capturesAnimations
     self.samplesScrolling = samplesScrolling
+    self.capturesWebViews = capturesWebViews
+    self.webViewBytesPerMinute = max(10000, webViewBytesPerMinute)
   }
 
   public static let `default` = SessionReplayConfig()
