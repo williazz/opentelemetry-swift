@@ -483,3 +483,69 @@ The largest per-screen differences are Pixy `year_report` −4.30 and `test_data
 move with which mode the median lands in. Most screens of the three apps draw no svg, so the
 pooled median sits at about 0, as the expected answer warned. The rule says don't merge, so after7
 isn't merged.
+
+## Eighth amendment: the svg-screen round, before any of its runs
+
+The seventh amendment's result stands as reported. The Captain ruled on a fresh round. Its primary
+covers only the screens svg can reach, and its per-screen guard is calibrated by an A/A round first.
+Since then, `dev/session-replay` has stopped sending the backing store of views that draw
+themselves. At 96072e22, such a view, RNSVGSvgView included, is sent as an image placeholder
+labelled `drawn`. The arms therefore compare svg paths with that placeholder.
+
+**Arms.**
+- **before9** is `dev/session-replay` 96072e22, with the scheduler trace and an svg census on
+  top: cda9e7ca. The census adds `svg`, the number of visible RNSVGSvgView canvases, to each
+  `session.replay.trace` record. It is the same code in both arms and changes nothing the
+  capture sends.
+- **after9** is 4bd1b024 (34a07540's svg capture merged with 96072e22), with the same two commits
+  on top: edf92aa1.
+- The harness defaults, `score_run.py`, `motion_score.py` and viewer 1acf9728 (`v2path`) are
+  unchanged from the seventh amendment.
+
+**Phase 1, census.** Run five before9 runs each of Leather (`scl`), Pixy (`scp`) and NMF.earth
+(`scn`), with seed 49970. These runs aren't scored.
+- A step's window runs from its `t_epoch_ms` to the next step's.
+- A scenario screen is **svg-reachable** if, in at least 3 of the 5 runs, some trace record has a
+  `wall` inside one of that screen's step windows and `svg ≥ 1`.
+- The list is committed to this file before phase 3.
+
+**Phase 2, A/A.** Run before9 against itself on Wikipedia: arms `a` and `b`, 20 runs each, prefix
+`saw`, seed 49971.
+- For each Wikipedia screen, compute (b − a) of arm medians with the bootstrap below.
+- A screen whose upper bound exceeds +0.5 pp is **reported-only**: it is left out of guard 2.
+- The list is committed before phase 3.
+
+**Phase 3, measured.** Leather (`shl`), Pixy (`shp`) and NMF.earth (`shn`) run 10 per arm with
+seed 49972. Wikipedia (`shw`) runs 20 per arm with seed 49973. No earlier run is reused.
+
+**Primary: per-screen pixel diff on svg-reachable screens.** This is the fifth amendment's pooled
+statistic restricted to the phase 1 list. It is the median of the per-screen differences
+(after9 − before9) of arm medians. The CI is a 95 % percentile bootstrap of runs within each app
+and arm, with seed 49701 and 10,000 resamples. **It passes if the upper bound is below 0.**
+
+**Exclusions.** The fifth amendment's rule applies.
+
+**Guards.**
+1. **Text recall must not drop.** The bound is a lower bound of at least −0.02.
+   - Pixy and NMF.earth use the `agg.py` effect on each run's median frame recall.
+   - Leather uses the median difference of each run's mean frame recall, with the same
+     bootstrap. In the seventh round, 48–50 % of Leather's frames scored below 1. Each run's
+     median frame therefore flipped between 1.0 and about 0.97 by chance (1 of 10 before7 runs
+     and 5 of 10 after7 runs), while the arms' run means matched at 0.9078.
+2. **Wikipedia per-screen pixel diff** has an upper bound of at most +0.5 pp. It uses the sixth
+   amendment's form over the screens phase 2 didn't mark reported-only.
+3. **Same-Mac capture benchmark.** It runs as in the seventh amendment, alternating 96072e22 and
+   4bd1b024.
+
+Reported, not gated: per-screen differences on the screens outside the list, main-thread share,
+lag, and median wire KiB/min. `ReplayPath.maximumElements` stays at 256, so Leather's QR code
+stays unsent. No bytes bound was preregistered, and the seventh round already raised Leather's
+wire rate from 60.4 to 78.3 KiB/min.
+
+Adopt after9 and merge it onto `dev/session-replay` if the primary and every guard pass.
+Otherwise report the result and don't merge.
+
+**Expected answer.** With placeholders as the base, an svg screen's difference should be negative
+wherever the canvas's area is a visible share of the screen. That covers Pixy `year_report`,
+Leather's account and send screens, and NMF.earth `budget`. The median over the listed screens
+should be about −0.3 to −1 pp. Wikipedia and the benchmark should not move.
