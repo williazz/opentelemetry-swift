@@ -37,5 +37,5 @@ export const WEB_EMBED_OPTIONS = {
   minify: true,
   target: "es2022",
   legalComments: "none",
-  banner: { js: "/*! @otel-session-replay/web embed, Apache-2.0; includes @rrweb/replay, MIT, https://github.com/rrweb-io/rrweb */" },
+  banner: { js: "/*! @otel-session-replay/web embed, Apache-2.0; includes @rrweb/replay and its dependencies, MIT; see THIRD_PARTY_NOTICES.md beside it */" },
 };
