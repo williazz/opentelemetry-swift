@@ -113,6 +113,58 @@ function install() {
     record.addCustomEvent("otel.safe-area", insets);
   }
 
+  function recordAnimation(element, animation, number) {
+    if (!stopRecording || !animation || !animation.effect || !animation.effect.getKeyframes) return;
+    const id = record.mirror.getId(element);
+    if (id < 0) return;
+    const keyframes = animation.effect.getKeyframes().map((frame) => {
+      const kept = {};
+      for (const key in frame) {
+        const value = frame[key];
+        if (key !== "computedOffset" && (typeof value === "string" || typeof value === "number" || value === null)) kept[key] = value;
+      }
+      return kept;
+    });
+    const timing = animation.effect.getTiming();
+    record.addCustomEvent("otel.animate", {
+      n: number,
+      id,
+      kf: keyframes,
+      t: {
+        delay: timing.delay,
+        endDelay: timing.endDelay,
+        duration: timing.duration,
+        iterations: timing.iterations === Infinity ? -1 : timing.iterations,
+        iterationStart: timing.iterationStart,
+        direction: timing.direction,
+        easing: timing.easing,
+        fill: timing.fill,
+      },
+      r: animation.playbackRate,
+    });
+    animation.addEventListener("cancel", () => {
+      if (stopRecording) record.addCustomEvent("otel.animate", { n: number, c: 1 });
+    });
+  }
+
+  function hookAnimations() {
+    const proto = window.Element && Element.prototype;
+    const original = proto && proto.animate;
+    if (typeof original !== "function") return;
+    let count = 0;
+    const animate = {
+      animate(keyframes, options) {
+        const animation = original.apply(this, arguments);
+        try {
+          recordAnimation(this, animation, ++count);
+        } catch (error) {}
+        return animation;
+      },
+    }.animate;
+    Object.defineProperty(animate, "length", { value: original.length });
+    Object.defineProperty(proto, "animate", { ...Object.getOwnPropertyDescriptor(proto, "animate"), value: animate });
+  }
+
   function emit(event) {
     if (event.type === 2) {
       setTimeout(() => emitSafeArea(true), 0);
@@ -169,6 +221,7 @@ function install() {
   };
   start();
   if (emitsHere) {
+    hookAnimations();
     addEventListener("pagehide", flush);
     addEventListener("resize", () => emitSafeArea(false));
     addEventListener("pageshow", (event) => {
