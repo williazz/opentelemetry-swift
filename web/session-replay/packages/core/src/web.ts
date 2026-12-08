@@ -169,21 +169,32 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 /**
- * Returns `events` with each custom-scheme URL the recorder hashed, in `otel.asset` custom events, replaced by its
+ * Returns `events` with each custom-scheme URL the recorder hashed, in `otel.asset` custom events (`{u, h, mt}`, or
+ * `{o, a: [[path under o, h, mt]]}`), replaced by its
  * place in an asset store: `storeTemplate` with `{h}` replaced by the SHA-256 and the extension of its type, such as
  * `/assets/{h}` → `/assets/<h>.svg`. A replayed page can't load the app's own schemes, such as Kiwix's `zim://`.
  */
 export function withStoredAssets(events: readonly WebEvent[], storeTemplate: string | undefined): WebEvent[] {
   if (!storeTemplate?.includes("{h}")) return [...events];
   const stored = new Map<string, string>();
+  const store = (url: unknown, hash: unknown, type: unknown) => {
+    if (typeof url !== "string" || typeof hash !== "string" || !HASH.test(hash) || /^https?:/i.test(url)) return;
+    const extension = typeof type === "string" ? EXTENSIONS[type.toLowerCase()] : undefined;
+    stored.set(url, storeTemplate.replace(/\{h\}(\.[a-z0-9]+)?/i, extension ? `${hash}.${extension}` : hash));
+  };
   for (const event of events) {
     if (event.type !== CUSTOM) continue;
-    const data = event.data as { tag?: unknown; payload?: { u?: unknown; h?: unknown; mt?: unknown } } | undefined;
+    const data = event.data as { tag?: unknown; payload?: { u?: unknown; h?: unknown; mt?: unknown; o?: unknown; a?: unknown } } | undefined;
     const asset = data?.tag === ASSET_TAG ? data.payload : undefined;
-    if (typeof asset?.u !== "string" || typeof asset.h !== "string" || !HASH.test(asset.h) || /^https?:/i.test(asset.u)) continue;
-    const extension = typeof asset.mt === "string" ? EXTENSIONS[asset.mt.toLowerCase()] : undefined;
-    const name = extension ? `${asset.h}.${extension}` : asset.h;
-    stored.set(asset.u, storeTemplate.replace(/\{h\}(\.[a-z0-9]+)?/i, name));
+    if (!asset) continue;
+    if (!Array.isArray(asset.a)) {
+      store(asset.u, asset.h, asset.mt);
+      continue;
+    }
+    const origin = typeof asset.o === "string" ? asset.o : "";
+    for (const entry of asset.a as unknown[]) {
+      if (Array.isArray(entry) && typeof entry[0] === "string") store(origin + entry[0], entry[1], entry[2]);
+    }
   }
   if (!stored.size) return [...events];
   const urls = [...stored.keys()].sort((a, b) => b.length - a.length).map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));

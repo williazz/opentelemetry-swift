@@ -207,6 +207,13 @@ describe("withStoredAssets", () => {
     });
   });
 
+  it("reads assets batched as paths under an origin", () => {
+    const batched = { type: 5, timestamp: 9, data: { tag: "otel.asset", payload: { o: "zim://x/", a: [["a.png", H1, "image/png"], ["b.webp", "bad", "image/webp"]] } } };
+    const out = withStoredAssets([img({ src: "zim://x/a.png", srcset: "zim://x/b.webp 1x" }), batched], "/assets/{h}");
+
+    expect(attributesOf(out[0]!)).toEqual({ src: `/assets/${H1}.png`, srcset: "zim://x/b.webp 1x" });
+  });
+
   it("leaves events alone without a store, for http URLs and for malformed hashes", () => {
     const events = [img({ src: "zim://x/a.png" }), asset("zim://x/a.png", "../etc", "image/png"), asset("https://e.org/a.png", H1, "image/png")];
 
