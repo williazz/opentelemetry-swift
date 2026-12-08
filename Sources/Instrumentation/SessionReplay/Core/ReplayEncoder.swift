@@ -245,6 +245,19 @@ enum ReplayEncoder {
     if text.isTopAligned { json.key("top"); json.int(1) }
     if text.maximumLines != 1 { json.key("ln"); json.int(text.maximumLines) }
     if let family = text.family { json.key("ff"); json.string(family.rawValue) }
+    if !text.colorRuns.isEmpty {
+      json.key("sp")
+      json.openArray()
+      for run in text.colorRuns {
+        json.element()
+        json.openArray()
+        json.element(); json.int(run.start)
+        json.element(); json.int(run.length)
+        json.element(); json.string(run.color.hex)
+        json.closeArray()
+      }
+      json.closeArray()
+    }
     json.close()
   }
 }

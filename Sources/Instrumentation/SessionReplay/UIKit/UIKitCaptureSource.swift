@@ -427,6 +427,7 @@
     private func drawSwiftUIRuns(_ runs: [SwiftUIDisplayList.Run], of host: UIView, origin: CGPoint, clip: CGRect,
                                  opacity: Double, layers: ArraySlice<SwiftUIRunLayer>) {
       let hostDrawsImageLayers = layers.contains(where: \.drawsImage)
+      let hostDrawsTextLayers = layers.contains { !$0.drawsImage }
       let hostId = identifier(of: host)
       var used = Set<Int64>()
       for (index, run) in runs.enumerated() {
@@ -446,7 +447,7 @@
           .map { (layer: $0, inside: Self.overlap(of: frame, with: $0.frame), covers: Self.overlap(of: $0.frame, with: frame)) }
           .filter { max($0.inside, $0.covers) > 0.5 }
           .max { min($0.inside, $0.covers) < min($1.inside, $1.covers) }?.layer
-        if isImage, drawn == nil, hostDrawsImageLayers { continue }
+        if drawn == nil, isImage ? hostDrawsImageLayers : hostDrawsTextLayers { continue }
         let runOpacity = drawn?.opacity ?? opacity * run.opacity
         switch run.content {
         case let .text(text):
@@ -486,10 +487,18 @@
       let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
       let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
       let wraps = frame.height > font.lineHeight * 1.5
-      let text = ReplayText(value: run.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
+      let base = color.flatMap(Self.color)
+      var colorRuns: [ReplayText.ColorRun] = []
+      run.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: run.length)) { value, range, _ in
+        guard let runColor = (value as? UIColor).flatMap({ Self.color($0.resolvedColor(with: host.traitCollection).cgColor) }),
+              runColor != base else { return }
+        colorRuns.append(ReplayText.ColorRun(start: range.location, length: range.length, color: runColor))
+      }
+      let text = ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
                             isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
                             alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
-                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font))
+                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
+                            colorRuns: colorRuns)
       append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: text, role: .display)
     }
 
