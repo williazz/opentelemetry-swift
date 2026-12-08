@@ -137,6 +137,9 @@
       ("ARSCNView", "camera"),
     ]
     private let opaqueClasses: [(AnyClass, String)]
+    /// The frames of the camera-recorded maps enclosing the layer being walked. Their tile layers,
+    /// and their own views that fill them, are skipped, so only annotations and controls draw over the map.
+    private var mapFrames: [CGRect] = []
     #if canImport(WebKit)
       /// Records pages in web views, when `capturesWebViews` is on.
       let webViews: ReplayWebViewBridge?
@@ -257,6 +260,7 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
+      mapFrames.removeAll(keepingCapacity: true)
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
@@ -332,6 +336,8 @@
         }
       }
 
+      var entersMap = false
+      defer { if entersMap { mapFrames.removeLast() } }
       if !visible.isNull, !visible.isEmpty {
         if let view, view.sessionReplayPrivacy == .hide {
           append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
@@ -340,8 +346,19 @@
         }
         let content = view?.sessionReplayContent
         if let content { embeddedMicros += content.walked(capturesImages: config.privacy.images == .content) { [weak self] in self?.onChange?() } }
+        if !mapFrames.isEmpty, modelLayer is CAMetalLayer || view?.layer is CAMetalLayer { return }
         if let view, let content, !content.wireframes.isEmpty {
           drawEmbedded(content, in: view, frame: frame, clip: clip, opacity: opacity)
+        } else if let view, config.privacy.maps == .camera, ReplayMaps.isMap(view) {
+          let override = privacyScopes.last?.override
+          let map = override == .mask ? nil : ReplayMaps.map(of: view, includesCamera: true)
+          append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
+                 background: view.backgroundColor.flatMap { Self.color($0.cgColor) }.flatMap { $0.isVisible ? $0 : nil },
+                 label: "map", map: map)
+          mapFrames.append(frame)
+          entersMap = true
+        } else if let map = mapFrames.last, Self.overlap(of: map, with: frame) > 0.9 {
+          // The map's own backdrop, which would cover the map drawn under it.
         } else if let view, let label = opaqueLabel(for: view) {
           #if canImport(SafariServices) && canImport(AuthenticationServices)
             let browser = label == "web" || label == "remote" ? ReplaySystemBrowsers.placeholder(for: view) : nil
@@ -900,22 +917,25 @@
     private func append(_ kind: Wireframe.Kind, for owner: AnyObject, slot: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
+                        map: ReplayMap? = nil) -> Int? {
       append(kind, id: identifier(of: owner) * 8 + slot, frame: frame, clip: clip, opacity: opacity, background: background,
              borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role,
-             gradient: gradient, path: path)
+             gradient: gradient, path: path, map: map)
     }
 
     @discardableResult
     private func append(_ kind: Wireframe.Kind, id: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
+                        map: ReplayMap? = nil) -> Int? {
       guard frame.width > 0, frame.height > 0, Self.isDrawable(frame) else { return nil }
       let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
-                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient, path: path)
+                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient, path: path,
+                                map: map)
       let scope = privacyScopes.last
       let textRole = text == nil && path == nil ? role : max(role, scope?.minimumRole ?? .none)
       wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))

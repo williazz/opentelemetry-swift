@@ -211,6 +211,46 @@ public struct ReplayPath: Equatable, Sendable {
   }
 }
 
+/// What a map shows: its type, and where it looks when the camera was recorded.
+public struct ReplayMap: Equatable, Sendable {
+  public enum MapType: String, Sendable {
+    case standard, satellite, hybrid, muted
+  }
+
+  public var mapType: MapType
+  public var isDark: Bool
+  public var camera: ReplayMapCamera?
+
+  public init(mapType: MapType = .standard, isDark: Bool = false, camera: ReplayMapCamera? = nil) {
+    self.mapType = mapType
+    self.isDark = isDark
+    self.camera = camera
+  }
+}
+
+/// Where a map looks.
+public struct ReplayMapCamera: Equatable, Sendable {
+  public var latitude: Double
+  public var longitude: Double
+  /// The visible region's height and width in degrees.
+  public var latitudeSpan: Double
+  public var longitudeSpan: Double
+  /// Degrees clockwise from north.
+  public var heading: Double
+  /// Degrees from looking straight down.
+  public var pitch: Double
+
+  public init(latitude: Double, longitude: Double, latitudeSpan: Double, longitudeSpan: Double, heading: Double = 0,
+              pitch: Double = 0) {
+    self.latitude = latitude
+    self.longitude = longitude
+    self.latitudeSpan = latitudeSpan
+    self.longitudeSpan = longitudeSpan
+    self.heading = heading
+    self.pitch = pitch
+  }
+}
+
 /// One drawable box of a replay frame. Frames are flat lists of wireframes in paint order,
 /// each positioned in screen points, so a player needs no view tree to draw them.
 public struct Wireframe: Equatable, Sendable {
@@ -246,11 +286,14 @@ public struct Wireframe: Equatable, Sendable {
   public var gradient: ReplayGradient?
   /// A path a shape draws; players that read it skip `background`, which stands in for older players.
   public var path: ReplayPath?
+  /// The map a `map` placeholder stands for.
+  public var map: ReplayMap?
 
   public init(id: Int64, kind: Kind, frame: ReplayRect, clip: ReplayRect? = nil,
               background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
               cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
-              imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil, path: ReplayPath? = nil) {
+              imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
+              map: ReplayMap? = nil) {
     self.id = id
     self.kind = kind
     self.frame = frame
@@ -265,6 +308,7 @@ public struct Wireframe: Equatable, Sendable {
     self.label = label
     self.gradient = gradient
     self.path = path
+    self.map = map
   }
 
   /// The part of the screen the wireframe paints.
