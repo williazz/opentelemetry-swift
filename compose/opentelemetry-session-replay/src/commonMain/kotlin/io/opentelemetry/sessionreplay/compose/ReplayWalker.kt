@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
@@ -119,7 +120,11 @@ public class ReplayWalker(public val maximumWireframes: Int = 3000) {
         if (nodeBounds.second.isEmpty && !nodeBounds.first.isEmpty) return
 
         var drewImage = false
-        infos.forEachIndexed { index, info -> drewImage = drawModifier(node, index, info, scope, opacity) || drewImage }
+        var layerClip: LayerClip? = null
+        infos.forEachIndexed { index, info ->
+            layerClip = layerClip(info) ?: layerClip
+            drewImage = drawModifier(node, index, info, scope, opacity, layerClip) || drewImage
+        }
         if (config != null) {
             drawText(node, config, scope, opacity)
             if (!drewImage && config.getOrNull(SemanticsProperties.Role) == Role.Image) {
@@ -142,12 +147,30 @@ public class ReplayWalker(public val maximumWireframes: Int = 3000) {
         return alpha
     }
 
-    private fun drawModifier(node: LayoutNode, index: Int, info: ModifierInfo, scope: Scope, opacity: Float): Boolean {
+    /** A rounded shape a graphics layer clips its node to, as Modifier.clip sets it. */
+    private class LayerClip(val shape: Shape, val size: IntSize)
+
+    private fun layerClip(info: ModifierInfo): LayerClip? {
+        val value = info.modifier as? InspectableValue ?: return null
+        if (value.nameFallback != "graphicsLayer") return null
+        val properties = properties(value)
+        if (properties["clip"] != true) return null
+        val shape = properties["shape"] as? Shape ?: return null
+        return if (shape === RectangleShape) null else LayerClip(shape, info.coordinates.size)
+    }
+
+    /** The modifier's own shape, or the shape an enclosing clip of the same size rounds it to. */
+    private fun shapeOf(properties: Map<String, Any?>, coordinates: LayoutCoordinates, layerClip: LayerClip?): Shape {
+        val own = properties["shape"] as? Shape ?: RectangleShape
+        return if (own === RectangleShape && layerClip != null && layerClip.size == coordinates.size) layerClip.shape else own
+    }
+
+    private fun drawModifier(node: LayoutNode, index: Int, info: ModifierInfo, scope: Scope, opacity: Float, layerClip: LayerClip?): Boolean {
         val value = info.modifier as? InspectableValue ?: return false
         when (value.nameFallback) {
             "background" -> {
                 val properties = properties(value)
-                val shape = properties["shape"] as? Shape ?: RectangleShape
+                val shape = shapeOf(properties, info.coordinates, layerClip)
                 val alpha = (properties["alpha"] as? Float) ?: 1f
                 val color = (properties["color"] as? Color)
                     ?: (value.valueOverride as? Color)
@@ -158,7 +181,7 @@ public class ReplayWalker(public val maximumWireframes: Int = 3000) {
             "border" -> {
                 val properties = properties(value)
                 val width = (properties["width"] as? Dp)?.value ?: return false
-                val shape = properties["shape"] as? Shape ?: RectangleShape
+                val shape = shapeOf(properties, info.coordinates, layerClip)
                 val color = (properties["color"] as? Color) ?: (properties["brush"] as? Brush)?.let(::brushColor) ?: return false
                 shape(node, index, info.coordinates, scope, opacity, shape, border = color, borderWidth = width)
             }

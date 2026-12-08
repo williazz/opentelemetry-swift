@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -86,6 +87,18 @@ class ReplayWalkerTest {
         assertEquals(0x336699FF, shape.background)
         assertEquals(8f, shape.cornerRadius)
         assertNull(shape.clip)
+    }
+
+    @Test
+    fun roundsABackgroundToTheShapeItsNodeIsClippedTo() {
+        val wireframes = walk {
+            Column {
+                Box(Modifier.size(100.dp, 50.dp).clip(RoundedCornerShape(12.dp)).background(Color.Gray))
+                Box(Modifier.size(100.dp, 50.dp).clip(RoundedCornerShape(12.dp)).padding(10.dp).background(Color.Gray))
+            }
+        }
+
+        assertEquals(listOf(12f, 0f), wireframes.map { it.cornerRadius })
     }
 
     @Test
