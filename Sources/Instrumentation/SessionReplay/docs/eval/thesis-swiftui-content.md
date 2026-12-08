@@ -62,3 +62,16 @@ best. Third batch: **old** as in `wsk` (Revyl build e7a0e755); **new2**, SDK 63d
 plus 496cf859, Revyl build dcc748a5). `SESSION_REPLAY_TRACE=on`, prefix `wsn`, seed 49300,
 6 runs each, same rule. Expected answer: startup-window pixel diff of new2 below new's, from the
 fade alone (about 0.6 s of the first 15 s), so smaller than the `wsk` effect.
+
+## Third amendment, before the fourth batch
+
+Frames of `wsn01` (new2) showed the page-1 globe back at full opacity after the page-1→2 fade:
+the display list still held the image, its `ImageLayer` was gone, and the run fell back to the
+display list's opacity. Commit 30635843 drops an image run no `ImageLayer` draws (when the host
+draws any) and matches runs to layers that mostly contain them or that they mostly contain. It
+also adds the generic font-family hint Billy picked (`ff`: serif, mono, rounded; absent for the
+default), drawn by viewer a3b44b76. Fourth batch: **old** as before (e7a0e755); **new3**, SDK
+6900a190 (trace branch, 63d44b63 plus 30635843, Revyl build f0503666). Prefix `wsf`, seed 49400,
+6 runs each, same rule. The font hint is scored as its own viewer comparison on new3 runs:
+`v1ff` (a3b44b76) against `v1xf`. Expected answer: startup-window pixel diff of new3 below
+new2's; `v1ff` lowers it further on new3 runs and changes nothing on old runs, which carry no hint.
