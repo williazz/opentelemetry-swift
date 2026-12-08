@@ -541,20 +541,34 @@
       return Double(min(frame.width, frame.height) / 2)
     }
 
-    /// The generic family of a font, from its stylistic class and traits. The font's name is read on
-    /// the device only to recognise the system's rounded design, which has no trait of its own.
     /// The font's CSS weight from its weight trait, `nil` when regular or when the font has none.
     static func weight(of font: UIFont) -> Int? {
-      guard let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any],
-            let value = (traits[.weight] as? NSNumber)?.doubleValue else { return nil }
-      let scale: [(weight: UIFont.Weight, css: Int)] = [
-        (.ultraLight, 100), (.thin, 200), (.light, 300), (.regular, 400), (.medium, 500), (.semibold, 600), (.bold, 700),
-        (.heavy, 800), (.black, 900),
-      ]
-      let nearest = scale.min { abs(Double($0.weight.rawValue) - value) < abs(Double($1.weight.rawValue) - value) }!
-      return nearest.css == 400 ? nil : nearest.css
+      let css: Int
+      if let known = fontWeights[font] {
+        css = known
+      } else {
+        css = cssWeight(of: font)
+        if fontWeights.count >= maximumCachedFontWeights { fontWeights.removeAll() }
+        fontWeights[font] = css
+      }
+      return css == 400 ? nil : css
     }
 
+    private static var fontWeights: [UIFont: Int] = [:]
+    private static let maximumCachedFontWeights = 256
+    private static let cssWeights: [(weight: UIFont.Weight, css: Int)] = [
+      (.ultraLight, 100), (.thin, 200), (.light, 300), (.regular, 400), (.medium, 500), (.semibold, 600), (.bold, 700),
+      (.heavy, 800), (.black, 900),
+    ]
+
+    private static func cssWeight(of font: UIFont) -> Int {
+      guard let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any],
+            let value = (traits[.weight] as? NSNumber)?.doubleValue else { return 400 }
+      return cssWeights.min { abs(Double($0.weight.rawValue) - value) < abs(Double($1.weight.rawValue) - value) }!.css
+    }
+
+    /// The generic family of a font, from its stylistic class and traits. The font's name is read on
+    /// the device only to recognise the system's rounded design, which has no trait of its own.
     static func family(of font: UIFont) -> ReplayText.Family? {
       let traits = font.fontDescriptor.symbolicTraits
       if traits.contains(.traitMonoSpace) { return .mono }
