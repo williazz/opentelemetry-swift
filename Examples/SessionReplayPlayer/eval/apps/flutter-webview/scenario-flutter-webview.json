@@ -1,0 +1,16 @@
+{
+  "name": "flutter-webview-v1",
+  "flush_wait": 8,
+  "launch_env": ["SESSION_REPLAY_WEB_VIEWS=on"],
+  "steps": [
+    {"name": "page loads", "action": "wait", "screen": "webview", "wait": 6},
+    {"name": "tap flutter fab", "action": "tap", "x": 345, "y": 878, "screen": "webview", "wait": 3},
+    {"name": "tap flutter fab again", "action": "tap", "x": 345, "y": 878, "screen": "webview", "wait": 3},
+    {"name": "scroll page", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "webview", "wait": 3},
+    {"name": "scroll to end", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "webview", "wait": 3},
+    {"name": "scroll back", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "webview", "wait": 3},
+    {"name": "scroll to top", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 300, "screen": "webview", "wait": 3},
+    {"name": "type item", "action": "type", "x": 170, "y": 263, "text": "Ada Lovelace", "screen": "webview", "wait": 3},
+    {"name": "append", "action": "tap", "x": 382, "y": 263, "screen": "webview", "wait": 4}
+  ]
+}

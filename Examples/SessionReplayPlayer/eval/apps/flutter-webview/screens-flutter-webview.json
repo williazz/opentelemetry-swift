@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "One screen. screen_names is empty: the SDK reports FlutterViewController.",
+ "screens": {
+  "webview": {
+   "priority": 1,
+   "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Flutter web view probe", 2], ["Web view probe", 2], ["List item", 1], ["Append", 1], ["Flutter FAB", 1]]
+  }
+ }
+}

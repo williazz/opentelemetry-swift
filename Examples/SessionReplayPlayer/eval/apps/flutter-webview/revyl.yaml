@@ -1,0 +1,24 @@
+# Build profile for the repository root's .revyl/config.yaml (never committed). Merge it under that
+# file's `build:` key, with a `project: {id: <uuid>}` at the top, set app_id to the
+# otel-replay-flutter-webview app and SDK_REVISION to a pushed commit of this repository. Both
+# plugins' Package.swift files must name that one revision, or SwiftPM resolves two and fails.
+build:
+  framework: flutter
+  caches:
+    - key: flutter-3.47.1
+      paths:
+        - ~/flutter
+        - ~/.pub-cache
+  profiles:
+    replay-eval:
+      ios:
+        app_id: "APP_ID"
+        setup_commands:
+          - test -x ~/flutter/bin/flutter || git clone --depth 1 --branch 3.47.1 https://github.com/flutter/flutter.git ~/flutter
+          - |
+            perl -pi -e 's/(opentelemetry-swift\.git", revision: ")[^"]+/${1}SDK_REVISION/' flutter/opentelemetry_session_replay/ios/opentelemetry_session_replay/Package.swift Examples/SessionReplayPlayer/eval/flutter/otel_eval_telemetry/ios/otel_eval_telemetry/Package.swift
+          - export PATH="$HOME/flutter/bin:$PATH" && cd Examples/SessionReplayPlayer/eval/flutter/webview_probe && flutter pub get
+        build_commands:
+          - export PATH="$HOME/flutter/bin:$PATH" && cd Examples/SessionReplayPlayer/eval/flutter/webview_probe && flutter build ios --debug --simulator
+        output_path: Examples/SessionReplayPlayer/eval/flutter/webview_probe/build/ios/iphonesimulator/*.app
+        timeout_seconds: 3600
