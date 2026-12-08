@@ -21,6 +21,6 @@ revyl app create --name otel-replay-surfaces --platform ios --json
 revyl build --build-profile surfaces --platform ios --json
 ```
 
-The fixture uses `ReplayPrivacy.maps` and `.video`, so it builds only against an SDK
-that has them. It reads `SESSION_REPLAY_MAPS` and `SESSION_REPLAY_VIDEO` beside the usual `SESSION_REPLAY*`
-settings.
+The fixture uses `ReplayPrivacy.maps`, `.video` and `.surfaces`, so it builds only against an SDK
+that has them. It reads `SESSION_REPLAY_MAPS`, `SESSION_REPLAY_VIDEO`, `SESSION_REPLAY_SURFACES` and
+`SESSION_REPLAY_SURFACE_INTERVAL` beside the usual `SESSION_REPLAY*` settings.

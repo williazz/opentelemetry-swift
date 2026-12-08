@@ -55,18 +55,36 @@ public struct ReplayPrivacy: Equatable, Sendable {
     case source
   }
 
+  /// How replay draws content the GPU renders outside the view tree: Metal, OpenGL, video,
+  /// SpriteKit, SceneKit and RealityKit views, and maps without a recorded camera.
+  public enum SurfaceCapture: String, Sendable {
+    /// A box labelled with what it stands for. The default.
+    case placeholder
+    /// A snapshot of the surface so coarse it reads as a blur: one pixel per 8 points.
+    /// Needs `images` set to `content`.
+    case blurred
+    /// A snapshot up to `SessionReplayConfig.maximumSurfaceDimension` pixels. Needs `images` set
+    /// to `content`.
+    case content
+  }
+
   public var text: TextMasking
   public var images: ImageCapture
   public var maps: MapCapture
   public var video: VideoCapture
+  public var surfaces: SurfaceCapture
 
   public init(text: TextMasking = .all, images: ImageCapture = .placeholder, maps: MapCapture = .placeholder,
-              video: VideoCapture = .state) {
+              video: VideoCapture = .state, surfaces: SurfaceCapture = .placeholder) {
     self.text = text
     self.images = images
     self.maps = maps
     self.video = video
+    self.surfaces = surfaces
   }
+
+  /// Whether GPU surfaces are snapshotted: `surfaces` asks for it and `images` allows it.
+  var snapshotsSurfaces: Bool { surfaces != .placeholder && images == .content }
 
   public static let `default` = ReplayPrivacy()
 }
@@ -107,6 +125,11 @@ public struct SessionReplayConfig: Sendable {
   /// Whether scroll views' content offsets are sampled at display rate while they move and sent
   /// with the next record, so a player can scroll between walks.
   public var samplesScrolling: Bool
+  /// The longest edge of a surface snapshot, in pixels, when `privacy.surfaces` is `content`.
+  public var maximumSurfaceDimension: Int
+  /// The shortest time between two snapshots of one surface, in seconds. A surface is snapshotted
+  /// at most once per walk and at most this often.
+  public var surfaceSnapshotInterval: TimeInterval
 
   public init(sampleRate: Double = 1,
               privacy: ReplayPrivacy = .default,
@@ -119,7 +142,9 @@ public struct SessionReplayConfig: Sendable {
               recordsTouches: Bool = false,
               walksOnChange: Bool = false,
               capturesAnimations: Bool = false,
-              samplesScrolling: Bool = false) {
+              samplesScrolling: Bool = false,
+              maximumSurfaceDimension: Int = 320,
+              surfaceSnapshotInterval: TimeInterval = 1) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
     self.minimumInterval = max(0.05, minimumInterval)
@@ -132,6 +157,8 @@ public struct SessionReplayConfig: Sendable {
     self.walksOnChange = walksOnChange
     self.capturesAnimations = capturesAnimations
     self.samplesScrolling = samplesScrolling
+    self.maximumSurfaceDimension = max(8, maximumSurfaceDimension)
+    self.surfaceSnapshotInterval = max(0.1, surfaceSnapshotInterval)
   }
 
   public static let `default` = SessionReplayConfig()

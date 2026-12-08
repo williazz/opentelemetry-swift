@@ -43,13 +43,16 @@ enum Telemetry {
       text: Settings.setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all,
       images: Settings.setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder,
       maps: Settings.setting("SESSION_REPLAY_MAPS").flatMap(ReplayPrivacy.MapCapture.init(rawValue:)) ?? .placeholder,
-      video: Settings.setting("SESSION_REPLAY_VIDEO").flatMap(ReplayPrivacy.VideoCapture.init(rawValue:)) ?? .state)
+      video: Settings.setting("SESSION_REPLAY_VIDEO").flatMap(ReplayPrivacy.VideoCapture.init(rawValue:)) ?? .state,
+      surfaces: Settings.setting("SESSION_REPLAY_SURFACES").flatMap(ReplayPrivacy.SurfaceCapture.init(rawValue:)) ?? .placeholder)
     return SessionReplayConfig(privacy: privacy,
                                minimumInterval: Settings.setting("SESSION_REPLAY_MIN_INTERVAL").flatMap(Double.init) ?? defaults.minimumInterval,
                                recordsTouches: flag("SESSION_REPLAY_TOUCHES", defaults.recordsTouches),
                                walksOnChange: flag("SESSION_REPLAY_ON_CHANGE", defaults.walksOnChange),
                                capturesAnimations: flag("SESSION_REPLAY_ANIMATIONS", defaults.capturesAnimations),
-                               samplesScrolling: flag("SESSION_REPLAY_SCROLL", defaults.samplesScrolling))
+                               samplesScrolling: flag("SESSION_REPLAY_SCROLL", defaults.samplesScrolling),
+                               surfaceSnapshotInterval: Settings.setting("SESSION_REPLAY_SURFACE_INTERVAL").flatMap(Double.init)
+                                 ?? defaults.surfaceSnapshotInterval)
   }
 
   static func start() {
