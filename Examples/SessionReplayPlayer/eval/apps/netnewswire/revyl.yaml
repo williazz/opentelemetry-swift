@@ -1,0 +1,25 @@
+# Build profile for .revyl/config.yaml in the NetNewsWire checkout made by apply.sh (.revyl/ is
+# never committed). Set app_id to your Revyl app ("otel-replay-netnewswire"), then:
+#   revyl build --build-profile replay --platform ios --json
+# Xcode 26.6 matches the app's own CI (.github/workflows/ci.yml). Derived data stays outside the
+# checkout: the scheme's pre-action (buildscripts/updateSecrets.sh) expands every *.gyb under the
+# checkout, package checkouts included, and swift-atomics' test templates fail. The setup command
+# runs the same script first, as the app's CI does, so the gitignored Secrets/SecretKey.swift
+# exists (with empty keys) before xcodebuild reads the Secrets package's file list.
+# SKIP_APP_GROUP_ACCESS is the app's own flag for unsigned simulator builds (its CI sets it): an
+# unsigned app has no app group container, and ExtensionContainersFile force-unwraps it.
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - PROJECT_DIR="$PWD" ./buildscripts/updateSecrets.sh
+                build_commands:
+                    - xcodebuild -project NetNewsWire.xcodeproj -scheme NetNewsWire-iOS -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath "$HOME/nnw-derived-data" -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= 'OTHER_SWIFT_FLAGS=$(inherited) -DSKIP_APP_GROUP_ACCESS' build
+                    - rm -rf dist && mkdir -p dist && cp -R "$HOME/nnw-derived-data/Build/Products/Release-iphonesimulator/NetNewsWire.app" dist/
+                    - cat NetNewsWire.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: dist/NetNewsWire.app

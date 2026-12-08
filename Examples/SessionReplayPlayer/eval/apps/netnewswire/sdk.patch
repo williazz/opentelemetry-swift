@@ -1,0 +1,239 @@
+diff --git a/NetNewsWire.xcodeproj/project.pbxproj b/NetNewsWire.xcodeproj/project.pbxproj
+index cbb5c0af1..4abb64e5a 100644
+--- a/NetNewsWire.xcodeproj/project.pbxproj
++++ b/NetNewsWire.xcodeproj/project.pbxproj
+@@ -7,6 +7,11 @@
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
++		0E7E1BB00000000000000200 /* OpenTelemetryApi in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BB00000000000000100 /* OpenTelemetryApi */; };
++		0E7E1BB00000000000000201 /* OpenTelemetrySdk in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BB00000000000000101 /* OpenTelemetrySdk */; };
++		0E7E1BB00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BB00000000000000102 /* OpenTelemetryProtocolExporterHTTP */; };
++		0E7E1BB00000000000000203 /* Sessions in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BB00000000000000103 /* Sessions */; };
++		0E7E1BB00000000000000204 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BB00000000000000104 /* SessionReplay */; };
+ 		17192ADA2567B3D500AAEACA /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 17192AD92567B3D500AAEACA /* Sparkle */; };
+ 		176814002564BB2D00D98635 /* NetNewsWire iOS Widget Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 176813F32564BB2C00D98635 /* NetNewsWire iOS Widget Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+ 		179C39EA26F76B0500D4E741 /* Zip in Frameworks */ = {isa = PBXBuildFile; productRef = 179C39E926F76B0500D4E741 /* Zip */; };
+@@ -528,6 +533,11 @@
+ 				84EE434B2DB8A44C009D3A8D /* RSDatabase in Frameworks */,
+ 				513F32742593EE6F0003048F /* ArticlesDatabase in Frameworks */,
+ 				513F327A2593EE6F0003048F /* SyncDatabase in Frameworks */,
++				0E7E1BB00000000000000200 /* OpenTelemetryApi in Frameworks */,
++				0E7E1BB00000000000000201 /* OpenTelemetrySdk in Frameworks */,
++				0E7E1BB00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */,
++				0E7E1BB00000000000000203 /* Sessions in Frameworks */,
++				0E7E1BB00000000000000204 /* SessionReplay in Frameworks */,
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+@@ -784,6 +794,11 @@
+ 				848E84D42DB749670023F3BA /* RSCore */,
+ 				84EE3F142DB8A0A0009D3A8D /* RSTree */,
+ 				84EE434A2DB8A44C009D3A8D /* RSDatabase */,
++				0E7E1BB00000000000000100 /* OpenTelemetryApi */,
++				0E7E1BB00000000000000101 /* OpenTelemetrySdk */,
++				0E7E1BB00000000000000102 /* OpenTelemetryProtocolExporterHTTP */,
++				0E7E1BB00000000000000103 /* Sessions */,
++				0E7E1BB00000000000000104 /* SessionReplay */,
+ 			);
+ 			productName = "NetNewsWire-iOS";
+ 			productReference = 840D617C2029031C009BC708 /* NetNewsWire.app */;
+@@ -939,6 +954,7 @@
+ 				17192AD82567B3D500AAEACA /* XCRemoteSwiftPackageReference "Sparkle" */,
+ 				519CA8E325841DB700EB079A /* XCRemoteSwiftPackageReference "plcrashreporter" */,
+ 				179D280926F6F93D003B2E0A /* XCRemoteSwiftPackageReference "Zip" */,
++				0E7E1BB00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */,
+ 			);
+ 			preferredProjectObjectVersion = 46;
+ 			productRefGroup = 849C64611ED37A5D003D8FC0 /* Products */;
+@@ -1500,6 +1516,14 @@
+ 				minimumVersion = 1.8.1;
+ 			};
+ 		};
++		0E7E1BB00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */ = {
++			isa = XCRemoteSwiftPackageReference;
++			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
++			requirement = {
++				kind = revision;
++				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++			};
++		};
+ /* End XCRemoteSwiftPackageReference section */
+ 
+ /* Begin XCSwiftPackageProductDependency section */
+@@ -1679,6 +1703,31 @@
+ 			isa = XCSwiftPackageProductDependency;
+ 			productName = Images;
+ 		};
++		0E7E1BB00000000000000100 /* OpenTelemetryApi */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BB00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryApi;
++		};
++		0E7E1BB00000000000000101 /* OpenTelemetrySdk */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BB00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetrySdk;
++		};
++		0E7E1BB00000000000000102 /* OpenTelemetryProtocolExporterHTTP */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BB00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryProtocolExporterHTTP;
++		};
++		0E7E1BB00000000000000103 /* Sessions */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BB00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = Sessions;
++		};
++		0E7E1BB00000000000000104 /* SessionReplay */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BB00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = SessionReplay;
++		};
+ /* End XCSwiftPackageProductDependency section */
+ 	};
+ 	rootObject = 849C64581ED37A5D003D8FC0 /* Project object */;
+diff --git a/NetNewsWire.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/NetNewsWire.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+index 06aedd710..2a81b1ce9 100644
+--- a/NetNewsWire.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
++++ b/NetNewsWire.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+@@ -1,6 +1,14 @@
+ {
+-  "originHash" : "5953c29570620373a6da43d60a8253af0dab8dd80e8d23607224a78036b1ec0c",
++  "originHash" : "01ff635bcc18fd45557fb269769801c58344a4e16fcefaa941537930d3ea777f",
+   "pins" : [
++    {
++      "identity" : "opentelemetry-swift",
++      "kind" : "remoteSourceControl",
++      "location" : "https://github.com/williazz/opentelemetry-swift.git",
++      "state" : {
++        "revision" : "c614f6f2b480cf03f61834266440bb8ad2de5332"
++      }
++    },
+     {
+       "identity" : "plcrashreporter",
+       "kind" : "remoteSourceControl",
+@@ -19,6 +27,24 @@
+         "version" : "2.9.5"
+       }
+     },
++    {
++      "identity" : "swift-atomics",
++      "kind" : "remoteSourceControl",
++      "location" : "https://github.com/apple/swift-atomics.git",
++      "state" : {
++        "revision" : "0442cb5a3f98ab802acb777929fdb446bda11a34",
++        "version" : "1.3.1"
++      }
++    },
++    {
++      "identity" : "swift-protobuf",
++      "kind" : "remoteSourceControl",
++      "location" : "https://github.com/apple/swift-protobuf.git",
++      "state" : {
++        "revision" : "e4042831ebb4b6774a88d8c7fa75df6e1b25cd1b",
++        "version" : "1.42.1"
++      }
++    },
+     {
+       "identity" : "tidemark",
+       "kind" : "remoteSourceControl",
+diff --git a/iOS/AppDelegate.swift b/iOS/AppDelegate.swift
+index e00246afc..d8929a8ea 100644
+--- a/iOS/AppDelegate.swift
++++ b/iOS/AppDelegate.swift
+@@ -17,6 +17,14 @@ import Articles
+ import Secrets
+ import ErrorLog
+ import Images
++#if canImport(SessionReplay)
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++#endif
+ 
+ @MainActor var appDelegate: AppDelegate!
+ 
+@@ -59,6 +67,10 @@ import Images
+ 	}
+ 
+ 	func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
++		#if canImport(SessionReplay)
++		ReplayTelemetry.start()
++		#endif
++
+ 		AppDefaults.registerDefaults()
+ 
+ 		FaviconGenerator.templateImage = Assets.Images.faviconTemplate
+@@ -516,3 +528,68 @@ private extension AppDelegate {
+ 		}
+ 	}
+ }
++
++#if canImport(SessionReplay)
++/// OpenTelemetry session replay for the replay-fidelity eval, configured like the SDK's
++/// HackerNewsDemo `Telemetry.swift`: each setting is read from the environment, then from
++/// launch-argument `UserDefaults`.
++enum ReplayTelemetry {
++	nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++	static func setting(_ name: String) -> String? {
++		if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++			return value
++		}
++		guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++			return nil
++		}
++		return value
++	}
++
++	static var collectorBaseURL: URL {
++		if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++			return url
++		}
++		return URL(string: "http://localhost:4318")!
++	}
++
++	static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++	static var replayConfig: SessionReplayConfig {
++		let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++		let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++		let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++		return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++	}
++
++	static func start() {
++		let resource = Resource().merging(other: Resource(attributes: [
++			SemanticConventions.Service.name.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "NetNewsWire"),
++			SemanticConventions.Service.version.rawValue: .string(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
++		]))
++
++		SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++		let logExporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++											  envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")))
++		OpenTelemetry.registerLoggerProvider(loggerProvider:
++			LoggerProviderBuilder()
++				.with(resource: resource)
++				.with(processors: [
++					SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++				])
++				.build()
++		)
++
++		SessionEventInstrumentation.install()
++
++		if replayEnabled {
++			MainActor.assumeIsolated {
++				let replay = SessionReplayInstrumentation(config: replayConfig)
++				replay.start()
++				sessionReplay = replay
++			}
++		}
++	}
++}
++#endif

@@ -1,0 +1,27 @@
+{
+  "name": "netnewswire-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, feeds refresh and notification prompt", "action": "wait", "screen": "feeds", "wait": 8},
+    {"name": "decline notifications", "action": "tap", "x": 146, "y": 559, "screen": "feeds", "wait": 3},
+    {"name": "scroll feeds", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "feeds", "wait": 2},
+    {"name": "scroll feeds back", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "feeds", "wait": 2},
+    {"name": "open daring fireball", "action": "tap", "x": 220, "y": 489, "screen": "timeline", "wait": 3},
+    {"name": "scroll timeline", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "timeline", "wait": 2},
+    {"name": "scroll timeline more", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "timeline", "wait": 2},
+    {"name": "scroll timeline back", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "timeline", "wait": 2},
+    {"name": "open article", "action": "tap", "x": 220, "y": 430, "screen": "article", "wait": 4},
+    {"name": "scroll article", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "article", "wait": 2},
+    {"name": "scroll article more", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "article", "wait": 2},
+    {"name": "next article", "action": "tap", "x": 397, "y": 84, "screen": "article", "wait": 3},
+    {"name": "back to timeline", "action": "tap", "x": 41, "y": 84, "screen": "timeline", "wait": 2},
+    {"name": "back to feeds", "action": "tap", "x": 41, "y": 84, "screen": "feeds", "wait": 2},
+    {"name": "open settings sheet", "action": "tap", "x": 55, "y": 905, "screen": "settings", "wait": 3},
+    {"name": "open general settings", "action": "tap", "x": 220, "y": 648, "screen": "settings-general", "wait": 2},
+    {"name": "back to settings", "action": "tap", "x": 41, "y": 104, "screen": "settings", "wait": 2},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "done, close settings", "action": "tap", "x": 397, "y": 104, "screen": "feeds", "wait": 3},
+    {"name": "open all unread", "action": "tap", "x": 220, "y": 228, "screen": "all-unread", "wait": 3},
+    {"name": "scroll all unread", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "all-unread", "wait": 3}
+  ]
+}

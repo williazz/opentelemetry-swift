@@ -1,0 +1,13 @@
+{
+  "repo": "https://github.com/Ranchero-Software/NetNewsWire.git",
+  "tag": "iOS-7.3.1-7244",
+  "commit": "e4a01acff17fa9b19cd5013c8d19d8702a7df397",
+  "architecture": "UIKit, programmatic and storyboard split view, table-view sidebar and timeline, WKWebView article, SwiftUI settings",
+  "app_store_url": "https://apps.apple.com/us/app/netnewswire-rss-reader/id1480640210",
+  "license": {
+    "spdx": "MIT",
+    "url": "https://github.com/Ranchero-Software/NetNewsWire/blob/e4a01acff17fa9b19cd5013c8d19d8702a7df397/LICENSE"
+  },
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}

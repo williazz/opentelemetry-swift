@@ -1,0 +1,41 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of NetNewsWire iOS at pin.json's commit, read from the screen on an iPhone 18 Pro Max: the app's own labels plus the names of its default feeds (Shared/Importers/DefaultFeeds.opml), which every fresh install subscribes to. Article titles and bodies are live feed content and are not anchors. The timeline and All Unread share the Search Articles bar, so all-unread needs that bar, its title and two other feeds' names; the Feeds list shows the title and the names without the bar. The article body is a WKWebView, which replay draws as a placeholder; article frames classify by the native header above it. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "feeds": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["RootSplitViewController"],
+   "anchors": [["Smart Feeds", 3], ["On My iPhone", 2], ["Today", 1], ["Starred", 1], ["Craig Hockenberry", 1], ["inessential", 1],
+               ["Julia Evans", 1], ["NetNewsWire Blog", 1], ["Scripting News", 1], ["Updated", 1]]
+  },
+  "timeline": {
+   "priority": 2, "min_score": 4,
+   "screen_names": ["RootSplitViewController"],
+   "anchors": [["Search Articles", 3], ["John Gruber", 1], ["Daring Fireball", 1], ["Unread", 1]]
+  },
+  "all-unread": {
+   "priority": 3, "min_score": 7,
+   "screen_names": ["RootSplitViewController"],
+   "anchors": [["Search Articles", 3], ["All Unread", 2], ["Six Colors", 1], ["Manton Reece", 1], ["Michael Tsai", 1], ["Jason Kottke", 1]]
+  },
+  "article": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["RootSplitViewController"],
+   "anchors": [["Daring Fireball", 1], ["John Gruber", 1], ["Link", 1]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIHostingController<SettingsView>"],
+   "anchors": [["Notifications, Badge, Data, and More", 3], ["Add Account", 2], ["Import Subscriptions", 2], ["Export Subscriptions", 2],
+               ["Accounts", 1], ["Appearance", 1], ["Troubleshooting", 1], ["Error Log", 1], ["Activity Log", 1], ["Account Stats", 1],
+               ["Dinosaurs", 2], ["NetNewsWire Help", 1], ["NetNewsWire Forum", 1], ["Themes Gallery", 1], ["Release Notes", 1],
+               ["Bug Tracker", 1], ["About NetNewsWire", 1]]
+  },
+  "settings-general": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIHostingController<SettingsView>"],
+   "anchors": [["Color Palette", 2], ["Grayscale Feed Icons", 2], ["Unread Counts", 1], ["Automatic", 1]]
+  }
+ }
+}
