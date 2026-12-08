@@ -1,0 +1,148 @@
+/*
+ * Copyright The OpenTelemetry Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#if os(iOS)
+  @testable import SessionReplay
+  import UIKit
+  import XCTest
+
+  private final class MetalView: UIView {
+    override class var layerClass: AnyClass { CAMetalLayer.self }
+  }
+
+  @MainActor
+  final class ReplayEmbeddedContentTests: XCTestCase {
+    private var window: UIWindow!
+    private var host: MetalView!
+    private var source: UIKitCaptureSource!
+
+    override func setUp() async throws {
+      await MainActor.run {
+        window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.isHidden = false
+        host = MetalView(frame: CGRect(x: 10, y: 100, width: 300, height: 400))
+        window.addSubview(host)
+        source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+      }
+    }
+
+    private func capture() -> ReplayCapture {
+      source.capture(windows: [window], bounds: window.bounds, scale: 3)
+    }
+
+    private func replayed(_ capture: ReplayCapture, privacy: ReplayPrivacy = ReplayPrivacy()) -> [Wireframe] {
+      ReplayFrameBuilder.frame(timestamp: Date(), viewport: capture.viewport, screen: capture.screen, captured: capture.wireframes,
+                               privacy: privacy, maximumWireframes: 1500).wireframes
+    }
+
+    private func content() -> ReplayEmbeddedContent {
+      let content = ReplayEmbeddedContent()
+      content.update([
+        CapturedWireframe(Wireframe(id: 4, kind: .shape, frame: ReplayRect(x: 0, y: 0, width: 300, height: 400),
+                                    background: ReplayColor(red: 16, green: 32, blue: 48))),
+        CapturedWireframe(Wireframe(id: 9, kind: .text, frame: ReplayRect(x: 20, y: 380, width: 200, height: 40),
+                                    clip: ReplayRect(x: 0, y: 0, width: 300, height: 400), opacity: 0.5,
+                                    text: ReplayText(value: "Petra", color: nil, fontSize: 17)),
+                          textRole: .display),
+      ], screen: "/details", mainThreadMicros: 1200)
+      return content
+    }
+
+    func testFallsBackToThePlaceholderUntilContentArrives() {
+      let content = ReplayEmbeddedContent()
+      host.sessionReplayContent = content
+
+      let wireframes = replayed(capture())
+
+      XCTAssertEqual(wireframes.map(\.label), ["metal"])
+      XCTAssertTrue(content.wasWalked(within: 1))
+    }
+
+    func testDrawsContentInWindowPointsInsideTheWalkClip() {
+      host.sessionReplayContent = content()
+      host.alpha = 0.5
+
+      let wireframes = replayed(capture(), privacy: ReplayPrivacy(text: .none))
+
+      XCTAssertEqual(wireframes.count, 2)
+      XCTAssertFalse(wireframes.contains { $0.label == "metal" })
+      XCTAssertEqual(wireframes[0].frame, ReplayRect(x: 10, y: 100, width: 300, height: 400))
+      XCTAssertEqual(wireframes[0].opacity, 0.5)
+      XCTAssertEqual(wireframes[1].frame, ReplayRect(x: 30, y: 480, width: 200, height: 40))
+      XCTAssertEqual(wireframes[1].clip, ReplayRect(x: 10, y: 100, width: 300, height: 400))
+      XCTAssertEqual(wireframes[1].opacity, 0.25)
+      XCTAssertEqual(wireframes[1].text?.value, "Petra")
+    }
+
+    func testKeepsIdentifiersStableAndClearOfViewsAndSwiftUIRuns() {
+      host.sessionReplayContent = content()
+
+      let first = replayed(capture()).map(\.id)
+      let second = replayed(capture()).map(\.id)
+
+      XCTAssertEqual(first, second)
+      for id in first {
+        XCTAssertEqual(id >> 51, 1, "\(id)")
+        XCTAssertLessThan(id, 1 << 52)
+      }
+      XCTAssertEqual(Set(first.map { $0 & 0xFFFF_FFFF }), [4, 9])
+    }
+
+    func testMasksEmbeddedTextAsViewsAreMasked() {
+      host.sessionReplayContent = content()
+
+      let text = replayed(capture()).compactMap(\.text).first
+
+      XCTAssertNil(text?.value)
+      XCTAssertEqual(text?.maskedLength, 5)
+    }
+
+    func testHiddenHostDrawsOnePlaceholderAndNeverReadsContent() {
+      let content = content()
+      host.sessionReplayContent = content
+      host.sessionReplayPrivacy = .hide
+
+      let wireframes = replayed(capture(), privacy: ReplayPrivacy(text: .none))
+
+      XCTAssertEqual(wireframes.map(\.label), ["hidden"])
+      XCTAssertFalse(content.wasWalked(within: 60))
+    }
+
+    func testAncestorMaskOverridesEmbeddedText() {
+      let parent = UIView(frame: window.bounds)
+      window.addSubview(parent)
+      parent.addSubview(host)
+      parent.sessionReplayPrivacy = .mask
+      host.sessionReplayContent = content()
+
+      let text = replayed(capture(), privacy: ReplayPrivacy(text: .none)).compactMap(\.text).first
+
+      XCTAssertNil(text?.value)
+    }
+
+    func testCountsTheRenderersTimeOnceAndBringsTheNextWalkForward() {
+      let content = content()
+      host.sessionReplayContent = content
+      var changes = 0
+      source.onChange = { changes += 1 }
+
+      XCTAssertEqual(capture().additionalMainThreadMicros, 1200)
+      XCTAssertEqual(capture().additionalMainThreadMicros, 0)
+      content.update(content.wireframes, mainThreadMicros: 300)
+
+      XCTAssertEqual(changes, 1)
+      XCTAssertEqual(capture().additionalMainThreadMicros, 300)
+    }
+
+    func testUsesTheContentScreenNameWhenTheHostIsTheTopController() {
+      let controller = UIViewController()
+      controller.view = host
+      window.rootViewController = controller
+      host.sessionReplayContent = content()
+
+      XCTAssertEqual(capture().screen, "/details")
+    }
+  }
+#endif
