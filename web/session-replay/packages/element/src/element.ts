@@ -1,13 +1,18 @@
 import {
   DEFAULT_MAX_TWEEN_MS,
   PlaybackClock,
+  animationKey,
   buildTimeline,
   isReplayLoader,
+  loadAnimation,
+  timelineAssets,
   listSessions,
   playbackStateAt,
   readReplaySource,
   touchesNear,
   webViewLayers,
+  type Animation,
+  type AnimationOrigin,
   type PlaybackState,
   type ReplayRecord,
   type ReplaySource,
@@ -18,6 +23,15 @@ import { DEFAULT_TOUCH_MS, renderAt, renderState, type RenderAtOptions } from "@
 import type { WebViewOverlay } from "@otel-session-replay/web";
 
 export const TAG_NAME = "otel-session-replay";
+
+/** Where one animated image the session shows was drawn from: fetched (`store` or `url`) or the recorded frame. */
+export interface AnimatedImageSource {
+  key: string;
+  origin: AnimationOrigin | "recorded" | "loading";
+  url?: string;
+}
+
+const MAX_ANIMATION_BYTES = 20 * 1024 * 1024;
 
 /** `detail` of the `timeupdate`, `screenchange`, `play`, `pause`, `ended` and `loadedmetadata` events. */
 export interface ReplayEventDetail {
@@ -195,7 +209,7 @@ export function replayMarkers(timeline: Timeline): ReplayMarker[] {
  * wireframes between captured frames at the display's refresh rate.
  */
 export class OtelSessionReplayElement extends HTMLElementBase {
-  static readonly observedAttributes = ["src", "session-id", "speed", "loop", "hide-controls", "tween-ms"];
+  static readonly observedAttributes = ["src", "session-id", "speed", "loop", "hide-controls", "tween-ms", "assets"];
 
   #source: ReplaySource | null = null;
   #records: ReplayRecord[] = [];
@@ -204,6 +218,9 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   #clock: PlaybackClock | null = null;
   #rate = 1;
   #images = new Map<string, HTMLImageElement>();
+  #animations = new Map<string, Animation>();
+  #animationSources = new Map<string, AnimatedImageSource>();
+  #animationGeneration = 0;
   #abort: AbortController | null = null;
   #frameRequest = 0;
   #lastTimeUpdate = -Infinity;
@@ -305,6 +322,24 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   }
   set tweenMs(value: number) {
     this.setAttribute("tween-ms", String(value));
+  }
+
+  /**
+   * Where to fetch the animated images a session links, with `{h}` standing for the SHA-256 the app sent, such as
+   * `https://example.org/assets/{h}.gif`. Images that also carry the URL the app loaded fall back to it; anything
+   * that can't be fetched with CORS keeps the recorded frame. Reflects `assets`.
+   */
+  get assets(): string | null {
+    return this.getAttribute("assets");
+  }
+  set assets(value: string | null) {
+    if (value == null) this.removeAttribute("assets");
+    else this.setAttribute("assets", value);
+  }
+
+  /** Where each animated image the session shows is drawn from. */
+  get animatedImages(): readonly AnimatedImageSource[] {
+    return [...this.#animationSources.values()];
   }
 
   // Source
@@ -559,6 +594,12 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       this.#ui?.frame.classList.toggle("nocontrols", value !== null);
       this.#resize();
     } else if (name === "tween-ms") {
+      this.#draw();
+    } else if (name === "assets") {
+      this.#animations.clear();
+      this.#animationSources.clear();
+      this.#animationGeneration++;
+      if (this.#timeline) this.#loadAnimations(this.#timeline);
       this.#draw();
     }
   }
@@ -873,7 +914,8 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       if (!ctx) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      (this.#renderer ?? renderAt)(ctx, timeline, timeMs, { scale: canvas.width / vw, images: this.#loadedImages(), tweenMs: this.tweenMs, touches: false });
+      (this.#renderer ?? renderAt)(ctx, timeline, timeMs, { scale: canvas.width / vw, images: this.#loadedImages(), tweenMs: this.tweenMs, touches: false,
+        animations: this.#animations });
     });
   }
 
@@ -885,6 +927,9 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     this.#timeline = null;
     this.#clock = null;
     this.#images.clear();
+    this.#animations.clear();
+    this.#animationSources.clear();
+    this.#animationGeneration++;
     this.#webOverlay?.clear();
     this.#lastScreen = undefined;
     this.#lastTimeUpdate = -Infinity;
@@ -929,12 +974,38 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       image.src = `data:${resource.mimeType};base64,${resource.data}`;
       this.#images.set(resource.id, image);
     }
+    this.#loadAnimations(timeline);
     this.#showMessage(null);
     this.#markers = replayMarkers(timeline);
     this.#renderMarkers();
     this.#ui?.scrub.setAttribute("aria-valuemax", (this.#clock.durationMs / 1000).toFixed(1));
     this.#resize();
     if (sessionChanged) this.#lastScreen = undefined;
+  }
+
+  /**
+   * Fetches each animated image the timeline links, once, with CORS and no credentials, and decodes it into the
+   * element's own canvases so the replay canvas stays readable. An image that fails keeps its recorded frame.
+   */
+  #loadAnimations(timeline: Timeline): void {
+    if (typeof document === "undefined" || typeof fetch === "undefined") return;
+    const template = this.assets ?? undefined;
+    const generation = this.#animationGeneration;
+    for (const asset of timelineAssets(timeline)) {
+      const key = animationKey(asset)!;
+      if (this.#animationSources.has(key)) continue;
+      this.#animationSources.set(key, { key, origin: "loading" });
+      void loadAnimation(asset, fetchAnimationBytes, makeCanvasFrame, template).then((loaded) => {
+        if (generation !== this.#animationGeneration) return;
+        if (!loaded) {
+          this.#animationSources.set(key, { key, origin: "recorded" });
+          return;
+        }
+        this.#animations.set(key, loaded.animation);
+        this.#animationSources.set(key, { key, origin: loaded.origin, url: loaded.url });
+        this.#draw();
+      });
+    }
   }
 
   #resize(): void {
@@ -1006,7 +1077,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     if (ctx && ui.canvas.width) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
-      const options = { scale: this.#fitScale * this.#dpr, images: this.#loadedImages(), tweenMs: this.tweenMs };
+      const options = { scale: this.#fitScale * this.#dpr, images: this.#loadedImages(), tweenMs: this.tweenMs, animations: this.#animations };
       const layered = this.#renderer ? null : this.#drawWebViews(ctx, timeline, now, options, playing);
       if (layered !== null) state = layered;
       else if (this.#renderer) {
@@ -1048,7 +1119,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     ctx: CanvasRenderingContext2D,
     timeline: Timeline,
     now: number,
-    options: { scale: number; images: ReadonlyMap<string, CanvasImageSource>; tweenMs: number },
+    options: { scale: number; images: ReadonlyMap<string, CanvasImageSource>; tweenMs: number; animations: ReadonlyMap<string, Animation> },
     playing: boolean,
   ): PlaybackState | null {
     const ui = this.#ui!;
@@ -1068,7 +1139,8 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     }
     const touches = touchesNear(timeline, now, DEFAULT_TOUCH_MS);
     const draw = (target: CanvasRenderingContext2D, from: number, to: number) =>
-      renderState(target, state, { scale: options.scale, images: options.images, range: [from, to], touches, nowMs: now });
+      renderState(target, state, { scale: options.scale, images: options.images, range: [from, to], touches, nowMs: now,
+                                    animations: options.animations });
     draw(ctx, 0, layers[0]!.index + 1);
     while (this.#upperCanvases.length < layers.length) {
       const upper = document.createElement("canvas");
@@ -1181,4 +1253,20 @@ declare global {
   interface HTMLElementTagNameMap {
     "otel-session-replay": OtelSessionReplayElement;
   }
+}
+
+async function fetchAnimationBytes(url: string): Promise<Uint8Array> {
+  const response = await fetch(url, { mode: "cors", credentials: "omit", signal: AbortSignal.timeout(15_000) });
+  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length > MAX_ANIMATION_BYTES) throw new Error(`${url} is over ${MAX_ANIMATION_BYTES} bytes`);
+  return bytes;
+}
+
+function makeCanvasFrame(rgba: Uint8ClampedArray, width: number, height: number): CanvasImageSource {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+  return canvas;
 }

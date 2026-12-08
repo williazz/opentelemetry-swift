@@ -4,7 +4,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { parseArgs } from "node:util";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildTimeline, fromSessionFile, isSessionFile, listSessions, parseOtlpJson, parseOtlpProtobuf, toReplayRecords, toSessionFile } from "../dist/index.js";
+import { animationKey, buildTimeline, fromSessionFile, loadAnimation, timelineAssets, isSessionFile, listSessions, parseOtlpJson, parseOtlpProtobuf, toReplayRecords, toSessionFile } from "../dist/index.js";
 import { renderAt } from "../dist/render.js";
 
 const USAGE = `Usage:
@@ -12,10 +12,14 @@ const USAGE = `Usage:
   otel-session-replay export <logs>... [--session <session.id>] [--output <file.json | file.json.gz>]
   otel-session-replay render <logs or session file>... --output <dir> [--fps 30 | --at <epoch ms>,...]
       [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--no-touches]
+      [--assets <dir or URL with {h}>]
 
 render draws what <otel-session-replay> shows at each time, tweens, declared animations and touch marks
 included, to PNGs with @napi-rs/canvas, and writes <dir>/frames.json. --from and --to are seconds after
 the session's first frame (default: the whole session); --at takes epoch milliseconds instead.
+--assets (or OTEL_SESSION_REPLAY_ASSETS) is where animated images the app linked by hash are stored, with
+{h} for the SHA-256, such as ./assets/{h}.gif; images the app linked by URL are fetched from it. Each animated
+image that loads plays at the app's loop phase; the rest keep their recorded frame. frames.json lists which.
 
 <logs> are OTLP log exports: JSON (one ExportLogsServiceRequest, an array, or JSON Lines) or protobuf
 (one request, or the Collector file exporter's length-delimited stream), optionally gzip-compressed.
@@ -63,6 +67,7 @@ const { positionals, values } = parseArgs({
     scale: { type: "string" },
     "tween-ms": { type: "string" },
     "no-touches": { type: "boolean" },
+    assets: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -124,6 +129,7 @@ async function render() {
   if (!timeline.frames.length) fail(`no frames for session ${sessionId}`);
   const images = new Map();
   for (const [id, r] of timeline.resources) images.set(id, await loadImage(Buffer.from(r.data, "base64")));
+  const { animations, animatedImages } = await loadAnimations(timeline, canvasModule);
   let times;
   if (values.at) times = values.at.split(",").map(Number);
   else {
@@ -141,7 +147,7 @@ async function render() {
   for (const timeMs of times) {
     const vp = timeline.frames[Math.max(0, timeline.frames.findLastIndex((f) => f.timeMs <= timeMs))].viewport;
     const canvas = createCanvas(Math.round(vp.width * scale), Math.round(vp.height * scale));
-    const state = renderAt(canvas.getContext("2d"), timeline, timeMs, { scale, images, tweenMs, touches: !values["no-touches"] });
+    const state = renderAt(canvas.getContext("2d"), timeline, timeMs, { scale, images, tweenMs, touches: !values["no-touches"], animations });
     const file = `frame-${String(index.length).padStart(5, "0")}.png`;
     writeFileSync(join(values.output, file), canvas.toBuffer("image/png"));
     const frame = timeline.frames[state.frameIndex];
@@ -149,6 +155,31 @@ async function render() {
                  screen: state.screen, wireframes: state.wireframes.length });
   }
   writeFileSync(join(values.output, "frames.json"), JSON.stringify({ sessionId, renderer: "@otel-session-replay/core renderAt", scale,
-    tweenMs: tweenMs ?? 450, gaps: timeline.gaps, frames: index }, null, 1));
+    tweenMs: tweenMs ?? 450, gaps: timeline.gaps, animatedImages, frames: index }, null, 1));
   process.stderr.write(`${index.length} frames from session ${sessionId} to ${values.output}\n`);
+}
+
+async function loadAnimations(timeline, { createCanvas, ImageData }) {
+  const template = values.assets ?? process.env.OTEL_SESSION_REPLAY_ASSETS;
+  const makeFrame = (rgba, width, height) => {
+    const canvas = createCanvas(width, height);
+    canvas.getContext("2d").putImageData(new ImageData(rgba, width, height), 0, 0);
+    return canvas;
+  };
+  const fetchBytes = async (url) => {
+    if (!/^https?:\/\//i.test(url)) return new Uint8Array(readFileSync(url.startsWith("file://") ? new URL(url) : url));
+    const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    if (!response.ok) throw new Error(`${response.status} ${url}`);
+    return new Uint8Array(await response.arrayBuffer());
+  };
+  const animations = new Map();
+  const animatedImages = [];
+  for (const asset of timelineAssets(timeline)) {
+    const key = animationKey(asset);
+    const loaded = await loadAnimation(asset, fetchBytes, makeFrame, template);
+    if (loaded) animations.set(key, loaded.animation);
+    animatedImages.push({ key, origin: loaded?.origin ?? "recorded", frames: loaded?.animation.frames.length ?? 0 });
+    process.stderr.write(`animated image ${key.slice(0, 16)}: ${loaded ? `${loaded.origin}, ${loaded.animation.frames.length} frames` : "recorded frame"}\n`);
+  }
+  return { animations, animatedImages };
 }

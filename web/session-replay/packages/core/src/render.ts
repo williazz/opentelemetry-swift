@@ -1,4 +1,5 @@
 import type { Animator } from "./animation.js";
+import { animationFrameAt, type Animation } from "./asset.js";
 import { touchesNear } from "./timeline.js";
 import { playbackStateAt, type PlaybackState } from "./tween.js";
 import type { Timeline, Touch, Wireframe, WireframeGradient, WireframePath, WireframeText } from "./types.js";
@@ -32,6 +33,8 @@ export interface RenderOptions {
    * the one reaching the last wireframe, draws touches.
    */
   range?: [from: number, to: number];
+  /** Decoded animated images by `animationKey`; an image showing one draws its frame at `nowMs` instead of `im`. */
+  animations?: ReadonlyMap<string, Animation>;
 }
 
 export const DEFAULT_TOUCH_MS = 700;
@@ -332,8 +335,9 @@ function opaqueGradient(g: WireframeGradient): boolean {
   return g.c.length > 0 && g.c.every((color) => color.length === 6);
 }
 
-/** Draws one wireframe in screen points. */
-export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap<string, CanvasImageSource>): void {
+/** Draws one wireframe in screen points; an image draws `animationFrame`, when given, in place of its recorded frame. */
+export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap<string, CanvasImageSource>,
+                              animationFrame?: CanvasImageSource): void {
   const [x, y, w, h] = wf.f;
   if (!(w > 0 && h > 0)) return;
   const opacity = wf.op ?? 1;
@@ -371,7 +375,7 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
   } else if (wf.k === "t" && wf.t) {
     drawText(ctx, wf, x, y, w, h);
   } else if (wf.k === "i") {
-    const image = wf.im ? images?.get(wf.im) : undefined;
+    const image = animationFrame ?? (wf.im ? images?.get(wf.im) : undefined);
     if (image) drawImage(ctx, image, x, y, w, h, wf.lb);
     else if (wf.lb === "icon") {
       ctx.fillStyle = cssColor(wf.bg, "#8e8e93");
@@ -422,7 +426,11 @@ export function renderState(ctx: Canvas2D, state: Pick<PlaybackState, "viewport"
   ctx.beginPath();
   ctx.rect(0, 0, vp.width, vp.height);
   ctx.clip();
-  for (const wf of wireframes) drawWireframe(ctx, wf, options.images);
+  const { animations, nowMs } = options;
+  for (const wf of wireframes) {
+    const frame = wf.ai && animations?.size && nowMs !== undefined ? animationFrameAt(animations, wf.ai, nowMs) : undefined;
+    drawWireframe(ctx, wf, options.images, frame);
+  }
   if (options.outlines) {
     ctx.strokeStyle = "rgba(213,94,0,0.6)";
     ctx.lineWidth = 0.5;
@@ -446,6 +454,8 @@ export interface RenderAtOptions {
   /** Draw touch marks. Default `true`. */
   touches?: boolean;
   outlines?: boolean;
+  /** Decoded animated images by `animationKey`. */
+  animations?: ReadonlyMap<string, Animation>;
 }
 
 /**
@@ -463,6 +473,7 @@ export function renderAt(ctx: Canvas2D, timeline: Timeline, timeMs: number, opti
     touches: options.touches === false ? [] : touchesNear(timeline, timeMs, DEFAULT_TOUCH_MS),
     nowMs: timeMs,
     outlines: options.outlines,
+    animations: options.animations,
   });
   return state;
 }
