@@ -148,6 +148,9 @@ function install() {
   start();
   if (emitsHere) {
     addEventListener("pagehide", flush);
+    addEventListener("pageshow", (event) => {
+      if (event.persisted) window.__otelSessionReplayWeb.checkout();
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") flush();
     });
