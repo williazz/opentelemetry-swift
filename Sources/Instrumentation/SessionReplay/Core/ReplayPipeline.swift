@@ -53,6 +53,13 @@ final class ReplayPipeline: @unchecked Sendable {
   private var pendingCaptures = 0
   private var walkWaits = false
   private var lastWalk: TimeInterval?
+  private var replaying = false
+  private var replayStartHandler: (@Sendable @MainActor () -> Void)?
+  /// Called on the main queue when a replayed session starts, so web views send full snapshots.
+  var onReplayStart: (@Sendable @MainActor () -> Void)? {
+    get { lock.withLock { replayStartHandler } }
+    set { lock.withLock { replayStartHandler = newValue } }
+  }
   /// Past this many pending captures, walks slow to one per `maximumInterval`.
   static let slowingPendingCaptures = 2
   static let maximumPendingCaptures = 16
@@ -71,6 +78,25 @@ final class ReplayPipeline: @unchecked Sendable {
     self.scheduleOnMain = scheduleOnMain
     recorder = ReplayRecorder(config: config, logger: logger, currentSession: currentSession)
     scheduler = ReplayScheduler(config: config, now: uptime())
+    recorder.onSessionChange = { [weak self] replayed in self?.sessionChanged(replayed: replayed) }
+  }
+
+  /// Whether the current session is replayed, as of the last record.
+  var replaysSession: Bool { lock.withLock { replaying } }
+
+  private func sessionChanged(replayed: Bool) {
+    let handler: (@Sendable @MainActor () -> Void)? = lock.withLock {
+      replaying = replayed
+      return replayStartHandler
+    }
+    guard replayed, let handler else { return }
+    scheduleOnMain(0, handler)
+  }
+
+  /// Emits rrweb events a web view's page posted.
+  func web(_ batch: ReplayWebBatch) {
+    guard lock.withLock({ isRunning }) else { return }
+    captureQueue.async { [recorder] in recorder.recordWeb(batch) }
   }
 
   @Sendable static func systemUptime() -> TimeInterval {

@@ -126,12 +126,49 @@ private final class WebViewController: UIViewController {
     let webView = WKWebView(frame: view.bounds)
     webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     view.addSubview(webView)
-    webView.loadHTMLString("""
-    <html><head><meta name="viewport" content="width=device-width"></head>
-    <body style="font-family:-apple-system;padding:24px"><h1>Inside a web view</h1>
-    <p>This text renders in another process, so replay shows a placeholder here.</p></body></html>
-    """, baseURL: nil)
+    webView.loadHTMLString(Self.page, baseURL: URL(string: "https://replay-lab.example/"))
   }
+
+  /// A page that exercises what web view replay has to carry: a CSS animation, a list that changes
+  /// every half second, rules inserted through the CSSOM, an inline SVG, a form with a password, a
+  /// same-origin and a cross-origin frame, and content added by a tap.
+  static let page = """
+  <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+  body{font-family:-apple-system,Helvetica,sans-serif;margin:0;padding:16px;background:#fafafa;color:#111}
+  h1{font-size:28px;margin:8px 0}
+  .banner{height:56px;border-radius:12px;background:#0072B2;animation:pulse 3s ease-in-out infinite;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:600}
+  @keyframes pulse{50%{background:#E69F00}}
+  .card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}
+  input{font-size:17px;padding:10px;border:1px solid #bbb;border-radius:8px;width:calc(100% - 24px);margin:6px 0}
+  button{font-size:17px;padding:10px 16px;border-radius:10px;border:0;background:#009E73;color:#fff}
+  iframe{width:100%;height:140px;border:1px solid #ccc;border-radius:12px;background:#fff}
+  </style></head><body>
+  <h1>Inside a web view</h1>
+  <div class="banner" id="clock">Tick 0</div>
+  <p>Replay records this page with rrweb when web view capture is on.</p>
+  <svg width="100%" height="90" viewBox="0 0 300 90"><rect x="10" y="40" width="40" height="50" fill="#56B4E9"/>
+  <rect x="70" y="20" width="40" height="70" fill="#E69F00"/><rect x="130" y="55" width="40" height="35" fill="#D55E00"/>
+  <rect x="190" y="5" width="40" height="85" fill="#0072B2"/></svg>
+  <form onsubmit="return false"><input id="name" placeholder="Name" autocomplete="off">
+  <input id="secret" type="password" placeholder="Password"></form>
+  <button id="more">Load more</button>
+  <div id="list"></div>
+  <iframe id="same" srcdoc="<body style='font-family:-apple-system;margin:12px'><b>Same-origin frame</b><p id=n>0</p><script>let n=0;setInterval(()=>{document.getElementById('n').textContent='Frame tick '+(++n)},1000)</script></body>"></iframe>
+  <iframe id="cross" src="https://example.com/"></iframe>
+  <script>
+  const palette=['#0072B2','#E69F00','#56B4E9','#009E73','#D55E00','#CC79A7'];
+  const list=document.getElementById('list');
+  function add(count){for(let i=0;i<count;i++){const n=list.children.length;const card=document.createElement('div');card.className='card';
+    card.style.borderLeft='6px solid '+palette[n%palette.length];card.textContent='Story '+(n+1)+': the quick brown fox jumps over the lazy dog';list.append(card)}}
+  add(24);
+  let tick=0;setInterval(()=>{tick++;document.getElementById('clock').textContent='Tick '+tick;list.children[tick%list.children.length].style.background=tick%2?'#eef6fb':'#fff'},500);
+  const sheet=document.head.appendChild(document.createElement('style')).sheet;
+  sheet.insertRule('.card:nth-child(4n){font-weight:600}',0);
+  document.getElementById('more').addEventListener('click',()=>add(10));
+  </script></body></html>
+  """
 }
 
 private final class AnimationViewController: UIViewController {
