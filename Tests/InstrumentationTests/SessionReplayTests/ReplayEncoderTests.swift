@@ -65,6 +65,15 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""v":"c","c":"000000","s":17}"#))
   }
 
+  func testANumberThatOverflowsWhenRoundedIsSentAsValidJSON() throws {
+    let huge = shape(1, -Double.greatestFiniteMagnitude / 2, 0, Double.greatestFiniteMagnitude, 10)
+
+    let json = ReplayEncoder.snapshot(frame([huge]), stats: ReplayCaptureStats())
+
+    XCTAssertFalse(json.contains("inf"))
+    XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(json.utf8)))
+  }
+
   func testAFontFamilyHintIsSentOnlyForNonDefaultFamilies() {
     var serif = label(1, "a")
     serif.text?.family = .serif
@@ -72,6 +81,16 @@ final class ReplayEncoderTests: XCTestCase {
     let json = ReplayEncoder.snapshot(frame([serif, label(2, "b")]), stats: ReplayCaptureStats())
 
     XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"ff":"serif"}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
+  func testColorRunsAreSentAsStartLengthAndColour() {
+    var link = label(1, "Read our policy")
+    link.text?.colorRuns = [ReplayText.ColorRun(start: 9, length: 6, color: ReplayColor(red: 51, green: 102, blue: 204))]
+
+    let json = ReplayEncoder.snapshot(frame([link, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"Read our policy","c":"000000","s":17,"sp":[[9,6,"3366cc"]]}"#))
     XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
   }
 

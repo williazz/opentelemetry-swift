@@ -84,6 +84,20 @@ public struct ReplayText: Equatable, Sendable {
     case serif, mono, rounded
   }
 
+  /// A stretch of the text drawn in another colour than the text's own, such as a link.
+  public struct ColorRun: Equatable, Sendable {
+    /// The run's start and length in UTF-16 code units of `value`.
+    public var start: Int
+    public var length: Int
+    public var color: ReplayColor
+
+    public init(start: Int, length: Int, color: ReplayColor) {
+      self.start = start
+      self.length = length
+      self.color = color
+    }
+  }
+
   /// The text itself, or `nil` when masked.
   public var value: String?
   /// The number of characters masking replaced; `0` when the text is shown.
@@ -98,10 +112,12 @@ public struct ReplayText: Equatable, Sendable {
   public var maximumLines: Int
   /// The font's generic family; `nil` for the platform's default sans-serif.
   public var family: Family?
+  /// Stretches drawn in another colour than `color`; empty when the text is one colour or masked.
+  public var colorRuns: [ColorRun]
 
   public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
               isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
-              family: Family? = nil) {
+              family: Family? = nil, colorRuns: [ColorRun] = []) {
     self.value = value
     self.maskedLength = maskedLength
     self.color = color
@@ -111,6 +127,7 @@ public struct ReplayText: Equatable, Sendable {
     self.isTopAligned = isTopAligned
     self.maximumLines = max(0, maximumLines)
     self.family = family
+    self.colorRuns = colorRuns
   }
 }
 
