@@ -184,7 +184,7 @@ index 0000000..72bbe90
 +    let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
 +    let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
 +    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
-+    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches, capturesWebViews: true)
 +  }
 +
 +  @MainActor @objc static func start() {
