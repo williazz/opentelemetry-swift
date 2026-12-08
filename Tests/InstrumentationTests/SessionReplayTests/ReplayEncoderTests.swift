@@ -149,6 +149,20 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
   }
 
+  func testAnAnimatedImageSendsItsAssetAndAnUpdateClearsIt() {
+    var rock = Wireframe(id: 1, kind: .image, frame: ReplayRect(x: 0, y: 0, width: 160, height: 160), imageId: "a1")
+    rock.asset = ReplayAsset(sha256: "ab12", url: "https://example.org/rock.gif", mimeType: "image/gif", loopStartMs: 1_700_000_000_123)
+
+    let json = ReplayEncoder.snapshot(frame([rock]), stats: ReplayCaptureStats())
+    var still = rock
+    still.asset = nil
+    let mutation = ReplayEncoder.mutation(WireframeDiff.mutation(from: [rock], to: [still]), timestamp: Date(timeIntervalSince1970: 1_700_000_000),
+                                          screen: nil, viewport: nil, touches: [], stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""ai":{"h":"ab12","u":"https://example.org/rock.gif","mt":"image/gif","st":1700000000123}"#))
+    XCTAssertTrue(mutation.contains(#""up":[{"id":1,"ai":null}]"#))
+  }
+
   func testControlCharactersAreEscaped() throws {
     let json = ReplayEncoder.snapshot(frame([label(1, "a\nb\u{1}\\")]), stats: ReplayCaptureStats())
     let body = try XCTUnwrapDictionary(JSONSerialization.jsonObject(with: Data(json.utf8)))
