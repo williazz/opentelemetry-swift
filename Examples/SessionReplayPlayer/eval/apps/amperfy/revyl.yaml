@@ -1,0 +1,24 @@
+# Build profile for .revyl/config.yaml in the Amperfy checkout made by apply.sh (.revyl/ is never
+# committed). Fill in project.id (revyl init -y writes one) and app_id from your own
+# `revyl app create --name otel-replay-amperfy --platform ios`, then:
+#   revyl build --build-profile replay --platform ios --json
+# Amperfy 2.1.1 targets iOS 26.0 and has a UIScene lifecycle; Xcode 26.6 is the newest Xcode 26
+# image. The build passes only -destination, not -sdk iphonesimulator, so package plugins and
+# macros keep the host SDK. The app is signed to run locally (CODE_SIGN_IDENTITY=-) so its
+# entitlements and the Intents extension are embedded as on a device build. Derived data stays
+# outside the checkout.
+project:
+  id: <revyl-project-id>
+build:
+  framework: ios
+  profiles:
+    replay:
+      ios:
+        app_id: <otel-replay-amperfy-app-id>
+        image: ios-macos-26-xcode-26.6
+        timeout_seconds: 3600
+        build_commands:
+          - xcodebuild -project Amperfy.xcodeproj -scheme Amperfy -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath "$HOME/amperfy-derived-data" -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+          - rm -rf dist && mkdir -p dist && cp -R "$HOME/amperfy-derived-data/Build/Products/Release-iphonesimulator/Amperfy.app" dist/
+          - cat Amperfy.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+        output_path: dist/Amperfy.app

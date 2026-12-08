@@ -1,0 +1,587 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of Amperfy 2.1.1 at pin.json's commit as it shows on an iPhone 18 Pro Max, plus the fixed album and artist names of the Navidrome demo library (demo.navidrome.org). The Home tab's Random and Recently Played rows change between runs, so home anchors are section headers. The tab bar (Home, Library), the search button and the mini player (No music playing, or the playing track) show on most screens and are not anchors. The notification permission alert is a system alert, out of process. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "login": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "LoginVC"
+   ],
+   "anchors": [
+    [
+     "localhost/ampache",
+     2
+    ],
+    [
+     "Username",
+     1
+    ],
+    [
+     "Password",
+     1
+    ],
+    [
+     "Auto-Detect",
+     2
+    ],
+    [
+     "Custom HTTP Headers",
+     2
+    ],
+    [
+     "Login",
+     1
+    ],
+    [
+     "API:",
+     1
+    ],
+    [
+     "demo.navidrome.org",
+     1
+    ]
+   ]
+  },
+  "sync": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "SyncVC"
+   ],
+   "anchors": [
+    [
+     "Syncing",
+     2
+    ],
+    [
+     "Syncing genres",
+     1
+    ],
+    [
+     "Syncing artists",
+     1
+    ],
+    [
+     "Syncing albums",
+     1
+    ],
+    [
+     "Syncing playlists",
+     1
+    ],
+    [
+     "Syncing podcasts",
+     1
+    ],
+    [
+     "Skip",
+     1
+    ]
+   ]
+  },
+  "popup": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "LibrarySyncPopupVC"
+   ],
+   "anchors": [
+    [
+     "Synchronization",
+     2
+    ],
+    [
+     "music collection is constantly",
+     2
+    ],
+    [
+     "Already synced library",
+     2
+    ],
+    [
+     "search functionalities",
+     2
+    ],
+    [
+     "Notifications",
+     1
+    ],
+    [
+     "latest podcast episodes",
+     2
+    ],
+    [
+     "authorize Amperfy",
+     2
+    ],
+    [
+     "Close",
+     1
+    ]
+   ]
+  },
+  "home": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [
+    "HomeVC"
+   ],
+   "anchors": [
+    [
+     "Random Albums",
+     2
+    ],
+    [
+     "Recently Played Albums",
+     1.5
+    ],
+    [
+     "Recently Played Playlists",
+     2
+    ],
+    [
+     "Edit",
+     0.5
+    ]
+   ]
+  },
+  "library": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [
+    "LibraryVC",
+    "_UIContextMenuActionsOnlyViewController"
+   ],
+   "anchors": [
+    [
+     "Artists",
+     0.5
+    ],
+    [
+     "Newest Albums",
+     1
+    ],
+    [
+     "Recently Played Albums",
+     0.5
+    ],
+    [
+     "Favorite Songs",
+     1
+    ],
+    [
+     "Directories",
+     1
+    ],
+    [
+     "Playlists",
+     0.5
+    ],
+    [
+     "Podcasts",
+     1
+    ],
+    [
+     "Radios",
+     1
+    ]
+   ]
+  },
+  "albums": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "AlbumsCollectionVC"
+   ],
+   "anchors": [
+    [
+     "Albums",
+     0.5
+    ],
+    [
+     "Random",
+     1
+    ],
+    [
+     "8-bit lagerfeuer",
+     2
+    ],
+    [
+     "pornophonique",
+     1
+    ],
+    [
+     "Between two w",
+     1.5
+    ],
+    [
+     "Big House",
+     1.5
+    ],
+    [
+     "CrumbSnatchers",
+     1
+    ],
+    [
+     "Back On Earth",
+     1
+    ],
+    [
+     "Chrono Jigga",
+     1
+    ],
+    [
+     "Clockwork",
+     1
+    ],
+    [
+     "Deflonesounds",
+     1.5
+    ],
+    [
+     "Detox Static",
+     1.5
+    ],
+    [
+     "Diplomatic",
+     1
+    ],
+    [
+     "Fairytale",
+     1
+    ],
+    [
+     "Filthy Rhythm",
+     1.5
+    ]
+   ]
+  },
+  "album": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "AlbumDetailVC"
+   ],
+   "anchors": [
+    [
+     "8 Songs",
+     2
+    ],
+    [
+     "Year 2007",
+     2
+    ],
+    [
+     "Shuffle",
+     1
+    ],
+    [
+     "pornophonique",
+     1
+    ],
+    [
+     "8-bit lagerfeuer",
+     1
+    ],
+    [
+     "sad robot",
+     1.5
+    ],
+    [
+     "take me to the bonus level",
+     1.5
+    ],
+    [
+     "lemmings in love",
+     1.5
+    ],
+    [
+     "space invaders",
+     1.5
+    ],
+    [
+     "Play",
+     0.5
+    ]
+   ]
+  },
+  "player": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "PopupPlayerVC"
+   ],
+   "anchors": [
+    [
+     "MP3",
+     1.5
+    ],
+    [
+     "kbps",
+     1.5
+    ],
+    [
+     "0:00",
+     1
+    ],
+    [
+     "8-bit lagerfeuer",
+     1
+    ],
+    [
+     "pornophonique",
+     0.5
+    ]
+   ]
+  },
+  "artists": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "ArtistsVC"
+   ],
+   "anchors": [
+    [
+     "2 Mello",
+     1.5
+    ],
+    [
+     "Binaerpilot",
+     1.5
+    ],
+    [
+     "Brad Sucks",
+     1.5
+    ],
+    [
+     "Brock Berrigan",
+     1.5
+    ],
+    [
+     "Carter Vail",
+     1.5
+    ],
+    [
+     "Diablo Swing",
+     1.5
+    ],
+    [
+     "Forget the Whale",
+     1.5
+    ],
+    [
+     "Konstentyn",
+     1.5
+    ],
+    [
+     "Maya Filip",
+     1.5
+    ],
+    [
+     "Nine Inch Nails",
+     1.5
+    ],
+    [
+     "Philanthrope",
+     1.5
+    ],
+    [
+     "The Knife",
+     1.5
+    ],
+    [
+     "The New Deal",
+     1.5
+    ],
+    [
+     "Tony Petersen",
+     1.5
+    ],
+    [
+     "Ugress",
+     1.5
+    ],
+    [
+     "Albums",
+     0.25
+    ],
+    [
+     "Songs",
+     0.25
+    ]
+   ]
+  },
+  "search": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "SearchVC"
+   ],
+   "anchors": [
+    [
+     "No Search History",
+     3
+    ],
+    [
+     "search history will appear",
+     2
+    ],
+    [
+     "Search in",
+     1
+    ]
+   ]
+  },
+  "results": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "SearchVC",
+    "UISearchController"
+   ],
+   "anchors": [
+    [
+     "Cached",
+     1.5
+    ],
+    [
+     "Chillhop Essentials - Fall",
+     1.5
+    ],
+    [
+     "Chillhop Essentials - Spring",
+     1.5
+    ],
+    [
+     "Chillhop Essentials - Summer",
+     1.5
+    ],
+    [
+     "Chillhop Essentials - Winter",
+     1.5
+    ],
+    [
+     "Chillhop Music",
+     0.5
+    ]
+   ]
+  },
+  "artist": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "ArtistDetailVC"
+   ],
+   "anchors": [
+    [
+     "4 Albums",
+     1.5
+    ],
+    [
+     "71 Songs",
+     1.5
+    ],
+    [
+     "Shuffle",
+     1
+    ],
+    [
+     "Chillhop Essentials",
+     0.5
+    ],
+    [
+     "Better Days",
+     1
+    ]
+   ]
+  },
+  "settings": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "SettingsHostVC"
+   ],
+   "anchors": [
+    [
+     "Settings",
+     1
+    ],
+    [
+     "Build Number",
+     2
+    ],
+    [
+     "Offline Mode",
+     2
+    ],
+    [
+     "Prevent Screen Lock",
+     2
+    ],
+    [
+     "Display & Interaction",
+     1.5
+    ],
+    [
+     "Equalizer",
+     1
+    ],
+    [
+     "Swipe",
+     0.5
+    ],
+    [
+     "Artwork",
+     0.5
+    ]
+   ]
+  },
+  "player-settings": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "SettingsHostVC"
+   ],
+   "anchors": [
+    [
+     "Player, Stream & Scrobble",
+     2
+    ],
+    [
+     "ReplayGain",
+     2
+    ],
+    [
+     "Auto-cache played tracks",
+     2
+    ],
+    [
+     "Song Playback Resume",
+     2
+    ],
+    [
+     "Manual Playback",
+     2
+    ],
+    [
+     "Autoplay After End",
+     2
+    ],
+    [
+     "Streaming Format",
+     1.5
+    ],
+    [
+     "Bitrate Limit",
+     1.5
+    ],
+    [
+     "Cache Format",
+     1.5
+    ]
+   ]
+  }
+ }
+}
