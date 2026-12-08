@@ -449,3 +449,37 @@ against d3a4e837 is superseded and not read. Leather's QR code is one path of mo
 `ReplayPath.maximumElements` elements, so it is still not sent; that limit is unchanged. A new
 probe of the after7 builds is viewed under the same rule.
 
+
+## react-native-svg batch result
+
+All 100 measured runs finished. Three runs failed and were replaced by the harness: `sgp12` and
+`sgp17` (after7, no recording) and `sgw27` (before7, no replay). No run met the exclusion rule, and
+no run is missing a screen. The builds were:
+
+| App | before7 (9695d582) | after7 (ae79bddb) |
+| --- | --- | --- |
+| Leather | a0a694f6 | 0793c566 |
+| Pixy | 19dcfd99 | ce4c772e |
+| NMF.earth | 572e6df5 | 2712511c |
+| Wikipedia | fc2a2311 | 21668bd1 |
+
+| Rule | Effect (after7 − before7) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| Pooled per-screen pixel diff, 45 screens | −0.003 pp | [−0.077, +0.027] | upper < 0 | **fail** |
+| Text recall, Leather | −0.008 | [−0.031, 0] | lower ≥ −0.02 | **fail** |
+| Text recall, Pixy | +0.055 | [+0.024, +0.091] | lower ≥ −0.02 | pass |
+| Text recall, NMF.earth | 0 | [0, 0] | lower ≥ −0.02 | pass |
+| Wikipedia per-screen pixel diff | +0.037 pp | [−0.112, +0.300] | upper ≤ +0.5 | pass |
+| Same-Mac capture walk, after/before | 0.999 | [0.979, 1.026] | not > 1.10 with CI > 1 | pass |
+
+Reported, not gated:
+- Main-thread share: Leather +0.117 pp [+0.085, +0.167], Pixy −0.009, NMF.earth +0.043.
+- Lag p50: +7.5, +21.5 and +24.75 ms, every CI spanning 0.
+- Median wire KiB/min: Leather 60.4 → 78.3, Pixy 73.8 → 75.3, NMF.earth 81.6 → 84.8.
+
+The largest per-screen differences are Pixy `year_report` −4.30 and `test_data` −1.14, Leather
+`send-select` −1.09 and `receive-select` −0.89, against Leather `display` +4.10 and Pixy
+`timeline` +1.22. Leather's `display` medians sit on a bimodal spread (16–45 pp in before7) and
+move with which mode the median lands in. Most screens of the three apps draw no svg, so the
+pooled median sits at about 0, as the expected answer warned. The rule says don't merge, so after7
+isn't merged.
