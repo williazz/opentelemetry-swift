@@ -614,7 +614,8 @@
           wireframe.clip = walkClip
         }
         wireframe.opacity = ((wireframe.opacity * opacity) * 100).rounded() / 100
-        guard Self.isDrawable(wireframe.frame), !(wireframe.clip?.isEmpty ?? false) else { continue }
+        let drawn = CGRect(x: wireframe.frame.x, y: wireframe.frame.y, width: wireframe.frame.width, height: wireframe.frame.height)
+        guard !wireframe.frame.isEmpty, Self.isDrawable(drawn), !(wireframe.clip?.isEmpty ?? false) else { continue }
         let role = wireframe.text == nil ? item.textRole : max(item.textRole, scope?.minimumRole ?? .none)
         wireframes.append(CapturedWireframe(wireframe, textRole: role,
                                             privacyOverride: Self.stricter(item.privacyOverride, scope?.override),
@@ -623,11 +624,6 @@
           images[wireframes.count - 1] = image
         }
       }
-    }
-
-    private static func isDrawable(_ frame: ReplayRect) -> Bool {
-      let edges = [frame.x, frame.y, frame.width, frame.height]
-      return !frame.isEmpty && edges.allSatisfy { $0.isFinite && abs($0) < 1e7 }
     }
 
     /// Embedded content may tighten its host's privacy scope but never loosen it.

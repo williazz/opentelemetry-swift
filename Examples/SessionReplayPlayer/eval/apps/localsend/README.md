@@ -33,10 +33,12 @@ flowchart LR
 cd ~/localsend && revyl build --build-profile replay-eval --platform ios --json
 ```
 
+The measured build is Revyl build `606d75a2-e34f-4674-8455-8d9499b2c7b1` (LocalSend 2da80e78, SDK fb93a9aa, plugin and eval plugin from this branch at 1b87b635).
+
 The first build adds Swift Package Manager integration to the Runner project; plugins without Swift Package Manager support still build through CocoaPods.
 
 ### Telemetry
 
-`otel_eval_telemetry` starts OpenTelemetry logs, sessions and `SessionReplayInstrumentation` when the engine registers plugins, from the same launch settings as `Examples/HackerNewsDemo`'s `Telemetry.swift`. Its Dart side starts `SessionReplay` unless `SESSION_REPLAY` or `SESSION_REPLAY_FLUTTER` is `off`, and emits Flutter frame timings and walk statistics every 5 s as `eval.flutter.frames` log records, which `eval/flutter_cost.py` reads.
+`otel_eval_telemetry` starts OpenTelemetry logs, sessions and `SessionReplayInstrumentation` when the engine registers plugins, from the same launch settings as `Examples/HackerNewsDemo`'s `Telemetry.swift`. Its Dart side asks native for `SESSION_REPLAY` and `SESSION_REPLAY_FLUTTER` over the `otel.eval` channel, since Revyl's launch settings never reach Dart's `Platform.environment`, starts `SessionReplay` unless either is `off`, and emits Flutter frame timings and walk statistics every 5 s as `eval.flutter.frames` log records, which `eval/flutter_cost.py` reads.
 
 `ReplayEval.start()` runs after `runApp`: LocalSend installs a test-driver binding (marionette) in `preInit`, and any earlier `WidgetsFlutterBinding.ensureInitialized()` makes it fail at launch.

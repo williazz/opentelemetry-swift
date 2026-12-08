@@ -16,5 +16,6 @@
     {"name": "receive tab", "action": "tap", "x": 73, "y": 880, "screen": "receive", "wait": 3},
     {"name": "send tab again", "action": "tap", "x": 220, "y": 880, "screen": "send", "wait": 3},
     {"name": "back to receive", "action": "tap", "x": 73, "y": 880, "screen": "receive", "wait": 3}
-  ]
+  ],
+  "privacy": {"never_sent": ["Receive via link", "Nearby devices", "Quick Save", "The history is empty", "Advanced settings", "192.168."], "sent_unmasked_when_masking_is_none": ["Receive via link", "Nearby devices", "Quick Save", "The history is empty", "Advanced settings", "192.168."], "no_touches_during": []}
 }

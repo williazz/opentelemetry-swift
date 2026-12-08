@@ -89,3 +89,63 @@ About block. No message is typed and no file is sent: both need a second device.
 The native scheduler's budget charges only the UIKit walk's own duration. The Dart walk's time
 reaches `st[1]` through `additionalMainThreadMicros` but never slows native walks; the Dart side
 keeps its own 100 ms timer.
+
+## Amendment 2 (2026-12-08, before the runs it governs)
+
+Result of the first pass: LocalSend passes every rule. Wonderous passes rules 1 and 3 but fails
+rule 2 (after-arm OCR lag p50 274 ms) and rule 4 (`raster_p90_ms` difference CI upper +1.38 ms,
+medians equal). The OCR lag waits for screen anchors that the viewer's re-wrapped system font
+breaks. The raster CI is wide because of simulator outliers in both arms. On the Captain's ruling,
+Flutter merges onto dev/session-replay once all three of these hold:
+
+1. **Font-independent lag.** `eval/transition_lag.py`: for each touch that both the recording and
+   the replay saw, over the 2.5 s after it, the shift in whole 30 fps samples from −1.0 to +1.5 s
+   that minimises the mean absolute RGB difference between the replay at t and the recording at
+   t − shift. The frames are downscaled to a fifth of their point size, below the status bar.
+   A touch counts only if the recording changed in at least 3 samples of its window. A shift at
+   the search bound counts at the bound. Per run, the p50 over counted touches. Rule: the
+   after-arm median of per-run p50s lies within ±250 ms, both on the 10 after runs above and on the
+   20 after runs below. OCR lag stays a secondary. The method was developed on one run, fw09
+   (p50 133 ms), before this amendment; no other run had been measured with it.
+2. **Raster at n = 20.** New batch, prefix `fr`, seed 49687, before and after only, 20 runs each.
+   Wonderous Revyl build `86dc142e-db92-4583-9e29-7cda7f81ed19` (SDK b30dd070, which merges
+   dev/session-replay 750fb13b; plugin 62fba9f4). The statistic is unchanged, and its medians and
+   median-difference CIs are the outlier handling: no run is excluded for its values. A run that
+   fails (non-zero exit, or `score_run.py` status other than ok) is replaced to reach 20. Rules 1,
+   3 and 4 apply to this batch as written. Rule 4's `raster_p90_ms` CI upper must be at most
+   +1.0 ms.
+3. **Native guard on Wikipedia.** b30dd070 changes `UIKitCaptureSource`, which every UIKit app
+   uses. Wikipedia `wikipedia-v1`, n = 10 per arm, prefix `wkf`, seed 49688. Arm `base` is SDK
+   750fb13b (build `1bce56ad-cc36-4cb2-a359-a274f0c57caa`). Arm `flutter` is SDK b30dd070 (build
+   `b9213275-abfb-4c09-90e5-3bfdd51269c0`). The guard passes if the session pixel diff (the mean
+   over motion-v1 samples) difference CI upper is at most +0.5 pp, and the OCR lag p50 difference
+   CI upper is at most +100 ms. Transition lag is reported too.
+
+## Result
+
+First pass (Amendment 1), n = 10 per arm:
+- **LocalSend passes every rule.** Pixel diff −3.0 pp [−3.6, −2.3], lag p50 147 ms, walk share
+  ≤ 0.004, `raster_p90_ms` Δ CI upper +0.05 ms.
+- **Wonderous fails rules 2 and 4.** Pixel diff −62.9 pp [−64.2, −62.3]; OCR lag 274 ms;
+  `raster_p90_ms` Δ CI upper +1.38 ms.
+- **Privacy passes** on all 20 private runs.
+
+Amendment 2:
+
+| Check | Result | Rule | Verdict |
+|---|---|---|---|
+| Transition lag, after-arm median of run p50s, `fw` (n = 10) | 150 ms (133–233) | ±250 ms | passes |
+| Transition lag, after-arm median of run p50s, `fr` (n = 20) | 150 ms (100–167) | ±250 ms | passes |
+| `fr` pixel diff, after − before | −63.4 pp [−63.9, −62.9] | CI upper < 0 | passes |
+| `fr` OCR lag p50, after arm (secondary) | 200 ms | — | — |
+| `fr` `dart_walk_share` max / median `main_thread_share` | 0.0068 / 0.0053 | ≤ 0.02 | passes |
+| `fr` `slow_build_share` Δ | −0.0013 [−0.0029, +0.0012] | CI upper ≤ +0.02 | passes |
+| `fr` `raster_p90_ms` Δ | +0.17 ms [−0.25, +0.57] | CI upper ≤ +1.0 ms | passes |
+| `wkf` session pixel diff, flutter − base | −0.08 pp [−1.07, +0.49] | CI upper ≤ +0.5 pp | passes |
+| `wkf` OCR lag p50, flutter − base | +65 ms [−44, +99] | CI upper ≤ +100 ms | passes |
+| `wkf` transition lag p50, flutter − base | −17 ms [−50, +25] | reported | — |
+
+Both Wikipedia guards pass with little room: +0.49 pp against +0.5 pp, and +99 ms against
++100 ms. The font-independent lag on the same runs shows no regression. `fr22` failed to start a
+device and was replaced by `fr22r`. Flutter capture merges onto dev/session-replay on the
+Captain's ruling.
