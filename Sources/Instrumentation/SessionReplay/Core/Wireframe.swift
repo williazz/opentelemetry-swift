@@ -36,9 +36,11 @@ public struct ReplayRect: Equatable, Sendable {
   }
 
   /// The rectangle as it travels: whole points, so sub-point animation jitter does not count as change.
+  /// Snapped to whole points; a hairline thinner than a point keeps one point instead of vanishing.
   public var rounded: ReplayRect {
     let x0 = x.rounded(), y0 = y.rounded()
-    return ReplayRect(x: x0, y: y0, width: (maxX).rounded() - x0, height: (maxY).rounded() - y0)
+    return ReplayRect(x: x0, y: y0, width: max(maxX.rounded() - x0, width > 0 ? 1 : 0),
+                      height: max(maxY.rounded() - y0, height > 0 ? 1 : 0))
   }
 }
 
