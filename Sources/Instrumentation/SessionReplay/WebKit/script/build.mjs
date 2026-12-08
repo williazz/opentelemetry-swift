@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { thirdPartyNotices } from "./notices.mjs";
+import { rrwebPatches } from "./patches.mjs";
 
 const result = await build({
   entryPoints: [fileURLToPath(new URL("capture.js", import.meta.url))],
@@ -13,6 +14,7 @@ const result = await build({
   legalComments: "none",
   write: false,
   metafile: true,
+  plugins: [rrwebPatches],
 });
 writeFileSync(new URL("THIRD_PARTY_NOTICES.md", import.meta.url), thirdPartyNotices(result.metafile, "ReplayWebCaptureScript.swift"));
 const script = result.outputFiles[0].text.trim();
