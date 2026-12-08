@@ -1,7 +1,7 @@
 import type { Animator } from "./animation.js";
 import { touchesNear } from "./timeline.js";
 import { playbackStateAt, type PlaybackState } from "./tween.js";
-import type { Timeline, Touch, Wireframe } from "./types.js";
+import type { Timeline, Touch, Wireframe, WireframeText } from "./types.js";
 
 /** The subset of `CanvasRenderingContext2D` the renderer draws with, so Node canvases work too. */
 export type Canvas2D = Pick<
@@ -103,15 +103,39 @@ function drawText(ctx: Canvas2D, wf: Wireframe, x: number, y: number, w: number,
   ctx.fillStyle = cssColor(t.c, "#000000");
   ctx.textAlign = t.a === "c" ? "center" : t.a === "r" ? "right" : "left";
   const anchor = t.a === "c" ? x + w / 2 : t.a === "r" ? x + w : x;
+  const layout = fitText(ctx, t, size, w, h);
+  ctx.font = `${t.b ? "600 " : ""}${layout.size}px ${FONT}`;
+  const top = t.top ? y + TOP_INSET : y + (h - layout.lines.length * layout.lineHeight) / 2;
+  layout.lines.forEach((line, i) => ctx.fillText(line, anchor, top + layout.lineHeight * (i + 0.5)));
+}
+
+const TOP_INSET = 8;
+const MIN_FONT_SCALE = 0.6;
+
+function layoutText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: number): { lines: string[]; size: number; lineHeight: number } {
+  ctx.font = `${t.b ? "600 " : ""}${size}px ${FONT}`;
+  const lineHeight = size * 1.2;
   const maxLines = t.ln === undefined ? 1 : t.ln;
   const oneLine = String(t.v).replace(/\n/g, " ");
   let lines = maxLines === 1 ? [oneLine] : wrap(ctx, String(t.v), w + 1);
   const fit = Math.max(1, Math.floor((h + size * 0.3) / lineHeight));
   const limit = maxLines === 0 ? fit : Math.min(maxLines, fit);
   if (limit === 1 && !t.top) lines = [oneLine];
-  const shown = t.top ? lines : lines.slice(0, limit);
-  const top = t.top ? y + 8 : y + (h - shown.length * lineHeight) / 2;
-  shown.forEach((line, i) => ctx.fillText(line, anchor, top + lineHeight * (i + 0.5)));
+  return { lines: t.top ? lines : lines.slice(0, limit), size, lineHeight };
+}
+
+/**
+ * Lays text out in its frame, shrinking the font when the viewer's font draws it larger than the app's did:
+ * wider than the frame on one line, or with more lines than the frame is tall. The frame is the app's own
+ * layout, so text that spills past it would cover its neighbours.
+ */
+function fitText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: number): { lines: string[]; size: number; lineHeight: number } {
+  const overflows = (layout: { lines: string[]; size: number; lineHeight: number }) =>
+    (t.top ? TOP_INSET : 0) + layout.lines.length * layout.lineHeight > h + layout.size * 0.3 ||
+    layout.lines.some((line) => ctx.measureText(line).width > w + 1);
+  let layout = layoutText(ctx, t, size, w, h);
+  while (overflows(layout) && layout.size * 0.92 >= size * MIN_FONT_SCALE) layout = layoutText(ctx, t, layout.size * 0.92, w, h);
+  return overflows(layout) ? layoutText(ctx, t, size, w, h) : layout;
 }
 
 function drawImage(ctx: Canvas2D, image: CanvasImageSource, x: number, y: number, w: number, h: number, mode: string | undefined): void {
