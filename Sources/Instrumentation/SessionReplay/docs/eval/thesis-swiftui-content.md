@@ -42,3 +42,13 @@ mean and moves the whole-session median by no more than +0.5 pp.
 Startup-window pixel diff falls by several points with the SDK change, from the globe image
 alone, which covers a third of the first page for six seconds. The viewer change lowers it by
 less, only during page changes. Neither moves the rest of the session; lag is unchanged.
+
+## Amendment, before any scoring
+
+The first three runs of the batch above (wsc01–wsc03, both arms) lost their first OTLP export, as
+every run without the scheduler-trace build does (REV-7389): their first record is on the second
+onboarding page, about 9 s in, so the startup window has no first page. The batch above (prefix
+`wsc`) stays as is for the whole-session and lag guards. The startup-window metric comes from a
+second batch on the trace builds, which keep the first export, with `SESSION_REPLAY_TRACE=on`:
+**old**, SDK a8e7c2e8 (trace base 74420358 plus f5f70f8d, Revyl build e7a0e755); **new**, SDK
+5a6c13b8 (a8e7c2e8 plus this change). Prefix `wsk`, seed 49200, 6 runs each, same rule.
