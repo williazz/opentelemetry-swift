@@ -4,6 +4,57 @@ const config = __OTEL_SESSION_REPLAY_WEB_CONFIG__;
 const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|cc-number|cc-csc|cc-exp)\b/;
 const IMAGES = "img,picture,video,canvas,svg image,embed,object";
 const SAFE_AREA_SETTLE_MS = [250, 1000, 3000];
+const WEB_SCHEMES = /^(https?|data|blob|about|javascript|wss?):$/;
+const ASSET_LIMITS = { perPage: 300, bytes: 8_000_000, scanMs: 500 };
+const ASSET_SELECTOR = "img[src],img[srcset],source[srcset],image[href],link[rel~=icon][href],[style*='url(']";
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
+  0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+  0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+  0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08,
+  0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+  0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+function sha256Hex(bytes) {
+  const length = bytes.length;
+  const padded = new Uint8Array(((length + 9 + 63) >> 6) << 6);
+  padded.set(bytes);
+  padded[length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(length / 0x20000000));
+  view.setUint32(padded.length - 4, (length << 3) >>> 0);
+  const h = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let block = 0; block < padded.length; block += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(block + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    let [a, b, c, d, e, f, g, k] = h;
+    for (let i = 0; i < 64; i++) {
+      const t1 = k + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + SHA256_K[i] + w[i];
+      const t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
+      k = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += k;
+  }
+  return Array.from(h, (x) => x.toString(16).padStart(8, "0")).join("");
+}
+
+async function sha256(buffer) {
+  if (window.crypto && crypto.subtle && window.isSecureContext) {
+    try {
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", buffer));
+      return Array.from(digest, (x) => x.toString(16).padStart(2, "0")).join("");
+    } catch (error) {}
+  }
+  return sha256Hex(new Uint8Array(buffer));
+}
 
 function install() {
   const existing = window.__otelSessionReplayWeb;
@@ -147,6 +198,78 @@ function install() {
     });
   }
 
+  const assetsSeen = new Set();
+  let assetQueue = [];
+  let assetScan = null;
+  let assetFetching = false;
+
+  function schemeUrl(value) {
+    try {
+      const url = new URL(value.trim(), document.baseURI);
+      return WEB_SCHEMES.test(url.protocol) ? null : url.href;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function queueAsset(value) {
+    const url = value && schemeUrl(value);
+    if (!url || assetsSeen.has(url) || assetsSeen.size >= ASSET_LIMITS.perPage) return;
+    assetsSeen.add(url);
+    assetQueue.push(url);
+  }
+
+  function queueCssUrls(text) {
+    for (const match of text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)) queueAsset(match[2]);
+  }
+
+  function scanAssets() {
+    assetScan = null;
+    if (!stopRecording) return;
+    for (const element of document.querySelectorAll(ASSET_SELECTOR)) {
+      queueAsset(element.getAttribute("src"));
+      queueAsset(element.getAttribute("href"));
+      for (const candidate of (element.getAttribute("srcset") || "").split(",")) queueAsset(candidate.trim().split(/\s+/)[0]);
+      const style = element.getAttribute("style");
+      if (style) queueCssUrls(style);
+    }
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch (error) {
+        continue;
+      }
+      for (const rule of rules) if (rule.cssText.includes("url(")) queueCssUrls(rule.cssText);
+    }
+    hashAssets();
+  }
+
+  function scheduleAssetScan() {
+    if (config.blockImages || assetScan !== null || !stopRecording) return;
+    assetScan = setTimeout(scanAssets, ASSET_LIMITS.scanMs);
+  }
+
+  async function hashAssets() {
+    if (assetFetching) return;
+    assetFetching = true;
+    try {
+      while (assetQueue.length && stopRecording) {
+        const url = assetQueue.shift();
+        try {
+          const response = await fetch(url);
+          if (!response.ok) continue;
+          const buffer = await response.arrayBuffer();
+          if (buffer.byteLength > ASSET_LIMITS.bytes) continue;
+          const type = (response.headers.get("content-type") || "").split(";")[0].trim();
+          if (stopRecording) record.addCustomEvent("otel.asset", { u: url, h: await sha256(buffer), mt: type, b: buffer.byteLength });
+        } catch (error) {}
+      }
+    } finally {
+      assetFetching = false;
+    }
+  }
+
   function hookAnimations() {
     const proto = window.Element && Element.prototype;
     const original = proto && proto.animate;
@@ -166,6 +289,7 @@ function install() {
   }
 
   function emit(event) {
+    if (event.type === 2 || (event.type === 3 && event.data && event.data.source === 0)) scheduleAssetScan();
     if (event.type === 2) {
       setTimeout(() => emitSafeArea(true), 0);
       for (const ms of SAFE_AREA_SETTLE_MS) setTimeout(() => emitSafeArea(false), ms);
