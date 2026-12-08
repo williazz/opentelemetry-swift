@@ -282,27 +282,28 @@ def onset_offsets_ms(raw: dict[str, Any]) -> list[float]:
 
     live-sync.mjs pairs every replay change with its nearest video onset instead, so the later walks of one
     sustained motion count their distance from the motion's start, and replay changes too small to cross the
-    video threshold count up to 1500 ms. Neither is replay latency.
+    video threshold count up to 1500 ms. Neither is replay latency. Windows and offsets are in app time
+    (wall time × playback rate), because live-sync plays most of the run at 2x after its speed test.
     """
     marks = raw["marks"]
     def disrupted(wall: float) -> bool:
         return any(m["wall"] <= wall < m["endWall"] + DISRUPTION_SETTLE_MS for m in marks)
     playing = [s for s in raw["samples"] if not s["paused"]]
-    onsets = [s["wall"] for i, s in enumerate(playing)
+    onsets = [(s["wall"], s["rate"]) for i, s in enumerate(playing)
               if s.get("videoChange", 0) > ONSET_VIDEO_CHANGE and not (i and playing[i - 1].get("videoChange", 0) > ONSET_VIDEO_CHANGE)
               and not disrupted(s["wall"])]
     changes = []
     for before, after in zip(playing, playing[1:]):
         a, b = before.get("replayRange"), after.get("replayRange")
         if a and b and a[1] < b[0] <= a[1] + 3 and not disrupted(after["wall"]):
-            changes.append((after["wall"], after["rate"]))
+            changes.append(after["wall"])
     offsets, used = [], set()
-    for onset in onsets:
-        change = next(((wall, rate) for wall, rate in changes
-                       if onset - ONSET_LOOK_BACK_MS <= wall <= onset + ONSET_LOOK_AHEAD_MS and wall not in used), None)
+    for onset, rate in onsets:
+        change = next((c for c in changes
+                       if onset - ONSET_LOOK_BACK_MS / rate <= c <= onset + ONSET_LOOK_AHEAD_MS / rate and c not in used), None)
         if change is not None:
-            used.add(change[0])
-            offsets.append(abs(change[0] - onset) * change[1])
+            used.add(change)
+            offsets.append(abs(change - onset) * rate)
     return offsets
 
 
