@@ -1,0 +1,22 @@
+# Build profile for .revyl/config.yaml in the .NET Conf checkout made by apply.sh (.revyl/ is
+# never committed). Set app_id to your Revyl app ("otel-replay-dotnetconf"), then:
+#   revyl build --build-profile replay --platform ios --json
+# Revyl's images have no .NET SDK: replay-shim/build-ios.sh installs the SDK and maui-ios
+# workload set pinned by the app's global.json under ~/.dotnet, cached here. That workload set
+# (Microsoft.iOS 27.2) requires Xcode 27.2, which the app's own CI selects too.
+build:
+    framework: ios
+    caches:
+        - key: dotnet-11.0.100-maui-ios-11.0.100.1
+          paths:
+              - ~/.dotnet
+              - ~/.nuget/packages
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.2
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                build_commands:
+                    - bash replay-shim/build-ios.sh
+                output_path: dist/DotNetConf.App.app
