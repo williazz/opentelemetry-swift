@@ -48,3 +48,13 @@ When it passes, ec2eef4e merges onto `dev/session-replay` per CREW.md, after the
 - **`sprite`:** about −60 pp. Round 2's D arm scored 82 % on it; the scene's teal covers most of the screen.
 - **Other screens and all frames:** within ±0.5 pp.
 - **Same-Mac cost:** below +0.1 pp; it adds two or three Key-Value Coding reads per GPU surface per walk.
+
+## Amendment 1: fixture lag A/A (Captain's ruling after the data, 2026-12-08 22:02Z)
+
+Written after the K − D3 round failed only its lag guard (−51 ms [−232, +124]), and before any A/A run. CREW.md calibrates lag guards with an A/A round before the guard round, and the fixture had none.
+
+- **Arms:** A1 and A2, both the D3 fixture build b6bfb5ea (568ed109), eval profile, n = 10 valid runs each, scenario `surfaces-v1`, interleaved by `drive/batch.py` with seed 49790. Top-ups use seeds from 49791 on.
+- **Measure:** lag A2 − A1, as in round 2, with the same bootstrap.
+- **Rule:**
+  - If the A/A lag CI upper bound is above +100 ms, the lag guard can't resolve on the fixture. Lag is reported, not gated, and rank 1 (ec2eef4e) merges per CREW.md, since its primary and every other guard passed.
+  - Otherwise the guard stands and rank 1 fails.
