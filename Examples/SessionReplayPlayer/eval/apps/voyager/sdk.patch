@@ -1,5 +1,5 @@
 diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
-index a85c9529..ed0865da 100644
+index a85c9529..58937f79 100644
 --- a/ios/App/App.xcodeproj/project.pbxproj
 +++ b/ios/App/App.xcodeproj/project.pbxproj
 @@ -7,6 +7,11 @@
@@ -56,7 +56,7 @@ index a85c9529..ed0865da 100644
 +			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
 +			requirement = {
 +				kind = revision;
-+				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++				revision = fbc80e798ea8831fa597d2f7f6160dbdfe2a8310;
 +			};
 +		};
 +/* End XCRemoteSwiftPackageReference section */
@@ -96,7 +96,7 @@ index a85c9529..ed0865da 100644
  	};
  	rootObject = 504EC2FC1FED79650016851F /* Project object */;
 diff --git a/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-index 17759469..9caf595f 100644
+index 17759469..1cb1e72b 100644
 --- a/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 +++ b/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 @@ -1,13 +1,13 @@
@@ -126,7 +126,7 @@ index 17759469..9caf595f 100644
 +      "kind" : "remoteSourceControl",
 +      "location" : "https://github.com/williazz/opentelemetry-swift.git",
 +      "state" : {
-+        "revision" : "c614f6f2b480cf03f61834266440bb8ad2de5332"
++        "revision" : "fbc80e798ea8831fa597d2f7f6160dbdfe2a8310"
 +      }
 +    },
 +    {
@@ -150,7 +150,7 @@ index 17759469..9caf595f 100644
    ],
    "version" : 3
 diff --git a/ios/App/App/AppDelegate.swift b/ios/App/App/AppDelegate.swift
-index 623a6993..83e8fb5b 100644
+index 623a6993..43a57414 100644
 --- a/ios/App/App/AppDelegate.swift
 +++ b/ios/App/App/AppDelegate.swift
 @@ -1,6 +1,14 @@
@@ -179,7 +179,7 @@ index 623a6993..83e8fb5b 100644
          if WCSession.isSupported() {
              let session = WCSession.default
              session.delegate = self
-@@ -70,3 +82,68 @@ class AppDelegate: UIResponder, UIApplicationDelegate, WCSessionDelegate {
+@@ -70,3 +82,69 @@ class AppDelegate: UIResponder, UIApplicationDelegate, WCSessionDelegate {
      }
  
  }
@@ -214,7 +214,8 @@ index 623a6993..83e8fb5b 100644
 +        let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
 +        let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
 +        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
-+        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches,
++                                   capturesWebViews: setting("SESSION_REPLAY_WEB_VIEWS") == "on")
 +    }
 +
 +    static func start() {
