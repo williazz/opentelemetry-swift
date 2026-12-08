@@ -89,11 +89,14 @@ final class ReplayPipeline: @unchecked Sendable {
   /// Starts walking on the main queue.
   func start() {
     lock.withLock { isRunning = true }
+    ReplayTrace.shared?.watch(captureQueue: captureQueue)
+    ReplayTrace.shared?.note("start")
     requestSnapshot()
     scheduleTick(after: 0)
   }
 
   func stop() {
+    ReplayTrace.shared?.note("stop")
     lock.withLock {
       isRunning = false
       generation += 1
@@ -108,6 +111,7 @@ final class ReplayPipeline: @unchecked Sendable {
       scheduler.touched(at: now)
       return scheduler.delay(from: now)
     }
+    ReplayTrace.shared?.note("touch", (delay ?? -1) * 1000, Double(touches.count))
     captureQueue.async { [recorder] in recorder.addTouches(touches) }
     if let delay { scheduleTick(after: delay) }
   }
@@ -120,6 +124,7 @@ final class ReplayPipeline: @unchecked Sendable {
       guard isRunning, scheduler.changed(at: now) else { return nil }
       return scheduler.delay(from: now)
     }
+    ReplayTrace.shared?.note("changed", (delay ?? -1) * 1000)
     if let delay { scheduleTick(after: delay) }
   }
 
@@ -155,12 +160,14 @@ final class ReplayPipeline: @unchecked Sendable {
       return (false, nil)
     }
     guard !wait.waits else {
+      ReplayTrace.shared?.note("waits", (wait.retry ?? -1) * 1000)
       if let retry = wait.retry { scheduleTick(after: retry) }
       return
     }
     let start = uptime()
     let capture = source.capture()
     let duration = uptime() - start
+    ReplayTrace.shared?.walked(startedAt: start, ms: duration * 1000, mode: RunLoop.main.currentMode?.rawValue ?? "none")
     let micros = Int((duration * 1_000_000).rounded()) + (capture?.additionalMainThreadMicros ?? 0)
     let timestamp = Date()
     let screenName = currentScreenName()
@@ -170,10 +177,13 @@ final class ReplayPipeline: @unchecked Sendable {
     }
     if let next { scheduleTick(after: next) }
     captureQueue.async { [self] in
+      let cqStart = uptime()
+      ReplayTrace.shared?.note("cqStart", (cqStart - start) * 1000)
       recorder.countWalk(mainThreadMicros: micros)
       var changed = false
       if var capture {
         let resources = capture.finish?(&capture.wireframes) ?? []
+        ReplayTrace.shared?.note("cqFinish", (uptime() - cqStart) * 1000, Double(resources.count))
         let frame = ReplayFrameBuilder.frame(timestamp: timestamp, viewport: capture.viewport, screen: capture.screen,
                                              captured: capture.wireframes, groups: capture.groups, privacy: config.privacy,
                                              maximumWireframes: config.maximumWireframes)
@@ -188,6 +198,7 @@ final class ReplayPipeline: @unchecked Sendable {
         walkWaits = false
         return isRunning && (moved || resumes) ? scheduler.delay(from: uptime()) : nil
       }
+      ReplayTrace.shared?.note(capture == nil ? "cqNil" : changed ? "cqChanged" : "cqSame", (delay ?? -1) * 1000, (uptime() - cqStart) * 1000)
       if let delay { scheduleTick(after: delay) }
     }
   }
@@ -197,9 +208,12 @@ final class ReplayPipeline: @unchecked Sendable {
       generation += 1
       return generation
     }
+    ReplayTrace.shared?.note("sched", delay * 1000, Double(token))
+    let due = uptime() + delay
     scheduleOnMain(delay) { [weak self] in
       guard let self else { return }
       let shouldWalk = lock.withLock { isRunning && generation == token }
+      ReplayTrace.shared?.note(shouldWalk ? "fire" : "stale", (uptime() - due) * 1000, Double(token))
       if shouldWalk { walk() }
     }
   }
