@@ -1,0 +1,31 @@
+# Build profile for .revyl/config.yaml in the bitwarden/ios checkout made by apply.sh (.revyl/ is
+# never committed). Fill in project.id (any UUID) and app_id from your own
+# `revyl app create --name otel-replay-bwauth --platform ios`, then:
+#   revyl build --build-profile replay --platform ios --json
+# The tag builds with Xcode 27.0 upstream (.xcode-version), so the profile pins that image; the app
+# has a scene delegate. The Xcode projects are XcodeGen output that git ignores, and the build
+# phases call SwiftGen, Sourcery (mocks for the frameworks) and protoc-gen-swift, so setup installs
+# Mint and swift-protobuf from Homebrew, the three Mint tools at the Mintfile's versions, and
+# generates BitwardenKit.xcodeproj and Authenticator.xcodeproj, as Scripts/bootstrap.sh does.
+# CI=true skips the "Lint Changes" phase, as upstream CI does. The app keeps its secrets key in the
+# keychain under its app group, so it is signed to run locally (CODE_SIGN_IDENTITY=-) with
+# Bitwarden's team and profiles cleared, not left unsigned.
+project:
+  id: <revyl-project-id>
+build:
+  framework: ios
+  profiles:
+    replay:
+      ios:
+        app_id: <revyl-app-id>
+        image: ios-macos-26-xcode-27.0
+        timeout_seconds: 3600
+        setup_commands:
+          - brew list mint >/dev/null 2>&1 || brew install mint
+          - brew list swift-protobuf >/dev/null 2>&1 || brew install swift-protobuf
+          - mint install yonaskolb/xcodegen@2.44.1 && mint install SwiftGen/SwiftGen@6.6.3 && mint install krzysztofzablocki/Sourcery@2.3.0
+          - mint run xcodegen --spec project-bwk.yml && mint run xcodegen --spec project-bwa.yml
+        build_commands:
+          - CI=true xcodebuild -project Authenticator.xcodeproj -scheme Authenticator -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+          - cat Authenticator.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+        output_path: build/Build/Products/Release-iphonesimulator/Authenticator.app

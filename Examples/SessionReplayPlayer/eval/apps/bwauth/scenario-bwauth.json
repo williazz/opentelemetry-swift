@@ -1,0 +1,32 @@
+{
+  "name": "bwauth-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, tutorial page 1", "action": "wait", "screen": "tutorial", "wait": 12},
+    {"name": "tutorial continue", "action": "tap", "x": 220, "y": 828, "screen": "tutorial", "wait": 2},
+    {"name": "tutorial continue again", "action": "tap", "x": 220, "y": 828, "screen": "tutorial", "wait": 2},
+    {"name": "get started", "action": "tap", "x": 220, "y": 828, "screen": "empty", "wait": 2},
+    {"name": "add code", "action": "tap", "x": 398, "y": 84, "screen": "add", "wait": 2},
+    {"name": "type name", "action": "type", "x": 220, "y": 226, "text": "Example Mail", "screen": "add", "wait": 1},
+    {"name": "type key", "action": "type", "x": 220, "y": 312, "text": "JBSWY3DPEHPK3PXP", "screen": "add", "wait": 1},
+    {"name": "save first code", "action": "tap", "x": 220, "y": 384, "screen": "codes", "wait": 2},
+    {"name": "add second code", "action": "tap", "x": 398, "y": 84, "screen": "add", "wait": 2},
+    {"name": "type second name", "action": "type", "x": 220, "y": 226, "text": "Demo Forum", "screen": "add", "wait": 1},
+    {"name": "type second key", "action": "type", "x": 220, "y": 312, "text": "KRSXG5CTMVRXEZLU", "screen": "add", "wait": 1},
+    {"name": "save second code", "action": "tap", "x": 220, "y": 384, "screen": "codes", "wait": 2},
+    {"name": "dismiss banner, watch countdowns", "action": "tap", "x": 400, "y": 210, "screen": "codes", "wait": 10},
+    {"name": "search", "action": "type", "x": 220, "y": 138, "text": "mail", "screen": "codes", "wait": 3},
+    {"name": "close search", "action": "tap", "x": 397, "y": 84, "screen": "codes", "wait": 2},
+    {"name": "copy first code", "action": "tap", "x": 220, "y": 215, "screen": "codes", "wait": 3},
+    {"name": "settings tab", "action": "tap", "x": 280, "y": 905, "screen": "settings", "wait": 2},
+    {"name": "show next code", "action": "tap", "x": 383, "y": 444, "screen": "settings", "wait": 1.5},
+    {"name": "theme menu", "action": "tap", "x": 220, "y": 664, "screen": "settings", "wait": 1.5},
+    {"name": "dark theme", "action": "tap", "x": 156, "y": 665, "screen": "settings", "wait": 2},
+    {"name": "export", "action": "tap", "x": 50, "y": 252, "screen": "export", "wait": 2},
+    {"name": "format menu", "action": "tap", "x": 220, "y": 295, "screen": "export", "wait": 1.5},
+    {"name": "csv format", "action": "tap", "x": 155, "y": 338, "screen": "export", "wait": 1.5},
+    {"name": "cancel export", "action": "tap", "x": 42, "y": 104, "screen": "settings", "wait": 2},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "codes tab", "action": "tap", "x": 160, "y": 905, "screen": "codes", "wait": 4}
+  ]
+}

@@ -1,0 +1,14 @@
+# Password Manager, watch, extension and test-harness sources the Authenticator build never reads,
+# and snapshot-test references, left out of the `revyl build` source upload.
+/Bitwarden/
+/BitwardenShared/
+/BitwardenActionExtension/
+/BitwardenAutoFillExtension/
+/BitwardenNotificationExtension/
+/BitwardenShareExtension/
+/BitwardenWatchApp/
+/BitwardenWatchShared/
+/BitwardenWatchWidgetExtension/
+/TestHarness/
+/TestHarnessShared/
+__Snapshots__/

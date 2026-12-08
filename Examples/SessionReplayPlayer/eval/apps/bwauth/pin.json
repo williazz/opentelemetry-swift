@@ -1,0 +1,14 @@
+{
+  "repo": "https://github.com/bitwarden/ios.git",
+  "tag": "v2026.11.0-bwa",
+  "commit": "fb7e33b40c0290cbaf75061f9aee15731fe275a7",
+  "app_subdir": "Authenticator (XcodeGen project-bwa.yml, scheme Authenticator)",
+  "architecture": "SwiftUI views hosted in UIKit coordinators (UIHostingController, UINavigationController, UITabBarController); UIKit AppDelegate + SceneDelegate; XcodeGen projects; Bitwarden SDK (Rust, binary xcframework); TOTP list with per-second countdown rings",
+  "app_store_url": "https://apps.apple.com/us/app/bitwarden-authenticator/id6497335175",
+  "license": {
+    "spdx": "GPL-3.0-only",
+    "url": "https://github.com/bitwarden/ios/blob/fb7e33b40c0290cbaf75061f9aee15731fe275a7/LICENSE.txt"
+  },
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
