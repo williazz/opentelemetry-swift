@@ -37,7 +37,9 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
     command resumes instead of rebuilding.
 - `--apps` Optional
   - : `all` (default) means every `eval/apps/<app>/` with `apply.sh`, `revyl.yaml`,
-    `scenario-<app>.json` and `screens-<app>.json`.
+    `scenario-<app>.json` and `screens-<app>.json`. An app tours at most 3 runs at once, or
+    `tour_workers` from its `pin.json` when a public demo server can't take three sessions
+    (Amperfy: 1).
 - `--n` Optional
   - : Runs per app (3).
 - `--sessions`, `--builds`, `--score-workers` Optional

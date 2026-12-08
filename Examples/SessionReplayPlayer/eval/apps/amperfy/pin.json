@@ -9,5 +9,6 @@
     "url": "https://github.com/BLeeEZ/amperfy/blob/c165a7a8df7bbf4f593dd75b2e34719d74c7851f/LICENSE"
   },
   "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
-  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021",
+  "tour_workers": 1
 }

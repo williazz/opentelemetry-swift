@@ -235,10 +235,11 @@ def tour_app(slug: str, build_id: str, n: int, receiver: Receiver, runs_root: Pa
     out = runs_root / slug
     prefix = f"{slug[:3]}{stamp}"
     seed = random.SystemRandom().randrange(1, 1 << 30)
+    workers = json.loads((APPS_DIR / slug / "pin.json").read_text()).get("tour_workers", 3)
     cmd = [sys.executable, str(PLAYER_DIR / "drive" / "batch.py"), "--endpoint", receiver.url, "--out", str(out),
            "--scenario", str(APPS_DIR / slug / f"scenario-{slug}.json"),
            "--define", f"m={build_id},replay,SESSION_REPLAY_TRACE=on", "--cell", f"m={n}", "--seed", str(seed),
-           "--workers", str(min(n, 3)), "--prefix", prefix]
+           "--workers", str(min(n, workers)), "--prefix", prefix]
     if (out / "schedule.json").exists():
         cmd.append("--resume")
     run(cmd, timeout=7200, check=False)
