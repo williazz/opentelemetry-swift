@@ -39,6 +39,10 @@ flowchart LR
     points the package at `<sdk-revision>`, by default `pin.json`'s. Rerunning it is safe.
 - `revyl.yaml`
   - : The `replay` build profile for the checkout's `.revyl/config.yaml`.
+- `scenario-bluewallet.json`
+  - : `bluewallet-v1` for `drive/run.py`: 19 steps, about 75 s, 18 touch steps.
+- `screens-bluewallet.json`
+  - : Screen anchors for `score_run.py`, from the app's `loc/en.json`.
 
 ## Build
 
@@ -57,3 +61,24 @@ The patch removes the `Upload source maps to Bugsnag` and two `Upload Bugsnag dS
 with BlueWallet's API key in `Info.plist` they would upload this build's symbols to BlueWallet's
 Bugsnag project. At run time the scenario's `launch_env` sets `donottrack=1`, the app's own
 Do Not Track setting, so neither the native nor the JavaScript side starts Bugsnag.
+
+## Scenario
+
+`bluewallet-v1` starts on the empty Wallets screen of a fresh install, opens the Add Wallet sheet,
+types a wallet name on the system keyboard and closes the sheet without
+creating a wallet. It then pushes Settings and, from there, Currency (a long list with the
+large title collapsing into the bar and a bottom search bar; two scrolls), Language (one scroll,
+then an interactive edge-swipe back), Network, and About (one scroll), then pushes the License text
+and backs out to Settings. Coordinates are points on the iPhone 18 Pro Max (440 × 956), iOS 27.0.
+
+The scenario never creates or imports a wallet. The build is unsigned (`CODE_SIGNING_ALLOWED=NO`), so
+the app has no keychain entitlement and Create shows a `save to disk exception` alert. The only
+network reads are the app's exchange rate (Kraken) and launch-time configuration fetches.
+
+## Known gaps
+
+- The replay has no React Native text. Fabric draws `<Text>` in `RCTParagraphComponentView`, which
+  the walker doesn't read, as in the [Ignite](../ignite/README.md) app, so text recall is 0.0 and
+  screen identity on the replay side is always `unknown`.
+- Every screen reports `scr` `RCTRootViewController`.
+- The keyboard is out of process and appears as a `keyboard` placeholder.

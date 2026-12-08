@@ -1,0 +1,26 @@
+{
+ "name": "bluewallet-v1",
+ "flush_wait": 8,
+ "launch_env": ["donottrack=1"],
+ "steps": [
+  {"name": "wallets loads", "action": "wait", "screen": "wallets", "wait": 6},
+  {"name": "open add wallet", "action": "tap", "x": 342, "y": 84, "screen": "add-wallet", "wait": 3},
+  {"name": "type wallet name", "action": "type", "x": 220, "y": 216, "text": "Replay wallet", "screen": "add-wallet", "wait": 3},
+  {"name": "close add wallet", "action": "tap", "x": 41, "y": 104, "screen": "wallets", "wait": 3},
+  {"name": "open settings", "action": "tap", "x": 398, "y": 84, "screen": "settings", "wait": 3},
+  {"name": "currency", "action": "tap", "x": 110, "y": 386, "screen": "currency", "wait": 3},
+  {"name": "scroll currencies", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "currency", "wait": 2},
+  {"name": "scroll currencies more", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 300, "screen": "currency", "wait": 3},
+  {"name": "back to settings", "action": "tap", "x": 40, "y": 84, "screen": "settings", "wait": 3},
+  {"name": "language", "action": "tap", "x": 112, "y": 439, "screen": "language", "wait": 3},
+  {"name": "scroll languages", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "language", "wait": 3},
+  {"name": "swipe back to settings", "action": "swipe", "x": 2, "y": 500, "direction": "right", "duration": 400, "screen": "settings", "wait": 3},
+  {"name": "network", "action": "tap", "x": 107, "y": 543, "screen": "network", "wait": 3},
+  {"name": "back from network", "action": "tap", "x": 40, "y": 84, "screen": "settings", "wait": 3},
+  {"name": "about", "action": "tap", "x": 98, "y": 727, "screen": "about", "wait": 3},
+  {"name": "scroll about", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "about", "wait": 3},
+  {"name": "license", "action": "tap", "x": 120, "y": 604, "screen": "license", "wait": 3},
+  {"name": "back to about", "action": "tap", "x": 40, "y": 84, "screen": "about", "wait": 3},
+  {"name": "back to settings from about", "action": "tap", "x": 40, "y": 84, "screen": "settings", "wait": 3}
+ ]
+}

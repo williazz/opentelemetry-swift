@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. UI strings are the en values in loc/en.json at the pinned commit (wallets.*, settings.*, multisig.*); currency rows come from models/fiatUnits.json and language rows from loc/languages.ts. Settings lists rows named after the Currency, Language, Network and About screens, so its min_score needs settings-only rows (Donate, General, Tools). The Add Wallet sheet covers the wallets list and wins on priority; License outranks About, whose list has an MIT License row. Every React Native screen reports scr RCTRootViewController (react-native-screens hosts them in plain view controllers), so screen_names are documentation only.",
+ "screens": {
+  "wallets": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["RCTRootViewController"],
+   "anchors": [["Your transactions will appear here", 3], ["Start with your wallet", 2], ["Add a wallet", 2], ["you can create as many as you like", 2], ["Add now", 1], ["Wallets", 0.5], ["Transactions", 0.5]]
+  },
+  "add-wallet": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["RCTRootViewController"],
+   "anchors": [["Simple and powerful Bitcoin wallet", 3], ["Best security for large amounts", 2], ["Multisig Vault", 1], ["Import wallet", 1], ["Add Wallet", 0.5], ["Create", 0.5]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 4,
+   "screen_names": ["RCTRootViewController"],
+   "anchors": [["Help us keep Blue free", 3], ["Donate", 2], ["General", 1], ["Tools", 1], ["Security", 1], ["Settings", 0.5], ["Currency", 0.5], ["Language", 0.5], ["Network", 0.5], ["About", 0.5]]
+  },
+  "currency": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["RCTRootViewController"],
+   "anchors": [["Rate is obtained from", 3], ["Last Updated", 2], ["US Dollar", 1], ["Dirham", 1], ["Armenian Dram", 1], ["Argentine Peso", 1], ["Australian Dollar", 1], ["Swiss Franc", 1], ["Chilean Peso", 1], ["Chinese Yuan", 1], ["Colombian Peso", 1], ["Czech Koruna", 1], ["Danish Krone", 1], ["Egyptian Pound", 1], ["European Union", 1], ["British Pound", 1], ["Hong Kong Dollar", 1], ["Hungarian Forint", 1], ["Indonesian Rupiah", 1], ["Israeli", 1], ["Indian Rupee", 1], ["Japanese Yen", 1], ["Currency", 0.5]]
+  },
+  "language": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["RCTRootViewController"],
+   "anchors": [["Afrikaans", 1], ["Bahasa Melayu", 1], ["Deutsch", 1], ["Danish", 1], ["Eesti", 1], ["Cymraeg", 1], ["Croatian", 1], ["Français", 1], ["Fulfulde", 1], ["Indonesia", 1], ["Italiano", 1], ["Kiswahili", 1], ["Magyar", 1], ["Nederlands", 1], ["Norsk", 1], ["Polski", 1], ["Português", 1], ["Română", 1], ["Language", 0.5]]
+  },
+  "network": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["RCTRootViewController"],
+   "anchors": [["Block Explorer", 2], ["Lightning Settings", 2], ["Electrum Server", 1], ["Notifications", 1], ["Network", 0.5]]
+  },
+  "about": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["RCTRootViewController"],
+   "anchors": [["Always backup your keys", 3], ["free and open-source project", 2], ["Leave us a review", 2], ["Built with the awesome", 2], ["bitcoinjs-lib", 2], ["Telegram channel", 1], ["Run self-test", 1], ["Test performance", 1], ["Release notes", 1], ["bluewalletio", 1], ["About", 0.5]]
+  },
+  "license": {
+   "priority": 3, "min_score": 4,
+   "screen_names": ["RCTRootViewController"],
+   "anchors": [["Permission is hereby granted", 3], ["free of charge", 1], ["WITHOUT WARRANTY OF ANY KIND", 2], ["MERCHANTABILITY", 1], ["Copyright BlueWallet developers", 2], ["License", 0.5]]
+  }
+ }
+}
