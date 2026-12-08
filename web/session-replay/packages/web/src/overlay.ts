@@ -17,6 +17,13 @@ export interface WebViewOverlayFrame {
 }
 
 const META = 4;
+const INCREMENTAL = 3;
+const SCROLL = 3;
+/** Scroll samples further apart than this are a stop and a new start, not one movement to interpolate. */
+const SCROLL_GAP_MS = 400;
+
+/** One node's recorded scroll offsets, `[ms, x, y]` by time. */
+type ScrollTrack = [ms: number, x: number, y: number][];
 
 interface View {
   stream: WebViewStream;
@@ -29,6 +36,9 @@ interface View {
   height: number;
   playing: boolean | null;
   speed: number;
+  scrolls: Map<number, ScrollTrack>;
+  /** How far the document is pulled past its top, in CSS pixels, as when it bounces. */
+  overscrollY: number;
 }
 
 /**
@@ -81,7 +91,20 @@ export class WebViewOverlay {
     this.#host.append(box);
     const first = stream.events.findIndex((e) => e.type === META);
     const events = first > 0 ? stream.events.slice(first) : stream.events;
-    view = { stream, box, page, replayer: null, firstMs: events[0]?.timestamp ?? 0, appliedMs: NaN, width: 0, height: 0, playing: null, speed: 1 };
+    view = {
+      stream,
+      box,
+      page,
+      replayer: null,
+      firstMs: events[0]?.timestamp ?? 0,
+      appliedMs: NaN,
+      width: 0,
+      height: 0,
+      playing: null,
+      speed: 1,
+      scrolls: scrollTracks(events),
+      overscrollY: 0,
+    };
     if (events.length >= 2) {
       view.replayer = new Replayer(events as never[], {
         root: page,
@@ -127,7 +150,9 @@ export class WebViewOverlay {
     box.opacity = String(layer.wireframe.op ?? 1);
     const contentWidth = Math.max(1, w - left - right);
     const pageScale = view.width ? (contentWidth / view.width) * scale : scale;
-    view.page.style.transform = `translate(${(x - vx + left) * scale}px, ${(y - vy + top) * scale}px) scale(${pageScale})`;
+    const pullY = -view.overscrollY * (pageScale / scale);
+    view.page.style.transform = `translate(${(x - vx + left) * scale}px, ${(y - vy + top + pullY) * scale}px) scale(${pageScale})`;
+    view.box.style.background = view.replayer ? pageBackground(view.replayer.iframe.contentDocument) : "";
     void bottom;
   }
 
@@ -136,6 +161,31 @@ export class WebViewOverlay {
     view.appliedMs = timeMs;
     view.replayer.pause(Math.max(0, timeMs - view.firstMs));
     view.playing = null;
+    this.#scroll(view, timeMs);
+  }
+
+  /**
+   * rrweb samples scroll offsets every 100 ms and applies the latest, so a fling plays as jumps. Between two samples
+   * of one movement this sets the offset in between, and shows a pull past the top, which a document can't scroll
+   * to, as the page moving down.
+   */
+  #scroll(view: View, timeMs: number): void {
+    const replayer = view.replayer!;
+    const mirror = replayer.getMirror();
+    view.overscrollY = 0;
+    for (const [id, track] of view.scrolls) {
+      const offset = scrollAt(track, timeMs);
+      if (!offset) continue;
+      const node = mirror.getNode(id) as Node | null;
+      if (!node) continue;
+      const [x, y] = offset;
+      if (node.nodeType === Node.DOCUMENT_NODE) {
+        (node as Document).defaultView?.scrollTo({ left: x, top: Math.max(0, y), behavior: "instant" });
+        if (y < 0) view.overscrollY = y;
+      } else if (node instanceof Element) {
+        node.scrollTo({ left: x, top: y, behavior: "instant" });
+      }
+    }
   }
 
   #animate(view: View, playing: boolean, speed: number): void {
@@ -147,4 +197,45 @@ export class WebViewOverlay {
     doc.documentElement?.classList.toggle("rrweb-paused", !playing);
     for (const animation of doc.getAnimations?.() ?? []) animation.playbackRate = speed;
   }
+}
+
+function scrollTracks(events: readonly { type: number; timestamp: number; data?: unknown }[]): Map<number, ScrollTrack> {
+  const tracks = new Map<number, ScrollTrack>();
+  for (const event of events) {
+    if (event.type !== INCREMENTAL) continue;
+    const data = event.data as { source?: number; id?: number; x?: number; y?: number } | undefined;
+    if (data?.source !== SCROLL || typeof data.id !== "number" || typeof data.x !== "number" || typeof data.y !== "number") continue;
+    let track = tracks.get(data.id);
+    if (!track) tracks.set(data.id, (track = []));
+    track.push([event.timestamp, data.x, data.y]);
+  }
+  return tracks;
+}
+
+/** The interpolated offset at `timeMs` when it falls inside one movement, or `undefined` to keep rrweb's. */
+function scrollAt(track: ScrollTrack, timeMs: number): [number, number] | undefined {
+  let lo = 0;
+  let hi = track.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (track[mid]![0] <= timeMs) lo = mid + 1;
+    else hi = mid;
+  }
+  const before = track[lo - 1];
+  const after = track[lo];
+  if (!before) return undefined;
+  if (!after || after[0] - before[0] > SCROLL_GAP_MS) return before[2] < 0 ? [before[1], before[2]] : undefined;
+  const p = (timeMs - before[0]) / (after[0] - before[0]);
+  return [before[1] + (after[1] - before[1]) * p, before[2] + (after[2] - before[2]) * p];
+}
+
+/** The colour behind a page: its body's background, else its root's, else white, as WebKit paints it. */
+function pageBackground(doc: Document | null): string {
+  if (!doc?.defaultView) return "#fff";
+  for (const element of [doc.body, doc.documentElement]) {
+    if (!element) continue;
+    const color = doc.defaultView.getComputedStyle(element).backgroundColor;
+    if (color && color !== "transparent" && color !== "rgba(0, 0, 0, 0)") return color;
+  }
+  return "#fff";
 }
