@@ -13,7 +13,8 @@ Written before the measured runs.
 | 5.5–6.9 | next button stays blue with a white chevron | stand-in runs (glass tint, chevron image) from page 1's read | none: read cost |
 | 8.3– | divider under "your device:" missing; the rock animates in the recording only | display-list colour fills are not read; the GIF view is captured once | not in this change |
 
-No text on these pages is masked: the run used `ReplayPrivacy(text: .none)`, and every string matches the app's.
+No text on these pages is masked: the eval build's replay profile turns text masking off, and every string in the
+records matches the app's word for word. The differences are layout, colour and staleness, not wording.
 
 ## Arms and runs
 
