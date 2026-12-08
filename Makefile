@@ -29,6 +29,9 @@ XCODEBUILD_OPTIONS_WATCHOS=\
     -retry-tests-on-failure \
 	-workspace .
 
+# Xcode 27's linker driver rejects -fprofile-instr-generate, and builds watchOS without it.
+WATCHOS_PROFILE_LDFLAGS := $(shell xcodebuild -version 2>/dev/null | awk 'NR == 1 && $$2 + 0 < 27 { print "-fprofile-instr-generate" }')
+
 XCODEBUILD_OPTIONS_VISIONOS=\
 	-configuration Debug \
 	-destination '$(VISIONOS_DESTINATION)' \
@@ -67,7 +70,7 @@ build-for-testing-tvos:
 
 .PHONY: build-for-testing-watchos
 build-for-testing-watchos:
-	set -o pipefail && OTEL_SWIFT_ENABLE_ALL_TRAITS=1 xcodebuild OTHER_LDFLAGS="$(OTHER_LDFLAGS) -fprofile-instr-generate" $(XCODEBUILD_OPTIONS_WATCHOS) build-for-testing | xcbeautify
+	set -o pipefail && OTEL_SWIFT_ENABLE_ALL_TRAITS=1 xcodebuild OTHER_LDFLAGS="$(OTHER_LDFLAGS) $(WATCHOS_PROFILE_LDFLAGS)" $(XCODEBUILD_OPTIONS_WATCHOS) build-for-testing | xcbeautify
 
 .PHONY: build-for-testing-visionos
 build-for-testing-visionos:
