@@ -149,23 +149,33 @@
     }
 
     @MainActor
-    func testALabelsBackgroundColourBecomesItsShape() throws {
+    func testALabelsBackgroundColourRidesOnItsTextUnlessTheLabelIsRounded() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
       defer { window.isHidden = true }
+      let teal = UIColor(red: 0, green: 0.5, blue: 0.5, alpha: 1)
       let chip = UILabel(frame: CGRect(x: 20, y: 100, width: 100, height: 30))
       chip.text = "Front"
-      chip.textColor = .white
-      chip.backgroundColor = UIColor(red: 0, green: 0.5, blue: 0.5, alpha: 1)
+      chip.backgroundColor = teal
+      let pill = UILabel(frame: CGRect(x: 20, y: 200, width: 100, height: 30))
+      pill.text = "Back"
+      pill.backgroundColor = teal
+      pill.layer.cornerRadius = 15
+      pill.layer.masksToBounds = true
       window.addSubview(chip)
+      window.addSubview(pill)
       let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
 
       let wireframes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
 
-      let fill = try XCTUnwrap(wireframes.first { $0.kind == .shape && $0.frame.y == 100 })
-      XCTAssertEqual(fill.background, ReplayColor(red: 0, green: 128, blue: 128))
-      let text = try XCTUnwrap(wireframes.first { $0.kind == .text })
-      XCTAssertGreaterThan(wireframes.firstIndex(of: text)!, wireframes.firstIndex(of: fill)!)
+      let fill = ReplayColor(red: 0, green: 128, blue: 128)
+      let chipText = try XCTUnwrap(wireframes.first { $0.kind == .text && $0.frame.y == 100 })
+      XCTAssertEqual(chipText.background, fill)
+      XCTAssertFalse(wireframes.contains { $0.kind == .shape && $0.frame.y == 100 })
+      let pillShape = try XCTUnwrap(wireframes.first { $0.kind == .shape && $0.frame.y == 200 })
+      XCTAssertEqual(pillShape.background, fill)
+      XCTAssertEqual(pillShape.cornerRadius, 15)
+      XCTAssertNil(wireframes.first { $0.kind == .text && $0.frame.y == 200 }?.background)
     }
 
     @MainActor
@@ -201,6 +211,68 @@
       let overlay = try XCTUnwrap(wireframes.first { $0.frame.y == 300 })
       XCTAssertEqual(overlay.gradient?.colors.count, 2)
       XCTAssertNil(overlay.background)
+    }
+
+    @MainActor
+    func testAShapeLayersPathIsBuiltAgainOnlyWhenItChanges() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let line = CAShapeLayer()
+      line.frame = CGRect(x: 20, y: 100, width: 100, height: 40)
+      line.path = CGPath(rect: CGRect(x: 0, y: 0, width: 10, height: 10), transform: nil)
+      line.fillColor = nil
+      line.strokeColor = UIColor.red.cgColor
+      line.lineWidth = 2
+      window.layer.addSublayer(line)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+      func shape() -> Wireframe? {
+        source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe).first { $0.path != nil }
+      }
+
+      let first = shape()
+      let unchanged = shape()
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      line.position.y += 100
+      CATransaction.commit()
+      let moved = shape()
+      line.strokeColor = UIColor.blue.cgColor
+      let recoloured = shape()
+      line.path = CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 10, height: 10), transform: nil)
+      let reshaped = shape()
+
+      XCTAssertEqual(unchanged?.path, first?.path)
+      XCTAssertEqual(moved?.frame.y, 200)
+      XCTAssertEqual(moved?.path, first?.path)
+      XCTAssertEqual(recoloured?.path?.stroke, ReplayColor(red: 0, green: 0, blue: 255))
+      XCTAssertNotEqual(reshaped?.path?.d, first?.path?.d)
+    }
+
+    @MainActor
+    func testAGradientIsReadAgainOnlyWhenItChanges() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let layer = CAGradientLayer()
+      layer.frame = CGRect(x: 20, y: 100, width: 200, height: 80)
+      layer.colors = [UIColor.red.cgColor, UIColor.blue.cgColor]
+      window.layer.addSublayer(layer)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+      func gradient() -> ReplayGradient? {
+        source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe).first { $0.frame.y == 100 }?.gradient
+      }
+
+      let first = gradient()
+      let unchanged = gradient()
+      layer.colors = [UIColor.green.cgColor, UIColor.blue.cgColor]
+      let recoloured = gradient()
+      layer.endPoint = CGPoint(x: 1, y: 1)
+      let turned = gradient()
+
+      XCTAssertEqual(unchanged, first)
+      XCTAssertEqual(recoloured?.colors.first, ReplayColor(red: 0, green: 255, blue: 0))
+      XCTAssertEqual(turned?.endY, 1)
     }
   }
 #endif

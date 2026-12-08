@@ -55,3 +55,12 @@ Bytes per minute are reported, not gated: the change fills a colour field labels
 The primary falls: the flip card and chip fills appear. If the cause is wrong (the layer background
 is set, and the loss is elsewhere), the primary does not move and the change is not merged. Plain
 labels with a clear background are unchanged, so the guards move within noise.
+
+## Revision (before its re-run)
+
+The first shape of the change (a shape wireframe behind each such label) failed the capture-cost gate
+of `thesis-coverage-guards-amendment-2.md`: +10.9 % per walk [+9.4, +12.7]. The fill now rides on the
+label's text wireframe as `bg` (agreed with REVL-47768: no new key; old viewers ignore it on text, and
+masked text keeps it); a rounded or bordered label keeps a shape. The viewer draws `bg` behind text.
+The coverage run, the guard round and the benchmark are re-run on this shape; the first coverage run
+(primary −85.2 pp) is reported but does not decide.

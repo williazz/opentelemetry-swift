@@ -31,6 +31,63 @@
     private var drawnRendersLeft = 0
     private static let maximumDrawnRendersPerWalk = 8
     private var visited = Set<ObjectIdentifier>()
+    /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
+    private var gradients: [ObjectIdentifier: CachedGradient] = [:]
+    /// The wire path last built for each shape layer, reused while its path, style and size are unchanged.
+    private var paths: [ObjectIdentifier: CachedPath] = [:]
+    struct CachedPath {
+      let path: CGPath
+      let bounds: CGRect
+      let size: CGSize
+      let stroke: CGColor?
+      let fill: CGColor?
+      let lineWidth: CGFloat
+      let dash: [NSNumber]?
+      let fillRule: CAShapeLayerFillRule
+      let offset: CGRect?
+      let result: ReplayPath?
+
+      init(_ layer: CAShapeLayer, path: CGPath, frame: CGRect, built: (frame: CGRect, path: ReplayPath)?) {
+        self.path = path
+        bounds = layer.bounds
+        size = frame.size
+        stroke = layer.strokeColor
+        fill = layer.fillColor
+        lineWidth = layer.lineWidth
+        dash = layer.lineDashPattern
+        fillRule = layer.fillRule
+        offset = built.map { $0.frame.offsetBy(dx: -frame.minX, dy: -frame.minY) }
+        result = built?.path
+      }
+
+      func matches(_ layer: CAShapeLayer, frame: CGRect) -> Bool {
+        guard let current = layer.path, current === path || current == path else { return false }
+        return bounds == layer.bounds && size == frame.size && lineWidth == layer.lineWidth && fillRule == layer.fillRule
+          && dash == layer.lineDashPattern && Self.same(stroke, layer.strokeColor) && Self.same(fill, layer.fillColor)
+      }
+
+      private static func same(_ a: CGColor?, _ b: CGColor?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): return true
+        case let (a?, b?): return a === b || a == b
+        default: return false
+        }
+      }
+    }
+    struct CachedGradient {
+      let colors: [Any]
+      let locations: [NSNumber]?
+      let start: CGPoint
+      let end: CGPoint
+      let type: CAGradientLayerType
+      let gradient: ReplayGradient?
+
+      func matches(_ layer: CAGradientLayer) -> Bool {
+        guard start == layer.startPoint, end == layer.endPoint, type == layer.type,
+              locations == layer.locations, let current = layer.colors, current.count == colors.count else { return false }
+        return zip(colors, current).allSatisfy { CFEqual($0 as CFTypeRef, $1 as CFTypeRef) }
+      }
+    }
     /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
     /// draw the same text don't also become text bars.
     private var swiftUITextFrames: [CGRect] = []
@@ -195,6 +252,8 @@
       visited.removeAll(keepingCapacity: true)
       drawnRendersLeft = Self.maximumDrawnRendersPerWalk
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
+      if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
+      if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
 
@@ -362,17 +421,16 @@
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
       guard layer.compositingFilter == nil, layer.filters?.isEmpty ?? true else { return }
       var background = layer.backgroundColor.flatMap(Self.color)
-      if background?.isVisible != true, let label = owner as? UILabel, let color = label.backgroundColor {
-        // A label paints its background colour into its own contents, not its layer's.
-        background = Self.color(color.resolvedColor(with: label.traitCollection).cgColor)
+      if background?.isVisible != true, let label = owner as? UILabel, Self.fillsAsShape(label) {
+        background = Self.labelFill(label)
       }
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
       var fill = background?.isVisible == true ? background : nil
       let shape = layer as? CAShapeLayer
       let shapeFill = shape.flatMap { $0.path == nil ? nil : $0.fillColor.flatMap(Self.color) }.flatMap { $0.isVisible ? $0 : nil }
-      let path = shape.flatMap { Self.path(of: $0, frame: frame) }
-      let gradient = (layer as? CAGradientLayer).flatMap(Self.gradient(of:))
+      let path = shape.flatMap { cachedPath(of: $0, frame: frame) }
+      let gradient = (layer as? CAGradientLayer).flatMap(cachedGradient(of:))
       if fill == nil, let gradient, gradient.isOpaque { fill = gradient.averageColor }
       let ownBox = fill != nil || border?.isVisible == true || gradient != nil
       if ownBox {
@@ -387,6 +445,18 @@
         append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: shapeFill,
                cornerRadius: Double(layer.cornerRadius))
       }
+    }
+
+    private func cachedPath(of layer: CAShapeLayer, frame: CGRect) -> (frame: CGRect, path: ReplayPath)? {
+      guard let cgPath = layer.path else { return nil }
+      let key = ObjectIdentifier(layer.model())
+      if let cached = paths[key], cached.matches(layer, frame: frame) {
+        guard let offset = cached.offset, let result = cached.result else { return nil }
+        return (offset.offsetBy(dx: frame.minX, dy: frame.minY), result)
+      }
+      let built = Self.path(of: layer, frame: frame)
+      paths[key] = CachedPath(layer, path: cgPath, frame: frame, built: built)
+      return built
     }
 
     /// Where a layer draws: its frame, or for a shape layer with no size, its path's box.
@@ -456,6 +526,15 @@
     }
 
     /// The gradient a gradient layer draws, or `nil` when it draws nothing visible.
+    private func cachedGradient(of layer: CAGradientLayer) -> ReplayGradient? {
+      let key = ObjectIdentifier(layer.model())
+      if let cached = gradients[key], cached.matches(layer) { return cached.gradient }
+      let gradient = Self.gradient(of: layer)
+      gradients[key] = CachedGradient(colors: layer.colors ?? [], locations: layer.locations, start: layer.startPoint,
+                                      end: layer.endPoint, type: layer.type, gradient: gradient)
+      return gradient
+    }
+
     static func gradient(of layer: CAGradientLayer) -> ReplayGradient? {
       guard let values = layer.colors, !values.isEmpty else { return nil }
       var colors: [ReplayColor] = []
@@ -480,8 +559,12 @@
       switch view {
       case let label as UILabel:
         let value = label.attributedText?.string ?? label.text ?? ""
-        guard !value.isEmpty, let font = label.font else { return }
-        appendText(value, role: .display, for: view, frame: frame, clip: clip, opacity: opacity, color: label.textColor,
+        let fill = Self.fillsAsShape(label) ? nil : Self.labelFill(label)
+        guard !value.isEmpty, let font = label.font else {
+          if let fill { append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill) }
+          return
+        }
+        appendText(value, role: .display, for: view, frame: frame, clip: clip, opacity: opacity, background: fill, color: label.textColor,
                    font: font, alignment: label.textAlignment, top: false, lines: label.numberOfLines,
                    minimumScaleFactor: label.adjustsFontSizeToFitWidth ? Double(label.minimumScaleFactor) : nil,
                    truncation: Self.truncation(label.lineBreakMode))
@@ -778,14 +861,27 @@
     // MARK: - Wireframes
 
     private func appendText(_ value: String, role: CapturedWireframe.TextRole, for view: UIView, frame: CGRect, clip: CGRect,
-                            opacity: Double, color: UIColor?, font: UIFont, alignment: NSTextAlignment, top: Bool,
+                            opacity: Double, background: ReplayColor? = nil, color: UIColor?, font: UIFont,
+                            alignment: NSTextAlignment, top: Bool,
                             lines: Int = 1, minimumScaleFactor: Double? = nil, truncation: ReplayText.Truncation? = nil) {
       let resolved = color?.resolvedColor(with: view.traitCollection)
       let text = ReplayText(value: value, color: resolved.flatMap { Self.color($0.cgColor) }, fontSize: Double(font.pointSize),
                             isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
                             alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines,
                             family: Self.family(of: font), minimumScaleFactor: minimumScaleFactor, truncation: truncation)
-      append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, text: text, role: role)
+      append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, background: background, text: text, role: role)
+    }
+
+    /// The fill a label paints into its own contents from `backgroundColor`, when its layer has none.
+    private static func labelFill(_ label: UILabel) -> ReplayColor? {
+      guard label.layer.backgroundColor.flatMap(color)?.isVisible != true, let fill = label.backgroundColor else { return nil }
+      return color(fill.resolvedColor(with: label.traitCollection).cgColor).flatMap { $0.isVisible ? $0 : nil }
+    }
+
+    /// Whether a label's fill needs its own shape: a rounded or bordered label. Otherwise it rides on the
+    /// label's text wireframe as `bg`.
+    private static func fillsAsShape(_ label: UILabel) -> Bool {
+      label.layer.cornerRadius > 0 || (label.layer.borderWidth > 0 && label.layer.borderColor.flatMap(color)?.isVisible == true)
     }
 
     @discardableResult
