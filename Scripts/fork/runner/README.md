@@ -9,15 +9,18 @@ There are nine Revyl persistent computers, `otel-ci-mac-1` through `otel-ci-mac-
 Each Mac has:
 - an M5 Pro host with 11 vCPU;
 - macOS 26.6;
-- `/Applications/Xcode_27.2.app`;
+- `/Applications/Xcode_26.6.app`, the selected Xcode;
+- Xcode 27.2, which the Mac came with, moved to `/Applications/.xcodes/Xcode_27.2.app` and linked back from `/Applications/Xcode_27.2.app`;
 - iOS, tvOS, watchOS, visionOS and macOS SDKs, with simulator runtimes for iOS 18.5 to 27.2 and for tvOS, watchOS and visionOS 27.2.
 
-`pin-simulators.sh` makes the jobs run on 26.5 simulators, the newest on GitHub's `macos-26` image, while building with Xcode 27.2. It downloads the 26.5 runtimes (`xcodebuild -downloadPlatform`, no Apple ID needed), gives each runtime a device, and deletes every 27 device. Base code fails on the 27 runtimes, independent of the stack:
+The Macs build with Xcode 26.6 because branches other than main run the upstream workflow and Makefile. Those break on Xcode 27: the watchOS build passes `-fprofile-instr-generate` to the linker, which Xcode 27 rejects, and the macOS job exports coverage from a path Xcode 27's SwiftPM no longer writes. main and candidates carry the `xcode27fix` patch and pass on either Xcode. The workflows pick their Xcode with `maxim-lobanov/setup-xcode` and `latest-stable`, which takes the newest real `Xcode*.app` directory in `/Applications` and skips symlinks. `install-xcode.sh 26.6 <url file>` installs Xcode 26.6 from the `.xip` that Revyl keeps at `s3://revyl-simulator-runtimes/xcode/Xcode_26.6.xip`; pass it a file with a presigned URL. `select-xcode.sh 26.6` then moves every other Xcode to `/Applications/.xcodes`, links it back, and runs `xcode-select`. Drain the runner before `select-xcode.sh`, as below.
+
+`pin-simulators.sh` makes the jobs run on 26.5 simulators, the newest on GitHub's `macos-26` image. It downloads the 26.5 runtimes (`xcodebuild -downloadPlatform`, no Apple ID needed), gives each runtime a device, and deletes every 27 device. Base code fails on the 27 runtimes, independent of the stack:
 - iOS 27 rejects the integration suite's content-available-only push with "Notification has no user visible content" (UNErrorDomain 1401);
 - visionOS 27's `CADisplayLink` never ticks in `DisplayLinkFirstFrameReaderTests`;
 - the AppHang hang tests time out on iOS, tvOS and watchOS 27.
 
-Rerun it only while the runner is idle: remove the runner's `revyl-mac` and `macos-latest` labels, wait until GitHub reports it not busy, run the script, then add the labels back.
+Rerun it or `select-xcode.sh` only while the runner is idle: remove the runner's `revyl-mac` and `macos-latest` labels, wait until GitHub reports it not busy, run the script, then add the labels back.
 
 ## Routing
 
@@ -52,7 +55,14 @@ revyl computer upload "$ID" Scripts/fork/runner/pin-simulators.sh pin-simulators
 export RUNNER_TOKEN=$(gh api -X POST repos/williazz/opentelemetry-swift/actions/runners/registration-token --jq .token)
 revyl computer exec "$ID" --timeout 20m --env RUNNER_TOKEN --env RUNNER_NAME=otel-ci-mac-N -- bash ./setup-mac.sh
 
-# 3. Check that it's online
+# 3. Build with Xcode 26.6 (see Pool). Drain an existing runner first.
+aws s3 presign s3://revyl-simulator-runtimes/xcode/Xcode_26.6.xip --expires-in 3600 > xcode-url
+revyl computer upload "$ID" xcode-url xcode-url && rm xcode-url
+revyl computer upload "$ID" Scripts/fork/runner/install-xcode.sh install-xcode.sh
+revyl computer upload "$ID" Scripts/fork/runner/select-xcode.sh select-xcode.sh
+revyl computer exec "$ID" --timeout 40m -- bash -c 'bash ./install-xcode.sh 26.6 ./xcode-url && bash ./select-xcode.sh 26.6'
+
+# 4. Check that it's online
 gh api repos/williazz/opentelemetry-swift/actions/runners --jq '.runners[] | [.name, .status, .busy] | @tsv'
 ```
 
