@@ -415,6 +415,10 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
       ctx.stroke();
     }
   } else if (wf.k === "t" && wf.t) {
+    if (wf.bg) {
+      ctx.fillStyle = cssColor(wf.bg);
+      ctx.fillRect(x, y, w, h);
+    }
     drawText(ctx, wf, x, y, w, h);
   } else if (wf.k === "i") {
     const image = wf.im ? images?.get(wf.im) : undefined;
