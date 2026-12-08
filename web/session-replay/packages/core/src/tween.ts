@@ -76,8 +76,20 @@ function fade(w: Wireframe, factor: number): Wireframe {
 }
 
 /**
+ * Whether a wireframe shows different content under the same id: another string or masked length for text,
+ * another image for an image. The capture reuses ids when a view is recycled or a list's runs shift, so the
+ * old and new content are different things and must not slide into each other.
+ */
+function contentChanged(a: Wireframe, b: Wireframe): boolean {
+  if (a.k === "t") return a.t?.v !== b.t?.v || a.t?.m !== b.t?.m;
+  if (a.k === "i") return a.im !== b.im;
+  return false;
+}
+
+/**
  * Blends two frames' wireframes by id. Wireframes in both move; ones only in `to` fade in and ones only in
- * `from` fade out, keeping their place in paint order.
+ * `from` fade out, keeping their place in paint order. A text or image wireframe whose content changed
+ * crossfades in place: its old state fades out where it was while its new state fades in where it is.
  */
 export function tweenWireframes(from: Frame, to: Frame, p: number): Wireframe[] {
   if (p <= 0) return from.wireframes;
@@ -102,7 +114,9 @@ export function tweenWireframes(from: Frame, to: Frame, p: number): Wireframe[] 
   for (const w of to.wireframes) {
     const previous = fromIds.get(w.id);
     if (previous) {
-      out.push(previous.k === w.k ? tweenWireframe(previous, w, p) : p < 0.5 ? previous : w);
+      if (previous.k !== w.k) out.push(p < 0.5 ? previous : w);
+      else if (contentChanged(previous, w)) out.push(fade(previous, 1 - p), fade(w, p));
+      else out.push(tweenWireframe(previous, w, p));
       pushRemoved(w.id);
     } else out.push(fade(w, p));
   }
