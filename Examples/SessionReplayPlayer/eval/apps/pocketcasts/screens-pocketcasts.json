@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English values in podcasts/en.lproj/Localizable.strings at pin.json's commit, as they show on an iPhone 18 Pro Max. Discover rows, podcast titles and episode text are live content, so anchors use section headers and fixed labels. The tab bar (Podcasts, Playlists, Discover, Up Next, Profile) and the mini player show on most screens and are not anchors. The full-screen player's Now Playing and Details tabs share one label. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "welcome": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["IntroCarouselHostingController<ModifiedContent<IntroCarouselView, ThemedEnvironment>>"],
+   "anchors": [["Get Started", 2], ["Log in", 1], ["Pocket Casts user", 2], ["The amount of customization is insane", 2], ["The best podcast app out there", 2], ["Organizing my podcasts by folders is genius", 2], ["Playback Effects", 1], ["Trim Silence", 1], ["Volume Boost", 1]]
+  },
+  "topics": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["OnboardingHostingViewController<ModifiedContent<InterestsView, ThemedEnvironment>>"],
+   "anchors": [["Tell us about your favorite topics", 3], ["handpicked by real people", 2], ["Show more categories", 2], ["Select at least", 2], ["True Crime", 1], ["Society & Culture", 1], ["Health & Fitness", 1]]
+  },
+  "suggestions": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["OnboardingHostingViewController<ModifiedContent<OnboardingRecommendationsView, ThemedEnvironment>>"],
+   "anchors": [["We hope you love these suggestions", 3], ["great shows to start with", 2], ["import from other apps", 2], ["Search Podcasts", 1], ["Import", 1], ["Continue", 1]]
+  },
+  "create-account": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["LoginLandingHostingController<ModifiedContent<LoginLandingView, ThemedEnvironment>>"],
+   "anchors": [["Create your Pocket Casts account", 3], ["Continue with Apple", 2], ["Continue with Google", 2], ["Sign up with email", 2], ["Keep your library safe", 2]]
+  },
+  "notifications": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<NotificationsPermissionsView, ThemedEnvironment>>"],
+   "anchors": [["Stay up to date", 3], ["Receive Notifications", 2], ["Save Preferences", 2], ["keep track of new episodes", 2], ["podcast suggestions and more", 1]]
+  },
+  "discover": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["DiscoverCollectionViewController"],
+   "anchors": [["Search podcasts or add RSS URL", 1], ["All Categories", 2], ["Trending", 2], ["SHOW ALL", 1], ["FEATURED", 2], ["Networks", 1.5], ["Now Boarding", 1], ["Guest Curators", 1]]
+  },
+  "podcast": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["PodcastViewController"],
+   "anchors": [["Episodes", 1], ["You might like", 2], ["Search episodes", 2], ["Show Archived", 2], ["archived", 1], ["Released Weekly", 1], ["Follow", 1]]
+  },
+  "player": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["PlayerContainerViewController"],
+   "anchors": [["Now Playing", 2], ["Details", 1.5], ["Bookmarks", 1], ["minutes", 0.5]]
+  },
+  "podcasts": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["PodcastListViewController"],
+   "anchors": [["Time to add some Podcasts", 3], ["Coming from another app", 2], ["Import & Export", 2], ["Discover Podcasts", 2], ["looking for inspiration", 2]]
+  },
+  "profile": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["ProfileViewController"],
+   "anchors": [["Set Up Account", 2], ["Minute listened", 2], ["Seconds saved", 2], ["Your shows, on any device", 2], ["Create a free account", 1], ["Stats", 1], ["Downloads", 1], ["Starred", 1]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["SettingsViewController"],
+   "anchors": [["Settings", 1], ["Pocket Casts Plus", 1.5], ["Auto Archive", 1.5], ["Auto Download", 1.5], ["Auto Add to Up Next", 1.5], ["Storage & Data Use", 1.5], ["Siri Shortcuts", 1.5], ["Headphone Controls", 1.5], ["Import Podcasts", 1.5], ["Export Podcasts", 1.5], ["Up Next History", 1.5], ["Folders History", 1.5], ["Privacy", 1], ["About", 1]]
+  }
+ }
+}
