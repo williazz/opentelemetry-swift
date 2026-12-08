@@ -1,0 +1,13 @@
+{
+  "repo": "https://github.com/synonymdev/bitkit-ios.git",
+  "tag": "v3.1.1",
+  "commit": "accbdd6f7c68fe16fe503f404b5c7a9d30bf5a63",
+  "architecture": "SwiftUI, Swift 5 mode, UIScene lifecycle with a UIKit app delegate; NavigationStack screens, custom sheets, Lottie and SwiftUI animations, LDK Node and Rust FFI wallet core; Debug configuration runs on regtest",
+  "app_store_url": "https://apps.apple.com/us/app/bitkit-wallet/id6502440655",
+  "license": {
+    "spdx": "MIT",
+    "url": "https://github.com/synonymdev/bitkit-ios/blob/accbdd6f7c68fe16fe503f404b5c7a9d30bf5a63/LICENSE"
+  },
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
