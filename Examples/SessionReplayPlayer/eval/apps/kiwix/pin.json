@@ -1,0 +1,10 @@
+{
+  "repo": "https://github.com/kiwix/kiwix-apple",
+  "tag": "3.19.0",
+  "commit": "b778384a781b3e636ee633b0e4d9d62d40d61729",
+  "architecture": "SwiftUI app lifecycle and views (TabView, NavigationStack, sheets, lists) around WKWebView-rendered ZIM content served by a custom URL scheme; libkiwix/libzim C++ via CoreKiwix.xcframework; XcodeGen project",
+  "app_store_url": "https://apps.apple.com/us/app/kiwix/id997079563",
+  "license": "GPL-3.0-or-later https://github.com/kiwix/kiwix-apple/blob/b778384a781b3e636ee633b0e4d9d62d40d61729/LICENSE",
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}

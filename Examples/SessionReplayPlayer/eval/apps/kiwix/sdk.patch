@@ -1,0 +1,152 @@
+diff --git a/App/App_iOS.swift b/App/App_iOS.swift
+index 36c77233..20dab40d 100644
+--- a/App/App_iOS.swift
++++ b/App/App_iOS.swift
+@@ -32,6 +32,7 @@ struct Kiwix: App {
+     @Default(.savedMenuNavigation) private var savedMenuSelection: MenuItem?
+     
+     init() {
++        SessionReplayTelemetry.start()
+         Task {
+             await WebContentBlocker.compilePolicy()
+         }
+diff --git a/App/SessionReplayTelemetry.swift b/App/SessionReplayTelemetry.swift
+new file mode 100644
+index 00000000..465a4510
+--- /dev/null
++++ b/App/SessionReplayTelemetry.swift
+@@ -0,0 +1,93 @@
++// This file is part of Kiwix for iOS & macOS.
++//
++// Kiwix is free software; you can redistribute it and/or modify it
++// under the terms of the GNU General Public License as published by
++// the Free Software Foundation; either version 3 of the License, or
++// any later version.
++//
++// Kiwix is distributed in the hope that it will be useful, but
++// WITHOUT ANY WARRANTY; without even the implied warranty of
++// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
++// General Public License for more details.
++//
++// You should have received a copy of the GNU General Public License
++// along with Kiwix; If not, see https://www.gnu.org/licenses/.
++
++#if os(iOS)
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++
++/// OpenTelemetry session replay, configured like the SDK's HackerNewsDemo: each setting comes from
++/// the environment first, then from a `-NAME value` launch argument, which iOS registers in
++/// `UserDefaults`. Reads `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`,
++/// `OTEL_SERVICE_NAME`, `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING`
++/// (`all`, `inputs` or `none`), `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and
++/// `SESSION_REPLAY_TOUCHES` (`on` or `off`).
++enum SessionReplayTelemetry {
++    nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++    static func setting(_ name: String) -> String? {
++        if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++            return value
++        }
++        guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++            return nil
++        }
++        return value
++    }
++
++    static var collectorBaseURL: URL {
++        if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++            return url
++        }
++        return URL(string: "http://localhost:4318")!
++    }
++
++    static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++    static var replayConfig: SessionReplayConfig {
++        let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++        let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    }
++
++    static func start() {
++        let resource = Resource().merging(other: Resource(attributes: [
++            ResourceAttributes.serviceName.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "Kiwix"),
++            ResourceAttributes.serviceVersion.rawValue: .string(
++                Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown")
++        ]))
++
++        SessionManagerProvider.register(sessionManager: SessionManager(
++            configuration: SessionConfig.builder().with(sessionTimeout: 300).build()))
++
++        let logExporter = OtlpHttpLogExporter(
++            endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++            envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")))
++        OpenTelemetry.registerLoggerProvider(loggerProvider:
++            LoggerProviderBuilder()
++                .with(resource: resource)
++                .with(processors: [
++                    SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++                ])
++                .build()
++        )
++
++        SessionEventInstrumentation.install()
++
++        if replayEnabled {
++            MainActor.assumeIsolated {
++                let replay = SessionReplayInstrumentation(config: replayConfig)
++                replay.start()
++                sessionReplay = replay
++            }
++        }
++    }
++}
++#endif
+diff --git a/project.yml b/project.yml
+index 008cb61e..c32865a7 100644
+--- a/project.yml
++++ b/project.yml
+@@ -56,6 +56,9 @@ packages:
+   SwiftSystem:
+     url: https://github.com/apple/swift-system
+     majorVersion: 1.8.1
++  OpenTelemetrySwift:
++    url: https://github.com/williazz/opentelemetry-swift
++    revision: c614f6f2b480cf03f61834266440bb8ad2de5332
+ 
+ targetTemplates:
+   ApplicationTemplate:
+@@ -86,6 +89,26 @@ targetTemplates:
+         product: SystemPackage
+         destinationFilters:
+           - macOS
++      - package: OpenTelemetrySwift
++        product: OpenTelemetryApi
++        destinationFilters:
++          - iOS
++      - package: OpenTelemetrySwift
++        product: OpenTelemetrySdk
++        destinationFilters:
++          - iOS
++      - package: OpenTelemetrySwift
++        product: OpenTelemetryProtocolExporterHTTP
++        destinationFilters:
++          - iOS
++      - package: OpenTelemetrySwift
++        product: Sessions
++        destinationFilters:
++          - iOS
++      - package: OpenTelemetrySwift
++        product: SessionReplay
++        destinationFilters:
++          - iOS
+     sources:
+       - path: App
+       - path: Model
