@@ -1,0 +1,12 @@
+{
+ "repo": "https://github.com/streetwriters/notesnook.git",
+ "tag": "3.4.18-android",
+ "commit": "bb69d390904753c258d27330011f5b3dc0e7c7bc",
+ "commit_note": "Mobile release tag 3.4.18-android (the mobile app's tags carry the -android suffix for both platforms); apps/mobile/package.json and ios/build-configs say 3.4.18 (build 2202), the App Store version on 2026-12-08",
+ "app_subdir": "apps/mobile",
+ "architecture": "React Native 0.82.1, New Architecture (Fabric, bridgeless), Hermes, npm monorepo with its own task runner, CocoaPods; Objective-C++ AppDelegate with no scene delegate; the note editor is a WKWebView (Tiptap, packages/editor-mobile)",
+ "app_store_url": "https://apps.apple.com/us/app/notesnook-private-notes-app/id1544027013",
+ "license": {"spdx": "GPL-3.0-or-later", "url": "https://github.com/streetwriters/notesnook/blob/bb69d390904753c258d27330011f5b3dc0e7c7bc/LICENSE"},
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
