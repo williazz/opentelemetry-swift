@@ -37,3 +37,19 @@ Addendum to `Sources/Instrumentation/SessionReplay/docs/eval/thesis-webview-reru
 | Probe run | `vyp2a` (excluded): 46 web records to 61.2 s of 72.3 s, no drop notices |
 
 Batch: same arms and scenario, `--seed 49783 --workers 2 --prefix wvv2-`.
+
+## Safe area (REV-7523)
+
+Addendum to `Sources/Instrumentation/SessionReplay/docs/eval/thesis-webview-safe-area.md`
+(`dev/session-replay-webview` at `a164e4db`), committed before the first measured run (`sav-*`).
+
+| Field | Value |
+| --- | --- |
+| Build version id | `bcf8368b-5d3f-48ce-bc5f-e73261347c7a` |
+| Build job id | `920fb0b8-f19d-460b-9881-3f9359dc459d` |
+| SDK revision | `a164e4db89026047dc84445ba7ec92028819671c` |
+| Probe run | `savp1` (excluded): `otel.safe-area` top 62, bottom 34 (after one all-zero report) |
+
+Batch: same arms and scenario, `--seed 49801 --workers 2 --prefix sav-`. `on` runs are scored by
+`score_two_viewers.sh` with embeds from `1acf9728` (before) and `624d8424` (after); `off` runs with
+the `after` embed.
