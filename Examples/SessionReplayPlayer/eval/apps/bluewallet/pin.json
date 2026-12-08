@@ -1,0 +1,10 @@
+{
+ "repo": "https://github.com/BlueWallet/BlueWallet.git",
+ "tag": "v8.0.4",
+ "commit": "f6c5721eaa7ffd763c321aca4b25ade66577107f",
+ "architecture": "React Native 0.88.1, New Architecture (Fabric, bridgeless), CocoaPods, React Navigation native stack; Swift AppDelegate + SceneDelegate",
+ "app_store_url": "https://apps.apple.com/us/app/bluewallet-bitcoin-wallet/id1376878040",
+ "license": {"spdx": "MIT", "url": "https://github.com/BlueWallet/BlueWallet/blob/f6c5721eaa7ffd763c321aca4b25ade66577107f/LICENSE"},
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
