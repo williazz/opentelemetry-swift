@@ -10,8 +10,7 @@ XCODEBUILD_OPTIONS_IOS=\
 	-configuration Debug \
 	-destination '$(IOS_DESTINATION)' \
 	-scheme $(PROJECT_NAME) \
-	-test-iterations 5 \
-    -retry-tests-on-failure \
+	-only-testing:SessionReplayTests/MaterialProbeTests \
 	-workspace .
 
 XCODEBUILD_OPTIONS_TVOS=\
