@@ -1,0 +1,138 @@
+diff --git a/Authenticator/Application/AppDelegate.swift b/Authenticator/Application/AppDelegate.swift
+index 0c225d4..7776d98 100644
+--- a/Authenticator/Application/AppDelegate.swift
++++ b/Authenticator/Application/AppDelegate.swift
+@@ -35,13 +35,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
+         // Exit early if testing to avoid running any app functionality.
+         guard !isTesting else { return true }
+ 
++        SessionReplayTelemetry.start()
++
+         UNUserNotificationCenter.current().delegate = self
+ 
+-        #if DEBUG
+         let errorReporter = OSLogErrorReporter()
+-        #else
+-        let errorReporter = CrashlyticsErrorReporter()
+-        #endif
+ 
+         let services = ServiceContainer(
+             application: UIApplication.shared,
+diff --git a/Authenticator/Application/SessionReplayTelemetry.swift b/Authenticator/Application/SessionReplayTelemetry.swift
+new file mode 100644
+index 0000000..467f5c1
+--- /dev/null
++++ b/Authenticator/Application/SessionReplayTelemetry.swift
+@@ -0,0 +1,79 @@
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++
++/// OpenTelemetry session replay, configured like the SDK's HackerNewsDemo: each setting comes from
++/// the environment first, then from a `-NAME value` launch argument, which iOS registers in
++/// `UserDefaults`. Reads `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`,
++/// `OTEL_SERVICE_NAME`, `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING`
++/// (`all`, `inputs` or `none`), `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and
++/// `SESSION_REPLAY_TOUCHES` (`on` or `off`).
++enum SessionReplayTelemetry {
++    nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++    static func setting(_ name: String) -> String? {
++        if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++            return value
++        }
++        guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++            return nil
++        }
++        return value
++    }
++
++    static var collectorBaseURL: URL {
++        if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++            return url
++        }
++        return URL(string: "http://localhost:4318")!
++    }
++
++    static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++    static var replayConfig: SessionReplayConfig {
++        let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++        let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    }
++
++    static func start() {
++        let resource = Resource().merging(other: Resource(attributes: [
++            ResourceAttributes.serviceName.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "BitwardenAuthenticator"),
++            ResourceAttributes.serviceVersion.rawValue: .string(
++                Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
++            ),
++        ]))
++
++        SessionManagerProvider.register(sessionManager: SessionManager(
++            configuration: SessionConfig.builder().with(sessionTimeout: 300).build(),
++        ))
++
++        let logExporter = OtlpHttpLogExporter(
++            endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++            envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")),
++        )
++        OpenTelemetry.registerLoggerProvider(
++            loggerProvider: LoggerProviderBuilder()
++                .with(resource: resource)
++                .with(processors: [
++                    SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)),
++                ])
++                .build(),
++        )
++
++        SessionEventInstrumentation.install()
++
++        if replayEnabled {
++            MainActor.assumeIsolated {
++                let replay = SessionReplayInstrumentation(config: replayConfig)
++                replay.start()
++                sessionReplay = replay
++            }
++        }
++    }
++}
+diff --git a/project-bwa.yml b/project-bwa.yml
+index ae2079c..e321aed 100644
+--- a/project-bwa.yml
++++ b/project-bwa.yml
+@@ -16,7 +16,10 @@ settings:
+ packages:
+   SwiftProtobuf:
+     url: https://github.com/apple/swift-protobuf
+-    exactVersion: 1.38.1
++    from: 1.41.0
++  OpenTelemetrySwift:
++    url: https://github.com/williazz/opentelemetry-swift
++    revision: c614f6f2b480cf03f61834266440bb8ad2de5332
+ projectReferences:
+   BitwardenKit:
+     path: BitwardenKit.xcodeproj
+@@ -104,6 +107,16 @@ targets:
+       - package: BitwardenSdk
+       - package: Firebase
+         product: FirebaseCrashlytics
++      - package: OpenTelemetrySwift
++        product: OpenTelemetryApi
++      - package: OpenTelemetrySwift
++        product: OpenTelemetrySdk
++      - package: OpenTelemetrySwift
++        product: OpenTelemetryProtocolExporterHTTP
++      - package: OpenTelemetrySwift
++        product: Sessions
++      - package: OpenTelemetrySwift
++        product: SessionReplay
+     preBuildScripts:
+       - path: Scripts-bwa/update_acknowledgements.sh
+         name: "Settings.bundle: Update Acknowledgements"

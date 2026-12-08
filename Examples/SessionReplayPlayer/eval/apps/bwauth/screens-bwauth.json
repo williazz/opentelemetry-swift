@@ -1,0 +1,41 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are Bitwarden Authenticator 2026.11.0's English UI text (BitwardenResources/Localizations/en.lproj/Localizable.strings) and the scenario's own local entries (Example Mail, Demo Forum), read from the screen on an iPhone 18 Pro Max. Search results show only the matching rows with no text of their own, so a search frame scores as codes. The six-digit codes change every 30 s and carry no weight. The tab bar labels (Verification codes, Settings) show on several screens and carry little weight alone; 'Verification codes' is also the list's title. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "tutorial": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Secure your accounts with Bitwarden Authenticator", 3], ["2-step verification", 1], ["Use your device camera to scan codes", 3],
+               ["Scan the QR code", 2], ["Sign in using unique codes", 3], ["Get started", 2], ["Continue", 1], ["Skip", 1]]
+  },
+  "empty": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["have any codes to display", 3], ["Add a new code to secure your accounts", 3], ["Add code", 1]]
+  },
+  "add": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Create verification code", 3], ["Enter key manually", 3], ["Name", 0.5], ["Key", 0.5], ["Add code", 0.5]]
+  },
+  "codes": {
+   "priority": 1, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Example Mail", 2], ["Demo Forum", 2], ["Verification codes", 1], ["Search", 0.5],
+               ["Download the Bitwarden app", 1], ["Verification code added", 1], ["copied", 1]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Import", 1], ["Export", 1], ["Backup", 1], ["Sync with Bitwarden app", 2], ["Show next code", 2], ["Appearance", 1],
+               ["Language", 1], ["Theme", 1], ["Change the application", 1], ["Launch tutorial", 2], ["Bitwarden help center", 2],
+               ["Flight recorder", 2], ["View recorded logs", 2], ["Privacy Policy", 2], ["Version", 1]]
+  },
+  "export": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Included in this report", 3], ["Only codes stored locally on this device will be exported", 3], ["File format", 2], [".json", 0.5], [".csv", 0.5]]
+  }
+ }
+}
