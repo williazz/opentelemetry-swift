@@ -427,6 +427,7 @@
     private func drawSwiftUIRuns(_ runs: [SwiftUIDisplayList.Run], of host: UIView, origin: CGPoint, clip: CGRect,
                                  opacity: Double, layers: ArraySlice<SwiftUIRunLayer>) {
       let hostDrawsImageLayers = layers.contains(where: \.drawsImage)
+      let hostDrawsTextLayers = layers.contains { !$0.drawsImage }
       let hostId = identifier(of: host)
       var used = Set<Int64>()
       for (index, run) in runs.enumerated() {
@@ -446,7 +447,7 @@
           .map { (layer: $0, inside: Self.overlap(of: frame, with: $0.frame), covers: Self.overlap(of: $0.frame, with: frame)) }
           .filter { max($0.inside, $0.covers) > 0.5 }
           .max { min($0.inside, $0.covers) < min($1.inside, $1.covers) }?.layer
-        if isImage, drawn == nil, hostDrawsImageLayers { continue }
+        if drawn == nil, isImage ? hostDrawsImageLayers : hostDrawsTextLayers { continue }
         let runOpacity = drawn?.opacity ?? opacity * run.opacity
         switch run.content {
         case let .text(text):
