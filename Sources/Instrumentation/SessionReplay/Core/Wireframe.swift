@@ -36,9 +36,11 @@ public struct ReplayRect: Equatable, Sendable {
   }
 
   /// The rectangle as it travels: whole points, so sub-point animation jitter does not count as change.
+  /// Snapped to whole points; a hairline thinner than a point keeps one point instead of vanishing.
   public var rounded: ReplayRect {
     let x0 = x.rounded(), y0 = y.rounded()
-    return ReplayRect(x: x0, y: y0, width: (maxX).rounded() - x0, height: (maxY).rounded() - y0)
+    return ReplayRect(x: x0, y: y0, width: max(maxX.rounded() - x0, width > 0 ? 1 : 0),
+                      height: max(maxY.rounded() - y0, height > 0 ? 1 : 0))
   }
 }
 
@@ -105,6 +107,8 @@ public struct ReplayText: Equatable, Sendable {
   public var color: ReplayColor?
   public var fontSize: Double
   public var isBold: Bool
+  /// The font's CSS weight, 100 to 900; `nil` when regular or unknown, where `isBold` alone applies.
+  public var weight: Int?
   public var alignment: Alignment
   /// Whether the text starts at the top of the frame, as in a text view, instead of being centred.
   public var isTopAligned: Bool
@@ -116,7 +120,7 @@ public struct ReplayText: Equatable, Sendable {
   public var colorRuns: [ColorRun]
 
   public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
-              isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
+              isBold: Bool = false, weight: Int? = nil, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
               family: Family? = nil, colorRuns: [ColorRun] = []) {
     self.value = value
     self.maskedLength = maskedLength
@@ -128,6 +132,7 @@ public struct ReplayText: Equatable, Sendable {
     self.maximumLines = max(0, maximumLines)
     self.family = family
     self.colorRuns = colorRuns
+    self.weight = weight
   }
 }
 

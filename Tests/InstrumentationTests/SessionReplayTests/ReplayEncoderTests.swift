@@ -65,6 +65,17 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""v":"c","c":"000000","s":17}"#))
   }
 
+  func testAFontWeightIsSentOnlyWhenNotRegular() {
+    var bold = label(1, "a")
+    bold.text?.isBold = true
+    bold.text?.weight = 700
+
+    let json = ReplayEncoder.snapshot(frame([bold, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"b":1,"wt":700}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
   func testANumberThatOverflowsWhenRoundedIsSentAsValidJSON() throws {
     let huge = shape(1, -Double.greatestFiniteMagnitude / 2, 0, Double.greatestFiniteMagnitude, 10)
 
