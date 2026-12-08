@@ -140,5 +140,5 @@ Passes, n=10 per arm and 5 private (`kc01` to `kc25`, seed 49751).
 All five private runs pass `privacy_check.py` and send no `session.replay.resource` record. The
 after arm classifies as works (median text recall and screen agreement both at least 0.80). The fall
 beat the expected 8 to 12 pp only slightly; the Golden Kodee phase fell far more than expected (to
-0.15, not 0.3 to 0.5), because its rays and Kodee art are painters the walker draws. Coil
+0.15, not 0.3 to 0.5), because its purple background and rays are painters the walker draws. Coil
 `AsyncImage` content (Info's logo, speaker photos, Golden Kodee avatars) stays missing, as expected.
