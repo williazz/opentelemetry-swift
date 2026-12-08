@@ -138,3 +138,23 @@ Expected answer: text recall goes from 0 to about 0.98 on Ignite and from 0.1 to
 BlueWallet. Screen agreement goes from 0 to about 0.97 on both. Pixel diff is about −0.7 pp on
 Ignite and +0.2 pp on BlueWallet, and Wikipedia's is within ±0.3 pp, since `fit` only touches
 React Native lines. Lag and main thread are unchanged against the second batch.
+
+## Third batch result
+
+All 80 runs completed. Effects are after3 minus before3, as medians with 95 % CIs.
+
+| App | Text recall | Screen agreement | Pixel diff (pp) | Lag p50 (ms) | Main-thread share (pp) |
+| --- | --- | --- | --- | --- | --- |
+| Ignite | +0.984 [0.984, 1.0] | +0.967 [0.961, 0.972] | −0.652 [−0.806, −0.561] | n/a | +0.144 [0.032, 0.283] |
+| BlueWallet | +0.902 [0.892, 0.909] | +0.922 [0.916, 0.957] | +0.991 [+0.332, +1.173] | n/a | +0.076 [−0.018, +0.182] |
+| Wikipedia | 0.0 [0.0, 0.013] | +0.008 [−0.005, 0.021] | −0.474 [−0.857, −0.041] | +5.75 [−74, +85] | +0.04 [−0.016, +0.11] |
+
+Rules 1, 2, 4 and 5 hold. Rule 3 fails on BlueWallet: its pixel diff upper bound is +1.173 pp,
+above +1.0. **Not adopted.**
+
+BlueWallet's runs fell into two modes decided by the add-wallet steps: "type wallet name" scores
+about 3 % in one and 12–13 % in the other, and both arms score alike there. before3 drew 8 runs
+in the low mode and 2 in the high, after3 4 and 6, so the median difference is mostly that
+imbalance. Within each mode after3 costs about +0.3 to +0.35 pp (2.82 → 3.16 low, 3.60 → about
+3.95 high), all of it on text screens (license, currency, about). That matches the second batch
+and the offline re-score. This is a post-hoc reading and changes no verdict.
