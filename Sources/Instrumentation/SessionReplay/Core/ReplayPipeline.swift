@@ -17,6 +17,9 @@ public struct ReplayCapture: @unchecked Sendable {
   /// Scroll offsets sampled since the previous capture.
   public var scrollSamples: [ReplayScrollSample]
   public var finish: ((inout [CapturedWireframe]) -> [ReplayResource])?
+  /// Main-thread time spent outside the walk producing what it found, such as another renderer's
+  /// own walk, counted with the walk's.
+  public var additionalMainThreadMicros = 0
 
   public init(viewport: ReplayViewport, screen: String?, wireframes: [CapturedWireframe], groups: [CapturedGroup] = [],
               scrollSamples: [ReplayScrollSample] = [], finish: ((inout [CapturedWireframe]) -> [ReplayResource])? = nil) {
@@ -184,7 +187,7 @@ final class ReplayPipeline: @unchecked Sendable {
     let start = uptime()
     let capture = source.capture()
     let duration = uptime() - start
-    let micros = Int((duration * 1_000_000).rounded())
+    let micros = Int((duration * 1_000_000).rounded()) + (capture?.additionalMainThreadMicros ?? 0)
     let timestamp = Date()
     let screenName = currentScreenName()
     let next: TimeInterval? = lock.withLock {
