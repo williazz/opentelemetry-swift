@@ -1,0 +1,72 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Strings are as drawn by Pixy 1.110.0 (preview variant, en) on an iPhone 18 Pro Max, read from Revyl screenshots and assets/locales/en.json. Entry notes and tags come from the bundled One year fixture (src/dev/fixtures/year.json), whose newest entry lands on today, so month names, dates and counts follow the run date and are left out. The calendar grid has only day numbers and weekday headers. screen_names is left empty: the SDK's scr values were not recorded for this app.",
+ "screens": {
+  "welcome": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["See what shapes how you feel", 3], ["Start", 1]]
+  },
+  "onboarding": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["The calendar view is your home at Pixy", 3], ["The statistics view helps you to identify", 3], ["The filters help you to find specific entries", 3], ["Set up a daily reminder", 3], ["Enable Reminder", 2], ["Maybe later", 1.5], ["Skip", 0.5], ["Next", 0.5]]
+  },
+  "privacy": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["We take privacy serious", 3], ["Hey, this is Moritz", 2], ["Anonymous usage data", 1.5], ["Understood", 1.5]]
+  },
+  "calendar": {
+   "priority": 1, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Sun", 0.5], ["Mon", 0.5], ["Tue", 0.5], ["Wed", 0.5], ["Thu", 0.5], ["Fri", 0.5], ["Sat", 0.5], ["Filter Entries", 1], ["View", 0.5], ["Calendar", 0.5], ["Timeline", 0.5]]
+  },
+  "logger": {
+   "priority": 2, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["How was your day?", 3], ["How did you sleep?", 3], ["Not at all", 1], ["Great", 0.5], ["How did you feel?", 3], ["Balanced", 0.5], ["Overwhelmed", 0.5], ["Add tags", 3], ["Edit Tags", 1], ["I don't use tags", 1], ["Write about your day", 3], ["Walk in the park with friends", 2]]
+  },
+  "first_pixel": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Your First Pixel", 3], ["Today was", 2], ["very good", 1], ["Done", 0.5]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Settings", 1], ["Reminders", 1], ["Check-in", 1], ["Appearance", 1], ["App Icon", 1], ["Request Feature", 1.5], ["Rate Pixy in the App Store", 2], ["Pixy is open source", 2], ["Development", 1], ["Test data", 1], ["Feature flags", 1], ["Statistics for Nerds", 2]]
+  },
+  "flags": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Feature flags", 1], ["PostHog", 1.5], ["app-lock-bypass", 2], ["apple-health", 2], ["calendar-timeline", 2], ["Highlight flagged features", 2], ["Timeline layout for the calendar", 2]]
+  },
+  "test_data": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Fixtures", 1], ["Fresh install", 1.5], ["E2E seed", 1.5], ["One year with people", 2], ["Persona", 1], ["Replace data", 2], ["This replaces all entries", 2]]
+  },
+  "timeline": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Great dinner with friends", 1.5], ["Long walk after work", 1.5], ["Productive morning, slow afternoon", 1.5], ["Pleased", 0.5], ["Cheerful", 0.5], ["Sport", 0.5], ["Annoyed", 0.5]]
+  },
+  "day": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Today", 1], ["Midday", 1.5], ["Sleep", 0.5], ["Edit", 1], ["Delete", 1], ["Great dinner with friends", 1]]
+  },
+  "statistics": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Statistics", 1], ["Highlights", 1], ["Your mood over the last 14 days", 2], ["Your sleep quality over the last 14 days", 2], ["Your most felt emotions", 2], ["Your mood peaked", 2], ["Most used tags in the last 14 days", 2], ["All Highlights", 1.5], ["Month Report", 1.5], ["Year Report", 1]]
+  },
+  "year_report": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Best Month", 2], ["Worst Month", 2], ["Mood Count", 2], ["Your moods distribution", 2], ["Mood Trend", 2], ["Year in Pixels", 3], ["My average mood of each day", 2]]
+  }
+ }
+}
