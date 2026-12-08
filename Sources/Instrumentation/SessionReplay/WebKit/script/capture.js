@@ -4,6 +4,7 @@ const config = __OTEL_SESSION_REPLAY_WEB_CONFIG__;
 const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|cc-number|cc-csc|cc-exp)\b/;
 const IMAGES = "img,picture,video,canvas,svg image,embed,object";
 const SAFE_AREA_SETTLE_MS = [250, 1000, 3000];
+const ANIMATION_RETRY_MS = [0, 16, 100];
 
 function install() {
   const existing = window.__otelSessionReplayWeb;
@@ -113,11 +114,31 @@ function install() {
     record.addCustomEvent("otel.safe-area", insets);
   }
 
-  function recordAnimation(element, animation, number) {
-    if (!stopRecording || !animation || !animation.effect || !animation.effect.getKeyframes) return;
+  const animationNumbers = new WeakMap();
+  let animationCount = 0;
+
+  function animationNumber(animation) {
+    let number = animationNumbers.get(animation);
+    if (number === undefined) {
+      number = ++animationCount;
+      animationNumbers.set(animation, number);
+      animation.addEventListener("cancel", () => {
+        if (stopRecording) record.addCustomEvent("otel.animate", { n: number, c: 1 });
+      });
+    }
+    return number;
+  }
+
+  function recordAnimation(element, animation, attempt) {
+    const effect = animation && animation.effect;
+    if (!stopRecording || !effect || !effect.getKeyframes || effect.pseudoElement || animation.playState === "idle") return;
+    if (animation.playState === "finished" && effect.getComputedTiming().progress === null) return;
     const id = record.mirror.getId(element);
-    if (id < 0) return;
-    const keyframes = animation.effect.getKeyframes().map((frame) => {
+    if (id < 0) {
+      if (attempt < ANIMATION_RETRY_MS.length) setTimeout(() => recordAnimation(element, animation, attempt + 1), ANIMATION_RETRY_MS[attempt]);
+      return;
+    }
+    const keyframes = effect.getKeyframes().map((frame) => {
       const kept = {};
       for (const key in frame) {
         const value = frame[key];
@@ -125,9 +146,9 @@ function install() {
       }
       return kept;
     });
-    const timing = animation.effect.getTiming();
-    record.addCustomEvent("otel.animate", {
-      n: number,
+    const timing = effect.getTiming();
+    const payload = {
+      n: animationNumber(animation),
       id,
       kf: keyframes,
       t: {
@@ -140,23 +161,30 @@ function install() {
         easing: timing.easing,
         fill: timing.fill,
       },
-      r: animation.playbackRate,
-    });
-    animation.addEventListener("cancel", () => {
-      if (stopRecording) record.addCustomEvent("otel.animate", { n: number, c: 1 });
-    });
+      r: animation.playState === "paused" ? 0 : animation.playbackRate,
+    };
+    if (typeof animation.currentTime === "number" && animation.currentTime > 0) payload.s = animation.currentTime;
+    record.addCustomEvent("otel.animate", payload);
+  }
+
+  function recordRunningAnimations() {
+    if (!stopRecording || typeof document.getAnimations !== "function") return;
+    for (const animation of document.getAnimations()) {
+      if (animation.constructor === Animation && animation.effect && animation.effect.target)
+        recordAnimation(animation.effect.target, animation, ANIMATION_RETRY_MS.length);
+    }
   }
 
   function hookAnimations() {
     const proto = window.Element && Element.prototype;
     const original = proto && proto.animate;
     if (typeof original !== "function") return;
-    let count = 0;
     const animate = {
       animate(keyframes, options) {
         const animation = original.apply(this, arguments);
         try {
-          recordAnimation(this, animation, ++count);
+          animationNumber(animation);
+          recordAnimation(this, animation, 0);
         } catch (error) {}
         return animation;
       },
@@ -168,6 +196,11 @@ function install() {
   function emit(event) {
     if (event.type === 2) {
       setTimeout(() => emitSafeArea(true), 0);
+      setTimeout(() => {
+        try {
+          recordRunningAnimations();
+        } catch (error) {}
+      }, 0);
       for (const ms of SAFE_AREA_SETTLE_MS) setTimeout(() => emitSafeArea(false), ms);
     }
     buffer.push(event);
