@@ -60,29 +60,6 @@ final class ReplaySurfaceWireTests: XCTestCase {
       XCTAssertEqual(maskedMap.label, "map")
     }
   }
-
-  func testASurfaceSnapshotFallsBackToItsLabelledPlaceholderWhereImagesAreNotSent() {
-    let snapshot = Wireframe(id: 1, kind: .image, frame: ReplayRect(x: 0, y: 0, width: 390, height: 600), imageId: "ab12", label: "metal")
-    let photo = Wireframe(id: 2, kind: .image, frame: ReplayRect(x: 0, y: 0, width: 40, height: 40), imageId: "cd34", label: "fill")
-
-    var placeholderImages = snapshot, maskedView = snapshot, shown = snapshot, maskedPhoto = photo
-    ReplayFrameBuilder.mask(&placeholderImages, role: .none, privacy: ReplayPrivacy(text: .none, images: .placeholder, surfaces: .content))
-    ReplayFrameBuilder.mask(&maskedView, role: .none, override: .mask, privacy: ReplayPrivacy(text: .none, images: .content, surfaces: .content))
-    ReplayFrameBuilder.mask(&shown, role: .none, privacy: ReplayPrivacy(text: .none, images: .content, surfaces: .content))
-    ReplayFrameBuilder.mask(&maskedPhoto, role: .none, privacy: ReplayPrivacy(text: .none, images: .placeholder))
-
-    XCTAssertEqual([placeholderImages.kind, maskedView.kind, shown.kind], [.placeholder, .placeholder, .image])
-    XCTAssertEqual([placeholderImages.imageId, maskedView.imageId, shown.imageId], [nil, nil, "ab12"])
-    XCTAssertEqual(placeholderImages.label, "metal")
-    XCTAssertEqual(maskedPhoto.kind, .image)
-  }
-
-  func testSnapshotsNeedBothTheSurfaceOptInAndImageContent() {
-    XCTAssertFalse(ReplayPrivacy().snapshotsSurfaces)
-    XCTAssertFalse(ReplayPrivacy(images: .content).snapshotsSurfaces)
-    XCTAssertFalse(ReplayPrivacy(images: .placeholder, surfaces: .blurred).snapshotsSurfaces)
-    XCTAssertTrue(ReplayPrivacy(images: .content, surfaces: .blurred).snapshotsSurfaces)
-  }
 }
 
 #if os(iOS)
@@ -173,17 +150,6 @@ final class ReplaySurfaceWireTests: XCTestCase {
                      "https://cdn.example.com/v/a.m3u8")
       XCTAssertNil(ReplaySurfaces.publicAddress(URL(fileURLWithPath: "/var/mobile/a.mp4")))
       XCTAssertNil(ReplaySurfaces.publicAddress(URL(string: "blob:https://example.com/1")!))
-    }
-
-    @MainActor
-    func testSnapshotSizes() {
-      let size = CGSize(width: 440, height: 956)
-      XCTAssertEqual(ReplaySurfaces.snapshotPixels(for: size, capture: .blurred, maximumDimension: 320, screenScale: 3),
-                     CGSize(width: 55, height: 120))
-      XCTAssertEqual(ReplaySurfaces.snapshotPixels(for: size, capture: .content, maximumDimension: 320, screenScale: 3),
-                     CGSize(width: 147, height: 320))
-      XCTAssertEqual(ReplaySurfaces.snapshotPixels(for: CGSize(width: 40, height: 20), capture: .content, maximumDimension: 320,
-                                                   screenScale: 3), CGSize(width: 120, height: 60))
     }
   }
 #endif

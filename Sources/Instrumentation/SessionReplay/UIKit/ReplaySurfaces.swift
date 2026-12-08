@@ -11,9 +11,8 @@
   enum ReplaySurface: Equatable {
     /// Another process's or engine's content, such as a web view, drawn as a labelled placeholder.
     case opaque(String)
-    /// Pixels a GPU renders, such as Metal, OpenGL, SpriteKit or SceneKit. `snapshots` is false for
-    /// camera feeds, which never leave the device.
-    case gpu(String, snapshots: Bool)
+    /// Pixels a GPU renders, such as Metal, OpenGL, SpriteKit, SceneKit or a camera feed.
+    case gpu(String)
     /// An `AVPlayerLayer`, whose playback state replay reads.
     case video
     /// A map view, whose camera replay reads and whose annotation views it walks.
@@ -21,23 +20,15 @@
 
     var label: String {
       switch self {
-      case let .opaque(label), let .gpu(label, _): label
+      case let .opaque(label), let .gpu(label): label
       case .video: "video"
       case .map: "map"
-      }
-    }
-
-    var snapshots: Bool {
-      switch self {
-      case .opaque: false
-      case let .gpu(_, snapshots): snapshots
-      case .video, .map: true
       }
     }
   }
 
   /// Finds GPU-drawn surfaces and reads what replay can learn about them: a map's camera, a video's
-  /// playback, and, when opted in, a rate-limited snapshot. Classes are looked up by name, so apps
+  /// playback. Classes are looked up by name, so apps
   /// that don't link MapKit, AVFoundation, SpriteKit or SceneKit don't load them.
   @MainActor
   enum ReplaySurfaces {
@@ -47,20 +38,20 @@
       ("SFSafariView", .opaque("web")),
       ("_UIRemoteView", .opaque("remote")),
       ("MKMapView", .map),
-      ("ARSCNView", .gpu("camera", snapshots: false)),
-      ("RealityKit.ARView", .gpu("reality", snapshots: false)),
-      ("SCNView", .gpu("scene", snapshots: true)),
-      ("SKView", .gpu("sprite", snapshots: true)),
-      ("MTKView", .gpu("metal", snapshots: true)),
-      ("GLKView", .gpu("opengl", snapshots: true)),
+      ("ARSCNView", .gpu("camera")),
+      ("RealityKit.ARView", .gpu("reality")),
+      ("SCNView", .gpu("scene")),
+      ("SKView", .gpu("sprite")),
+      ("MTKView", .gpu("metal")),
+      ("GLKView", .gpu("opengl")),
     ]
 
     /// Layers by class name, for surfaces whose view is not one of `viewClasses`.
     private static let layerClasses: [(name: String, surface: ReplaySurface)] = [
       ("AVPlayerLayer", .video),
-      ("AVSampleBufferDisplayLayer", .gpu("video", snapshots: true)),
-      ("CAMetalLayer", .gpu("metal", snapshots: true)),
-      ("CAEAGLLayer", .gpu("opengl", snapshots: true)),
+      ("AVSampleBufferDisplayLayer", .gpu("video")),
+      ("CAMetalLayer", .gpu("metal")),
+      ("CAEAGLLayer", .gpu("opengl")),
     ]
 
     private static let resolvedViewClasses: [(AnyClass, ReplaySurface)] =
@@ -161,39 +152,6 @@
       let seconds = Double(time.value) / Double(time.timescale)
       guard seconds.isFinite, seconds >= 0 else { return nil }
       return Int64((seconds * 1000).rounded())
-    }
-
-    // MARK: - Snapshots
-
-    /// Draws `rect` of `view`, as the screen shows it, into an opaque bitmap of `pixels`, or `nil`
-    /// when the screen has nothing to give.
-    static func snapshot(of view: UIView, rect: CGRect, pixels: CGSize) -> UIImage? {
-      guard rect.width > 0, rect.height > 0, pixels.width >= 1, pixels.height >= 1 else { return nil }
-      let format = UIGraphicsImageRendererFormat()
-      format.scale = 1
-      format.opaque = true
-      let scaleX = pixels.width / rect.width, scaleY = pixels.height / rect.height
-      let target = CGRect(x: -rect.minX * scaleX, y: -rect.minY * scaleY,
-                          width: view.bounds.width * scaleX, height: view.bounds.height * scaleY)
-      var drawn = false
-      let image = UIGraphicsImageRenderer(size: pixels, format: format).image { _ in
-        drawn = view.drawHierarchy(in: target, afterScreenUpdates: false)
-      }
-      return drawn ? image : nil
-    }
-
-    /// The bitmap size of a snapshot of `size` points.
-    static func snapshotPixels(for size: CGSize, capture: ReplayPrivacy.SurfaceCapture, maximumDimension: Int,
-                               screenScale: CGFloat) -> CGSize {
-      switch capture {
-      case .placeholder:
-        return .zero
-      case .blurred:
-        return CGSize(width: max(2, (size.width / 8).rounded(.up)), height: max(2, (size.height / 8).rounded(.up)))
-      case .content:
-        let scale = min(screenScale, CGFloat(maximumDimension) / max(size.width, size.height))
-        return CGSize(width: max(1, (size.width * scale).rounded()), height: max(1, (size.height * scale).rounded()))
-      }
     }
 
     // MARK: - Key-Value Coding
