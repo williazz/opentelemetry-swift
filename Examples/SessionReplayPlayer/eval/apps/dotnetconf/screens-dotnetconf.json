@@ -1,0 +1,328 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of the .NET Conf app at pin.json's commit (src/DotNetConf.App/Pages/*.xaml) and Microsoft's conference-2026 feed, read from the screen on an iPhone 18 Pro Max in America/Los_Angeles. The tab bar labels (Home, Sessions, Speakers, My Schedule, Community) show on most screens and are not anchors. The scenario skips the first-run planner with the planner-onboarding-completed-v1 launch argument: its second page is an Avalonia-drawn planner whose content depends on whether the simulator offers on-device AI. Home shows 'saved sessions' too, so schedule anchors on '0 saved sessions' only weakly. The session opened after scrolling the Wednesday list varies with scroll momentum, so its anchors are the detail page's field names; the speaker is the first in the list, Alex Keh, whose bio comes from the feed. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "home": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     ".NET Conf 2026",
+     2
+    ],
+    [
+     "Ask about the conference",
+     2
+    ],
+    [
+     "Join the conference",
+     2
+    ],
+    [
+     "Visit the conference site",
+     2
+    ],
+    [
+     "Explore .NET Conf",
+     2
+    ],
+    [
+     "Meet the speakers",
+     2
+    ],
+    [
+     "November 10",
+     1
+    ],
+    [
+     "Find your sessions, make a schedule",
+     2
+    ],
+    [
+     "From the community",
+     2
+    ],
+    [
+     "Connect with the community",
+     2
+    ],
+    [
+     "saved sessions",
+     1
+    ]
+   ]
+  },
+  "sessions": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Find your next idea",
+     3
+    ],
+    [
+     "Talks, topics, or speakers",
+     2
+    ],
+    [
+     "All days",
+     2
+    ],
+    [
+     "Wed Nov 11",
+     1
+    ],
+    [
+     "Thu Nov 12",
+     1
+    ],
+    [
+     "All topics",
+     1
+    ],
+    [
+     "Video available",
+     1
+    ]
+   ]
+  },
+  "session": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Watch this session",
+     3
+    ],
+    [
+     "Watch session",
+     1
+    ],
+    [
+     "Mark as watched",
+     2
+    ],
+    [
+     "About this session",
+     3
+    ]
+   ]
+  },
+  "speakers": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Meet the community",
+     3
+    ],
+    [
+     "Find a speaker",
+     3
+    ]
+   ]
+  },
+  "speaker": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Alex Keh",
+     1
+    ],
+    [
+     "product management architect",
+     2
+    ],
+    [
+     "data access and database integration",
+     2
+    ],
+    [
+     "Microsoft Ignite",
+     1
+    ],
+    [
+     "Professional Developers Conference",
+     2
+    ],
+    [
+     "Oracle AI World",
+     1
+    ]
+   ]
+  },
+  "schedule": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Make it your conference",
+     2
+    ],
+    [
+     "Save sessions from the agenda",
+     2
+    ],
+    [
+     "Discover sessions for my schedule",
+     2
+    ],
+    [
+     "Timeline",
+     1
+    ],
+    [
+     "Find a session",
+     1
+    ],
+    [
+     "0 saved sessions",
+     1
+    ]
+   ]
+  },
+  "community": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Great ideas",
+     2
+    ],
+    [
+     "Better together",
+     2
+    ],
+    [
+     "worldwide community",
+     2
+    ],
+    [
+     "Bring someone along",
+     2
+    ],
+    [
+     "Join the conversation",
+     2
+    ],
+    [
+     "Share .NET Conf",
+     1
+    ],
+    [
+     "on YouTube",
+     1
+    ],
+    [
+     "LinkedIn group",
+     1
+    ]
+   ]
+  },
+  "settings": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Make it yours",
+     3
+    ],
+    [
+     "Choose how the app looks",
+     2
+    ],
+    [
+     "Appearance",
+     1
+    ],
+    [
+     "Agenda times",
+     2
+    ],
+    [
+     "Session times follow your device",
+     2
+    ],
+    [
+     "Session reminders",
+     2
+    ],
+    [
+     "Enable reminders",
+     1
+    ],
+    [
+     "About this app",
+     2
+    ],
+    [
+     "acknowledgments",
+     1
+    ]
+   ]
+  },
+  "about": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "A celebration of .NET",
+     3
+    ],
+    [
+     "free, virtual celebration",
+     2
+    ],
+    [
+     "Refresh the agenda",
+     2
+    ],
+    [
+     "Check for agenda updates",
+     2
+    ],
+    [
+     "A community companion",
+     2
+    ],
+    [
+     "Visit the official website",
+     1
+    ],
+    [
+     "Explore community events",
+     1
+    ]
+   ]
+  }
+ }
+}

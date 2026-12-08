@@ -1,0 +1,31 @@
+{
+  "name": "dotnetconf-v1",
+  "flush_wait": 8,
+  "launch_env": ["planner-onboarding-completed-v1=YES"],
+  "steps": [
+    {"name": "home loads", "action": "wait", "screen": "home", "wait": 12},
+    {"name": "scroll home", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "home", "wait": 2},
+    {"name": "sessions tab", "action": "tap", "x": 133, "y": 905, "screen": "sessions", "wait": 3},
+    {"name": "wednesday filter", "action": "tap", "x": 219, "y": 290, "screen": "sessions", "wait": 3},
+    {"name": "scroll sessions", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "sessions", "wait": 2},
+    {"name": "scroll sessions more", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "sessions", "wait": 4},
+    {"name": "open session", "action": "tap", "x": 150, "y": 330, "screen": "session", "wait": 3},
+    {"name": "scroll session", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "session", "wait": 2},
+    {"name": "back to sessions", "action": "tap", "x": 80, "y": 84, "screen": "sessions", "wait": 2},
+    {"name": "speakers tab", "action": "tap", "x": 200, "y": 905, "screen": "speakers", "wait": 3},
+    {"name": "scroll speakers", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "speakers", "wait": 2},
+    {"name": "scroll speakers back", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "speakers", "wait": 3},
+    {"name": "open first speaker", "action": "tap", "x": 220, "y": 288, "screen": "speaker", "wait": 3},
+    {"name": "scroll speaker", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "speaker", "wait": 2},
+    {"name": "back to speakers", "action": "tap", "x": 80, "y": 84, "screen": "speakers", "wait": 2},
+    {"name": "my schedule tab", "action": "tap", "x": 279, "y": 905, "screen": "schedule", "wait": 2},
+    {"name": "community tab", "action": "tap", "x": 363, "y": 905, "screen": "community", "wait": 2},
+    {"name": "scroll community", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "community", "wait": 2},
+    {"name": "home tab", "action": "tap", "x": 67, "y": 905, "screen": "home", "wait": 2},
+    {"name": "open settings", "action": "tap", "x": 399, "y": 84, "screen": "settings", "wait": 3},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "settings", "wait": 3},
+    {"name": "open about", "action": "tap", "x": 220, "y": 824, "screen": "about", "wait": 3},
+    {"name": "back to settings", "action": "tap", "x": 80, "y": 84, "screen": "settings", "wait": 2},
+    {"name": "back to home", "action": "tap", "x": 80, "y": 84, "screen": "home", "wait": 3}
+  ]
+}

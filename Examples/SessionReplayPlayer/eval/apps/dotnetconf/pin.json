@@ -1,0 +1,15 @@
+{
+ "repo": "https://github.com/jfversluis/dotnetconf-app",
+ "commit": "1bb731ea9604e41356213d36eefebd1cb4ac0ef4",
+ "architecture": "dotnet-maui",
+ "app_store_url": "https://apps.apple.com/us/app/id6820239033",
+ "app_store_version": "1.0.4",
+ "license": {
+  "spdx": "MIT",
+  "url": "https://github.com/jfversluis/dotnetconf-app/blob/1bb731ea9604e41356213d36eefebd1cb4ac0ef4/LICENSE"
+ },
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021",
+ "dotnet_sdk": "11.0.100",
+ "dotnet_workload_set": "11.0.100.1"
+}

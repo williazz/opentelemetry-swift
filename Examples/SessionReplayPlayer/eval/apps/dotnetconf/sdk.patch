@@ -1,0 +1,43 @@
+diff --git a/src/DotNetConf.App/DotNetConf.App.csproj b/src/DotNetConf.App/DotNetConf.App.csproj
+index 533bab8..19cbe80 100644
+--- a/src/DotNetConf.App/DotNetConf.App.csproj
++++ b/src/DotNetConf.App/DotNetConf.App.csproj
+@@ -89,6 +89,12 @@
+     <PackageReference Include="Microsoft.Extensions.AI" Version="10.4.1" />
+     <PackageReference Include="Plugin.LocalNotification" Version="14.0.0" />
+   </ItemGroup>
++  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
++    <NativeReference Include="../../replay-shim/ReplayShim.xcframework">
++      <Kind>Framework</Kind>
++      <SmartLink>False</SmartLink>
++    </NativeReference>
++  </ItemGroup>
+   <ItemGroup Condition="'$(UseAvalonia)' == 'true'">
+     <MauiPlatformSpecificFolder Include="Platforms/Avalonia" />
+     <Compile Remove="Controls/AgendaPickerHandler.cs" />
+diff --git a/src/DotNetConf.App/Platforms/iOS/AppDelegate.cs b/src/DotNetConf.App/Platforms/iOS/AppDelegate.cs
+index 7207f93..f0294c1 100644
+--- a/src/DotNetConf.App/Platforms/iOS/AppDelegate.cs
++++ b/src/DotNetConf.App/Platforms/iOS/AppDelegate.cs
+@@ -1,9 +1,20 @@
+-﻿using Foundation;
++﻿using System.Runtime.InteropServices;
++using Foundation;
++using UIKit;
+ 
+ namespace DotNetConf.App;
+ 
+ [Register("AppDelegate")]
+ public class AppDelegate : MauiUIApplicationDelegate
+ {
++	[DllImport("__Internal", EntryPoint = "replay_start")]
++	static extern void ReplayStart();
++
++	public override bool WillFinishLaunching(UIApplication application, NSDictionary? launchOptions)
++	{
++		ReplayStart();
++		return base.WillFinishLaunching(application, launchOptions);
++	}
++
+ 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+ }
