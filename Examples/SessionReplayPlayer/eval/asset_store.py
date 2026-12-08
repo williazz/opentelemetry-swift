@@ -1,12 +1,16 @@
-"""Hash the animated images an app bundles into a local asset store, for replays of the eval's runs.
+"""Hash the animated images an app bundles, or the images a ZIM archive serves, into a local asset store, for
+replays of the eval's runs.
 
-The SDK sends an animated image's SHA-256 as `ai.h`; the viewer fetches `<store>/<h>.<ext>` through
-`--assets` or `OTEL_SESSION_REPLAY_ASSETS`. This reads the Revyl build artifact the runs installed, so the
-hashes match the bytes on the device, and copies each animated GIF, WebP or APNG into the store, as `<h>` and `<h>.<ext>`, with an
-`index.json` naming where it came from and its MIME type. Eval only: nothing is uploaded.
+The SDK sends an animated image's SHA-256 as `ai.h`, and a web page's custom-scheme image's as an `otel.asset`
+event; the viewer fetches `<store>/<h>.<ext>` through `--assets`, `OTEL_SESSION_REPLAY_ASSETS` or the element's
+`assets`. This reads the Revyl build artifact the runs installed, or the ZIM archive Kiwix served, so the hashes
+match the bytes on the device, and copies each animated GIF, WebP or APNG, or each image in the ZIM, into the
+store, as `<h>` and `<h>.<ext>`, with an `index.json` naming where it came from and its MIME type. Eval only:
+nothing is uploaded.
 
     asset_store.py --build <revyl build version id> --out <store dir>
     asset_store.py --app <Some.app dir or .zip> --out <store dir>
+    asset_store.py --zim <archive.zim or its URL> --out <store dir>
 """
 from __future__ import annotations
 
@@ -24,6 +28,11 @@ from pathlib import Path
 
 BACKEND_URL: str = os.environ.get("REVYL_BACKEND_URL", "https://backend.revyl.ai")
 EXTENSIONS: dict[str, str] = {"image/gif": "gif", "image/webp": "webp", "image/apng": "png"}
+# The viewer's names for a web page's image types; keep in step with EXTENSIONS in packages/core/src/web.ts.
+WEB_EXTENSIONS: dict[str, str] = {
+    "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg",
+    "image/avif": "avif", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico", "image/bmp": "bmp",
+}
 
 
 def animated_mime_type(data: bytes) -> str | None:
@@ -84,6 +93,29 @@ def artifact_files(app: Path) -> Iterator[tuple[str, bytes]]:
             yield str(path.relative_to(app)), path.read_bytes()
 
 
+def zim_files(zim: Path) -> Iterator[tuple[str, bytes, str]]:
+    """(entry path, bytes, MIME type) for each image a ZIM archive serves, as Kiwix's URL scheme handler serves it."""
+    from libzim.reader import Archive
+
+    archive = Archive(str(zim))
+    for entry_id in range(archive.all_entry_count):
+        entry = archive.get_entry_by_id(entry_id)
+        if entry.is_redirect:
+            continue
+        item = entry.get_item()
+        mime_type = item.mimetype.split(";")[0].strip().lower()
+        if mime_type in WEB_EXTENSIONS:
+            yield entry.path, bytes(item.content), mime_type
+
+
+def download(url: str, into: Path) -> Path:
+    target = into / Path(url.split("?")[0]).name
+    request = urllib.request.Request(url, headers={"User-Agent": "otel-session-replay-eval"})
+    with urllib.request.urlopen(request, timeout=600) as response, target.open("wb") as out:
+        shutil.copyfileobj(response, out)
+    return target
+
+
 def download_build(version_id: str, into: Path) -> Path:
     """Downloads a Revyl build version's artifact with REVYL_API_KEY."""
     request = urllib.request.Request(f"{BACKEND_URL}/api/v1/apps/builds/{version_id}?include_download_url=true",
@@ -96,20 +128,25 @@ def download_build(version_id: str, into: Path) -> Path:
     return target
 
 
-def build_store(app: Path, out: Path) -> dict[str, dict[str, object]]:
+def build_store(files: Iterator[tuple[str, bytes, str, str]], out: Path) -> dict[str, dict[str, object]]:
+    """Writes each (path, bytes, MIME type, extension) into the store as `<h>` and `<h>.<ext>`, and indexes it."""
     out.mkdir(parents=True, exist_ok=True)
     index_path = out / "index.json"
     index: dict[str, dict[str, object]] = json.loads(index_path.read_text()) if index_path.exists() else {}
-    for name, data in artifact_files(app):
-        mime_type = animated_mime_type(data)
-        if not mime_type:
-            continue
+    for name, data, mime_type, extension in files:
         digest = hashlib.sha256(data).hexdigest()
-        (out / f"{digest}.{EXTENSIONS[mime_type]}").write_bytes(data)
+        (out / f"{digest}.{extension}").write_bytes(data)
         (out / digest).write_bytes(data)
         index[digest] = {"path": name, "bytes": len(data), "mt": mime_type}
     index_path.write_text(json.dumps(index, indent=1, sort_keys=True) + "\n")
     return index
+
+
+def animated_files(app: Path) -> Iterator[tuple[str, bytes, str, str]]:
+    for name, data in artifact_files(app):
+        mime_type = animated_mime_type(data)
+        if mime_type:
+            yield name, data, mime_type, EXTENSIONS[mime_type]
 
 
 def main() -> int:
@@ -117,11 +154,16 @@ def main() -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--build", help="Revyl build version id")
     source.add_argument("--app", type=Path, help="an .app directory or zipped .app")
+    source.add_argument("--zim", help="a ZIM archive, or its URL, whose images Kiwix served")
     parser.add_argument("--out", type=Path, required=True, help="the asset store directory")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as scratch:
-        app = args.app if args.app else download_build(args.build, Path(scratch))
-        index = build_store(app, args.out)
+        if args.zim:
+            zim = download(args.zim, Path(scratch)) if "://" in args.zim else Path(args.zim)
+            files = ((name, data, mime_type, WEB_EXTENSIONS[mime_type]) for name, data, mime_type in zim_files(zim))
+        else:
+            files = animated_files(args.app if args.app else download_build(args.build, Path(scratch)))
+        index = build_store(files, args.out)
     for digest, entry in sorted(index.items(), key=lambda item: str(item[1]["path"])):
         print(f"{digest}  {entry['mt']}  {entry['bytes']:>9}  {entry['path']}")
     return 0
