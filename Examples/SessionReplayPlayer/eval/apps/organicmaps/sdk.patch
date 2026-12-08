@@ -1,0 +1,219 @@
+diff --git a/iphone/Maps/Core/AppDelegate/MapsAppDelegate.mm b/iphone/Maps/Core/AppDelegate/MapsAppDelegate.mm
+index 1268861..deebfcb 100644
+--- a/iphone/Maps/Core/AppDelegate/MapsAppDelegate.mm
++++ b/iphone/Maps/Core/AppDelegate/MapsAppDelegate.mm
+@@ -145,6 +145,8 @@ using namespace osm_auth_ios;
+ {
+   NSLog(@"application:didFinishLaunchingWithOptions: %@", launchOptions);
+ 
++  [ReplayTelemetry start];
++
+   [self observeApplicationLifecycle];
+   InitLocalizedStrings();
+   [MWMThemeManager invalidate];
+diff --git a/iphone/Maps/Core/AppDelegate/ReplayTelemetry.swift b/iphone/Maps/Core/AppDelegate/ReplayTelemetry.swift
+new file mode 100644
+index 0000000..e08daf1
+--- /dev/null
++++ b/iphone/Maps/Core/AppDelegate/ReplayTelemetry.swift
+@@ -0,0 +1,77 @@
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++
++/// OpenTelemetry session replay for the replay-fidelity eval, configured like the SDK's
++/// HackerNewsDemo `Telemetry.swift`: each setting is read from the environment, then from a
++/// `-NAME value` launch argument, which iOS registers in `UserDefaults`. Reads
++/// `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME`,
++/// `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs` or `none`),
++/// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or `off`).
++/// `MapsAppDelegate` is Objective-C++, so this is an `NSObject` it calls through `SwiftBridge.h`.
++@objc final class ReplayTelemetry: NSObject {
++  nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++  static func setting(_ name: String) -> String? {
++    if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++      return value
++    }
++    guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++      return nil
++    }
++    return value
++  }
++
++  static var collectorBaseURL: URL {
++    if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++      return url
++    }
++    return URL(string: "http://localhost:4318")!
++  }
++
++  static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++  static var replayConfig: SessionReplayConfig {
++    let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++    let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++  }
++
++  @objc static func start() {
++    let resource = Resource().merging(other: Resource(attributes: [
++      ResourceAttributes.serviceName.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "OrganicMaps"),
++      ResourceAttributes.serviceVersion.rawValue: .string(
++        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"),
++    ]))
++
++    SessionManagerProvider.register(sessionManager: SessionManager(
++      configuration: SessionConfig.builder().with(sessionTimeout: 300).build()))
++
++    let logExporter = OtlpHttpLogExporter(
++      endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++      envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")))
++    OpenTelemetry.registerLoggerProvider(loggerProvider:
++      LoggerProviderBuilder()
++        .with(resource: resource)
++        .with(processors: [
++          SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)),
++        ])
++        .build()
++    )
++
++    SessionEventInstrumentation.install()
++
++    if replayEnabled {
++      MainActor.assumeIsolated {
++        let replay = SessionReplayInstrumentation(config: replayConfig)
++        replay.start()
++        sessionReplay = replay
++      }
++    }
++  }
++}
+diff --git a/iphone/Maps/Maps.xcodeproj/project.pbxproj b/iphone/Maps/Maps.xcodeproj/project.pbxproj
+index 71a83bf..0c5af43 100644
+--- a/iphone/Maps/Maps.xcodeproj/project.pbxproj
++++ b/iphone/Maps/Maps.xcodeproj/project.pbxproj
+@@ -7,6 +7,12 @@
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
++		0E7E15A00000000000000200 /* OpenTelemetryApi in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000100 /* OpenTelemetryApi */; };
++		0E7E15A00000000000000201 /* OpenTelemetrySdk in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000101 /* OpenTelemetrySdk */; };
++		0E7E15A00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000102 /* OpenTelemetryProtocolExporterHTTP */; };
++		0E7E15A00000000000000203 /* Sessions in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000103 /* Sessions */; };
++		0E7E15A00000000000000204 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000104 /* SessionReplay */; };
++		0E7E15A00000000000000300 /* ReplayTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E7E15A00000000000000301 /* ReplayTelemetry.swift */; };
+ 		A14192000000000000000002 /* ElevationXAxisTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14192000000000000000001 /* ElevationXAxisTests.swift */; };
+ 		C01F84D927D2414E9A530001 /* BookmarksListSortingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */; };
+ 		0F13484A0000000000000002 /* UITableViewCell+SeparatorInset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F13484A0000000000000001 /* UITableViewCell+SeparatorInset.swift */; };
+@@ -789,6 +795,7 @@
+ /* End PBXCopyFilesBuildPhase section */
+ 
+ /* Begin PBXFileReference section */
++		0E7E15A00000000000000301 /* ReplayTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayTelemetry.swift; sourceTree = "<group>"; };
+ 		A14192000000000000000001 /* ElevationXAxisTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevationXAxisTests.swift; sourceTree = "<group>"; };
+ 		C01F84D927D2414E9A530002 /* BookmarksListSortingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksListSortingTests.swift; sourceTree = "<group>"; };
+ 		0F13484A0000000000000001 /* UITableViewCell+SeparatorInset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UITableViewCell+SeparatorInset.swift"; sourceTree = "<group>"; };
+@@ -1901,6 +1908,11 @@
+ 			isa = PBXFrameworksBuildPhase;
+ 			buildActionMask = 2147483647;
+ 			files = (
++				0E7E15A00000000000000200 /* OpenTelemetryApi in Frameworks */,
++				0E7E15A00000000000000201 /* OpenTelemetrySdk in Frameworks */,
++				0E7E15A00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */,
++				0E7E15A00000000000000203 /* Sessions in Frameworks */,
++				0E7E15A00000000000000204 /* SessionReplay in Frameworks */,
+ 				16CDB3FB2F15B0C30040FC4F /* libtimezone.a in Frameworks */,
+ 				FAF9DDA32A86DC54000D7037 /* libharfbuzz.a in Frameworks */,
+ 				FA456C3C26BDC6AD00B83C20 /* Chart.framework in Frameworks */,
+@@ -3594,6 +3606,7 @@
+ 				ED91432B300168020081DF0B /* MainSceneDelegate.swift */,
+ 				ED82C6722F90186300FA103D /* MapsAppDelegate.h */,
+ 				ED82C6732F90186300FA103D /* MapsAppDelegate.mm */,
++				0E7E15A00000000000000301 /* ReplayTelemetry.swift */,
+ 			);
+ 			path = AppDelegate;
+ 			sourceTree = "<group>";
+@@ -4307,6 +4320,13 @@
+ 				ED46DDE02D098A0C007CACD6 /* PBXTargetDependency */,
+ 			);
+ 			name = OMaps;
++			packageProductDependencies = (
++				0E7E15A00000000000000100 /* OpenTelemetryApi */,
++				0E7E15A00000000000000101 /* OpenTelemetrySdk */,
++				0E7E15A00000000000000102 /* OpenTelemetryProtocolExporterHTTP */,
++				0E7E15A00000000000000103 /* Sessions */,
++				0E7E15A00000000000000104 /* SessionReplay */,
++			);
+ 			productName = Maps;
+ 			productReference = 6741AA5D1BF340DE002C974C /* Organic Maps (Debug).app */;
+ 			productType = "com.apple.product-type.application";
+@@ -4440,6 +4460,9 @@
+ 				is,
+ 			);
+ 			mainGroup = 29B97314FDCFA39411CA2CEA /* Maps */;
++			packageReferences = (
++				0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */,
++			);
+ 			productRefGroup = 19C28FACFE9D520D11CA2CBB /* Products */;
+ 			projectDirPath = "";
+ 			projectReferences = (
+@@ -4770,6 +4793,7 @@
+ 				ED82C5882F90180300FA103D /* NavigationDashboardModalPresentationStepStrategy.swift in Sources */,
+ 				ED82C5892F90180300FA103D /* NavigationDashboardPresenter.swift in Sources */,
+ 				ED82C7402F90186300FA103D /* MapsAppDelegate.mm in Sources */,
++				0E7E15A00000000000000300 /* ReplayTelemetry.swift in Sources */,
+ 				ED82C7412F90186300FA103D /* BackgroundFetchTask.swift in Sources */,
+ 				ED82C7422F90186300FA103D /* BackgroundFetchScheduler.swift in Sources */,
+ 				ED82C7432F90186300FA103D /* BackgroundFetchTaskFrameworkType.swift in Sources */,
+@@ -5722,6 +5746,45 @@
+ 			defaultConfigurationName = Debug;
+ 		};
+ /* End XCConfigurationList section */
++
++/* Begin XCRemoteSwiftPackageReference section */
++		0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */ = {
++			isa = XCRemoteSwiftPackageReference;
++			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
++			requirement = {
++				kind = revision;
++				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++			};
++		};
++/* End XCRemoteSwiftPackageReference section */
++
++/* Begin XCSwiftPackageProductDependency section */
++		0E7E15A00000000000000100 /* OpenTelemetryApi */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryApi;
++		};
++		0E7E15A00000000000000101 /* OpenTelemetrySdk */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetrySdk;
++		};
++		0E7E15A00000000000000102 /* OpenTelemetryProtocolExporterHTTP */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryProtocolExporterHTTP;
++		};
++		0E7E15A00000000000000103 /* Sessions */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = Sessions;
++		};
++		0E7E15A00000000000000104 /* SessionReplay */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = SessionReplay;
++		};
++/* End XCSwiftPackageProductDependency section */
+ 	};
+ 	rootObject = 29B97313FDCFA39411CA2CEA /* Project object */;
+ }

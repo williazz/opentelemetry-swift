@@ -1,0 +1,32 @@
+{
+  "name": "organicmaps-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, world map and location prompt", "action": "wait", "screen": "location-prompt", "wait": 6},
+    {"name": "decline location", "action": "tap", "x": 220, "y": 615, "screen": "location-disabled", "wait": 2},
+    {"name": "cancel location services alert", "action": "tap", "x": 150, "y": 630, "screen": "map", "wait": 2},
+    {"name": "pan map east", "action": "swipe", "x": 300, "y": 450, "direction": "left", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "pan map back west", "action": "swipe", "x": 140, "y": 450, "direction": "right", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "zoom in", "action": "tap", "x": 406, "y": 446, "screen": "map", "wait": 2},
+    {"name": "zoom in again", "action": "tap", "x": 406, "y": 446, "screen": "map", "wait": 2},
+    {"name": "open search", "action": "tap", "x": 165, "y": 897, "screen": "search", "wait": 2},
+    {"name": "type Paris", "action": "type", "x": 200, "y": 112, "text": "Paris", "screen": "results", "wait": 3},
+    {"name": "open Paris place page", "action": "tap", "x": 120, "y": 250, "screen": "place", "wait": 3},
+    {"name": "expand place page", "action": "swipe", "x": 220, "y": 800, "direction": "up", "duration": 500, "screen": "place", "wait": 2},
+    {"name": "drag place page down to results", "action": "swipe", "x": 220, "y": 560, "direction": "down", "duration": 500, "screen": "results", "wait": 2},
+    {"name": "scroll results", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "results", "wait": 2},
+    {"name": "cancel search", "action": "tap", "x": 397, "y": 112, "screen": "map", "wait": 2},
+    {"name": "open menu", "action": "tap", "x": 385, "y": 897, "screen": "menu", "wait": 2},
+    {"name": "open downloaded maps", "action": "tap", "x": 120, "y": 802, "screen": "downloaded", "wait": 2},
+    {"name": "open map downloader", "action": "tap", "x": 220, "y": 808, "screen": "downloader", "wait": 3},
+    {"name": "open Algeria", "action": "tap", "x": 120, "y": 373, "screen": "region", "wait": 2},
+    {"name": "back to countries", "action": "tap", "x": 41, "y": 84, "screen": "downloader", "wait": 2},
+    {"name": "scroll countries", "action": "swipe", "x": 220, "y": 750, "direction": "up", "duration": 500, "screen": "downloader", "wait": 2},
+    {"name": "back to downloaded maps", "action": "tap", "x": 41, "y": 84, "screen": "downloaded", "wait": 2},
+    {"name": "back to map", "action": "tap", "x": 41, "y": 84, "screen": "map", "wait": 2},
+    {"name": "open menu again", "action": "tap", "x": 385, "y": 897, "screen": "menu", "wait": 2},
+    {"name": "open settings", "action": "tap", "x": 120, "y": 850, "screen": "settings", "wait": 3},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "back to map from settings", "action": "tap", "x": 41, "y": 84, "screen": "map", "wait": 3}
+  ]
+}

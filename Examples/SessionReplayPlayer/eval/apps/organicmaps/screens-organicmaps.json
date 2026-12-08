@@ -1,0 +1,65 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of Organic Maps at pin.json's commit, read from the screen on an iPhone 18 Pro Max. The map is a Metal view drawn by the C++ engine, so its labels (oceans, continents, cities) are video-only text; replay frames of the bare map classify as unknown unless the SDK captures the Metal layer. The location prompt is a system alert, another process's window, which replay never shows. Search results rank by the map viewport, so result anchors favour the strings every run shows. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "location-prompt": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["to use your location", 3], ["Determining your location", 2], ["necessary for navigation", 2], ["Allow While Using App", 2], ["Allow Once", 1], ["Don't Allow", 1]]
+  },
+  "location-disabled": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["MWMLocationAlert"],
+   "anchors": [["Location services are disabled", 3], ["Enable access to geolocation", 2], ["Open Settings", 1], ["Tap Location", 1], ["Select While Using the App", 2]]
+  },
+  "map": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["MapViewController"],
+   "anchors": [["Atlantic Ocean", 2], ["Indian Ocean", 1], ["Southern Ocean", 1], ["Europe", 1], ["Africa", 1], ["Eurasia", 1], ["South America", 1], ["Antarctica", 1], ["Australia", 1], ["Asia", 1],
+               ["Saint-Denis", 1], ["Montreuil", 1], ["Beauvais", 1], ["Creil", 1], ["Versailles", 1], ["Melun", 1], ["Paris", 1]]
+  },
+  "search": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["SearchOnMapViewController"],
+   "anchors": [["Where to eat", 2], ["Groceries", 2], ["Sights", 1], ["WiFi", 1], ["Transport", 1], ["Parking", 1], ["Hotel", 1], ["History", 1], ["Categories", 1]]
+  },
+  "results": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["SearchOnMapViewController"],
+   "anchors": [["Seyssinet-Pariset", 2], ["Fonds-Parisien", 2], ["Buttes du Parisis", 2], ["Ile-de-France, France", 2], ["Texas, USA", 1], ["Tennessee, USA", 1], ["Kentucky, USA", 1], ["Hamilton Parish", 2], ["Pakistan", 1], ["Town", 1], ["Cancel", 1]]
+  },
+  "place": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["PlacePageViewController"],
+   "anchors": [["www.paris.fr", 3], ["Open in Another App", 2], ["Contribute to OpenStreetMap", 2], ["Update the Map to Contribute", 2], ["Route from", 1], ["Route to", 1], ["Wikipedia", 1], ["Capital", 1]]
+  },
+  "menu": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Map Styles and Layers", 3], ["Add Place to OpenStreetMap", 2], ["Record Track", 2], ["Share My Location", 2], ["3D Terrain", 1], ["Outdoors", 1], ["Hiking", 1], ["Cycling", 1], ["Subway", 1]]
+  },
+  "downloaded": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["You haven't downloaded any maps", 3], ["search and navigate offline", 2], ["Download Maps", 1], ["Find map", 1]]
+  },
+  "downloader": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Abkhazia", 2], ["Afghanistan", 1], ["Albania", 1], ["Andorra", 1], ["Angola", 1], ["Anguilla", 1], ["Antigua and Barbuda", 2], ["Argentina", 1], ["Armenia", 1],
+               ["Bahrain", 1], ["Bangladesh", 1], ["Barbados", 1], ["Belarus", 1], ["Belgium", 1], ["Belize", 1], ["Benin", 1], ["Bermuda", 1], ["Bhutan", 1], ["Bolivia", 1], ["Botswana", 1], ["Maps: 2", 1]]
+  },
+  "region": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Download All", 3], ["Algeria — Centre", 2], ["Algeria — North", 2], ["Batna, Djelfa, Biskra", 2], ["Algiers, Oran, Constantine", 2], ["Available", 1]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["General Settings", 2], ["OpenStreetMap profile", 2], ["Measurement units", 2], ["Power saving mode", 2], ["Enable logging", 1], ["3D buildings", 1], ["Purple downloaded regions", 2],
+               ["Perspective view", 1], ["Auto zoom", 1], ["Voice Instructions", 1], ["Routing options", 1], ["Auto-download maps", 2], ["Search History", 1], ["Increase size for map labels", 2]]
+  }
+ }
+}

@@ -1,0 +1,23 @@
+# Build profile for .revyl/config.yaml in the Organic Maps checkout made by apply.sh (.revyl/ is
+# never committed there). Set app_id to your Revyl app ("otel-replay-organicmaps"), then:
+#   revyl build --build-profile replay --platform ios --json
+# `revyl build` uploads the git worktree without submodule contents, so setup fetches the 3party
+# submodules apply.sh listed in .revyl/submodules.txt at their pinned commits. Xcode 26 and later
+# ship the Metal compiler separately; setup downloads it when the image lacks it, as upstream CI
+# does. Setup runs in zsh, where `path` is the PATH array, so the loop says `dir`. Upstream iOS CI builds with Xcode 27.0; this profile pins 27.1.
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 5400
+                setup_commands:
+                    - xcrun metal -v >/dev/null 2>&1 || { xcodebuild -downloadComponent MetalToolchain && xcrun -k; }
+                    - xcrun metal -v
+                    - while read -r dir url sha; do rm -rf "$dir" && git init -q "$dir" && git -C "$dir" fetch -q --depth 1 "$url" "$sha" && git -C "$dir" checkout -q FETCH_HEAD || exit 1; done < .revyl/submodules.txt
+                build_commands:
+                    - xcodebuild build -workspace xcode/omim.xcworkspace -scheme OMaps -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation -quiet CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+                    - cat xcode/omim.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: "build/Build/Products/Release-iphonesimulator/Organic Maps.app"
