@@ -26,6 +26,8 @@
     /// being walked. A run takes its opacity from the layer that draws it, since a transition can
     /// fade that layer through Core Animation without the display list saying so.
     private var swiftUIRunLayers: [SwiftUIRunLayer] = []
+    /// How many SwiftUI hosts enclose the layer being walked.
+    private var swiftUIHostDepth = 0
 
     struct SwiftUIRunLayer {
       let frame: CGRect
@@ -183,6 +185,7 @@
       visited.removeAll(keepingCapacity: true)
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
+      swiftUIHostDepth = 0
 
       for window in windows {
         if config.recordsTouches {
@@ -302,19 +305,21 @@
         groupStack.append(groups.count - 1)
         pushedGroups += 1
       }
-      let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget) : nil } ?? []
+      let hostsSwiftUI = view.map(Self.isSwiftUIHost) ?? false
+      let swiftUIRuns = view.flatMap { hostsSwiftUI ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget) : nil } ?? []
       let mark = swiftUITextFrames.count
       let layerMark = swiftUIRunLayers.count
-      let wireframeMark = wireframes.count
       let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
       swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
+      if hostsSwiftUI { swiftUIHostDepth += 1 }
       for sublayer in sublayers {
         walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
       }
+      if hostsSwiftUI { swiftUIHostDepth -= 1 }
       swiftUITextFrames.removeSubrange(mark...)
       if let view, !swiftUIRuns.isEmpty {
         drawSwiftUIRuns(swiftUIRuns, of: view, origin: frame.origin, clip: childClip, opacity: opacity,
-                        layers: swiftUIRunLayers[layerMark...], drawnSince: wireframeMark)
+                        layers: swiftUIRunLayers[layerMark...])
       }
     }
 
@@ -356,7 +361,8 @@
         fill = color
       }
       guard fill != nil || border?.isVisible == true else { return }
-      append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill,
+      let drawn = swiftUIHostDepth > 0 && !(owner is UIView) ? Self.keepingHairline(frame) : frame
+      append(.shape, for: owner, slot: 0, frame: drawn, clip: clip, opacity: opacity, background: fill,
              borderColor: border, borderWidth: borderWidth, cornerRadius: Double(layer.cornerRadius))
     }
 
@@ -426,11 +432,10 @@
 
     /// Text and image runs from a SwiftUI host's display list, painted above the host's layers.
     private func drawSwiftUIRuns(_ runs: [SwiftUIDisplayList.Run], of host: UIView, origin: CGPoint, clip: CGRect,
-                                 opacity: Double, layers: ArraySlice<SwiftUIRunLayer>, drawnSince wireframeMark: Int) {
+                                 opacity: Double, layers: ArraySlice<SwiftUIRunLayer>) {
       let hostDrawsImageLayers = layers.contains(where: \.drawsImage)
       let hostDrawsTextLayers = layers.contains { !$0.drawsImage }
       let hostId = identifier(of: host)
-      let layersDrawn = wireframes.count
       var used = Set<Int64>()
       for (index, run) in runs.enumerated() {
         var id = Self.swiftUIRunIdBase | hostId << 32 | (run.key & 0xFFFF_FFFF)
@@ -442,16 +447,6 @@
         if case let .glassTint(tint, radius) = run.content {
           append(.shape, id: id, frame: frame, clip: clip, opacity: opacity * run.opacity,
                  background: Self.color(tint.resolvedColor(with: host.traitCollection).cgColor), cornerRadius: Double(radius))
-          continue
-        }
-        if case let .fill(color) = run.content {
-          let rect = Self.rect(frame)
-          guard SwiftUIDisplayList.isHairline(frame),
-                !wireframes[wireframeMark ..< layersDrawn].contains(where: { Self.keepsLine($0.wireframe, near: rect) })
-          else { continue }
-          let onePointThick = frame.insetBy(dx: min(0, (frame.width - 1) / 2), dy: min(0, (frame.height - 1) / 2))
-          append(.shape, id: id, frame: onePointThick, clip: clip, opacity: opacity * run.opacity,
-                 background: Self.color(color.resolvedColor(with: host.traitCollection).cgColor))
           continue
         }
         let isImage = run.text == nil
@@ -467,7 +462,7 @@
         case let .image(image, tint):
           let index = append(.image, id: id, frame: frame, clip: clip, opacity: runOpacity)
           if config.privacy.images == .content, let index { images[index] = swiftUIImage(image, tint: tint) }
-        case .glassTint, .fill:
+        case .glassTint:
           continue
         }
       }
@@ -665,13 +660,11 @@
     /// numbers no player can lay out.
     private static let maximumDrawableExtent: CGFloat = 1e7
 
-    /// Whether a layer already drew this line thick enough to survive rounding to whole points.
-    private static func keepsLine(_ wireframe: Wireframe, near rect: ReplayRect) -> Bool {
-      wireframe.kind == .shape && min(wireframe.frame.width, wireframe.frame.height) >= 1 && isClose(wireframe.frame, rect)
-    }
-
-    private static func isClose(_ a: ReplayRect, _ b: ReplayRect) -> Bool {
-      abs(a.x - b.x) <= 1 && abs(a.y - b.y) <= 1 && abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+    /// A line thinner than a point, such as a SwiftUI `Divider`'s layers, widened to one point so that
+    /// rounding to whole points keeps it.
+    private static func keepingHairline(_ frame: CGRect) -> CGRect {
+      guard min(frame.width, frame.height) < 1, max(frame.width, frame.height) > 2 else { return frame }
+      return frame.insetBy(dx: min(0, (frame.width - 1) / 2), dy: min(0, (frame.height - 1) / 2))
     }
 
     private static func isDrawable(_ frame: CGRect) -> Bool {

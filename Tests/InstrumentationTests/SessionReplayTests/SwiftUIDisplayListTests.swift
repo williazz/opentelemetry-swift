@@ -106,27 +106,6 @@
     }
 
     @MainActor
-    func testReadsADividerAsAFill() throws {
-      let host = UIHostingController(rootView: VStack(spacing: 12) {
-        Text("Above")
-        Divider()
-        Text("Below")
-      }.padding(32))
-      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-      window.rootViewController = host
-      window.isHidden = false
-      defer { window.isHidden = true }
-
-      let fills = read(host, budgetPerCall: 1, until: 3).texts.compactMap { run -> CGRect? in
-        if case .fill = run.content { return run.frame }
-        return nil
-      }
-
-      let divider = try XCTUnwrap(fills.first { $0.height <= 1 })
-      XCTAssertEqual(divider.width, 390 - 64, accuracy: 1)
-    }
-
-    @MainActor
     func testCapturesADividerAsAHairlineShapeWithItsOverlayOnTop() throws {
       let host = UIHostingController(rootView: VStack(spacing: 12) {
         Text("Above")
