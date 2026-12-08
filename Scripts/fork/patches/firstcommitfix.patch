@@ -1,0 +1,30 @@
+From 0628485f565d328c155be66ae2fb143c9b674c4e Mon Sep 17 00:00:00 2001
+From: williazz <billy@revyl.ai>
+Date: Tue, 8 Dec 2026 00:11:46 +0000
+Subject: [PATCH] fix(fork): import the shared first-frame reader in
+ firstcommitreader
+
+feat(screen) moves FirstFrameReader and FirstFrameRead into
+InstrumentationCommon for the screen and launch instrumentations to
+share. fix(applaunch)'s new FirstCommitReader conforms to them from
+AppLaunch's own module, so on the stack it no longer finds them. Import
+InstrumentationCommon there.
+---
+ Sources/Instrumentation/AppLaunch/Core/FirstCommitReader.swift | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Sources/Instrumentation/AppLaunch/Core/FirstCommitReader.swift b/Sources/Instrumentation/AppLaunch/Core/FirstCommitReader.swift
+index 4db86464..e0eae48d 100644
+--- a/Sources/Instrumentation/AppLaunch/Core/FirstCommitReader.swift
++++ b/Sources/Instrumentation/AppLaunch/Core/FirstCommitReader.swift
+@@ -5,6 +5,7 @@
+ 
+ #if canImport(Darwin)
+   import Foundation
++  import InstrumentationCommon
+ 
+   /// Reads the end of the first Core Animation commit after the app enters the foreground. UIKit
+   /// commits that frame before it returns from handling the event that brought the app to the
+-- 
+2.56.1
+
