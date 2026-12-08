@@ -10,6 +10,8 @@ export interface WireframeText {
   c?: string;
   s?: number;
   b?: 1;
+  /** CSS font weight, 100 to 900; overrides `b` when present. */
+  wt?: number;
   a?: "l" | "c" | "r";
   top?: 1;
   ln?: number;

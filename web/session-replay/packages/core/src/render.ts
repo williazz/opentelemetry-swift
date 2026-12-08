@@ -44,7 +44,8 @@ const FAMILIES: Record<NonNullable<WireframeText["ff"]>, string> = {
 };
 
 function font(t: WireframeText, size: number): string {
-  return `${t.b ? "600 " : ""}${size}px ${(t.ff && FAMILIES[t.ff]) || FONT}`;
+  const weight = t.wt ?? (t.b ? 600 : undefined);
+  return `${weight ? `${weight} ` : ""}${size}px ${(t.ff && FAMILIES[t.ff]) || FONT}`;
 }
 
 /** Converts `RRGGBB` or `RRGGBBAA` hex into a CSS colour. */
