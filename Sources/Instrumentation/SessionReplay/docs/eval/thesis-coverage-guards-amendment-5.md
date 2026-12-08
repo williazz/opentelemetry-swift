@@ -47,7 +47,9 @@ The 2-per-walk cap still bounds it.
 
 - **Purpose:** confirm that drawn bitmaps arriving a few walks late still improve the coverage app.
 - **Arms:** base is the fix-2 coverage build (0c85f438), as in round cb3. New is
-  `dev/session-replay-coverage-fix3` with the optimised fix 3 merged in.
+  `dev/session-replay-coverage-fix3o` at 9b020b21: the cb3 coverage head be3bae17 plus a cherry-pick
+  of 3fd76c0b. Merging the fix branch instead would also bring in 91 files of newer upstream work, so
+  the cherry-pick keeps the delta to the render limits alone.
 - **Runs:** n = 10 per arm, the cb3 tours, fresh run names (`cb3o*`), seed 51697.
 - **Scorer:** the session-correct scorer 0175476a.
 - **Gate:** the cb3 primary (the thesis-coverage-bitmaps.md components) has a CI upper bound below 0.
