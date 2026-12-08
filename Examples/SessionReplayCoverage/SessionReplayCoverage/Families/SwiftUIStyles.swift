@@ -158,16 +158,16 @@ enum SwiftUIStylesFamily: CoverageFamily {
                                   "AccessoryCircularCapacityGaugeStyle", "AccessoryLinearGaugeStyle", "AccessoryLinearCapacityGaugeStyle"],
                      states: [CoverageState("initial"), suiaDark()]) {
         hosting(SampleGrid("Gauge styles", [
-          SUISample("DefaultGaugeStyle#default", "automatic", height: 70) { StyleSamples.gauge.gaugeStyle(.automatic) },
-          SUISample("LinearCapacityGaugeStyle#default", "linearCapacity", height: 70) {
+          SUISample("DefaultGaugeStyle#default", "automatic", height: 90) { StyleSamples.gauge.gaugeStyle(.automatic) },
+          SUISample("LinearCapacityGaugeStyle#default", "linearCapacity", height: 90) {
             StyleSamples.gauge.gaugeStyle(.linearCapacity).suiaCoverage("gaugeStyle#linearCapacity")
           },
           SUISample("AccessoryCircularGaugeStyle#default", "accessoryCircular", height: 80) { StyleSamples.gauge.gaugeStyle(.accessoryCircular) },
           SUISample("AccessoryCircularCapacityGaugeStyle#default", "accessoryCircularCapacity", height: 80) {
             StyleSamples.gauge.gaugeStyle(.accessoryCircularCapacity).tint(.green)
           },
-          SUISample("AccessoryLinearGaugeStyle#default", "accessoryLinear", height: 60) { StyleSamples.gauge.gaugeStyle(.accessoryLinear) },
-          SUISample("AccessoryLinearCapacityGaugeStyle#default", "accessoryLinearCapacity", height: 60) {
+          SUISample("AccessoryLinearGaugeStyle#default", "accessoryLinear", height: 70) { StyleSamples.gauge.gaugeStyle(.accessoryLinear) },
+          SUISample("AccessoryLinearCapacityGaugeStyle#default", "accessoryLinearCapacity", height: 70) {
             StyleSamples.gauge.gaugeStyle(.accessoryLinearCapacity)
           },
           SUISample("AccessoryCircularGaugeStyle#gradient", "accessoryCircular, gradient", height: 80) {
@@ -327,12 +327,12 @@ enum SwiftUIStylesFamily: CoverageFamily {
                      components: ["ArrangementView", "AutomaticArrangementViewStyle", "OverlayArrangementViewStyle", "SplitArrangementViewStyle"],
                      states: [CoverageState("initial"), suiaDark()]) {
         hosting(SampleGrid("ArrangementView styles (iOS 27.1)", [
-          SUISample("AutomaticArrangementViewStyle#default", "automatic", full: true, height: 160) {
+          SUISample("AutomaticArrangementViewStyle#default", "automatic", full: true, height: 130) {
             StyleSamples.arrangement(.automatic).suiaCoverage("ArrangementView#automatic")
           },
-          SUISample("OverlayArrangementViewStyle#default", "overlay", full: true, height: 160) { StyleSamples.arrangement(.overlay) },
-          SUISample("SplitArrangementViewStyle#default", "split", full: true, height: 160) { StyleSamples.arrangement(.split) },
-          SUISample("SplitArrangementViewStyle#vertical", "split, vertical axis", full: true, height: 200) { StyleSamples.arrangement(.splitVertical) },
+          SUISample("OverlayArrangementViewStyle#default", "overlay", full: true, height: 130) { StyleSamples.arrangement(.overlay) },
+          SUISample("SplitArrangementViewStyle#default", "split", full: true, height: 130) { StyleSamples.arrangement(.split) },
+          SUISample("SplitArrangementViewStyle#vertical", "split, vertical axis", full: true, height: 170) { StyleSamples.arrangement(.splitVertical) },
         ]))
       },
       CoverageScreen(id: "swiftui.styles.sign-in-with-apple", components: ["signInWithAppleButtonStyle(_:)"],

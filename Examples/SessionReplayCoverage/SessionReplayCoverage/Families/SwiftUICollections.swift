@@ -362,7 +362,7 @@ enum CollectionSamples {
   static let colors: [Color] = [.red, .orange, .yellow, .green, .blue, .purple]
   static let symbols = ["house", "star", "heart", "bell", "gear", "person", "cloud", "bolt", "leaf"]
   static let letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
-  static let swipeRowY: Double = 640
+  static let swipeRowY: Double = 806
 
   struct Node: Identifiable {
     let name: String
@@ -622,7 +622,7 @@ private struct ScrollPositionScreen: View {
         ScrollView {
           LazyVStack(spacing: 6) {
             ForEach(0 ..< 40) { index in
-              Text("Row \(index)").frame(maxWidth: .infinity, minHeight: 30).background(CollectionSamples.colors[index % 6].opacity(0.3))
+              Text("Row \(index)").frame(maxWidth: .infinity, minHeight: 30).background(CollectionSamples.colors[index % 6].opacity(0.3)).id(index)
             }
           }
           .scrollTargetLayout()
@@ -677,6 +677,7 @@ private struct PagingScreen: View {
               RoundedRectangle(cornerRadius: 14).fill(CollectionSamples.colors[index].gradient).padding(.horizontal, 6)
                 .overlay { Text("Page \(index + 1)").font(.title.bold()).foregroundStyle(.white) }
                 .containerRelativeFrame(.horizontal)
+                .id(index)
             }
           }
           .scrollTargetLayout()
@@ -691,6 +692,7 @@ private struct PagingScreen: View {
             ForEach(0 ..< 8) { index in
               RoundedRectangle(cornerRadius: 12).fill(CollectionSamples.colors[index % 6].opacity(0.6)).frame(width: 240)
                 .overlay { Text("Card \(index + 1)").font(.title2.bold()) }
+                .id(index)
             }
           }
           .scrollTargetLayout()

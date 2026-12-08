@@ -103,7 +103,7 @@ enum SwiftUITextFamily: CoverageFamily {
                      states: [CoverageState("initial"), suiaLargeType()]) {
         hosting(SampleGrid("Text layout", [
           SUISample("lineLimit#2", "lineLimit 2", height: 60) { Text(TextSamples.long).lineLimit(2) },
-          SUISample("lineLimit#reservesSpace", "lineLimit 3, reservesSpace", height: 60) {
+          SUISample("lineLimit#reservesSpace", "lineLimit 3, reservesSpace", height: 80) {
             Text("Short").lineLimit(3, reservesSpace: true).border(.orange)
           },
           SUISample("lineSpacing#12", "lineSpacing 12", height: 80) { Text("One\nTwo\nThree").lineSpacing(12) },
@@ -236,9 +236,10 @@ private struct TextInputScreen: View {
         TextEditor(text: $editor).scrollContentBackground(.hidden).background(.yellow.opacity(0.3)).font(.callout)
       },
       SUISample("focused#field", "focus follows the state", full: true, height: 30) {
-        Text(focus.map { "Focused: \($0)" } ?? "Nothing focused").foregroundStyle(.secondary)
+        Text(focus.map { "Focused: " + String(describing: $0) } ?? "Nothing focused").foregroundStyle(.secondary)
       },
     ])
+    .ignoresSafeArea(.keyboard)
     .onChange(of: step, initial: true) { _, value in
       focus = [nil, .name, .notes, .password][min(value, 3)]
     }

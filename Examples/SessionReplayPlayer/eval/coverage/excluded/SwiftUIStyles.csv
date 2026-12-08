@@ -1,0 +1,12 @@
+component,reason,note
+navigationSplitViewStyle(_:),not-iphone,"NavigationSplitView collapses to a stack on iPhone, so the style has no effect"
+AutomaticNavigationSplitViewStyle,not-iphone,"NavigationSplitView collapses to a stack on iPhone, so the style has no effect"
+BalancedNavigationSplitViewStyle,not-iphone,"NavigationSplitView collapses to a stack on iPhone, so the style has no effect"
+ProminentDetailNavigationSplitViewStyle,not-iphone,"NavigationSplitView collapses to a stack on iPhone, so the style has no effect"
+tabViewStyle(_:),other-family,SwiftUINavigation: TabView styles belong with TabView
+DefaultTabViewStyle,other-family,SwiftUINavigation: TabView styles belong with TabView
+PageTabViewStyle,other-family,SwiftUINavigation: TabView styles belong with TabView
+SidebarAdaptableTabViewStyle,other-family,SwiftUINavigation: TabView styles belong with TabView
+TabBarOnlyTabViewStyle,other-family,SwiftUINavigation: TabView styles belong with TabView
+indexViewStyle(_:),other-family,SwiftUINavigation: TabView styles belong with TabView
+PageIndexViewStyle,other-family,SwiftUINavigation: TabView styles belong with TabView

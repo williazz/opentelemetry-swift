@@ -258,9 +258,15 @@ enum SwiftUIControlsFamily: CoverageFamily {
                      states: [CoverageState("initial"),
                               CoverageState("share-sheet", hold: 5) { controller in
                                 let sheet = UIActivityViewController(activityItems: [URL(string: "https://example.com")!], applicationActivities: nil)
-                                controller.present(sheet, animated: true) { sheet.view.coverage("ShareLink#sheet") }
+                                controller.present(sheet, animated: true) {
+                                  let presented = sheet.presentationController?.presentedView ?? sheet.view!
+                                  Coverage.mark(rect: presented.convert(presented.bounds, to: nil), "ShareLink#sheet")
+                                }
                               },
-                              CoverageState("dismissed") { $0.presentedViewController?.dismiss(animated: false) },
+                              CoverageState("dismissed") { controller in
+                                Coverage.mark(rect: nil, "ShareLink#sheet")
+                                controller.presentedViewController?.dismiss(animated: false)
+                              },
                               suiaDark()]) {
         hosting(SampleGrid("ShareLink, PasteButton, RenameButton", [
           SUISample("ShareLink#default", "url", height: 40) { ShareLink(item: URL(string: "https://example.com")!) },
@@ -305,7 +311,7 @@ enum ControlSamples {
   static var january: Range<Date> {
     let calendar = ControlSamples.calendar
     let start = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1))!
-    return start ..< calendar.date(from: DateComponents(year: 2026, month: 2, day: 1))!
+    return start ..< calendar.date(from: DateComponents(year: 2026, month: 1, day: 31, hour: 12))!
   }
 
   static var dates: Set<DateComponents> {

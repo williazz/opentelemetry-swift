@@ -1,0 +1,3 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+ButtonRole,SwiftUI,feature,SwiftUIControls,buttons,15.0,,https://developer.apple.com/documentation/swiftui/buttonrole
+disabled(_:),SwiftUI,feature,SwiftUIControls,controls,13.0,,https://developer.apple.com/documentation/swiftui/view/disabled(_:)
