@@ -15,6 +15,8 @@
   diff there. For each screen seen in at least 3 kept runs of each arm, the screen effect is the
   median over new runs minus the median over base runs; the app effect is the median of the screen
   effects.
+- Named screens (--screen, amendment 4): that screen's effect alone, new median minus base median
+  over the kept runs that reach it, with the same bootstrap.
 - lag p50, main-thread ms per minute, bytes per minute: per-run values, new median minus base median.
 - CIs: 95 % percentile bootstrap, 10,000 resamples of runs with replacement within each arm, every
   statistic recomputed from the resampled runs.
@@ -81,8 +83,18 @@ def median_effect(base: list[float], new: list[float]) -> float | None:
     return statistics.median(new) - statistics.median(base)
 
 
-def effects(base: list[dict], new: list[dict]) -> dict[str, float | None]:
+def screen_effect(base: list[dict[str, float]], new: list[dict[str, float]], screen: str) -> float | None:
+    b = [r[screen] for r in base if screen in r]
+    n = [r[screen] for r in new if screen in r]
+    if len(b) < MIN_RUNS_PER_SCREEN or len(n) < MIN_RUNS_PER_SCREEN:
+        return None
+    return statistics.median(n) - statistics.median(b)
+
+
+def effects(base: list[dict], new: list[dict], screens: tuple[str, ...] = ()) -> dict[str, float | None]:
     out = {"pixel_diff_per_screen": per_screen_effect([r["screens"] for r in base], [r["screens"] for r in new])}
+    for s in screens:
+        out[f"pixel_diff_screen:{s}"] = screen_effect([r["screens"] for r in base], [r["screens"] for r in new], s)
     for k in COST_KEYS:
         out[k] = median_effect([r[k] for r in base if k in r], [r[k] for r in new if k in r])
     return out
@@ -96,7 +108,9 @@ def main() -> None:
     p.add_argument("--new", default="new")
     p.add_argument("--seed", type=int, default=49686)
     p.add_argument("--out", type=Path)
+    p.add_argument("--screen", action="append", default=[], help="also report this screen's own effect and CI")
     a = p.parse_args()
+    screens = tuple(a.screen)
 
     runs: dict[str, list[dict]] = {a.base: [], a.new: []}
     excluded: dict[str, list[str]] = {a.base: [], a.new: []}
@@ -112,11 +126,11 @@ def main() -> None:
                                      **{k: float(row[k]) for k in COST_KEYS if row.get(k)}})
 
     base, new = runs[a.base], runs[a.new]
-    point = effects(base, new)
+    point = effects(base, new, screens)
     rng = random.Random(a.seed)
     samples: dict[str, list[float]] = {k: [] for k in point}
     for _ in range(10_000):
-        for k, v in effects([rng.choice(base) for _ in base], [rng.choice(new) for _ in new]).items():
+        for k, v in effects([rng.choice(base) for _ in base], [rng.choice(new) for _ in new], screens).items():
             if v is not None:
                 samples[k].append(v)
     result = {"n": {a.base: len(base), a.new: len(new)}, "excluded": excluded,

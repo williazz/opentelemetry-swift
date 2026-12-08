@@ -299,3 +299,12 @@ def test_guard_screens_match_motion_by_video_pts_and_split_keyboard_frames():
     assert screens == {"start": 0.01, "connect": 0.2, "connect+keyboard": 0.6}
     assert known == ["connect", "start"]
     assert share == 1.0
+
+
+def test_named_screen_effect_needs_three_runs_per_arm():
+    base = [{"connect": 0.30}, {"connect": 0.31}, {"connect": 0.32}, {"home": 0.1}]
+    new = [{"connect": 0.33}, {"connect": 0.35}, {"connect": 0.34}]
+    assert abs(guard_compare.screen_effect(base, new, "connect") - 0.03) < 1e-12
+    assert guard_compare.screen_effect(base, new, "home") is None
+    out = guard_compare.effects([{"screens": r} for r in base], [{"screens": r} for r in new], ("connect",))
+    assert abs(out["pixel_diff_screen:connect"] - 0.03) < 1e-12
