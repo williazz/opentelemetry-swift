@@ -106,6 +106,47 @@
     }
 
     @MainActor
+    func testReadsADividerAsAFill() throws {
+      let host = UIHostingController(rootView: VStack(spacing: 12) {
+        Text("Above")
+        Divider()
+        Text("Below")
+      }.padding(32))
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+
+      let fills = read(host, budgetPerCall: 1, until: 3).texts.compactMap { run -> CGRect? in
+        if case .fill = run.content { return run.frame }
+        return nil
+      }
+
+      let divider = try XCTUnwrap(fills.first { $0.height <= 1 })
+      XCTAssertEqual(divider.width, 390 - 64, accuracy: 1)
+    }
+
+    @MainActor
+    func testCapturesADividerAsAHairlineShapeWithItsOverlayOnTop() throws {
+      let host = UIHostingController(rootView: VStack(spacing: 12) {
+        Text("Above")
+        Divider().overlay(Color(red: 1, green: 0, blue: 0))
+        Text("Below")
+      }.padding(32))
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 4)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let shapes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+        .filter { $0.kind == .shape && $0.frame.height <= 1 && $0.frame.width > 300 }
+
+      XCTAssertEqual(shapes.last?.background, ReplayColor(red: 255, green: 0, blue: 0))
+    }
+
+    @MainActor
     func testAnOpacityEffectFadesTheRunsInside() throws {
       let host = UIHostingController(rootView: VStack {
         Text("Opaque")

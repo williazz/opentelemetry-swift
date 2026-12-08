@@ -24,6 +24,8 @@
         case image(CGImage, tint: UIColor?)
         /// The tint of a Liquid Glass effect, drawn over the glass's untinted material.
         case glassTint(UIColor, cornerRadius: CGFloat)
+        /// A rectangle filled with one colour, such as a `Divider` or a `Color` view.
+        case fill(UIColor)
       }
 
       /// In the hosting view's coordinates as the display list placed it, which misses the scroll
@@ -227,6 +229,8 @@
           run = .text(text)
         } else if kind.label == "image", let image = unwrap(kind.value).flatMap(graphicsImage) {
           run = image
+        } else if kind.label == "color", let color = color(from: String(describing: kind.value)) {
+          run = .fill(color)
         } else {
           return
         }

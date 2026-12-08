@@ -305,6 +305,7 @@
       let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget) : nil } ?? []
       let mark = swiftUITextFrames.count
       let layerMark = swiftUIRunLayers.count
+      let wireframeMark = wireframes.count
       let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
       swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {
@@ -313,7 +314,7 @@
       swiftUITextFrames.removeSubrange(mark...)
       if let view, !swiftUIRuns.isEmpty {
         drawSwiftUIRuns(swiftUIRuns, of: view, origin: frame.origin, clip: childClip, opacity: opacity,
-                        layers: swiftUIRunLayers[layerMark...])
+                        layers: swiftUIRunLayers[layerMark...], drawnSince: wireframeMark)
       }
     }
 
@@ -387,7 +388,9 @@
         let tint = image.isSymbolImage ? Self.color(imageView.tintColor.cgColor) : nil
         let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
-        if config.privacy.images == .content, let index { images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : image }
+        if config.privacy.images == .content, let index {
+          images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : shownFrame(of: imageView, image: image) ?? image
+        }
       case let effect as UIVisualEffectView where effect.effect != nil:
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
@@ -425,10 +428,11 @@
 
     /// Text and image runs from a SwiftUI host's display list, painted above the host's layers.
     private func drawSwiftUIRuns(_ runs: [SwiftUIDisplayList.Run], of host: UIView, origin: CGPoint, clip: CGRect,
-                                 opacity: Double, layers: ArraySlice<SwiftUIRunLayer>) {
+                                 opacity: Double, layers: ArraySlice<SwiftUIRunLayer>, drawnSince wireframeMark: Int) {
       let hostDrawsImageLayers = layers.contains(where: \.drawsImage)
       let hostDrawsTextLayers = layers.contains { !$0.drawsImage }
       let hostId = identifier(of: host)
+      let layersDrawn = wireframes.count
       var used = Set<Int64>()
       for (index, run) in runs.enumerated() {
         var id = Self.swiftUIRunIdBase | hostId << 32 | (run.key & 0xFFFF_FFFF)
@@ -440,6 +444,16 @@
         if case let .glassTint(tint, radius) = run.content {
           append(.shape, id: id, frame: frame, clip: clip, opacity: opacity * run.opacity,
                  background: Self.color(tint.resolvedColor(with: host.traitCollection).cgColor), cornerRadius: Double(radius))
+          continue
+        }
+        if case let .fill(color) = run.content {
+          // Runs paint above the host's layers, so only a hairline, which nothing draws over, is safe to add.
+          let rect = Self.rect(frame)
+          guard min(frame.width, frame.height) <= 2,
+                !wireframes[wireframeMark ..< layersDrawn].contains(where: { $0.wireframe.kind == .shape && Self.isClose($0.wireframe.frame, rect) })
+          else { continue }
+          append(.shape, id: id, frame: frame, clip: clip, opacity: opacity * run.opacity,
+                 background: Self.color(color.resolvedColor(with: host.traitCollection).cgColor))
           continue
         }
         let isImage = run.text == nil
@@ -455,10 +469,23 @@
         case let .image(image, tint):
           let index = append(.image, id: id, frame: frame, clip: clip, opacity: runOpacity)
           if config.privacy.images == .content, let index { images[index] = swiftUIImage(image, tint: tint) }
-        case .glassTint:
+        case .glassTint, .fill:
           continue
         }
       }
+    }
+
+    /// The frame an animating image view shows: views such as SDWebImage's `SDAnimatedImageView` set each
+    /// frame as their layer's contents and leave `image` at the first frame.
+    private func shownFrame(of imageView: UIImageView, image: UIImage) -> UIImage? {
+      guard image.renderingMode != .alwaysTemplate, let contents = imageView.layer.contents,
+            CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return nil }
+      let bitmap = contents as! CGImage
+      guard bitmap !== image.cgImage else { return nil }
+      if let box = swiftUIImages.object(forKey: bitmap), box.tint == nil { return box.image }
+      let shown = UIImage(cgImage: bitmap, scale: image.scale, orientation: image.imageOrientation)
+      swiftUIImages.setObject(SwiftUIImageBox(tint: nil, image: shown), forKey: bitmap)
+      return shown
     }
 
     /// One `UIImage` per bitmap and tint, so the encoder's cache recognises an image it already sent.
@@ -495,7 +522,7 @@
         colorRuns.append(ReplayText.ColorRun(start: range.location, length: range.length, color: runColor))
       }
       let text = ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
-                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold), weight: Self.weight(of: font),
                             alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
                             isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
                             colorRuns: colorRuns)
@@ -531,6 +558,18 @@
 
     /// The generic family of a font, from its stylistic class and traits. The font's name is read on
     /// the device only to recognise the system's rounded design, which has no trait of its own.
+    /// The font's CSS weight from its weight trait, `nil` when regular or when the font has none.
+    static func weight(of font: UIFont) -> Int? {
+      guard let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any],
+            let value = (traits[.weight] as? NSNumber)?.doubleValue else { return nil }
+      let scale: [(weight: UIFont.Weight, css: Int)] = [
+        (.ultraLight, 100), (.thin, 200), (.light, 300), (.regular, 400), (.medium, 500), (.semibold, 600), (.bold, 700),
+        (.heavy, 800), (.black, 900),
+      ]
+      let nearest = scale.min { abs(Double($0.weight.rawValue) - value) < abs(Double($1.weight.rawValue) - value) }!
+      return nearest.css == 400 ? nil : nearest.css
+    }
+
     static func family(of font: UIFont) -> ReplayText.Family? {
       let traits = font.fontDescriptor.symbolicTraits
       if traits.contains(.traitMonoSpace) { return .mono }
@@ -581,7 +620,7 @@
                             lines: Int = 1) {
       let resolved = color?.resolvedColor(with: view.traitCollection)
       let text = ReplayText(value: value, color: resolved.flatMap { Self.color($0.cgColor) }, fontSize: Double(font.pointSize),
-                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold), weight: Self.weight(of: font),
                             alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines,
                             family: Self.family(of: font))
       append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, text: text, role: role)
@@ -626,6 +665,10 @@
     /// Core Animation draws nothing for a layer as large as `CGRect.infinite`, and its edges are
     /// numbers no player can lay out.
     private static let maximumDrawableExtent: CGFloat = 1e7
+
+    private static func isClose(_ a: ReplayRect, _ b: ReplayRect) -> Bool {
+      abs(a.x - b.x) <= 1 && abs(a.y - b.y) <= 1 && abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+    }
 
     private static func isDrawable(_ frame: CGRect) -> Bool {
       [frame.minX, frame.minY, frame.maxX, frame.maxY].allSatisfy { $0.isFinite && abs($0) < maximumDrawableExtent }

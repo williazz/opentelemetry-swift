@@ -241,6 +241,7 @@ enum ReplayEncoder {
     if let color = text.color { json.key("c"); json.string(color.hex) }
     json.key("s"); json.number(text.fontSize)
     if text.isBold { json.key("b"); json.int(1) }
+    if let weight = text.weight { json.key("wt"); json.int(Int64(weight)) }
     if text.alignment != .left { json.key("a"); json.string(text.alignment.rawValue) }
     if text.isTopAligned { json.key("top"); json.int(1) }
     if text.maximumLines != 1 { json.key("ln"); json.int(text.maximumLines) }
