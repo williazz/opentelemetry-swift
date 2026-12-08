@@ -1,0 +1,15 @@
+{
+ "repo": "https://github.com/leather-io/mono.git",
+ "commit": "37a97f27534c618d20f9e64ce7ab771bd58bf158",
+ "tag": "@leather.io/mobile-v2.111.0",
+ "app_path": "apps/mobile",
+ "architecture": "React Native 0.81.5, New Architecture (Fabric), Expo SDK 54, Expo Router, pnpm/turbo monorepo",
+ "app_store_url": "https://apps.apple.com/us/app/leather-bitcoin-defi-wallet/id6499127775",
+ "app_store_version": "2.111.0",
+ "license": {
+  "spdx": "MIT",
+  "url": "https://github.com/leather-io/mono/blob/37a97f27534c618d20f9e64ce7ab771bd58bf158/LICENSE"
+ },
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
