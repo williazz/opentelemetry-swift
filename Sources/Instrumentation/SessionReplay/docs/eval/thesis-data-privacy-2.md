@@ -42,3 +42,15 @@ The first batch (`wfb`) found no divider in any `fix` run. Its trace showed that
 doesn't read are `shape` and `platformView`, so SwiftUI's `Divider` is a shape item. 86fa4412 adds shape fills. The
 second batch, `wfc` (seed 50500), runs `fix2`, that build, 12 times beside 6 more `b6` runs. The f, g and h rules
 and the guards apply to `fix2` against the pooled `b6` runs (18), unchanged.
+
+## Amendment 2, before the third batch
+
+`wfc` results:
+- h passed: 9 of 9 runs that showed the title carried `wt` 700.
+- g passed its rule: median 5 frames.
+- f failed again. The frame builder snaps frames to whole points, so the 0.33 pt divider rounded to zero height and was dropped.
+- g also broke the bytes guard: replay bytes per minute rose from about 420 k to about 930 k, because every GIF frame a walk saw went out as a resource.
+
+Two fixes follow. 0dcbc086 keeps a non-empty side at one point or more when rounding. b40a3fce lets each animating view send a new frame at most once a second.
+
+The third batch is `wfd` (seed 50600): `fix3`, that build, 12 times, beside 6 more `b6` runs. The rules and guards are unchanged, against the pooled `b6` runs (24).
