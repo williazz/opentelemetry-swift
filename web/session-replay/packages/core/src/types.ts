@@ -29,6 +29,20 @@ export interface WireframeGradient {
   p?: [x0: number, y0: number, x1: number, y1: number];
 }
 
+/**
+ * A path a shape draws instead of its rectangle: SVG path data (`M`, `L`, `Q`, `C`, `Z`, absolute) in points from
+ * the frame's origin, fill and stroke as `RRGGBB[AA]`, line width, dash pattern and the even-odd rule. `d` is absent
+ * when privacy hid the path or it was too long; the shape's `bg` then stands in.
+ */
+export interface WireframePath {
+  d?: string;
+  fc?: string;
+  sc?: string;
+  lw?: number;
+  dp?: number[];
+  eo?: 1;
+}
+
 export interface Wireframe {
   id: number;
   k: WireframeKind;
@@ -44,6 +58,8 @@ export interface Wireframe {
   lb?: string;
   /** A gradient drawn over `bg`, which then only stands in for players that can't draw it. */
   gr?: WireframeGradient;
+  /** A path drawn instead of the rectangle; `bg` then only stands in for players that can't draw it. */
+  pa?: WireframePath;
   /** Rotation in radians about the frame's centre, set by a declared `transform.rotation` animation. */
   rot?: number;
 }

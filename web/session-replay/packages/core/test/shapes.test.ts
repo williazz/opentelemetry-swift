@@ -48,3 +48,26 @@ describe("shapes", () => {
     expect(render([plain]).at(50, 20)).toEqual([0x33, 0x66, 0x99, 255]);
   });
 });
+
+describe("paths", () => {
+  it("strokes a path from the frame's origin instead of filling the rectangle", () => {
+    const { at } = render([{ id: 1, k: "s", f: [10, 0, 80, 40], bg: "ff0000", pa: { d: "M0 20L80 20", sc: "0000ff", lw: 4 } }]);
+    expect(at(50, 20).slice(0, 3)).toEqual([0, 0, 255]);
+    expect(at(50, 5).slice(0, 3)).toEqual([255, 255, 255]);
+  });
+
+  it("fills a path with curves under the even-odd rule", () => {
+    const ring = "M0 0L40 0L40 40L0 40ZM10 10L30 10L30 30L10 30Z";
+    const evenOdd = render([{ id: 1, k: "s", f: [0, 0, 40, 40], pa: { d: ring, fc: "000000", eo: 1 } }], 40, 40);
+    expect(evenOdd.at(20, 20).slice(0, 3)).toEqual([255, 255, 255]);
+    expect(evenOdd.at(5, 5).slice(0, 3)).toEqual([0, 0, 0]);
+    const curve = render([{ id: 1, k: "s", f: [0, 0, 40, 40], pa: { d: "M0 40Q20 -40 40 40C30 40 10 40 0 40Z", fc: "000000" } }], 40, 40);
+    expect(curve.at(20, 30).slice(0, 3)).toEqual([0, 0, 0]);
+    expect(curve.at(2, 2).slice(0, 3)).toEqual([255, 255, 255]);
+  });
+
+  it("draws the stand-in rectangle when privacy removed the path data", () => {
+    const { at } = render([{ id: 1, k: "s", f: [0, 0, 40, 40], bg: "ff0000", pa: { fc: "ff0000" } }], 40, 40);
+    expect(at(20, 20).slice(0, 3)).toEqual([255, 0, 0]);
+  });
+});
