@@ -129,6 +129,16 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""up":[{"id":1,"gr":null}]"#))
   }
 
+  func testAPathIsSentWithItsDataFillStrokeDashAndRule() {
+    var curve = shape(1, 0, 0, 100, 40)
+    curve.path = ReplayPath(d: "M0 0Q50 40 100 0Z", fill: ReplayColor(red: 255, green: 0, blue: 0),
+                            stroke: ReplayColor(red: 0, green: 0, blue: 255, alpha: 128), lineWidth: 2.5, dash: [4, 2], evenOdd: true)
+
+    let json = ReplayEncoder.snapshot(frame([curve]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""pa":{"d":"M0 0Q50 40 100 0Z","fc":"ff0000","sc":"0000ff80","lw":2.5,"dp":[4,2],"eo":1}"#))
+  }
+
   func testControlCharactersAreEscaped() throws {
     let json = ReplayEncoder.snapshot(frame([label(1, "a\nb\u{1}\\")]), stats: ReplayCaptureStats())
     let body = try XCTUnwrapDictionary(JSONSerialization.jsonObject(with: Data(json.utf8)))
