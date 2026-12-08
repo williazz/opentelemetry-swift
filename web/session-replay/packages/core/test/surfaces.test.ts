@@ -38,8 +38,15 @@ describe("map placeholders", () => {
     expect(plain(1, 1)).not.toEqual([229, 229, 234]);
   });
 
-  it("stay grey labelled placeholders without a camera", () => {
-    expect(draw({ id: 1, k: "p", f: [0, 0, 100, 100], lb: "map" })(5, 50)).toEqual([229, 229, 234]);
+  it("fill with the land colour without a camera", () => {
+    expect(draw({ id: 1, k: "p", f: [0, 0, 100, 100], lb: "map", bg: "#ffffff" })(5, 50)).toEqual([242, 239, 233]);
+  });
+
+  it("leave other GPU surfaces without a background transparent, so what is behind them shows", () => {
+    const canvas = createCanvas(100, 100);
+    const ctx = canvas.getContext("2d");
+    drawWireframe(ctx as never, { id: 1, k: "p", f: [0, 0, 100, 100], lb: "opengl" });
+    expect(ctx.getImageData(50, 50, 1, 1).data[3]).toBe(0);
   });
 
   it("move the centre linearly, the span geometrically and the heading the short way", () => {

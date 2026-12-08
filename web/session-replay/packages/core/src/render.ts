@@ -277,10 +277,11 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
       ctx.fill();
     } else placeholder(ctx, x, y, w, h, "#e5e5ea", null, true);
   } else if (wf.k === "p") {
-    if (wf.mp) drawMap(ctx, wf, context.mapTiles);
+    if (wf.mp || wf.lb === "map") drawMap(ctx, wf, context.mapTiles);
     else if (wf.vd || wf.lb === "video") drawVideo(ctx, wf, cssColor(wf.bg, "#000000"), context.nowMs, FONT);
-    else if (wf.bg && wf.lb && SURFACE_LABELS.has(wf.lb)) placeholder(ctx, x, y, w, h, cssColor(wf.bg), wf.lb, false);
-    else placeholder(ctx, x, y, w, h, "#e5e5ea", wf.lb || "hidden", true);
+    else if (wf.lb && SURFACE_LABELS.has(wf.lb)) {
+      if (wf.bg) placeholder(ctx, x, y, w, h, cssColor(wf.bg), wf.lb, false);
+    } else placeholder(ctx, x, y, w, h, "#e5e5ea", wf.lb || "hidden", true);
   } else if (wf.k === "k") {
     placeholder(ctx, x, y, w, h, cssColor(wf.bg, "#d1d4db"), "keyboard", false);
   }
