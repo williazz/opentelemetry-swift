@@ -17,6 +17,7 @@ struct ReplayScheduler {
   let mainThreadBudget: Double
   static let backoff = 1.5
   static let touchDelay: TimeInterval = 0.1
+  static let readFollowUp: TimeInterval = 0.05
   static let burst: TimeInterval = 0.1
 
   private(set) var interval: TimeInterval
@@ -61,6 +62,15 @@ struct ReplayScheduler {
     guard target != nextWalk else { return false }
     nextWalk = target
     return true
+  }
+
+  /// Brings the next walk forward to `readFollowUp` after the walk that started at `start`, because
+  /// it left reading unfinished, never earlier than the budget allows. Call it after `walked`.
+  mutating func readsPending(afterWalkAt start: TimeInterval) {
+    let target = max(earliestWalk, start + Self.readFollowUp)
+    guard target < nextWalk else { return }
+    nextWalk = target
+    pulledForward = true
   }
 
   /// Brings the next walk forward after a touch, never earlier than the budget allows.

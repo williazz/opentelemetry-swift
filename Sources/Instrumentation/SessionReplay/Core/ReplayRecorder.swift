@@ -32,6 +32,8 @@ final class ReplayRecorder: @unchecked Sendable {
   private var sessionId: String?
   private var sessionIsReplayed = false
   private var sequence = 0
+  /// `session.replay.web` records count in their own sequence, so viewers that skip them see no gap.
+  private var webSequence = 0
   private var last: ReplayFrame?
   private var lastScreenName: String?
   private var lastSnapshot: Date = .distantPast
@@ -40,12 +42,29 @@ final class ReplayRecorder: @unchecked Sendable {
   private var pendingScrollSamples: [ReplayScrollSample] = []
   private var sentAnimations: Set<String> = []
   private var needsSnapshot = true
+  private var webBudget: ReplayWebBudget
   private(set) var stats = ReplayCaptureStats()
+  /// Called with whether the new session is replayed, each time the session changes.
+  var onSessionChange: ((Bool) -> Void)?
 
   init(config: SessionReplayConfig, logger: Logger, currentSession: @escaping @Sendable () -> ReplaySession?) {
     self.config = config
     self.logger = logger
     self.currentSession = currentSession
+    webBudget = ReplayWebBudget(bytesPerMinute: 2 * config.webViewBytesPerMinute)
+  }
+
+  /// Emits a web view's rrweb events as `session.replay.web` records, split into chunks when large.
+  /// Returns whether the current session is replayed.
+  @discardableResult
+  func recordWeb(_ batch: ReplayWebBatch, receivedAt now: Date = Date()) -> Bool {
+    guard config.capturesWebViews, let session = activeSession() else { return false }
+    guard webBudget.admit(viewId: batch.viewId, bytes: batch.events.utf8.count, at: now) else { return true }
+    let dropped = webBudget.takeDropped(viewId: batch.viewId)
+    for body in ReplayWebEncoder.bodies(batch, dropped: dropped) {
+      emit(ReplayConstants.webEvent, body: body, at: batch.timestamp, session: session)
+    }
+    return true
   }
 
   /// Counts one walk of the view tree and the main-thread time it took.
@@ -180,10 +199,13 @@ final class ReplayRecorder: @unchecked Sendable {
       sessionId = session.id
       sessionIsReplayed = session.isSampled && ReplaySampler.isSampled(sessionId: session.id, rate: config.sampleRate)
       sequence = 0
+      webSequence = 0
       last = nil
       sentResources.removeAll()
       sentAnimations.removeAll()
+      webBudget.reset()
       needsSnapshot = true
+      onSessionChange?(sessionIsReplayed)
     }
     return sessionIsReplayed ? session : nil
   }
@@ -210,13 +232,14 @@ final class ReplayRecorder: @unchecked Sendable {
   }
 
   private func emit(_ eventName: String, body: String, at timestamp: Date, session: ReplaySession) {
+    let isWeb = eventName == ReplayConstants.webEvent
     var attributes: [String: AttributeValue] = [
       SemanticConventions.Session.id.rawValue: .string(session.id),
-      ReplayConstants.formatAttribute: .string(ReplayConstants.format),
-      ReplayConstants.versionAttribute: .int(ReplayEncoder.version),
-      ReplayConstants.sequenceAttribute: .int(sequence),
+      ReplayConstants.formatAttribute: .string(isWeb ? ReplayConstants.webFormat : ReplayConstants.format),
+      ReplayConstants.versionAttribute: .int(isWeb ? ReplayWebEncoder.version : ReplayEncoder.version),
+      ReplayConstants.sequenceAttribute: .int(isWeb ? webSequence : sequence),
     ]
-    if eventName != ReplayConstants.resourceEvent, let lastScreenName {
+    if eventName != ReplayConstants.resourceEvent, !isWeb, let lastScreenName {
       attributes[SemanticConventions.App.screenName.rawValue] = .string(lastScreenName)
     }
     logger.logRecordBuilder()
@@ -225,7 +248,7 @@ final class ReplayRecorder: @unchecked Sendable {
       .setBody(.string(body))
       .setAttributes(attributes)
       .emit()
-    sequence += 1
-    if eventName != ReplayConstants.resourceEvent { stats.slowestWalkMicros = 0 }
+    if isWeb { webSequence += 1 } else { sequence += 1 }
+    if eventName != ReplayConstants.resourceEvent, !isWeb { stats.slowestWalkMicros = 0 }
   }
 }

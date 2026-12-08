@@ -87,8 +87,10 @@ def mismatch(a: np.ndarray, b: np.ndarray, threshold: float = 0.1) -> np.ndarray
     return over
 
 
-def scores(a: np.ndarray, b: np.ndarray, region: np.ndarray | None = None, threshold: float = 0.1) -> dict[str, float | None]:
-    """Share of differing pixels and mean absolute RGB error (0–255), over the whole frame and over `region`."""
+def scores(a: np.ndarray, b: np.ndarray, region: np.ndarray | None = None, threshold: float = 0.1,
+           web: np.ndarray | None = None) -> dict[str, float | None]:
+    """Share of differing pixels and mean absolute RGB error (0–255), over the whole frame and over `region`,
+    and the share of differing pixels inside the web views on screen, `web`, and outside them, when given."""
     differs = mismatch(a, b, threshold)
     error = np.abs(a.astype(np.int16) - b.astype(np.int16)).mean(axis=2)
     out: dict[str, float | None] = {"pixel_diff": float(differs.mean()), "mae_rgb": float(error.mean()),
@@ -96,4 +98,7 @@ def scores(a: np.ndarray, b: np.ndarray, region: np.ndarray | None = None, thres
     if region is not None and region.any():
         out["pixel_diff_boxes"] = float(differs[region].mean())
         out["mae_rgb_boxes"] = float(error[region].mean())
+    if web is not None:
+        out["pixel_diff_web"] = float(differs[web].mean()) if web.any() else None
+        out["pixel_diff_native"] = float(differs[~web].mean()) if (~web).any() else None
     return out
