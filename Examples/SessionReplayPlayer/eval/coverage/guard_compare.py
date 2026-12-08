@@ -118,11 +118,11 @@ def main() -> None:
         for row in csv.DictReader(f):
             if row["arm"] not in runs or row.get("ok") not in ("1", "True", "true"):
                 continue
-            screens, known, share = run_screens(a.runs / row["run_id"])
+            run_screen_values, known, share = run_screens(a.runs / row["run_id"])
             if len(known) < MIN_KNOWN_LABELS or share < MIN_KNOWN_SHARE:
                 excluded[row["arm"]].append(row["run_id"])
                 continue
-            runs[row["arm"]].append({"run_id": row["run_id"], "screens": screens,
+            runs[row["arm"]].append({"run_id": row["run_id"], "screens": run_screen_values,
                                      **{k: float(row[k]) for k in COST_KEYS if row.get(k)}})
 
     base, new = runs[a.base], runs[a.new]
