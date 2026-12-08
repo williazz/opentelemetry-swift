@@ -12,7 +12,10 @@ build:
     profiles:
         replay:
             ios:
-                image: ios-macos-26-xcode-27.1
+                # Voyager 2.49.1's AppDelegate has no scene life cycle, which apps linked against the
+                # iOS 27 SDK need to launch, so build against the iOS 26 SDK (the release was built on
+                # macos-26 runners); the app runs on the iOS 27 simulator.
+                image: ios-macos-26-xcode-26.6
                 app_id: <revyl-app-id>
                 timeout_seconds: 3600
                 setup_commands:

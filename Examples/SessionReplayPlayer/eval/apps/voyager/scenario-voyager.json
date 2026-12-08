@@ -1,0 +1,24 @@
+{
+  "name": "voyager-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, guest All feed", "action": "wait", "screen": "feed", "wait": 8},
+    {"name": "scroll feed", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "feed", "wait": 2},
+    {"name": "scroll feed more", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "feed", "wait": 2},
+    {"name": "search tab", "action": "tap", "x": 308, "y": 900, "screen": "search", "wait": 2},
+    {"name": "type query", "action": "type", "x": 190, "y": 88, "text": "Jehan Pages", "screen": "search-options", "wait": 2},
+    {"name": "posts with query", "action": "tap", "x": 200, "y": 152, "screen": "results", "wait": 4},
+    {"name": "open top post", "action": "tap", "x": 200, "y": 150, "screen": "post", "wait": 4},
+    {"name": "open image", "action": "tap", "x": 220, "y": 250, "screen": "image", "wait": 3},
+    {"name": "close image", "action": "tap", "x": 408, "y": 92, "screen": "post", "wait": 2},
+    {"name": "scroll comments", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "post", "wait": 2},
+    {"name": "scroll comments more", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "post", "wait": 2},
+    {"name": "back to results", "action": "tap", "x": 46, "y": 84, "screen": "results", "wait": 2},
+    {"name": "back to search", "action": "tap", "x": 46, "y": 84, "screen": "search-options", "wait": 2},
+    {"name": "settings tab", "action": "tap", "x": 396, "y": 900, "screen": "settings", "wait": 2},
+    {"name": "open appearance", "action": "tap", "x": 200, "y": 302, "screen": "appearance", "wait": 2},
+    {"name": "scroll appearance", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "appearance", "wait": 2},
+    {"name": "back to settings", "action": "tap", "x": 46, "y": 84, "screen": "settings", "wait": 2},
+    {"name": "posts tab", "action": "tap", "x": 43, "y": 900, "screen": "feed", "wait": 3}
+  ]
+}

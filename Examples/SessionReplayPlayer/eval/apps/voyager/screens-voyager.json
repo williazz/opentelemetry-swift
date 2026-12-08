@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are Voyager 2.49.1's English UI text and the content of one old, stable post (lemmy.world/post/41527898, 'This is Jehan Pages...', reached by searching 'Jehan Pages' with the default Top sort), read from the screen on an iPhone 18 Pro Max. The guest All feed is live content, so it is anchored on its nav bar and instance names. Tab bar labels (Posts, Inbox, lemmy.zip, Search, Settings) show on every screen and are not anchors. The whole UI is one WKWebView; screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "feed": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["CAPBridgeViewController"],
+   "anchors": [["Communities", 2], ["All", 1], ["lemmy.world", 1], ["lemmy.ml", 1]]
+  },
+  "search": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["CAPBridgeViewController"],
+   "anchors": [["Trending communities", 3], ["Random Community", 2], ["Explore", 1], ["Search posts, communities, users", 2]]
+  },
+  "search-options": {
+   "priority": 2, "min_score": 6,
+   "screen_names": ["CAPBridgeViewController"],
+   "anchors": [["Posts with", 2], ["Comments with", 2], ["Communities with", 2], ["Go to User", 1], ["Cancel", 2], ["Jehan Pages", 1]]
+  },
+  "results": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["CAPBridgeViewController"],
+   "anchors": [["Top Photography posts of the month", 3], ["Jehan Pages", 1], ["top developer behind GIMP", 1], ["pics@lemmy.world", 1]]
+  },
+  "post": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["CAPBridgeViewController"],
+   "anchors": [["210 Comments", 3], ["by vanillan", 2], ["Adobe hasn't lost anything", 2], ["Johnnyvibrant", 2], ["VitoRobles", 2],
+               ["Pixelmator and Affinity", 2], ["moopet", 1], ["shortcuts", 1], ["Back", 1]]
+  },
+  "image": {
+   "priority": 1, "min_score": 2,
+   "screen_names": ["CAPBridgeViewController"],
+   "anchors": [["2009", 1], ["210", 1]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["CAPBridgeViewController"],
+   "anchors": [["Support Voyager", 3], ["App Icon", 2], ["User Tags", 2], ["Gestures", 1], ["Migrate Subreddits", 2], ["General", 1], ["About", 1]]
+  },
+  "appearance": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["CAPBridgeViewController"],
+   "anchors": [["Themes", 2], ["Use System Text Size", 2], ["Post Size Per Community", 2], ["Blur NSFW", 2], ["Embed External Media", 2],
+               ["Show Community Icons", 2], ["Show Voting Buttons", 2], ["Thumbnail Position", 2], ["Display Votes", 2]]
+  }
+ }
+}
