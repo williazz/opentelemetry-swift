@@ -138,7 +138,11 @@
       let key = ObjectIdentifier(host)
       let cached = entries[key].flatMap { $0.host === host ? $0 : nil }
       let pending = reads[key].flatMap { $0.host === host ? $0 : nil }
-      guard budget > 0 else { return cached?.runs ?? pending?.runs }
+      let tag = String(UInt(bitPattern: key.hashValue) % 10000)
+      guard budget > 0 else {
+        ReplayTrace.shared?.note("dlSkip", pending == nil ? 0 : 1, cached == nil ? 0 : 1, tag)
+        return cached?.runs ?? pending?.runs
+      }
       let read: Read
       if let pending {
         read = pending
@@ -148,13 +152,16 @@
         if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
         guard let list = child(updater, "lastList"), let items = child(list, "items") else { return nil }
         read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems)
+        ReplayTrace.shared?.note("dlNew", Double(read.lists[0].items.count), cached == nil ? 0 : 1, tag)
       }
       guard advance(read, until: start + budget) else {
         if reads.count >= maximumCachedHosts { reads = reads.filter { $0.value.host != nil } }
         reads[key] = read
+        ReplayTrace.shared?.note("dlPart", (CACurrentMediaTime() - start) * 1000, Double(read.runs.count), tag)
         return cached?.runs ?? read.runs
       }
       reads[key] = nil
+      ReplayTrace.shared?.note("dlDone", (CACurrentMediaTime() - start) * 1000, Double(read.runs.count), tag)
       if entries.count >= maximumCachedHosts { entries = entries.filter { $0.value.host != nil } }
       if entries.count >= maximumCachedHosts { entries.removeAll() }
       entries[key] = Entry(host: host, updater: read.updater, renderTime: read.renderTime, runs: read.runs)
