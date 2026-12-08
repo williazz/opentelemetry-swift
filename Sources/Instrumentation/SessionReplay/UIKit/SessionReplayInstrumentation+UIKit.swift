@@ -15,6 +15,18 @@
     convenience init(config: SessionReplayConfig = .default,
                      loggerProvider: LoggerProvider = OpenTelemetry.instance.loggerProvider,
                      sessionManager: SessionManager? = nil) {
+      ReplayTrace.appState = {
+        guard pthread_main_np() != 0 else { return "" }
+        return MainActor.assumeIsolated {
+          switch UIApplication.shared.applicationState {
+          case .active: "active"
+          case .inactive: "inactive"
+          case .background: "background"
+          @unknown default: "unknown"
+          }
+        }
+      }
+      if ReplayTrace.shared != nil { FrameDropCounter.start() }
       let relay = TouchRelay()
       let source = UIKitCaptureSource(config: config, touches: { relay.forward($0) }, clicks: { relay.forward($0) })
       self.init(config: config, source: source, loggerProvider: loggerProvider, sessionManager: sessionManager)
@@ -42,5 +54,28 @@
     weak var instrumentation: SessionReplayInstrumentation?
     func forward(_ touches: [ReplayTouch]) { instrumentation?.recordTouches(touches) }
     func forward(_ click: ReplayClick) { instrumentation?.recordClick(click) }
+  }
+#endif
+
+#if os(iOS)
+  @MainActor
+  final class FrameDropCounter: NSObject {
+    private static var running: FrameDropCounter?
+    private var last: CFTimeInterval = 0
+
+    static func start() {
+      guard running == nil else { return }
+      let counter = FrameDropCounter()
+      running = counter
+      CADisplayLink(target: counter, selector: #selector(tick(_:))).add(to: .main, forMode: .common)
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+      let interval = link.targetTimestamp - link.timestamp
+      defer { last = link.timestamp }
+      guard last > 0, interval > 0 else { return }
+      let elapsed = (link.timestamp - last) / interval
+      ReplayTrace.shared?.frame(missed: max(0, Int(elapsed.rounded()) - 1))
+    }
   }
 #endif
