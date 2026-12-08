@@ -9,8 +9,6 @@
 
   /// Content drawn outside the app's view tree, which replay can't rebuild from views and layers.
   enum ReplaySurface: Equatable {
-    /// Another process's or engine's content, such as a web view, drawn as a labelled placeholder.
-    case opaque(String)
     /// Pixels a GPU renders, such as Metal, OpenGL, SpriteKit or SceneKit. `snapshots` is false for
     /// camera feeds, which never leave the device.
     case gpu(String, snapshots: Bool)
@@ -21,7 +19,7 @@
 
     var label: String {
       switch self {
-      case let .opaque(label), let .gpu(label, _): label
+      case let .gpu(label, _): label
       case .video: "video"
       case .map: "map"
       }
@@ -29,7 +27,6 @@
 
     var snapshots: Bool {
       switch self {
-      case .opaque: false
       case let .gpu(_, snapshots): snapshots
       case .video, .map: true
       }
@@ -41,7 +38,7 @@
     /// The drawables a Metal layer has handed out, one per frame it draws.
     case presents(UInt64)
     /// A map's region, type and heading.
-    case map(ReplayMapCamera?)
+    case map(ReplayMap)
     /// A video's rate, zero unless it plays, and its time.
     case video(rate: Double, time: Int64?)
 
@@ -64,9 +61,6 @@
   enum ReplaySurfaces {
     /// Views by class name, most specific first.
     private static let viewClasses: [(name: String, surface: ReplaySurface)] = [
-      ("WKWebView", .opaque("web")),
-      ("SFSafariView", .opaque("web")),
-      ("_UIRemoteView", .opaque("remote")),
       ("MKMapView", .map),
       ("ARSCNView", .gpu("camera", snapshots: false)),
       ("RealityKit.ARView", .gpu("reality", snapshots: false)),
@@ -103,27 +97,6 @@
         ?? resolvedLayerClasses.first { layer.isKind(of: $0.0) }?.1
       cache[key] = .some(found)
       return found
-    }
-
-    // MARK: - Maps
-
-    static func mapCamera(of view: UIView) -> ReplayMapCamera? {
-      guard let region = value(view, "region") as? NSValue, size(of: region) == 4 * MemoryLayout<Double>.size else { return nil }
-      var raw: (Double, Double, Double, Double) = (0, 0, 0, 0)
-      region.getValue(&raw, size: MemoryLayout.size(ofValue: raw))
-      guard [raw.0, raw.1, raw.2, raw.3].allSatisfy(\.isFinite) else { return nil }
-      let camera = value(view, "camera") as? NSObject
-      let heading = (camera.flatMap { value($0, "heading") } as? NSNumber)?.doubleValue ?? 0
-      let pitch = (camera.flatMap { value($0, "pitch") } as? NSNumber)?.doubleValue ?? 0
-      let type: ReplayMapCamera.MapType = switch (value(view, "mapType") as? NSNumber)?.intValue ?? 0 {
-      case 1, 3: .satellite
-      case 2, 4: .hybrid
-      case 5: .muted
-      default: .standard
-      }
-      return ReplayMapCamera(latitude: raw.0, longitude: raw.1, latitudeSpan: raw.2, longitudeSpan: raw.3,
-                             heading: heading.isFinite ? heading : 0, pitch: pitch.isFinite ? pitch : 0, mapType: type,
-                             isDark: view.traitCollection.userInterfaceStyle == .dark)
     }
 
     // MARK: - Video
@@ -190,9 +163,8 @@
     /// map's camera or `video`'s playback; `nil` for surfaces with no such signal, such as OpenGL ES.
     static func content(of surface: ReplaySurface, layer: CALayer, view: UIView?, video: ReplayVideo?) -> ReplaySurfaceContent? {
       switch surface {
-      case .map: return view.map { .map(mapCamera(of: $0)) }
+      case .map: return view.map { .map(ReplayMaps.map(of: $0, includesCamera: true)) }
       case .video: return video.map { .video(rate: $0.rate, time: $0.time) }
-      case .opaque: return nil
       case .gpu:
         guard let metal = layer as? CAMetalLayer ?? layer.sublayers?.lazy.compactMap({ $0 as? CAMetalLayer }).first else { return nil }
         ReplayMetalPresents.install()

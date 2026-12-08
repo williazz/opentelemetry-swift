@@ -202,6 +202,8 @@ enum ReplayEncoder {
     if let text = wireframe.text { json.key("t"); write(text, to: &json) }
     if let imageId = wireframe.imageId { json.key("im"); json.string(imageId) }
     if let label = wireframe.label { json.key("lb"); json.string(label) }
+    if let gradient = wireframe.gradient { json.key("gr"); write(gradient, to: &json) }
+    if let path = wireframe.path { json.key("pa"); write(path, to: &json) }
     if let map = wireframe.map { json.key("mp"); write(map, to: &json) }
     if let video = wireframe.video { json.key("vd"); write(video, to: &json) }
     json.close()
@@ -233,6 +235,12 @@ enum ReplayEncoder {
     if let label = update.label {
       json.key("lb"); if let label { json.string(label) } else { json.null() }
     }
+    if let gradient = update.gradient {
+      json.key("gr"); if let gradient { write(gradient, to: &json) } else { json.null() }
+    }
+    if let path = update.path {
+      json.key("pa"); if let path { write(path, to: &json) } else { json.null() }
+    }
     if let map = update.map {
       json.key("mp"); if let map { write(map, to: &json) } else { json.null() }
     }
@@ -242,12 +250,26 @@ enum ReplayEncoder {
     json.close()
   }
 
-  private static func write(_ map: ReplayMapCamera, to json: inout JSONWriter) {
+  private static func write(_ gradient: ReplayGradient, to json: inout JSONWriter) {
     json.open()
-    json.key("c"); json.numbers([map.latitude, map.longitude], places: 6)
-    json.key("span"); json.numbers([map.latitudeSpan, map.longitudeSpan], places: 6)
-    if map.heading != 0 { json.key("hd"); json.number(map.heading) }
-    if map.pitch != 0 { json.key("pt"); json.number(map.pitch) }
+    json.key("ty"); json.string(gradient.kind.rawValue)
+    json.key("c")
+    json.openArray()
+    for color in gradient.colors { json.element(); json.string(color.hex) }
+    json.closeArray()
+    json.key("l"); json.numbers(gradient.locations, places: 3)
+    json.key("p"); json.numbers([gradient.startX, gradient.startY, gradient.endX, gradient.endY], places: 3)
+    json.close()
+  }
+
+  private static func write(_ map: ReplayMap, to json: inout JSONWriter) {
+    json.open()
+    if let camera = map.camera {
+      json.key("c"); json.numbers([camera.latitude, camera.longitude], places: 6)
+      json.key("span"); json.numbers([camera.latitudeSpan, camera.longitudeSpan], places: 6)
+      if camera.heading != 0 { json.key("hd"); json.number(camera.heading) }
+      if camera.pitch != 0 { json.key("pt"); json.number(camera.pitch) }
+    }
     json.key("ty"); json.string(map.mapType.rawValue)
     if map.isDark { json.key("dk"); json.int(1) }
     json.close()
@@ -262,6 +284,19 @@ enum ReplayEncoder {
     json.key("r"); json.number(video.rate, places: 2)
     if let videoRect = video.videoRect { json.key("vr"); json.rect(videoRect) }
     if let url = video.url { json.key("u"); json.string(url) }
+    json.close()
+  }
+
+  private static func write(_ path: ReplayPath, to json: inout JSONWriter) {
+    json.open()
+    if let d = path.d { json.key("d"); json.string(d) }
+    if let fill = path.fill { json.key("fc"); json.string(fill.hex) }
+    if let stroke = path.stroke {
+      json.key("sc"); json.string(stroke.hex)
+      json.key("lw"); json.number(path.lineWidth)
+    }
+    if !path.dash.isEmpty { json.key("dp"); json.numbers(path.dash) }
+    if path.evenOdd { json.key("eo"); json.int(1) }
     json.close()
   }
 
@@ -289,6 +324,7 @@ enum ReplayEncoder {
       }
       json.closeArray()
     }
+    if text.fitsFrameWidth { json.key("fit"); json.int(1) }
     json.close()
   }
 }

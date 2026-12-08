@@ -6,6 +6,9 @@
 #if os(iOS)
   import ObjectiveC
   import UIKit
+  #if canImport(WebKit)
+    import WebKit
+  #endif
 
   /// Walks the foreground scene's windows, views and their plain sublayers in paint order, and
   /// turns what each draws into wireframes in screen points.
@@ -19,6 +22,63 @@
     private var wireframes: [CapturedWireframe] = []
     private var images: [Int: UIImage] = [:]
     private var visited = Set<ObjectIdentifier>()
+    /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
+    private var gradients: [ObjectIdentifier: CachedGradient] = [:]
+    /// The wire path last built for each shape layer, reused while its path, style and size are unchanged.
+    private var paths: [ObjectIdentifier: CachedPath] = [:]
+    struct CachedPath {
+      let path: CGPath
+      let bounds: CGRect
+      let size: CGSize
+      let stroke: CGColor?
+      let fill: CGColor?
+      let lineWidth: CGFloat
+      let dash: [NSNumber]?
+      let fillRule: CAShapeLayerFillRule
+      let offset: CGRect?
+      let result: ReplayPath?
+
+      init(_ layer: CAShapeLayer, path: CGPath, frame: CGRect, built: (frame: CGRect, path: ReplayPath)?) {
+        self.path = path
+        bounds = layer.bounds
+        size = frame.size
+        stroke = layer.strokeColor
+        fill = layer.fillColor
+        lineWidth = layer.lineWidth
+        dash = layer.lineDashPattern
+        fillRule = layer.fillRule
+        offset = built.map { $0.frame.offsetBy(dx: -frame.minX, dy: -frame.minY) }
+        result = built?.path
+      }
+
+      func matches(_ layer: CAShapeLayer, frame: CGRect) -> Bool {
+        guard let current = layer.path, current === path || current == path else { return false }
+        return bounds == layer.bounds && size == frame.size && lineWidth == layer.lineWidth && fillRule == layer.fillRule
+          && dash == layer.lineDashPattern && Self.same(stroke, layer.strokeColor) && Self.same(fill, layer.fillColor)
+      }
+
+      private static func same(_ a: CGColor?, _ b: CGColor?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): return true
+        case let (a?, b?): return a === b || a == b
+        default: return false
+        }
+      }
+    }
+    struct CachedGradient {
+      let colors: [Any]
+      let locations: [NSNumber]?
+      let start: CGPoint
+      let end: CGPoint
+      let type: CAGradientLayerType
+      let gradient: ReplayGradient?
+
+      func matches(_ layer: CAGradientLayer) -> Bool {
+        guard start == layer.startPoint, end == layer.endPoint, type == layer.type,
+              locations == layer.locations, let current = layer.colors, current.count == colors.count else { return false }
+        return zip(colors, current).allSatisfy { CFEqual($0 as CFTypeRef, $1 as CFTypeRef) }
+      }
+    }
     /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
     /// draw the same text don't also become text bars.
     private var swiftUITextFrames: [CGRect] = []
@@ -26,6 +86,9 @@
     /// being walked. A run takes its opacity from the layer that draws it, since a transition can
     /// fade that layer through Core Animation without the display list saying so.
     private var swiftUIRunLayers: [SwiftUIRunLayer] = []
+    /// Screen names embedded content chose, by host view, and the main-thread time it took.
+    private var embeddedScreens: [ObjectIdentifier: String] = [:]
+    private var embeddedMicros = 0
 
     struct SwiftUIRunLayer {
       let frame: CGRect
@@ -35,6 +98,8 @@
     /// Seconds left in this walk for reading SwiftUI text; a read that runs out resumes next walk.
     private var swiftUITextBudget: TimeInterval = 0
     private static let swiftUITextBudgetPerWalk: TimeInterval = 0.006
+    /// Whether this walk left a SwiftUI read unfinished for want of budget.
+    private var swiftUIReadsUnfinished = false
     /// The privacy in force at each level of the walk: the nearest view override, and the least
     /// role text gets inside a text input, so a field's own labels can't reveal what it holds.
     private var privacyScopes: [(override: ReplayPrivacyOverride?, minimumRole: CapturedWireframe.TextRole)] = []
@@ -60,6 +125,13 @@
     /// Called on the first layer change after each walk, when `walksOnChange` is on.
     var onChange: (@MainActor () -> Void)?
 
+    /// Out-of-process content, by class name, and the label its placeholder gets.
+    private static let opaqueContent: [(name: String, label: String)] = [
+      ("WKWebView", "web"),
+      ("_UIRemoteView", "remote"),
+      ("SFSafariView", "web"),
+    ]
+    private let opaqueClasses: [(AnyClass, String)]
     /// The views enclosing the layer being walked, so a surface without its own view can be
     /// snapshotted through the nearest one.
     private var viewStack: [UIView] = []
@@ -114,12 +186,24 @@
     /// How far a video's time may stray from where its last record's time and rate put it before
     /// it is sent again.
     private static let videoDriftMilliseconds: Double = 250
+    #if canImport(WebKit)
+      /// Records pages in web views, when `capturesWebViews` is on.
+      let webViews: ReplayWebViewBridge?
+    #endif
+    private let reactNativeText = ReactNativeText()
 
     init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
          clicks: @escaping @MainActor (ReplayClick) -> Void) {
       self.config = config
       self.touches = touches
       self.clicks = clicks
+      opaqueClasses = Self.opaqueContent.compactMap { entry in NSClassFromString(entry.name).map { ($0, entry.label) } }
+      #if canImport(WebKit)
+        webViews = config.capturesWebViews ? ReplayWebViewBridge(config: config) : nil
+      #endif
+      #if canImport(SafariServices) && canImport(AuthenticationServices)
+        if config.capturesWebViews { ReplaySystemBrowsers.rememberHosts() }
+      #endif
       let center = NotificationCenter.default
       for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
         observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
@@ -222,7 +306,11 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
+      mapFrames.removeAll(keepingCapacity: true)
+      if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
+      if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
+      swiftUIReadsUnfinished = false
       swiftUIRunLayers.removeAll(keepingCapacity: true)
       surfaceImages.removeAll(keepingCapacity: true)
       dueSnapshots.removeAll(keepingCapacity: true)
@@ -236,6 +324,8 @@
         screenChanges += 1
         screenChangedAt = ProcessInfo.processInfo.systemUptime
       }
+      embeddedScreens.removeAll(keepingCapacity: true)
+      embeddedMicros = 0
 
       for window in windows {
         if config.recordsTouches {
@@ -252,8 +342,12 @@
       finishSurfaceSnapshots()
 
       let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
-      var capture = ReplayCapture(viewport: viewport, screen: screen,
+      let top = keyWindow.flatMap { Self.topController(of: $0.rootViewController) }
+      let embeddedScreen = top?.viewIfLoaded.flatMap { embeddedScreens[ObjectIdentifier($0)] }
+      var capture = ReplayCapture(viewport: viewport, screen: embeddedScreen ?? top.map { String(describing: type(of: $0)) },
                                   wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
+      capture.additionalMainThreadMicros = embeddedMicros
+      capture.readsPending = swiftUIReadsUnfinished
       scrollSamples.removeAll(keepingCapacity: true)
       lastSnapshots = keptSnapshots
       keptSnapshots.removeAll(keepingCapacity: true)
@@ -293,7 +387,7 @@
       frame = frame.offsetBy(dx: origin.x, dy: origin.y)
       let opacity = opacity * Double(layer.opacity)
       let clipsChildren = modelLayer.masksToBounds
-      let visible = frame.intersection(clip)
+      let visible = Self.drawnFrame(of: layer, frame: frame).intersection(clip)
 
       var pushedGroups = 0
       defer { groupStack.removeLast(pushedGroups) }
@@ -323,14 +417,39 @@
                  background: ReplayColor(red: 230, green: 230, blue: 230), label: "hidden")
           return
         }
-        if let surface = ReplaySurfaces.surface(of: modelLayer, view: view) {
-          if !mapFrames.isEmpty, case .gpu = surface { return }
+        let content = view?.sessionReplayContent
+        if let content { embeddedMicros += content.walked(capturesImages: config.privacy.images == .content) { [weak self] in self?.onChange?() } }
+        let surface = ReplaySurfaces.surface(of: modelLayer, view: view)
+        if !mapFrames.isEmpty, case .gpu = surface { return }
+        if let view, let content, !content.wireframes.isEmpty {
+          drawEmbedded(content, in: view, frame: frame, clip: clip, opacity: opacity)
+        } else if let surface {
           drawSurface(surface, layer: modelLayer, view: view, frame: frame, clip: clip, opacity: opacity)
           guard surface == .map else { return }
           mapFrames.append(frame)
           entersMap = true
         } else if let map = mapFrames.last, Self.overlap(of: map, with: frame) > 0.9 {
-          // A map's own backdrop, which would cover the map drawn under it.
+          // The map's own backdrop, which would cover the map drawn under it.
+        } else if let view, let label = opaqueLabel(for: view) {
+          #if canImport(SafariServices) && canImport(AuthenticationServices)
+            let browser = label == "web" || label == "remote" ? ReplaySystemBrowsers.placeholder(for: view) : nil
+          #else
+            let browser: (label: String, host: String?)? = nil
+          #endif
+          append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
+                 background: ReplayColor(red: 230, green: 230, blue: 230), label: browser?.label ?? label)
+          if let host = browser?.host {
+            let font = UIFont.systemFont(ofSize: 15)
+            appendText(host, role: .display, for: view, frame: CGRect(x: frame.minX, y: frame.midY + 12, width: frame.width, height: 20),
+                       clip: clip, opacity: opacity, color: .darkGray, font: font, alignment: .center, top: false)
+            return
+          }
+          #if canImport(WebKit)
+            if let webViews, let webView = view as? WKWebView {
+              webViews.attach(webView, id: identifier(of: view) * 8 + 3, privacy: privacyScopes.last?.override)
+            }
+          #endif
+          return
         } else if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
                  background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
@@ -341,7 +460,9 @@
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
         if let view {
-          if !Self.drawsTextAboveSubviews(view) { drawContent(of: view, frame: frame, clip: clip, opacity: opacity) }
+          if content == nil, !Self.drawsTextAboveSubviews(view) {
+            drawContent(of: view, frame: frame, clip: clip, opacity: opacity)
+          }
         } else {
           if Self.isSwiftUIImage(layer) {
             swiftUIRunLayers.append(SwiftUIRunLayer(frame: frame, opacity: opacity, drawsImage: true))
@@ -375,12 +496,12 @@
         groupStack.append(groups.count - 1)
         pushedGroups += 1
       }
-      let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget) : nil } ?? []
+      let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget, unfinished: &swiftUIReadsUnfinished) : nil } ?? []
       let mark = swiftUITextFrames.count
       let layerMark = swiftUIRunLayers.count
       let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
       swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
-      for sublayer in sublayers {
+      for sublayer in Self.paintOrder(sublayers) {
         walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
       }
       swiftUITextFrames.removeSubrange(mark...)
@@ -412,26 +533,31 @@
       view is UITextField || view is UITextView
     }
 
+    private func opaqueLabel(for view: UIView) -> String? {
+      for (opaqueClass, label) in opaqueClasses where view.isKind(of: opaqueClass as AnyClass) { return label }
+      return nil
+    }
+
     // MARK: - Surfaces
 
-    /// Draws a surface the view tree can't describe: a map with its camera, a video with its
-    /// playback, a rate-limited snapshot when opted in, or a labelled placeholder.
+    /// Draws a surface the view tree can't describe: a map with its type, and its camera when opted
+    /// in, a video with its playback, a rate-limited snapshot when opted in, or a labelled placeholder.
     private func drawSurface(_ surface: ReplaySurface, layer: CALayer, view: UIView?, frame: CGRect, clip: CGRect, opacity: Double) {
       let owner: AnyObject = view ?? layer
       let id = identifier(of: owner) * 8 + 3
       let override = privacyScopes.last?.override
       let masked = override == .mask || override == .hide
-      var map: ReplayMapCamera?
+      var map: ReplayMap?
       var playback: ReplayVideo?
       if !masked {
-        if surface == .map, config.privacy.maps == .camera, let view { map = ReplaySurfaces.mapCamera(of: view) }
+        if surface == .map, let view { map = ReplayMaps.map(of: view, includesCamera: config.privacy.maps == .camera) }
         if surface == .video {
           playback = ReplaySurfaces.video(of: layer, frame: frame, includesURL: config.privacy.video == .source, now: Date())
         }
       }
       let video = playback.map { steadied($0, id: id) }
       var snapshot = SnapshotDecision.placeholder
-      if map == nil, !masked, surface.snapshots, config.privacy.snapshotsSurfaces {
+      if map?.camera == nil, !masked, surface.snapshots, config.privacy.snapshotsSurfaces {
         snapshot = surfaceSnapshot(id: id, content: ReplaySurfaces.content(of: surface, layer: layer, view: view, video: playback),
                                    layer: layer, view: view)
       }
@@ -567,12 +693,132 @@
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
       var fill = background?.isVisible == true ? background : nil
-      if fill == nil, let shape = layer as? CAShapeLayer, let color = shape.fillColor.flatMap(Self.color), color.isVisible, shape.path != nil {
-        fill = color
+      let shape = layer as? CAShapeLayer
+      let shapeFill = shape.flatMap { $0.path == nil ? nil : $0.fillColor.flatMap(Self.color) }.flatMap { $0.isVisible ? $0 : nil }
+      let path = shape.flatMap { cachedPath(of: $0, frame: frame) }
+      let gradient = (layer as? CAGradientLayer).flatMap(cachedGradient(of:))
+      if fill == nil, let gradient, gradient.isOpaque { fill = gradient.averageColor }
+      let ownBox = fill != nil || border?.isVisible == true || gradient != nil
+      if ownBox {
+        append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill,
+               borderColor: border, borderWidth: borderWidth, cornerRadius: Double(layer.cornerRadius), gradient: gradient)
       }
-      guard fill != nil || border?.isVisible == true else { return }
-      append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill,
-             borderColor: border, borderWidth: borderWidth, cornerRadius: Double(layer.cornerRadius))
+      if let path {
+        append(.shape, for: owner, slot: ownBox ? 5 : 0, frame: path.frame, clip: clip, opacity: opacity,
+               background: ownBox ? nil : shapeFill, cornerRadius: path.frame == frame ? Double(layer.cornerRadius) : 0,
+               path: path.path)
+      } else if !ownBox, let shapeFill {
+        append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: shapeFill,
+               cornerRadius: Double(layer.cornerRadius))
+      }
+    }
+
+    private func cachedPath(of layer: CAShapeLayer, frame: CGRect) -> (frame: CGRect, path: ReplayPath)? {
+      guard let cgPath = layer.path else { return nil }
+      let key = ObjectIdentifier(layer.model())
+      if let cached = paths[key], cached.matches(layer, frame: frame) {
+        guard let offset = cached.offset, let result = cached.result else { return nil }
+        return (offset.offsetBy(dx: frame.minX, dy: frame.minY), result)
+      }
+      let built = Self.path(of: layer, frame: frame)
+      paths[key] = CachedPath(layer, path: cgPath, frame: frame, built: built)
+      return built
+    }
+
+    /// Where a layer draws: its frame, or for a shape layer with no size, its path's box.
+    static func drawnFrame(of layer: CALayer, frame: CGRect) -> CGRect {
+      guard frame.isEmpty, let shape = layer as? CAShapeLayer, let path = path(of: shape, frame: frame) else { return frame }
+      return path.frame
+    }
+
+    /// The path a shape layer draws, in points from the returned frame's origin: the layer's frame, or
+    /// the path's own bounds, stroke included, when the layer has no size. `nil` when it draws nothing.
+    static func path(of layer: CAShapeLayer, frame: CGRect) -> (frame: CGRect, path: ReplayPath)? {
+      guard let cgPath = layer.path, !cgPath.isEmpty else { return nil }
+      let stroke = layer.strokeColor.flatMap(Self.color).flatMap { $0.isVisible && layer.lineWidth > 0 ? $0 : nil }
+      let fill = layer.fillColor.flatMap(Self.color).flatMap { $0.isVisible ? $0 : nil }
+      guard stroke != nil || fill != nil else { return nil }
+      let bounds = layer.bounds
+      let scaleX = bounds.width > 0 ? frame.width / bounds.width : 1
+      let scaleY = bounds.height > 0 ? frame.height / bounds.height : 1
+      var origin = CGPoint(x: bounds.minX, y: bounds.minY)
+      var target = frame
+      if bounds.width <= 0 || bounds.height <= 0 {
+        let inset = -CGFloat(stroke == nil ? 0 : layer.lineWidth / 2)
+        let box = cgPath.boundingBoxOfPath.insetBy(dx: inset, dy: inset)
+        guard box.width > 0, box.height > 0, box.width.isFinite, box.height.isFinite else { return nil }
+        origin = box.origin
+        target = CGRect(x: frame.minX + (box.minX - bounds.minX), y: frame.minY + (box.minY - bounds.minY),
+                        width: box.width, height: box.height)
+      }
+      let d = svgPath(cgPath, origin: origin, scaleX: Double(scaleX), scaleY: Double(scaleY))
+      let dash = (layer.lineDashPattern ?? []).map { $0.doubleValue * Double(scaleX) }
+      return (target, ReplayPath(d: d, fill: fill, stroke: stroke, lineWidth: Double(layer.lineWidth) * Double(scaleX),
+                                 dash: dash, evenOdd: layer.fillRule == .evenOdd))
+    }
+
+    /// SVG path data for `path`, or `nil` past `ReplayPath.maximumElements` elements.
+    static func svgPath(_ path: CGPath, origin: CGPoint, scaleX: Double, scaleY: Double) -> String? {
+      var out = ""
+      var count = 0
+      var overflow = false
+      func coordinate(_ value: Double) {
+        let halves = (value * 2).rounded()
+        guard halves.isFinite, abs(halves) < 1e9 else { overflow = true; return }
+        let whole = Int64(halves) / 2
+        if Int64(halves) % 2 == 0 { out += String(whole) } else { out += (halves < 0 && whole == 0 ? "-0" : String(whole)) + ".5" }
+      }
+      func point(_ p: CGPoint) {
+        coordinate((Double(p.x) - Double(origin.x)) * scaleX)
+        out += " "
+        coordinate((Double(p.y) - Double(origin.y)) * scaleY)
+      }
+      path.applyWithBlock { pointer in
+        guard !overflow else { return }
+        count += 1
+        if count > ReplayPath.maximumElements { overflow = true; return }
+        let element = pointer.pointee
+        let points = element.points
+        switch element.type {
+        case .moveToPoint: out += "M"; point(points[0])
+        case .addLineToPoint: out += "L"; point(points[0])
+        case .addQuadCurveToPoint: out += "Q"; point(points[0]); out += " "; point(points[1])
+        case .addCurveToPoint: out += "C"; point(points[0]); out += " "; point(points[1]); out += " "; point(points[2])
+        case .closeSubpath: out += "Z"
+        @unknown default: overflow = true
+        }
+      }
+      return overflow || out.isEmpty ? nil : out
+    }
+
+    /// The gradient a gradient layer draws, or `nil` when it draws nothing visible.
+    private func cachedGradient(of layer: CAGradientLayer) -> ReplayGradient? {
+      let key = ObjectIdentifier(layer.model())
+      if let cached = gradients[key], cached.matches(layer) { return cached.gradient }
+      let gradient = Self.gradient(of: layer)
+      gradients[key] = CachedGradient(colors: layer.colors ?? [], locations: layer.locations, start: layer.startPoint,
+                                      end: layer.endPoint, type: layer.type, gradient: gradient)
+      return gradient
+    }
+
+    static func gradient(of layer: CAGradientLayer) -> ReplayGradient? {
+      guard let values = layer.colors, !values.isEmpty else { return nil }
+      var colors: [ReplayColor] = []
+      for value in values {
+        let object = value as CFTypeRef
+        guard CFGetTypeID(object) == CGColor.typeID, let color = Self.color(object as! CGColor) else { return nil }
+        colors.append(color)
+      }
+      guard colors.contains(where: \.isVisible) else { return nil }
+      let kind: ReplayGradient.Kind
+      switch layer.type {
+      case .radial: kind = .radial
+      case .conic: kind = .conic
+      default: kind = .axial
+      }
+      return ReplayGradient(kind: kind, colors: colors, locations: layer.locations?.map(\.doubleValue),
+                            startX: Double(layer.startPoint.x), startY: Double(layer.startPoint.y),
+                            endX: Double(layer.endPoint.x), endY: Double(layer.endPoint.y))
     }
 
     private func drawContent(of view: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
@@ -603,7 +849,8 @@
         let tint = image.isSymbolImage ? Self.color(imageView.tintColor.cgColor) : nil
         let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
-        if config.privacy.images == .content, let index { images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : image }
+        let tinted = image.isSymbolImage || image.renderingMode == .alwaysTemplate
+        if config.privacy.images == .content, let index { images[index] = tinted ? image.withTintColor(imageView.tintColor) : image }
       case let effect as UIVisualEffectView where effect.effect != nil:
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
@@ -614,7 +861,23 @@
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
-        return
+        guard let paragraph = reactNativeText.paragraph(of: view), paragraph.text.length > 0 else { return }
+        let origin = CGPoint(x: frame.minX + paragraph.contentFrame.minX, y: frame.minY + paragraph.contentFrame.minY)
+        let lines = reactNativeText.lines(of: paragraph, in: view)
+        let ids = lineIdentifiers(of: view, count: lines.count)
+        for (line, id) in zip(lines, ids) {
+          let lineFrame = line.frame.offsetBy(dx: origin.x, dy: origin.y)
+          if ReactNativeText.isIconGlyphs(line.text.string) {
+            let index = append(.image, id: id, frame: lineFrame, clip: clip, opacity: opacity, label: "icon")
+            if config.privacy.images == .content, let index {
+              images[index] = reactNativeText.image(of: line, in: view)
+            }
+            continue
+          }
+          var text = Self.replayText(line.text, in: view, frame: lineFrame, wraps: false)
+          text.fitsFrameWidth = true
+          append(.text, id: id, frame: lineFrame, clip: clip, opacity: opacity, text: text, role: .display)
+        }
       }
     }
 
@@ -698,24 +961,39 @@
     }
 
     private func drawSwiftUIText(_ run: NSAttributedString, id: Int64, of host: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
+      append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: Self.replayText(run, in: host, frame: frame), role: .display)
+    }
+
+    /// Display text drawn from an attributed string, styled by its first character's attributes.
+    /// Unless `wraps` says, it wraps when its frame is taller than one and a half lines.
+    static func replayText(_ run: NSAttributedString, in view: UIView, frame: CGRect, wraps: Bool? = nil) -> ReplayText {
       let attributes = run.attributes(at: 0, effectiveRange: nil)
       let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
-      let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
+      let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: view.traitCollection).cgColor }
       let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
-      let wraps = frame.height > font.lineHeight * 1.5
+      let wraps = wraps ?? (frame.height > font.lineHeight * 1.5)
       let base = color.flatMap(Self.color)
       var colorRuns: [ReplayText.ColorRun] = []
       run.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: run.length)) { value, range, _ in
-        guard let runColor = (value as? UIColor).flatMap({ Self.color($0.resolvedColor(with: host.traitCollection).cgColor) }),
+        guard let runColor = (value as? UIColor).flatMap({ Self.color($0.resolvedColor(with: view.traitCollection).cgColor) }),
               runColor != base else { return }
         colorRuns.append(ReplayText.ColorRun(start: range.location, length: range.length, color: runColor))
       }
-      let text = ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
-                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
-                            alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
-                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
-                            colorRuns: colorRuns)
-      append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: text, role: .display)
+      return ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
+                        isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                        alignment: Self.alignment(paragraph?.alignment ?? .natural, in: view),
+                        isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
+                        colorRuns: colorRuns)
+    }
+
+    /// Sublayers in the order Core Animation composites them: by `zPosition`, then by index.
+    /// React Native puts a view's background in a sublayer at `zPosition` -1024 when its borders
+    /// differ, after its children in the array but behind them on screen.
+    static func paintOrder(_ sublayers: [CALayer]) -> [CALayer] {
+      guard sublayers.contains(where: { $0.zPosition != 0 }) else { return sublayers }
+      return sublayers.enumerated()
+        .sorted { ($0.element.zPosition, $0.offset) < ($1.element.zPosition, $1.offset) }
+        .map(\.element)
     }
 
     /// SwiftUI run wireframes take ids above every view's, from the host's id and the run's display
@@ -790,6 +1068,57 @@
       }
     }
 
+    // MARK: - Embedded content
+
+    /// Identifiers of embedded wireframes: `embeddedIdBase | hostId << 32 | key`, clear of view
+    /// identifiers and of SwiftUI runs' `1 << 52` base.
+    private static let embeddedIdBase: Int64 = 1 << 51
+
+    /// Draws another renderer's wireframes for `view`, moved from the view's coordinates to the
+    /// screen, inside the walk's clip and opacity, under the privacy scope of the view.
+    private func drawEmbedded(_ content: ReplayEmbeddedContent, in view: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
+      let hostId = identifier(of: view) & 0x7_FFFF
+      if let screen = content.screen { embeddedScreens[ObjectIdentifier(view)] = screen }
+      let scope = privacyScopes.last
+      let walkClip = Self.rect(clip)
+      for (index, item) in content.wireframes.enumerated() {
+        var wireframe = item.wireframe
+        wireframe.id = Self.embeddedIdBase | hostId << 32 | (wireframe.id & 0xFFFF_FFFF)
+        wireframe.frame.x += Double(frame.minX)
+        wireframe.frame.y += Double(frame.minY)
+        if var inner = wireframe.clip {
+          inner.x += Double(frame.minX)
+          inner.y += Double(frame.minY)
+          wireframe.clip = inner.intersection(walkClip)
+        } else {
+          wireframe.clip = walkClip
+        }
+        wireframe.opacity = ((wireframe.opacity * opacity) * 100).rounded() / 100
+        let drawn = CGRect(x: wireframe.frame.x, y: wireframe.frame.y, width: wireframe.frame.width, height: wireframe.frame.height)
+        guard !wireframe.frame.isEmpty, Self.isDrawable(drawn), !(wireframe.clip?.isEmpty ?? false) else { continue }
+        let role = wireframe.text == nil ? item.textRole : max(item.textRole, scope?.minimumRole ?? .none)
+        wireframes.append(CapturedWireframe(wireframe, textRole: role,
+                                            privacyOverride: Self.stricter(item.privacyOverride, scope?.override),
+                                            groups: groupStack))
+        if config.privacy.images == .content, wireframe.kind == .image, let image = content.images[index] {
+          images[wireframes.count - 1] = image
+        }
+      }
+    }
+
+    /// Embedded content may tighten its host's privacy scope but never loosen it.
+    private static func stricter(_ item: ReplayPrivacyOverride?, _ scope: ReplayPrivacyOverride?) -> ReplayPrivacyOverride? {
+      func strictness(_ override: ReplayPrivacyOverride?) -> Int {
+        switch override {
+        case nil: 0
+        case .unmask: 1
+        case .mask: 2
+        case .hide: 3
+        }
+      }
+      return strictness(item) >= strictness(scope) ? item : scope
+    }
+
     // MARK: - Wireframes
 
     private func appendText(_ value: String, role: CapturedWireframe.TextRole, for view: UIView, frame: CGRect, clip: CGRect,
@@ -807,29 +1136,48 @@
     private func append(_ kind: Wireframe.Kind, for owner: AnyObject, slot: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
+                        map: ReplayMap? = nil) -> Int? {
       append(kind, id: identifier(of: owner) * 8 + slot, frame: frame, clip: clip, opacity: opacity, background: background,
-             borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role)
+             borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role,
+             gradient: gradient, path: path, map: map)
     }
 
     @discardableResult
     private func append(_ kind: Wireframe.Kind, id: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        map: ReplayMapCamera? = nil, video: ReplayVideo? = nil,
-                        role: CapturedWireframe.TextRole = .none) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
+                        map: ReplayMap? = nil, video: ReplayVideo? = nil) -> Int? {
       guard frame.width > 0, frame.height > 0, Self.isDrawable(frame) else { return nil }
       let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
-                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, map: map, video: video)
+                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient, path: path,
+                                map: map, video: video)
       let scope = privacyScopes.last
-      let textRole = text == nil ? role : max(role, scope?.minimumRole ?? .none)
+      let textRole = text == nil && path == nil ? role : max(role, scope?.minimumRole ?? .none)
       wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))
       return wireframes.count - 1
     }
 
     private nonisolated(unsafe) static var identifierKey: UInt8 = 0
+    private nonisolated(unsafe) static var lineIdentifiersKey: UInt8 = 0
+
+    /// Stable ids for the lines of the text a view draws: its own text slot for the first line, and
+    /// ids kept on the view for the rest.
+    private func lineIdentifiers(of view: UIView, count: Int) -> [Int64] {
+      var ids = [identifier(of: view) * 8 + 1]
+      guard count > 1 else { return ids }
+      let kept = (objc_getAssociatedObject(view, &Self.lineIdentifiersKey) as? NSMutableArray) ?? NSMutableArray()
+      while kept.count < count - 1 {
+        nextId += 1
+        kept.add(NSNumber(value: nextId * 8 + 1))
+      }
+      objc_setAssociatedObject(view, &Self.lineIdentifiersKey, kept, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+      ids += (0 ..< count - 1).map { (kept[$0] as! NSNumber).int64Value }
+      return ids
+    }
 
     private func identifier(of owner: AnyObject) -> Int64 {
       if let number = objc_getAssociatedObject(owner, &Self.identifierKey) as? NSNumber { return number.int64Value }
@@ -878,6 +1226,10 @@
     /// The type name of the view controller on top: presented, then the selected tab, then the top of
     /// a navigation stack.
     static func screenName(of root: UIViewController?) -> String? {
+      topController(of: root).map { String(describing: type(of: $0)) }
+    }
+
+    static func topController(of root: UIViewController?) -> UIViewController? {
       var current = root
       var depth = 0
       while let controller = current, depth < 32 {
@@ -892,7 +1244,7 @@
           break
         }
       }
-      return current.map { String(describing: type(of: $0)) }
+      return current
     }
   }
   final class Weak<Object: AnyObject> {
