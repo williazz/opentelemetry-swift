@@ -186,6 +186,31 @@ public struct ReplayGradient: Equatable, Sendable {
   }
 }
 
+/// A path a shape draws instead of its rectangle, as `CAShapeLayer` draws it.
+public struct ReplayPath: Equatable, Sendable {
+  /// The most path elements sent; a longer path sends no `d`, and players draw the shape's rectangle.
+  public static let maximumElements = 256
+
+  /// SVG path data (`M`, `L`, `Q`, `C`, `Z`, absolute) in points from the frame's origin, each
+  /// coordinate rounded to 0.5 pt; `nil` when privacy hides the path or it is too long.
+  public var d: String?
+  public var fill: ReplayColor?
+  public var stroke: ReplayColor?
+  public var lineWidth: Double
+  public var dash: [Double]
+  public var evenOdd: Bool
+
+  public init(d: String?, fill: ReplayColor? = nil, stroke: ReplayColor? = nil, lineWidth: Double = 1,
+              dash: [Double] = [], evenOdd: Bool = false) {
+    self.d = d
+    self.fill = fill
+    self.stroke = stroke
+    self.lineWidth = lineWidth
+    self.dash = dash
+    self.evenOdd = evenOdd
+  }
+}
+
 /// One drawable box of a replay frame. Frames are flat lists of wireframes in paint order,
 /// each positioned in screen points, so a player needs no view tree to draw them.
 public struct Wireframe: Equatable, Sendable {
@@ -219,11 +244,13 @@ public struct Wireframe: Equatable, Sendable {
   public var label: String?
   /// A gradient a shape paints over its background.
   public var gradient: ReplayGradient?
+  /// A path a shape draws; players that read it skip `background`, which stands in for older players.
+  public var path: ReplayPath?
 
   public init(id: Int64, kind: Kind, frame: ReplayRect, clip: ReplayRect? = nil,
               background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
               cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
-              imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil) {
+              imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil, path: ReplayPath? = nil) {
     self.id = id
     self.kind = kind
     self.frame = frame
@@ -237,6 +264,7 @@ public struct Wireframe: Equatable, Sendable {
     self.imageId = imageId
     self.label = label
     self.gradient = gradient
+    self.path = path
   }
 
   /// The part of the screen the wireframe paints.
@@ -244,7 +272,7 @@ public struct Wireframe: Equatable, Sendable {
 
   /// Whether the wireframe paints every pixel of its visible frame with an opaque colour.
   public var coversVisibleFrame: Bool {
-    guard kind == .shape || kind == .keyboard, opacity >= 1, cornerRadius <= 0 else { return false }
+    guard kind == .shape || kind == .keyboard, opacity >= 1, cornerRadius <= 0, path == nil else { return false }
     if gradient?.isOpaque == true { return true }
     return background?.isOpaque ?? (kind == .keyboard)
   }

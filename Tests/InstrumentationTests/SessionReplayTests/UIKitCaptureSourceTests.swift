@@ -31,6 +31,43 @@
     }
 
     @MainActor
+    func testAShapeLayerSendsItsPathFromTheFrameOrigin() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let wave = CAShapeLayer()
+      wave.frame = CGRect(x: 20, y: 100, width: 100, height: 40)
+      let path = CGMutablePath()
+      path.move(to: CGPoint(x: 0, y: 20))
+      path.addQuadCurve(to: CGPoint(x: 100, y: 20.3), control: CGPoint(x: 50, y: -20))
+      wave.path = path
+      wave.fillColor = nil
+      wave.strokeColor = UIColor.blue.cgColor
+      wave.lineWidth = 3
+      wave.lineDashPattern = [4, 2]
+      let loose = CAShapeLayer()
+      loose.position = CGPoint(x: 0, y: 300)
+      loose.path = CGPath(rect: CGRect(x: 10, y: 10, width: 30, height: 20), transform: nil)
+      loose.fillColor = UIColor.red.cgColor
+      window.layer.addSublayer(wave)
+      window.layer.addSublayer(loose)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let wireframes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+
+      let stroked = try XCTUnwrap(wireframes.first { $0.frame.y == 100 })
+      XCTAssertEqual(stroked.path?.d, "M0 20Q50 -20 100 20.5")
+      XCTAssertEqual(stroked.path?.stroke, ReplayColor(red: 0, green: 0, blue: 255))
+      XCTAssertEqual(stroked.path?.lineWidth, 3)
+      XCTAssertEqual(stroked.path?.dash, [4, 2])
+      XCTAssertNil(stroked.background)
+      let filled = try XCTUnwrap(wireframes.first { $0.path?.fill != nil && $0.frame.y != 100 })
+      XCTAssertEqual(filled.frame, ReplayRect(x: 10, y: 310, width: 30, height: 20))
+      XCTAssertEqual(filled.path?.d, "M0 0L30 0L30 20L0 20Z")
+      XCTAssertEqual(filled.background, ReplayColor(red: 255, green: 0, blue: 0))
+    }
+
+    @MainActor
     func testAGradientLayerBecomesAShapeWithItsGradient() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
@@ -63,6 +100,42 @@
       let overlay = try XCTUnwrap(wireframes.first { $0.frame.y == 300 })
       XCTAssertEqual(overlay.gradient?.colors.count, 2)
       XCTAssertNil(overlay.background)
+    }
+
+    @MainActor
+    func testAShapeLayersPathIsBuiltAgainOnlyWhenItChanges() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let line = CAShapeLayer()
+      line.frame = CGRect(x: 20, y: 100, width: 100, height: 40)
+      line.path = CGPath(rect: CGRect(x: 0, y: 0, width: 10, height: 10), transform: nil)
+      line.fillColor = nil
+      line.strokeColor = UIColor.red.cgColor
+      line.lineWidth = 2
+      window.layer.addSublayer(line)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+      func shape() -> Wireframe? {
+        source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe).first { $0.path != nil }
+      }
+
+      let first = shape()
+      let unchanged = shape()
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      line.position.y += 100
+      CATransaction.commit()
+      let moved = shape()
+      line.strokeColor = UIColor.blue.cgColor
+      let recoloured = shape()
+      line.path = CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 10, height: 10), transform: nil)
+      let reshaped = shape()
+
+      XCTAssertEqual(unchanged?.path, first?.path)
+      XCTAssertEqual(moved?.frame.y, 200)
+      XCTAssertEqual(moved?.path, first?.path)
+      XCTAssertEqual(recoloured?.path?.stroke, ReplayColor(red: 0, green: 0, blue: 255))
+      XCTAssertNotEqual(reshaped?.path?.d, first?.path?.d)
     }
 
     @MainActor

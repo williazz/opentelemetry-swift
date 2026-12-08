@@ -24,6 +24,47 @@
     private var visited = Set<ObjectIdentifier>()
     /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
     private var gradients: [ObjectIdentifier: CachedGradient] = [:]
+    /// The wire path last built for each shape layer, reused while its path, style and size are unchanged.
+    private var paths: [ObjectIdentifier: CachedPath] = [:]
+    struct CachedPath {
+      let path: CGPath
+      let bounds: CGRect
+      let size: CGSize
+      let stroke: CGColor?
+      let fill: CGColor?
+      let lineWidth: CGFloat
+      let dash: [NSNumber]?
+      let fillRule: CAShapeLayerFillRule
+      let offset: CGRect?
+      let result: ReplayPath?
+
+      init(_ layer: CAShapeLayer, path: CGPath, frame: CGRect, built: (frame: CGRect, path: ReplayPath)?) {
+        self.path = path
+        bounds = layer.bounds
+        size = frame.size
+        stroke = layer.strokeColor
+        fill = layer.fillColor
+        lineWidth = layer.lineWidth
+        dash = layer.lineDashPattern
+        fillRule = layer.fillRule
+        offset = built.map { $0.frame.offsetBy(dx: -frame.minX, dy: -frame.minY) }
+        result = built?.path
+      }
+
+      func matches(_ layer: CAShapeLayer, frame: CGRect) -> Bool {
+        guard let current = layer.path, current === path || current == path else { return false }
+        return bounds == layer.bounds && size == frame.size && lineWidth == layer.lineWidth && fillRule == layer.fillRule
+          && dash == layer.lineDashPattern && Self.same(stroke, layer.strokeColor) && Self.same(fill, layer.fillColor)
+      }
+
+      private static func same(_ a: CGColor?, _ b: CGColor?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): return true
+        case let (a?, b?): return a === b || a == b
+        default: return false
+        }
+      }
+    }
     struct CachedGradient {
       let colors: [Any]
       let locations: [NSNumber]?
@@ -215,6 +256,7 @@
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
+      if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
       embeddedScreens.removeAll(keepingCapacity: true)
@@ -264,7 +306,7 @@
       frame = frame.offsetBy(dx: origin.x, dy: origin.y)
       let opacity = opacity * Double(layer.opacity)
       let clipsChildren = modelLayer.masksToBounds
-      let visible = frame.intersection(clip)
+      let visible = Self.drawnFrame(of: layer, frame: frame).intersection(clip)
 
       var pushedGroups = 0
       defer { groupStack.removeLast(pushedGroups) }
@@ -411,14 +453,102 @@
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
       var fill = background?.isVisible == true ? background : nil
-      if fill == nil, let shape = layer as? CAShapeLayer, let color = shape.fillColor.flatMap(Self.color), color.isVisible, shape.path != nil {
-        fill = color
-      }
+      let shape = layer as? CAShapeLayer
+      let shapeFill = shape.flatMap { $0.path == nil ? nil : $0.fillColor.flatMap(Self.color) }.flatMap { $0.isVisible ? $0 : nil }
+      let path = shape.flatMap { cachedPath(of: $0, frame: frame) }
       let gradient = (layer as? CAGradientLayer).flatMap(cachedGradient(of:))
       if fill == nil, let gradient, gradient.isOpaque { fill = gradient.averageColor }
-      guard fill != nil || border?.isVisible == true || gradient != nil else { return }
-      append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill,
-             borderColor: border, borderWidth: borderWidth, cornerRadius: Double(layer.cornerRadius), gradient: gradient)
+      let ownBox = fill != nil || border?.isVisible == true || gradient != nil
+      if ownBox {
+        append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill,
+               borderColor: border, borderWidth: borderWidth, cornerRadius: Double(layer.cornerRadius), gradient: gradient)
+      }
+      if let path {
+        append(.shape, for: owner, slot: ownBox ? 5 : 0, frame: path.frame, clip: clip, opacity: opacity,
+               background: ownBox ? nil : shapeFill, cornerRadius: path.frame == frame ? Double(layer.cornerRadius) : 0,
+               path: path.path)
+      } else if !ownBox, let shapeFill {
+        append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: shapeFill,
+               cornerRadius: Double(layer.cornerRadius))
+      }
+    }
+
+    private func cachedPath(of layer: CAShapeLayer, frame: CGRect) -> (frame: CGRect, path: ReplayPath)? {
+      guard let cgPath = layer.path else { return nil }
+      let key = ObjectIdentifier(layer.model())
+      if let cached = paths[key], cached.matches(layer, frame: frame) {
+        guard let offset = cached.offset, let result = cached.result else { return nil }
+        return (offset.offsetBy(dx: frame.minX, dy: frame.minY), result)
+      }
+      let built = Self.path(of: layer, frame: frame)
+      paths[key] = CachedPath(layer, path: cgPath, frame: frame, built: built)
+      return built
+    }
+
+    /// Where a layer draws: its frame, or for a shape layer with no size, its path's box.
+    static func drawnFrame(of layer: CALayer, frame: CGRect) -> CGRect {
+      guard frame.isEmpty, let shape = layer as? CAShapeLayer, let path = path(of: shape, frame: frame) else { return frame }
+      return path.frame
+    }
+
+    /// The path a shape layer draws, in points from the returned frame's origin: the layer's frame, or
+    /// the path's own bounds, stroke included, when the layer has no size. `nil` when it draws nothing.
+    static func path(of layer: CAShapeLayer, frame: CGRect) -> (frame: CGRect, path: ReplayPath)? {
+      guard let cgPath = layer.path, !cgPath.isEmpty else { return nil }
+      let stroke = layer.strokeColor.flatMap(Self.color).flatMap { $0.isVisible && layer.lineWidth > 0 ? $0 : nil }
+      let fill = layer.fillColor.flatMap(Self.color).flatMap { $0.isVisible ? $0 : nil }
+      guard stroke != nil || fill != nil else { return nil }
+      let bounds = layer.bounds
+      let scaleX = bounds.width > 0 ? frame.width / bounds.width : 1
+      let scaleY = bounds.height > 0 ? frame.height / bounds.height : 1
+      var origin = CGPoint(x: bounds.minX, y: bounds.minY)
+      var target = frame
+      if bounds.width <= 0 || bounds.height <= 0 {
+        let inset = -CGFloat(stroke == nil ? 0 : layer.lineWidth / 2)
+        let box = cgPath.boundingBoxOfPath.insetBy(dx: inset, dy: inset)
+        guard box.width > 0, box.height > 0, box.width.isFinite, box.height.isFinite else { return nil }
+        origin = box.origin
+        target = CGRect(x: frame.minX + (box.minX - bounds.minX), y: frame.minY + (box.minY - bounds.minY),
+                        width: box.width, height: box.height)
+      }
+      let d = svgPath(cgPath, origin: origin, scaleX: Double(scaleX), scaleY: Double(scaleY))
+      let dash = (layer.lineDashPattern ?? []).map { $0.doubleValue * Double(scaleX) }
+      return (target, ReplayPath(d: d, fill: fill, stroke: stroke, lineWidth: Double(layer.lineWidth) * Double(scaleX),
+                                 dash: dash, evenOdd: layer.fillRule == .evenOdd))
+    }
+
+    /// SVG path data for `path`, or `nil` past `ReplayPath.maximumElements` elements.
+    static func svgPath(_ path: CGPath, origin: CGPoint, scaleX: Double, scaleY: Double) -> String? {
+      var out = ""
+      var count = 0
+      var overflow = false
+      func coordinate(_ value: Double) {
+        let halves = (value * 2).rounded()
+        guard halves.isFinite, abs(halves) < 1e9 else { overflow = true; return }
+        let whole = Int64(halves) / 2
+        if Int64(halves) % 2 == 0 { out += String(whole) } else { out += (halves < 0 && whole == 0 ? "-0" : String(whole)) + ".5" }
+      }
+      func point(_ p: CGPoint) {
+        coordinate((Double(p.x) - Double(origin.x)) * scaleX)
+        out += " "
+        coordinate((Double(p.y) - Double(origin.y)) * scaleY)
+      }
+      path.applyWithBlock { pointer in
+        guard !overflow else { return }
+        count += 1
+        if count > ReplayPath.maximumElements { overflow = true; return }
+        let element = pointer.pointee
+        let points = element.points
+        switch element.type {
+        case .moveToPoint: out += "M"; point(points[0])
+        case .addLineToPoint: out += "L"; point(points[0])
+        case .addQuadCurveToPoint: out += "Q"; point(points[0]); out += " "; point(points[1])
+        case .addCurveToPoint: out += "C"; point(points[0]); out += " "; point(points[1]); out += " "; point(points[2])
+        case .closeSubpath: out += "Z"
+        @unknown default: overflow = true
+        }
+      }
+      return overflow || out.isEmpty ? nil : out
     }
 
     /// The gradient a gradient layer draws, or `nil` when it draws nothing visible.
@@ -759,24 +889,24 @@
     private func append(_ kind: Wireframe.Kind, for owner: AnyObject, slot: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil) -> Int? {
       append(kind, id: identifier(of: owner) * 8 + slot, frame: frame, clip: clip, opacity: opacity, background: background,
              borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role,
-             gradient: gradient)
+             gradient: gradient, path: path)
     }
 
     @discardableResult
     private func append(_ kind: Wireframe.Kind, id: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil) -> Int? {
       guard frame.width > 0, frame.height > 0, Self.isDrawable(frame) else { return nil }
       let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
-                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient)
+                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient, path: path)
       let scope = privacyScopes.last
-      let textRole = text == nil ? role : max(role, scope?.minimumRole ?? .none)
+      let textRole = text == nil && path == nil ? role : max(role, scope?.minimumRole ?? .none)
       wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))
       return wireframes.count - 1
     }

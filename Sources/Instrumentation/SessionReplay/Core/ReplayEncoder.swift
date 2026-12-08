@@ -203,6 +203,7 @@ enum ReplayEncoder {
     if let imageId = wireframe.imageId { json.key("im"); json.string(imageId) }
     if let label = wireframe.label { json.key("lb"); json.string(label) }
     if let gradient = wireframe.gradient { json.key("gr"); write(gradient, to: &json) }
+    if let path = wireframe.path { json.key("pa"); write(path, to: &json) }
     json.close()
   }
 
@@ -235,6 +236,9 @@ enum ReplayEncoder {
     if let gradient = update.gradient {
       json.key("gr"); if let gradient { write(gradient, to: &json) } else { json.null() }
     }
+    if let path = update.path {
+      json.key("pa"); if let path { write(path, to: &json) } else { json.null() }
+    }
     json.close()
   }
 
@@ -247,6 +251,19 @@ enum ReplayEncoder {
     json.closeArray()
     json.key("l"); json.numbers(gradient.locations, places: 3)
     json.key("p"); json.numbers([gradient.startX, gradient.startY, gradient.endX, gradient.endY], places: 3)
+    json.close()
+  }
+
+  private static func write(_ path: ReplayPath, to json: inout JSONWriter) {
+    json.open()
+    if let d = path.d { json.key("d"); json.string(d) }
+    if let fill = path.fill { json.key("fc"); json.string(fill.hex) }
+    if let stroke = path.stroke {
+      json.key("sc"); json.string(stroke.hex)
+      json.key("lw"); json.number(path.lineWidth)
+    }
+    if !path.dash.isEmpty { json.key("dp"); json.numbers(path.dash) }
+    if path.evenOdd { json.key("eo"); json.int(1) }
     json.close()
   }
 
