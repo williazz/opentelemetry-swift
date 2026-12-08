@@ -32,6 +32,12 @@
         context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
       }.cgImage
       window.layer.addSublayer(photo)
+      let backed = UIView(frame: CGRect(x: 20, y: 500, width: 40, height: 40))
+      backed.layer.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
+        UIColor.blue.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+      }.cgImage
+      window.addSubview(backed)
 
       for images in [ReplayPrivacy.ImageCapture.content, .placeholder] {
         let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: images)),
@@ -41,10 +47,10 @@
         let resources = capture.finish?(&wireframes) ?? []
 
         let drawn = wireframes.map(\.wireframe).filter { $0.kind == .image && $0.label == "drawn" }
-        XCTAssertEqual(drawn.map(\.frame.y).sorted(), [100, 300])
+        XCTAssertEqual(drawn.map(\.frame.y).sorted(), [100, 300, 500])
         if images == .content {
-          XCTAssertEqual(drawn.compactMap(\.imageId).count, 2)
-          XCTAssertEqual(resources.count, 2)
+          XCTAssertEqual(drawn.compactMap(\.imageId).count, 3)
+          XCTAssertEqual(resources.count, 3)
         } else {
           XCTAssertTrue(drawn.allSatisfy { $0.imageId == nil })
           XCTAssertNil(capture.finish)
