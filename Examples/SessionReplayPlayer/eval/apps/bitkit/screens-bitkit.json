@@ -1,0 +1,670 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of Bitkit 3.1.1 at pin.json's commit (Bitkit/Resources/Localization/en.lproj/Localizable.strings) as it shows on an iPhone 18 Pro Max, plus the fixed regtest address the scenario types. Sheets outrank home because home's header and balance stay visible above them. The wallet's own receive address, node id and the fiat value (staging exchange rates) differ between runs and are not anchors. The camera permission alert and the keyboard are out of process. screen_names lists the SwiftUI view for reference only.",
+ "screens": {
+  "terms": {
+   "priority": 2,
+   "min_score": 4,
+   "screen_names": [
+    "TermsView"
+   ],
+   "anchors": [
+    [
+     "Terms of use",
+     2
+    ],
+    [
+     "Effective date",
+     2
+    ],
+    [
+     "acknowledge",
+     1
+    ],
+    [
+     "Bitkit Services",
+     2
+    ],
+    [
+     "Privacy Policy",
+     1
+    ],
+    [
+     "By continuing you declare",
+     2
+    ]
+   ]
+  },
+  "welcome": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "IntroView"
+   ],
+   "anchors": [
+    [
+     "the change",
+     2
+    ],
+    [
+     "pay anyone, anywhere, any time",
+     2
+    ],
+    [
+     "Get Started",
+     2
+    ],
+    [
+     "Skip Intro",
+     2
+    ]
+   ]
+  },
+  "slides": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "OnboardingSlider"
+   ],
+   "anchors": [
+    [
+     "Freedom in",
+     2
+    ],
+    [
+     "your pocket",
+     2
+    ],
+    [
+     "Instant payments",
+     3
+    ],
+    [
+     "Bitcoiners",
+     2
+    ],
+    [
+     "borderless",
+     2
+    ],
+    [
+     "Privacy is",
+     2
+    ],
+    [
+     "not a crime",
+     2
+    ],
+    [
+     "portable profiles",
+     1
+    ],
+    [
+     "Lightning Network",
+     1
+    ],
+    [
+     "zero KYC",
+     1
+    ],
+    [
+     "Skip",
+     1
+    ]
+   ]
+  },
+  "create": {
+   "priority": 3,
+   "min_score": 4,
+   "screen_names": [
+    "OnboardingSlider"
+   ],
+   "anchors": [
+    [
+     "Your keys",
+     2
+    ],
+    [
+     "your coins",
+     2
+    ],
+    [
+     "New Wallet",
+     2
+    ],
+    [
+     "Restore",
+     1
+    ],
+    [
+     "Advanced Setup",
+     2
+    ],
+    [
+     "mobile software",
+     1
+    ]
+   ]
+  },
+  "setup": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "InitializingWalletView"
+   ],
+   "anchors": [
+    [
+     "Setting up",
+     2
+    ],
+    [
+     "your wallet",
+     1
+    ]
+   ]
+  },
+  "usdt": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "UsdtIntroSheet"
+   ],
+   "anchors": [
+    [
+     "New: USDT",
+     2
+    ],
+    [
+     "Dollars",
+     1
+    ],
+    [
+     "Your call",
+     2
+    ],
+    [
+     "digital dollars",
+     2
+    ],
+    [
+     "No Thanks",
+     2
+    ],
+    [
+     "Enable USDT",
+     2
+    ]
+   ]
+  },
+  "home": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [
+    "HomeScreen"
+   ],
+   "anchors": [
+    [
+     "Your Name",
+     1
+    ],
+    [
+     "Savings",
+     1
+    ],
+    [
+     "Spending",
+     1
+    ],
+    [
+     "To get started",
+     2
+    ],
+    [
+     "send bitcoin to your wallet",
+     2
+    ],
+    [
+     "Wallet Balance Hidden",
+     2
+    ]
+   ]
+  },
+  "receive": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "ReceiveSheet"
+   ],
+   "anchors": [
+    [
+     "Receive Bitcoin",
+     3
+    ],
+    [
+     "Edit",
+     1
+    ],
+    [
+     "Copy",
+     1
+    ],
+    [
+     "Share",
+     1
+    ],
+    [
+     "Show Details",
+     2
+    ]
+   ]
+  },
+  "receive_details": {
+   "priority": 4,
+   "min_score": 3,
+   "screen_names": [
+    "ReceiveSheet"
+   ],
+   "anchors": [
+    [
+     "Bitcoin invoice",
+     3
+    ],
+    [
+     "bcrt1",
+     2
+    ],
+    [
+     "QR Code",
+     2
+    ]
+   ]
+  },
+  "edit_invoice": {
+   "priority": 4,
+   "min_score": 3,
+   "screen_names": [
+    "ReceiveEdit"
+   ],
+   "anchors": [
+    [
+     "Edit Invoice",
+     2
+    ],
+    [
+     "Note",
+     1
+    ],
+    [
+     "Optional note to payer",
+     2
+    ],
+    [
+     "Tags",
+     1
+    ],
+    [
+     "Add",
+     1
+    ]
+   ]
+  },
+  "amount": {
+   "priority": 5,
+   "min_score": 3,
+   "screen_names": [
+    "ReceiveEditAmount"
+   ],
+   "anchors": [
+    [
+     "Edit Invoice",
+     1
+    ],
+    [
+     "Bitcoin",
+     1
+    ],
+    [
+     "USD",
+     1
+    ],
+    [
+     "000",
+     1
+    ],
+    [
+     "Continue",
+     1
+    ],
+    [
+     "21 000",
+     2
+    ]
+   ]
+  },
+  "send": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "SendSheet"
+   ],
+   "anchors": [
+    [
+     "Send Bitcoin",
+     2
+    ],
+    [
+     "Scan",
+     1
+    ],
+    [
+     "QR Code",
+     1
+    ],
+    [
+     "Enable Camera",
+     2
+    ],
+    [
+     "Contact",
+     1
+    ],
+    [
+     "Paste Invoice",
+     2
+    ],
+    [
+     "Enter Manually",
+     2
+    ]
+   ]
+  },
+  "send_manual": {
+   "priority": 4,
+   "min_score": 3,
+   "screen_names": [
+    "SendEnterManuallyView"
+   ],
+   "anchors": [
+    [
+     "Send Bitcoin",
+     1
+    ],
+    [
+     "Enter an invoice, address, or profile key",
+     3
+    ],
+    [
+     "bcrt1qw508d6qejxtdg4y5r3zarvary",
+     3
+    ],
+    [
+     "Insufficient Savings",
+     2
+    ],
+    [
+     "Continue",
+     1
+    ]
+   ]
+  },
+  "drawer": {
+   "priority": 3,
+   "min_score": 4,
+   "screen_names": [
+    "DrawerView"
+   ],
+   "anchors": [
+    [
+     "Wallet",
+     1
+    ],
+    [
+     "Activity",
+     1
+    ],
+    [
+     "Subscriptions",
+     2
+    ],
+    [
+     "Contacts",
+     1
+    ],
+    [
+     "Profile",
+     1
+    ],
+    [
+     "Widgets",
+     1
+    ],
+    [
+     "Shop",
+     1
+    ],
+    [
+     "Support",
+     1
+    ],
+    [
+     "Settings",
+     1
+    ],
+    [
+     "App Status",
+     2
+    ]
+   ]
+  },
+  "activity": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "AllActivityView"
+   ],
+   "anchors": [
+    [
+     "Activity",
+     1
+    ],
+    [
+     "No activity yet",
+     3
+    ],
+    [
+     "Search",
+     1
+    ],
+    [
+     "Sent",
+     1
+    ],
+    [
+     "Received",
+     1
+    ],
+    [
+     "Other",
+     1
+    ]
+   ]
+  },
+  "settings_general": {
+   "priority": 2,
+   "min_score": 4,
+   "screen_names": [
+    "GeneralSettingsView"
+   ],
+   "anchors": [
+    [
+     "Settings",
+     1
+    ],
+    [
+     "Interface",
+     1
+    ],
+    [
+     "Language",
+     1
+    ],
+    [
+     "Local currency",
+     2
+    ],
+    [
+     "Default unit",
+     2
+    ],
+    [
+     "Transaction Speed",
+     2
+    ],
+    [
+     "QuickPay",
+     1
+    ],
+    [
+     "Hardware Wallets",
+     2
+    ],
+    [
+     "USDT (Tether)",
+     1
+    ]
+   ]
+  },
+  "currency": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "LocalCurrencySettingsView"
+   ],
+   "anchors": [
+    [
+     "Local Currency",
+     2
+    ],
+    [
+     "Most used",
+     2
+    ],
+    [
+     "Other currencies",
+     2
+    ],
+    [
+     "CAD",
+     1
+    ],
+    [
+     "EUR",
+     1
+    ],
+    [
+     "GBP",
+     1
+    ],
+    [
+     "AED",
+     1
+    ],
+    [
+     "DKK",
+     1
+    ],
+    [
+     "HKD",
+     1
+    ],
+    [
+     "INR",
+     1
+    ],
+    [
+     "MXN",
+     1
+    ]
+   ]
+  },
+  "settings_advanced": {
+   "priority": 2,
+   "min_score": 4,
+   "screen_names": [
+    "AdvancedSettingsView"
+   ],
+   "anchors": [
+    [
+     "Settings",
+     1
+    ],
+    [
+     "Debug",
+     1
+    ],
+    [
+     "Dev Settings",
+     2
+    ],
+    [
+     "Coin Selection",
+     2
+    ],
+    [
+     "Address Viewer",
+     2
+    ],
+    [
+     "Server Accounts",
+     2
+    ],
+    [
+     "Lightning Connections",
+     2
+    ],
+    [
+     "Electrum Server",
+     2
+    ],
+    [
+     "Rapid-Gossip-Sync",
+     2
+    ]
+   ]
+  },
+  "address_type": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "AddressTypePreferenceView"
+   ],
+   "anchors": [
+    [
+     "Bitcoin Address Type",
+     3
+    ],
+    [
+     "Legacy",
+     1
+    ],
+    [
+     "Nested Segwit",
+     2
+    ],
+    [
+     "Pay-to-Taproot",
+     2
+    ],
+    [
+     "Monitored address types",
+     2
+    ],
+    [
+     "Pay-to-witness-public-key-hash",
+     2
+    ]
+   ]
+  }
+ }
+}

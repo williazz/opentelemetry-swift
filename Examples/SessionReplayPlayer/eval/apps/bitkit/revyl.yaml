@@ -1,0 +1,26 @@
+# Build profile for .revyl/config.yaml in the Bitkit checkout made by apply.sh (.revyl/ is never
+# committed). Fill in project.id (revyl init -y writes one) and app_id from your own
+# `revyl app create --name otel-replay-bitkit --platform ios`, then:
+#   revyl build --build-profile replay --platform ios --json
+# The Debug configuration selects regtest against Synonym's public staging backend
+# (Env.network), so a new wallet needs no secret and touches no mainnet service; Release would
+# be mainnet. Swift is optimized (-O) so app and SDK costs are measured on optimized code, and
+# the debug dylib split is off so the app is one ordinary executable. The build passes only
+# -destination, not -sdk iphonesimulator, so the localization script's macOS swift keeps its
+# SDK. Signing to run locally (CODE_SIGN_IDENTITY=-) embeds the keychain entitlements the
+# wallet needs. Xcode 26.6 is the newest Xcode 26 image; derived data stays outside the checkout.
+project:
+  id: <revyl-project-id>
+build:
+  framework: ios
+  profiles:
+    replay:
+      ios:
+        app_id: <revyl-app-id>
+        image: ios-macos-26-xcode-26.6
+        timeout_seconds: 3600
+        build_commands:
+          - xcodebuild -project Bitkit.xcodeproj -scheme Bitkit -configuration Debug -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -derivedDataPath "$HOME/bitkit-derived-data" -skipMacroValidation -skipPackagePluginValidation SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_DEBUG_DYLIB=NO ENABLE_PREVIEWS=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+          - rm -rf dist && mkdir -p dist && cp -R "$HOME/bitkit-derived-data/Build/Products/Debug-iphonesimulator/Bitkit.app" dist/
+          - cat Bitkit.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+        output_path: dist/Bitkit.app

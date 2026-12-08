@@ -1,0 +1,241 @@
+diff --git a/Bitkit.xcodeproj/project.pbxproj b/Bitkit.xcodeproj/project.pbxproj
+index ae86494c4..0c7124e7a 100644
+--- a/Bitkit.xcodeproj/project.pbxproj
++++ b/Bitkit.xcodeproj/project.pbxproj
+@@ -25,6 +25,11 @@
+ 		96E493A42C942FD1000E8BC2 /* secp256k1 in Frameworks */ = {isa = PBXBuildFile; productRef = 96E493A32C942FD1000E8BC2 /* secp256k1 */; };
+ 		96E493A62C94317D000E8BC2 /* secp256k1 in Frameworks */ = {isa = PBXBuildFile; productRef = 96E493A52C94317D000E8BC2 /* secp256k1 */; };
+ 		96E493A82C943184000E8BC2 /* secp256k1 in Frameworks */ = {isa = PBXBuildFile; productRef = 96E493A72C943184000E8BC2 /* secp256k1 */; };
++		0E7E1BC00000000000000200 /* OpenTelemetryApi in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BC00000000000000100 /* OpenTelemetryApi */; };
++		0E7E1BC00000000000000201 /* OpenTelemetrySdk in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BC00000000000000101 /* OpenTelemetrySdk */; };
++		0E7E1BC00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BC00000000000000102 /* OpenTelemetryProtocolExporterHTTP */; };
++		0E7E1BC00000000000000203 /* Sessions in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BC00000000000000103 /* Sessions */; };
++		0E7E1BC00000000000000204 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E1BC00000000000000104 /* SessionReplay */; };
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXContainerItemProxy section */
+@@ -268,6 +273,11 @@
+ 				96E493A42C942FD1000E8BC2 /* secp256k1 in Frameworks */,
+ 				96DEA03A2DE8BBA1009932BF /* BitkitCore in Frameworks */,
+ 				4AAB08CA2E1FE77600BA63DF /* Lottie in Frameworks */,
++				0E7E1BC00000000000000200 /* OpenTelemetryApi in Frameworks */,
++				0E7E1BC00000000000000201 /* OpenTelemetrySdk in Frameworks */,
++				0E7E1BC00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */,
++				0E7E1BC00000000000000203 /* Sessions in Frameworks */,
++				0E7E1BC00000000000000204 /* SessionReplay in Frameworks */,
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+@@ -402,6 +412,11 @@
+ 				4AAB08C92E1FE77600BA63DF /* Lottie */,
+ 				18D65DFF2EB964B500252335 /* VssRustClientFfi */,
+ 				182817C02F59A7F10055A441 /* Paykit */,
++				0E7E1BC00000000000000100 /* OpenTelemetryApi */,
++				0E7E1BC00000000000000101 /* OpenTelemetrySdk */,
++				0E7E1BC00000000000000102 /* OpenTelemetryProtocolExporterHTTP */,
++				0E7E1BC00000000000000103 /* Sessions */,
++				0E7E1BC00000000000000104 /* SessionReplay */,
+ 			);
+ 			productName = Bitkit;
+ 			productReference = 96FE1F612C2DE6AA006D0C8B /* Bitkit.app */;
+@@ -511,6 +526,7 @@
+ 				4AAB08C82E1FE77600BA63DF /* XCRemoteSwiftPackageReference "lottie-ios" */,
+ 				18D65DFE2EB9649F00252335 /* XCRemoteSwiftPackageReference "vss-rust-client-ffi" */,
+ 				182817BF2F59A7F10055A441 /* XCRemoteSwiftPackageReference "paykit-rs" */,
++				0E7E1BC00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */,
+ 			);
+ 			productRefGroup = 96FE1F622C2DE6AA006D0C8B /* Products */;
+ 			projectDirPath = "";
+@@ -1243,6 +1259,14 @@
+ 				version = 0.17.0;
+ 			};
+ 		};
++		0E7E1BC00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */ = {
++			isa = XCRemoteSwiftPackageReference;
++			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
++			requirement = {
++				kind = revision;
++				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++			};
++		};
+ /* End XCRemoteSwiftPackageReference section */
+ 
+ /* Begin XCSwiftPackageProductDependency section */
+@@ -1301,6 +1325,31 @@
+ 			package = 96E493A22C942FD1000E8BC2 /* XCRemoteSwiftPackageReference "swift-secp256k1" */;
+ 			productName = secp256k1;
+ 		};
++		0E7E1BC00000000000000100 /* OpenTelemetryApi */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BC00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryApi;
++		};
++		0E7E1BC00000000000000101 /* OpenTelemetrySdk */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BC00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetrySdk;
++		};
++		0E7E1BC00000000000000102 /* OpenTelemetryProtocolExporterHTTP */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BC00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryProtocolExporterHTTP;
++		};
++		0E7E1BC00000000000000103 /* Sessions */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BC00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = Sessions;
++		};
++		0E7E1BC00000000000000104 /* SessionReplay */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E1BC00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = SessionReplay;
++		};
+ /* End XCSwiftPackageProductDependency section */
+ 	};
+ 	rootObject = 96FE1F592C2DE6AA006D0C8B /* Project object */;
+diff --git a/Bitkit.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/Bitkit.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+index 2d266e5d4..d48baa211 100644
+--- a/Bitkit.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
++++ b/Bitkit.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+@@ -28,6 +28,14 @@
+         "version" : "4.6.1"
+       }
+     },
++    {
++      "identity" : "opentelemetry-swift",
++      "kind" : "remoteSourceControl",
++      "location" : "https://github.com/williazz/opentelemetry-swift.git",
++      "state" : {
++        "revision" : "c614f6f2b480cf03f61834266440bb8ad2de5332"
++      }
++    },
+     {
+       "identity" : "paykit-rs",
+       "kind" : "remoteSourceControl",
+@@ -37,6 +45,24 @@
+         "version" : "0.1.1-rc8"
+       }
+     },
++    {
++      "identity" : "swift-atomics",
++      "kind" : "remoteSourceControl",
++      "location" : "https://github.com/apple/swift-atomics.git",
++      "state" : {
++        "revision" : "0442cb5a3f98ab802acb777929fdb446bda11a34",
++        "version" : "1.3.1"
++      }
++    },
++    {
++      "identity" : "swift-protobuf",
++      "kind" : "remoteSourceControl",
++      "location" : "https://github.com/apple/swift-protobuf.git",
++      "state" : {
++        "revision" : "e4042831ebb4b6774a88d8c7fa75df6e1b25cd1b",
++        "version" : "1.42.1"
++      }
++    },
+     {
+       "identity" : "swift-secp256k1",
+       "kind" : "remoteSourceControl",
+diff --git a/Bitkit/BitkitApp.swift b/Bitkit/BitkitApp.swift
+index 5f028be3c..6e4f28600 100644
+--- a/Bitkit/BitkitApp.swift
++++ b/Bitkit/BitkitApp.swift
+@@ -72,6 +72,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
+ 
+     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool
+     {
++        ReplayTelemetry.start()
++
+         UNUserNotificationCenter.current().delegate = self
+ 
+         // Check notification authorization status at launch and re-register with APN if granted
+diff --git a/Bitkit/ReplayTelemetry.swift b/Bitkit/ReplayTelemetry.swift
+new file mode 100644
+index 000000000..0ef25ed58
+--- /dev/null
++++ b/Bitkit/ReplayTelemetry.swift
+@@ -0,0 +1,83 @@
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++
++/// OpenTelemetry session replay for the replay-fidelity eval, configured like the SDK's
++/// HackerNewsDemo `Telemetry.swift`: each setting is read from the environment, then from
++/// launch-argument `UserDefaults`.
++enum ReplayTelemetry {
++    nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++    static func setting(_ name: String) -> String? {
++        if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++            return value
++        }
++        guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++            return nil
++        }
++        return value
++    }
++
++    static var collectorBaseURL: URL {
++        if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++            return url
++        }
++        return URL(string: "http://localhost:4318")!
++    }
++
++    static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++    static var replayConfig: SessionReplayConfig {
++        let text = setting("SESSION_REPLAY_TEXT_MASKING")
++            .flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++        let images = setting("SESSION_REPLAY_IMAGES")
++            .flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig()
++            .recordsTouches
++        return SessionReplayConfig(
++            privacy: ReplayPrivacy(text: text, images: images),
++            recordsTouches: touches
++        )
++    }
++
++    static func start() {
++        let resource = Resource().merging(other: Resource(attributes: [
++            SemanticConventions.Service.name.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "Bitkit"),
++            SemanticConventions.Service.version.rawValue: .string(
++                Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
++            ),
++        ]))
++
++        SessionManagerProvider
++            .register(sessionManager: Sessions.SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++        let logExporter = OtlpHttpLogExporter(
++            endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++            envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS"))
++        )
++        OpenTelemetry.registerLoggerProvider(
++            loggerProvider: LoggerProviderBuilder()
++                .with(resource: resource)
++                .with(processors: [
++                    SessionLogRecordProcessor(
++                        nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)
++                    ),
++                ])
++                .build()
++        )
++
++        SessionEventInstrumentation.install()
++
++        if replayEnabled {
++            MainActor.assumeIsolated {
++                let replay = SessionReplayInstrumentation(config: replayConfig)
++                replay.start()
++                sessionReplay = replay
++            }
++        }
++    }
++}
