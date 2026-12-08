@@ -1,0 +1,14 @@
+{
+  "name": "webview-bench",
+  "private": true,
+  "description": "Benchmarks rrweb record against a minimal own DOM capture for web views in session replay.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@rrweb/record": "2.4.0",
+    "@rrweb/replay": "2.4.0",
+    "pixelmatch": "7.1.0",
+    "playwright": "1.65.2",
+    "pngjs": "7.0.0"
+  }
+}

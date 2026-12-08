@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay stress page</title>
+<link rel="stylesheet" href="stress.css">
+<style>
+  .pulse { width: 60px; height: 60px; background: #0072B2; animation: pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: translateX(0) scale(1); } to { transform: translateX(200px) scale(0.6); background: #E69F00; } }
+</style>
+<style id="css-in-js"></style>
+</head>
+<body>
+<header><h1>Stress</h1><div class="pulse"></div></header>
+<section id="widgets">
+  <details id="more"><summary>Show details</summary><p class="detail">Expanded content with <b>bold</b> text and a long sentence that wraps across the narrow viewport.</p><ul><li>One</li><li>Two</li><li>Three</li></ul></details>
+  <form id="form">
+    <label>Name <input id="name" name="name" placeholder="Type here"></label>
+    <label>Notes <textarea id="notes" rows="2">preset</textarea></label>
+    <label>Size <select id="size"><option>small</option><option selected>medium</option><option>large</option></select></label>
+    <label><input type="checkbox" id="agree"> Agree</label>
+  </form>
+  <canvas id="canvas" width="400" height="80"></canvas>
+  <x-badge></x-badge>
+  <div class="frames">
+    <iframe id="same" srcdoc="<style>body{margin:0;font:16px system-ui;background:#56B4E9;color:#000}p{padding:8px}</style><p>Same-origin srcdoc iframe</p>"></iframe>
+    <iframe id="cross" src="http://localhost:8702/child.html"></iframe>
+  </div>
+</section>
+<ol id="list"></ol>
+<script>
+  const list = document.getElementById('list');
+  for (let i = 0; i < 300; i++) {
+    const li = document.createElement('li');
+    li.className = 'row';
+    li.innerHTML = `<span class="title">Row ${i}</span> <span class="meta">score ${i * 7 % 100}</span>`;
+    list.appendChild(li);
+  }
+  const sheet = document.getElementById('css-in-js').sheet;
+  const palette = ['#0072B2', '#E69F00', '#56B4E9', '#D55E00', '#009E73', '#CC79A7'];
+  let tick = 0;
+  const cls = (n) => `css-${n}`;
+  sheet.insertRule(`.${cls(0)} { background: ${palette[0]}; color: #fff; }`, sheet.cssRules.length);
+  setInterval(() => {
+    tick++;
+    const rows = list.children;
+    const row = rows[(tick * 13) % rows.length];
+    row.querySelector('.meta').textContent = `score ${tick}`;
+    if (tick % 3 === 0) {
+      sheet.insertRule(`.${cls(tick)} { background: ${palette[tick % palette.length]}; color: #fff; border-radius: ${tick % 12}px; }`, sheet.cssRules.length);
+      row.className = `row ${cls(tick)}`;
+    }
+    if (tick % 5 === 0) {
+      const li = document.createElement('li');
+      li.className = `row ${cls(Math.floor(tick / 3) * 3)}`;
+      li.innerHTML = `<span class="title">New ${tick}</span> <span class="meta">fresh</span>`;
+      list.insertBefore(li, list.firstChild);
+      list.lastElementChild.remove();
+    }
+  }, 200);
+  const adopted = new CSSStyleSheet();
+  adopted.replaceSync('header { border-bottom: 6px solid #D55E00; } h1 { letter-spacing: 2px; }');
+  document.adoptedStyleSheets = [adopted];
+  setTimeout(() => adopted.replaceSync('header { border-bottom: 6px solid #009E73; background: #f3f3f3; } h1 { letter-spacing: 6px; }'), 8000);
+  const ctx = document.getElementById('canvas').getContext('2d');
+  setInterval(() => {
+    ctx.fillStyle = palette[tick % palette.length];
+    ctx.fillRect((tick * 17) % 380, 0, 20, 80);
+  }, 200);
+  customElements.define('x-badge', class extends HTMLElement {
+    connectedCallback() {
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = '<style>span{display:inline-block;padding:6px 12px;background:#CC79A7;color:#fff;border-radius:12px}</style><span>Shadow DOM badge</span>';
+    }
+  });
+</script>
+</body>
+</html>
