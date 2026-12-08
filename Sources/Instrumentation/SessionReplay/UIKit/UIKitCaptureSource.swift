@@ -140,6 +140,7 @@
       let webViews: ReplayWebViewBridge?
     #endif
     private let reactNativeText = ReactNativeText()
+    private let reactNativeSvg = ReactNativeSvg()
 
     init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
          clicks: @escaping @MainActor (ReplayClick) -> Void) {
@@ -257,6 +258,7 @@
       visited.removeAll(keepingCapacity: true)
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
+      reactNativeSvg.beginCapture()
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
       embeddedScreens.removeAll(keepingCapacity: true)
@@ -621,6 +623,14 @@
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
+        if reactNativeSvg.isCanvas(view) {
+          let canvasClip = clip.intersection(frame)
+          for shape in reactNativeSvg.shapes(in: view) {
+            append(.shape, for: shape.node, slot: 6, frame: shape.frame.offsetBy(dx: frame.minX, dy: frame.minY),
+                   clip: canvasClip, opacity: opacity * shape.opacity, path: shape.path)
+          }
+          return
+        }
         guard let paragraph = reactNativeText.paragraph(of: view), paragraph.text.length > 0 else { return }
         let origin = CGPoint(x: frame.minX + paragraph.contentFrame.minX, y: frame.minY + paragraph.contentFrame.minY)
         let lines = reactNativeText.lines(of: paragraph, in: view)
