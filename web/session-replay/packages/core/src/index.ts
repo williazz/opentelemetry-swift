@@ -1,7 +1,7 @@
 export type * from "./types.js";
 export { parseOtlpJson, parseOtlpProtobuf, type OtlpLogRecord } from "./otlp.js";
 export { CLICK_EVENTS, REPLAY_NAMESPACES, WEB_VERSION, WIREFRAME_VERSION, listSessions, replayKind, toReplayRecords } from "./records.js";
-export { webAnimations, webViewInsetsAt, webViewLayers, webViewStartMs, withSafeAreaInsets, type WebAnimation, type WebViewLayer } from "./web.js";
+export { webAnimations, webViewInsetsAt, webViewLayers, webViewStartMs, withSafeAreaInsets, withStoredAssets, type WebAnimation, type WebViewLayer } from "./web.js";
 export { applyMutation, buildTimeline, frameIndexAt, touchesNear } from "./timeline.js";
 export {
   DEFAULT_MAX_TWEEN_MS,

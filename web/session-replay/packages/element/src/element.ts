@@ -1093,7 +1093,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       upperCtx.clearRect(0, 0, upper.width, upper.height);
       draw(upperCtx, layers[i]!.index + 1, layers[i + 1] ? layers[i + 1]!.index + 1 : state.wireframes.length);
     });
-    this.#webOverlay.render({ timeMs: now, scale: this.#fitScale, layers, playing, speed: this.#rate, zIndex: (i) => 2 * i + 1 });
+    this.#webOverlay.render({ timeMs: now, scale: this.#fitScale, layers, playing, speed: this.#rate, zIndex: (i) => 2 * i + 1, assets: this.getAttribute("assets") ?? undefined });
     return state;
   }
 

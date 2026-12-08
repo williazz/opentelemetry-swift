@@ -4,7 +4,7 @@ import { fromSessionFile, toSessionFile } from "../src/session-file.js";
 import { buildTimeline } from "../src/timeline.js";
 import type { OtlpLogRecord } from "../src/otlp.js";
 import type { ReplayRecord } from "../src/types.js";
-import { webAnimations, webViewInsetsAt, webViewLayers, withSafeAreaInsets } from "../src/web.js";
+import { webAnimations, webViewInsetsAt, webViewLayers, withSafeAreaInsets, withStoredAssets } from "../src/web.js";
 
 const T0 = 1_700_000_000_000;
 const SESSION = "s-1";
@@ -172,5 +172,33 @@ describe("webAnimations", () => {
     const animations = webAnimations([meta(1), animate(fade, 10), animate({ n: 1, c: 1 }, 20), animate({ ...fade, n: 2 }, 30), meta(40)]);
 
     expect(animations.map((a) => [a.number, a.cancelMs])).toEqual([[1, 20], [2, 40]]);
+  });
+});
+
+describe("withStoredAssets", () => {
+  const H1 = "a".repeat(64), H2 = "b".repeat(64);
+  const asset = (u: string, h: string, mt: string) => ({ type: 5, timestamp: 9, data: { tag: "otel.asset", payload: { u, h, mt, b: 10 } } });
+  const img = (attributes: Record<string, string>) => ({ type: 2, timestamp: 1, data: { node: { type: 2, tagName: "img", attributes, childNodes: [] } } });
+  const attributesOf = (event: { data?: unknown }) => (event.data as { node: { attributes: Record<string, string> } }).node.attributes;
+
+  it("points custom-scheme images at the store by hash, with the extension of their type", () => {
+    const out = withStoredAssets(
+      [img({ src: "zim://x/a.png", srcset: "zim://x/a.png.big 2x, zim://x/a.png 1x", style: "background:url(\"zim://x/a.png\")" }),
+       asset("zim://x/a.png", H1, "image/png"), asset("zim://x/a.png.big", H2, "image/svg+xml")],
+      "/assets/{h}.gif",
+    );
+
+    expect(attributesOf(out[0]!)).toEqual({
+      src: `/assets/${H1}.png`,
+      srcset: `/assets/${H2}.svg 2x, /assets/${H1}.png 1x`,
+      style: `background:url("/assets/${H1}.png")`,
+    });
+  });
+
+  it("leaves events alone without a store, for http URLs and for malformed hashes", () => {
+    const events = [img({ src: "zim://x/a.png" }), asset("zim://x/a.png", "../etc", "image/png"), asset("https://e.org/a.png", H1, "image/png")];
+
+    expect(withStoredAssets(events, undefined)).toEqual(events);
+    expect(withStoredAssets(events, "/assets/{h}")).toEqual(events);
   });
 });

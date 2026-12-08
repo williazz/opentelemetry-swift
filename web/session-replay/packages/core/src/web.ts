@@ -153,3 +153,39 @@ export function webAnimations(events: readonly WebEvent[]): WebAnimation[] {
   }
   return found;
 }
+
+const ASSET_TAG = "otel.asset";
+const HASH = /^[0-9a-f]{64}$/;
+const EXTENSIONS: Record<string, string> = {
+  "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg",
+  "image/avif": "avif", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico", "image/bmp": "bmp",
+};
+
+/**
+ * Returns `events` with each custom-scheme URL the recorder hashed, in `otel.asset` custom events, replaced by its
+ * place in an asset store: `storeTemplate` with `{h}` replaced by the SHA-256 and the extension of its type, such as
+ * `/assets/{h}` → `/assets/<h>.svg`. A replayed page can't load the app's own schemes, such as Kiwix's `zim://`.
+ */
+export function withStoredAssets(events: readonly WebEvent[], storeTemplate: string | undefined): WebEvent[] {
+  if (!storeTemplate?.includes("{h}")) return [...events];
+  const stored = new Map<string, string>();
+  for (const event of events) {
+    if (event.type !== CUSTOM) continue;
+    const data = event.data as { tag?: unknown; payload?: { u?: unknown; h?: unknown; mt?: unknown } } | undefined;
+    const asset = data?.tag === ASSET_TAG ? data.payload : undefined;
+    if (typeof asset?.u !== "string" || typeof asset.h !== "string" || !HASH.test(asset.h) || /^https?:/i.test(asset.u)) continue;
+    const extension = typeof asset.mt === "string" ? EXTENSIONS[asset.mt.toLowerCase()] : undefined;
+    const name = extension ? `${asset.h}.${extension}` : asset.h;
+    stored.set(asset.u, storeTemplate.replace(/\{h\}(\.[a-z0-9]+)?/i, name));
+  }
+  if (!stored.size) return [...events];
+  const urls = [...stored.keys()].sort((a, b) => b.length - a.length).map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(`(${urls.join("|")})(?=[\\s"'),\\\\]|$)`, "g");
+  return events.map((event) => {
+    if (event.type === CUSTOM) return event;
+    const json = JSON.stringify(event);
+    if (!pattern.test(json)) return event;
+    pattern.lastIndex = 0;
+    return JSON.parse(json.replace(pattern, (url) => stored.get(url)!)) as WebEvent;
+  });
+}

@@ -1,4 +1,4 @@
-import { webAnimations, withSafeAreaInsets, type WebAnimation, type WebViewLayer, type WebViewStream } from "@otel-session-replay/core";
+import { webAnimations, withSafeAreaInsets, withStoredAssets, type WebAnimation, type WebViewLayer, type WebViewStream } from "@otel-session-replay/core";
 import { Replayer } from "@rrweb/replay";
 
 /** What the viewer shows at one moment: the web views on screen and how it draws them. */
@@ -14,6 +14,11 @@ export interface WebViewOverlayFrame {
   speed: number;
   /** The z-index of each layer's page; the viewer stacks its canvases between them. */
   zIndex?: (layer: number) => number;
+  /**
+   * Where to load the images a page loaded through the app's own URL schemes, by SHA-256: an asset store URL with
+   * `{h}`, such as the element's `assets`. Without it, those images don't load.
+   */
+  assets?: string;
 }
 
 const FULL_SNAPSHOT = 2;
@@ -53,6 +58,7 @@ interface View {
 export class WebViewOverlay {
   readonly #host: HTMLElement;
   readonly #views = new Map<WebViewStream, View>();
+  #assets: string | undefined;
 
   /** `host` is positioned over the canvas, with the canvas's size; the overlay adds one box per web view to it. */
   constructor(host: HTMLElement) {
@@ -61,6 +67,10 @@ export class WebViewOverlay {
 
   /** Places, seeks and shows the pages of `frame.layers`; hides every other page. */
   render(frame: WebViewOverlayFrame): void {
+    if ((frame.assets ?? undefined) !== this.#assets) {
+      this.clear();
+      this.#assets = frame.assets ?? undefined;
+    }
     const shown = new Set<View>();
     frame.layers.forEach((layer, order) => {
       const view = this.#view(layer.stream);
@@ -94,7 +104,7 @@ export class WebViewOverlay {
     box.append(page);
     this.#host.append(box);
     const first = stream.events.findIndex((e) => e.type === META);
-    const events = withSafeAreaInsets(first > 0 ? stream.events.slice(first) : stream.events);
+    const events = withStoredAssets(withSafeAreaInsets(first > 0 ? stream.events.slice(first) : stream.events), this.#assets);
     view = {
       stream,
       box,
