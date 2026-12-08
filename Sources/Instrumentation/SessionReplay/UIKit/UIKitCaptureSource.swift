@@ -477,8 +477,8 @@
 
     // MARK: - Surfaces
 
-    /// Draws a surface the view tree can't describe: a map with its camera, a video with its
-    /// playback, or a labelled placeholder.
+    /// Draws a surface the view tree can't describe: a map with its type, and its camera when opted
+    /// in, a video with its playback, or a labelled placeholder.
     private func drawSurface(_ surface: ReplaySurface, layer: CALayer, view: UIView?, frame: CGRect, clip: CGRect, opacity: Double) {
       let owner: AnyObject = view ?? layer
       let id = identifier(of: owner) * 8 + 3
@@ -487,7 +487,7 @@
       var map: ReplayMap?
       var video: ReplayVideo?
       if !masked {
-        if surface == .map, config.privacy.maps == .camera, let view { map = ReplayMaps.map(of: view, includesCamera: true) }
+        if surface == .map, let view { map = ReplayMaps.map(of: view, includesCamera: config.privacy.maps == .camera) }
         if surface == .video {
           video = ReplaySurfaces.video(of: layer, frame: frame, includesURL: config.privacy.video == .source, now: Date())
             .map { steadied($0, id: id) }
