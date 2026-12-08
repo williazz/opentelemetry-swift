@@ -4,7 +4,7 @@
  "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of the .NET Conf app at pin.json's commit (src/DotNetConf.App/Pages/*.xaml) and Microsoft's conference-2026 feed, read from the screen on an iPhone 18 Pro Max in America/Los_Angeles. The tab bar labels (Home, Sessions, Speakers, My Schedule, Community) show on most screens and are not anchors. The scenario skips the first-run planner with the planner-onboarding-completed-v1 launch argument: its second page is an Avalonia-drawn planner whose content depends on whether the simulator offers on-device AI. Home shows 'saved sessions' too, so schedule anchors on '0 saved sessions' only weakly. The session opened after scrolling the Wednesday list varies with scroll momentum, so its anchors are the detail page's field names; the speaker is the first in the list, Alex Keh, whose bio comes from the feed. screen_names lists the SDK's scr values, for reference only.",
  "screens": {
   "home": {
-   "priority": 1,
+   "priority": 2,
    "min_score": 3,
    "screen_names": [
     "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
@@ -57,7 +57,7 @@
    ]
   },
   "sessions": {
-   "priority": 1,
+   "priority": 2,
    "min_score": 3,
    "screen_names": [
     "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
@@ -119,7 +119,7 @@
    ]
   },
   "speakers": {
-   "priority": 1,
+   "priority": 2,
    "min_score": 3,
    "screen_names": [
     "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
