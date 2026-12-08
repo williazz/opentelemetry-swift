@@ -15,6 +15,21 @@
     convenience init(config: SessionReplayConfig = .default,
                      loggerProvider: LoggerProvider = OpenTelemetry.instance.loggerProvider,
                      sessionManager: SessionManager? = nil) {
+      ReplayTrace.svgCanvases = {
+        guard pthread_main_np() != 0, let canvasClass = NSClassFromString("RNSVGSvgView") else { return 0 }
+        return MainActor.assumeIsolated {
+          var count = 0
+          func visit(_ view: UIView, in window: UIWindow) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if view.isKind(of: canvasClass), view.convert(view.bounds, to: window).intersects(window.bounds) { count += 1 }
+            for subview in view.subviews { visit(subview, in: window) }
+          }
+          for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows where !window.isHidden { visit(window, in: window) }
+          }
+          return count
+        }
+      }
       ReplayTrace.appState = {
         guard pthread_main_np() != 0 else { return "" }
         return MainActor.assumeIsolated {
