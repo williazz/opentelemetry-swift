@@ -13,6 +13,7 @@ export interface WireframeText {
   a?: "l" | "c" | "r";
   top?: 1;
   ln?: number;
+  ff?: "serif" | "mono" | "rounded";
 }
 
 export interface Wireframe {
