@@ -1,10 +1,11 @@
-"""Raw and gzipped bytes of a run's otel.animate events, against the session's raw bytes.
+"""Raw and gzipped bytes of a run's otel.animate (or --tag) events, against the session's raw bytes.
 
-    python eval/animate_bytes.py <run_dir> [<run_dir> ...]
+    python eval/animate_bytes.py [--tag otel.asset] <run_dir> [<run_dir> ...]
 
-Session raw bytes are the UTF-8 bytes of every log record body in logs.jsonl. Animate bytes are the UTF-8 bytes of
-each otel.animate custom event in the session.replay.web bodies' "ev" lists, serialized compactly. The share is
-animate / (session - animate): what the events add to the session. Prints one JSON object per run.
+Session raw bytes are the UTF-8 bytes of every log record body in logs.jsonl. Tag bytes are the UTF-8 bytes of each
+custom event with that tag in the session.replay.web bodies' "ev" lists (or their "ep" chunks, joined), serialized
+compactly. The share is
+tag / (session - tag): what the events add to the session. Prints one JSON object per run.
 """
 
 import gzip
@@ -17,9 +18,17 @@ def compact(value: object) -> bytes:
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()
 
 
-def measure(run_dir: Path) -> dict[str, object]:
+def measure(run_dir: Path, tag: str = "otel.animate") -> dict[str, object]:
     session_bytes = 0
     events: list[bytes] = []
+    chunks: dict[tuple[int, int], list[str]] = {}
+
+    def collect(listed: list[dict[str, object]]) -> None:
+        for event in listed:
+            data = event.get("data")
+            if event.get("type") == 5 and isinstance(data, dict) and data.get("tag") == tag:
+                events.append(compact(event))
+
     with open(run_dir / "logs.jsonl", encoding="utf-8") as logs:
         for line in logs:
             for resource in json.loads(line)["resourceLogs"]:
@@ -27,11 +36,17 @@ def measure(run_dir: Path) -> dict[str, object]:
                     for record in scope["logRecords"]:
                         body: str = record.get("body", {}).get("stringValue", "")
                         session_bytes += len(body.encode())
-                        if "otel.animate" not in body:
+                        if not body.startswith("{") or '"wv"' not in body:
                             continue
-                        for event in json.loads(body).get("ev", []):
-                            if event.get("type") == 5 and event.get("data", {}).get("tag") == "otel.animate":
-                                events.append(compact(event))
+                        parsed = json.loads(body)
+                        if "ck" in parsed:
+                            index, count = parsed["ck"]
+                            parts = chunks.setdefault((parsed["wv"], parsed["ts"]), [])
+                            parts.append(parsed["ep"])
+                            if index == count - 1:
+                                collect(json.loads("".join(chunks.pop((parsed["wv"], parsed["ts"])))))
+                        elif tag in body:
+                            collect(parsed.get("ev", []))
     animate_bytes = sum(len(event) for event in events)
     return {
         "run": run_dir.name,
@@ -44,5 +59,9 @@ def measure(run_dir: Path) -> dict[str, object]:
 
 
 if __name__ == "__main__":
-    for argument in sys.argv[1:]:
-        print(json.dumps(measure(Path(argument))))
+    arguments = sys.argv[1:]
+    chosen_tag = "otel.animate"
+    if arguments[:1] == ["--tag"]:
+        chosen_tag, arguments = arguments[1], arguments[2:]
+    for argument in arguments:
+        print(json.dumps({"tag": chosen_tag, **measure(Path(argument), chosen_tag)}))
