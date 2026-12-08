@@ -388,7 +388,9 @@
         let tint = image.isSymbolImage ? Self.color(imageView.tintColor.cgColor) : nil
         let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
-        if config.privacy.images == .content, let index { images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : image }
+        if config.privacy.images == .content, let index {
+          images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : shownFrame(of: imageView, image: image) ?? image
+        }
       case let effect as UIVisualEffectView where effect.effect != nil:
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
@@ -464,6 +466,39 @@
 
     /// One `UIImage` per bitmap and tint, so the encoder's cache recognises an image it already sent.
     private let swiftUIImages = NSMapTable<AnyObject, SwiftUIImageBox>.weakToStrongObjects()
+
+    /// The frame an animating image view shows: views such as SDWebImage's `SDAnimatedImageView` set each
+    /// frame as their layer's contents and leave `image` at the first frame. Each view sends a new
+    /// frame at most once per `shownFrameInterval`; a repeated bitmap reuses its image, and so its resource.
+    private func shownFrame(of imageView: UIImageView, image: UIImage) -> UIImage? {
+      guard let interval = Self.shownFrameInterval, image.renderingMode != .alwaysTemplate,
+            let contents = imageView.layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return nil }
+      let bitmap = contents as! CGImage
+      guard bitmap !== image.cgImage else { return nil }
+      let now = CACurrentMediaTime()
+      if let held = shownFrames.object(forKey: imageView), now - held.time < interval { return held.image }
+      let shown: UIImage
+      if let box = swiftUIImages.object(forKey: bitmap), box.tint == nil {
+        shown = box.image
+      } else {
+        shown = UIImage(cgImage: bitmap, scale: image.scale, orientation: image.imageOrientation)
+        swiftUIImages.setObject(SwiftUIImageBox(tint: nil, image: shown), forKey: bitmap)
+      }
+      shownFrames.setObject(ShownFrame(time: now, image: shown), forKey: imageView)
+      return shown
+    }
+
+    private static let shownFrameInterval: CFTimeInterval? = ReplayTrace.gifFrameInterval
+    private let shownFrames = NSMapTable<UIImageView, ShownFrame>.weakToStrongObjects()
+
+    final class ShownFrame {
+      let time: CFTimeInterval
+      let image: UIImage
+      init(time: CFTimeInterval, image: UIImage) {
+        self.time = time
+        self.image = image
+      }
+    }
 
     final class SwiftUIImageBox {
       let tint: UIColor?

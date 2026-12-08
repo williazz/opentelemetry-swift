@@ -19,6 +19,12 @@ final class ReplayTrace: @unchecked Sendable {
   nonisolated(unsafe) static var appState: @Sendable () -> String = { "" }
 
   /// Eval probe: SESSION_REPLAY_SWIFTUI_BUDGET_MS overrides the per-walk SwiftUI read budget.
+  /// Seconds between the frames an animating image view sends, from `SESSION_REPLAY_GIF_INTERVAL_MS`; unset sends none.
+  static let gifFrameInterval: TimeInterval? = {
+    let env = ProcessInfo.processInfo.environment["SESSION_REPLAY_GIF_INTERVAL_MS"] ?? UserDefaults.standard.string(forKey: "SESSION_REPLAY_GIF_INTERVAL_MS")
+    return env.flatMap { Double($0) }.map { $0 / 1000 }
+  }()
+
   static let swiftUIBudget: TimeInterval? = {
     let env = ProcessInfo.processInfo.environment["SESSION_REPLAY_SWIFTUI_BUDGET_MS"] ?? UserDefaults.standard.string(forKey: "SESSION_REPLAY_SWIFTUI_BUDGET_MS")
     return env.flatMap { Double($0) }.map { $0 / 1000 }
