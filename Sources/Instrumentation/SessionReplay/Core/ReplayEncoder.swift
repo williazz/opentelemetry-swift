@@ -291,6 +291,7 @@ enum ReplayEncoder {
       }
       json.closeArray()
     }
+    if text.fitsFrameWidth { json.key("fit"); json.int(1) }
     json.close()
   }
 }
