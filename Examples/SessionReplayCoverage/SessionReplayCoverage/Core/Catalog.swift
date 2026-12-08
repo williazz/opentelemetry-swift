@@ -80,8 +80,8 @@ enum Catalog {
     return all.filter { entry in filters.contains { entry.family == $0 || entry.screen.id.hasPrefix($0) } }
   }
 
-  /// Prints `{"families": [{"name", "screens": [{"id", "components", "hold", "states": [...]}]}]}`.
-  @MainActor static func dump() {
+  /// `{"families": [{"name", "screens": [{"id", "components", "hold", "states": [...]}]}]}`.
+  @MainActor static func json() -> String {
     func gesture(_ g: CoverageGesture?) -> Any {
       switch g {
       case nil: return NSNull()
@@ -98,7 +98,12 @@ enum Catalog {
       }]
     }]
     let data = try! JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
-    print("COVERAGE_CATALOG " + String(decoding: data, as: UTF8.self))
+    return String(decoding: data, as: UTF8.self)
+  }
+
+  /// Prints the catalog to stdout as `COVERAGE_CATALOG <json>`.
+  @MainActor static func dump() {
+    print("COVERAGE_CATALOG " + json())
     fflush(stdout)
   }
 }

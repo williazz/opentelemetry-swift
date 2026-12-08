@@ -6,7 +6,7 @@
 
 The app plays the catalog in order. A tap on the **Next tab** (grey, left edge, `Tour.nextTabCenter`, x 9 pt and half the screen height) enters a screen's next state or the next screen. The tab sits in its own window above everything and passes every other touch through.
 
-On each state the app emits two `coverage.component` log events through the app's logger provider (`phase` `enter`, then `settled` 1.2 s later). Each carries the screen id, family, state, `ts` (epoch ms), the viewport and every visible region `{id, f: [x, y, w, h]}` in screen points. They are the scoring ground truth. They are app events, not `session.replay.*` records.
+At launch the app emits one `coverage.catalog` event with the whole catalog as JSON. On each state it emits two `coverage.component` log events through the app's logger provider (`phase` `enter`, then `settled` 1.2 s later). Each carries the screen id, family, state, `ts` (epoch ms), the viewport and every visible region `{id, f: [x, y, w, h]}` in screen points. They are the scoring ground truth. They are app events, not `session.replay.*` records.
 
 ## Launch settings
 

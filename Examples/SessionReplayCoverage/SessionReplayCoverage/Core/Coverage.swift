@@ -63,6 +63,14 @@ enum Coverage {
     return true
   }
 
+  /// Emits the catalog once as a `coverage.catalog` event, so a run's logs say what the tour holds.
+  static func emitCatalog() {
+    logger.logRecordBuilder()
+      .setEventName("coverage.catalog")
+      .setBody(.string(Catalog.json()))
+      .emit()
+  }
+
   /// Emits one `coverage.component` event: the screen, the state, the phase (`enter` or
   /// `settled`) and every visible region as `[x, y, w, h]` in screen points.
   static func emit(screen: String, family: String, state: String, stateIndex: Int, phase: String) {

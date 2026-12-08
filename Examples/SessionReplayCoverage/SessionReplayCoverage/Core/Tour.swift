@@ -31,6 +31,7 @@ final class Tour {
   func start(in scene: UIWindowScene, window: UIWindow) {
     self.scene = scene
     entries = Catalog.screens(matching: CoverageSettings.tour)
+    Coverage.emitCatalog()
     let overlay = TourOverlayWindow(windowScene: scene)
     overlay.onNext = { [weak self] in self?.advance() }
     overlay.isHidden = false
