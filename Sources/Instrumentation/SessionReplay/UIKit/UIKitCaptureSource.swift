@@ -361,7 +361,11 @@
 
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
       guard layer.compositingFilter == nil, layer.filters?.isEmpty ?? true else { return }
-      let background = layer.backgroundColor.flatMap(Self.color)
+      var background = layer.backgroundColor.flatMap(Self.color)
+      if background?.isVisible != true, let label = owner as? UILabel, let color = label.backgroundColor {
+        // A label paints its background colour into its own contents, not its layer's.
+        background = Self.color(color.resolvedColor(with: label.traitCollection).cgColor)
+      }
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
       var fill = background?.isVisible == true ? background : nil
