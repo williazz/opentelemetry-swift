@@ -1,0 +1,72 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. Strings come from Medito at the pinned commit in mock mode: lib/l10n/app_en.arb (onboarding, tabs, settings) and lib/mock/mock_data.dart (packs, tracks, quote). screen_names is empty: the SDK reports FlutterViewController for every Flutter screen. health is Apple's HealthKit authorization sheet, drawn out of process.",
+ "screens": {
+  "welcome": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Meditation Made Simple", 3], ["Free forever", 2], ["Not-for-profit", 2], ["Get started", 2], ["Sign in or sign up", 2]]
+  },
+  "question": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Have you meditated before", 3], ["right starting point", 2], ["Never tried it", 2], ["regular practice", 2], ["here and there", 2], ["Step 1 of", 1]]
+  },
+  "donation": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Millions find calm here", 3], ["Help keep it that way", 2], ["small nonprofit team", 2], ["See how to help", 2], ["Step 2 of", 1]]
+  },
+  "reminders": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Meditation Reminders", 3], ["When will you meditate", 3], ["quieter mind starts here", 2], ["Pick my own time", 2], ["Skip for Now", 1], ["Step 3 of", 1]]
+  },
+  "tracking": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Help Us Improve Medito", 3], ["Your privacy matters", 2], ["anonymous data", 2], ["never shared with third parties", 2], ["Ask App Not to Track", 2], ["Step 4 of", 1]]
+  },
+  "home": {
+   "priority": 1, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Welcome to Medito mock mode", 3], ["Daily Calm", 1], ["Featured", 1], ["Mindful Morning", 2], ["present moment is filled", 2], ["Thich Nhat Hanh", 2], ["Shop to Support", 2]]
+  },
+  "pack": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Beginner's Guide", 2], ["fundamentals of meditation", 3], ["Introduction to Meditation", 1], ["Breath Awareness", 1], ["Body Scan", 1], ["Mark all complete", 2]]
+  },
+  "track": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["introduces the basics", 3], ["posture, breathing", 2], ["Introduction to Meditation", 1], ["For beginners", 1], ["Play", 1]]
+  },
+  "health": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Health Access", 2], ["access your Health data", 3], ["Mindful Minutes", 2], ["Don't Allow", 1], ["turn on health data", 2]]
+  },
+  "player": {
+   "priority": 2, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Introduction to Meditation", 1], ["Default", 1]]
+  },
+  "explore": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Explore", 1], ["Body scan", 1], ["Stress & Anxiety", 2], ["Sleep Stories", 1], ["7 sessions", 2], ["6 sessions", 2]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Settings", 1], ["Daily reminder", 2], ["Support Medito", 1], ["Customisation", 2], ["Zen Mode", 2], ["Manage Defaults", 2], ["Telegram community", 2], ["Edit stats", 2], ["contributor@medito.app", 2], ["Delete Account", 1]]
+  },
+  "search": {
+   "priority": 2, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Search meditations", 3], ["Find a pack or a session", 3], ["Packs", 1], ["Tracks", 1]]
+  }
+ }
+}
