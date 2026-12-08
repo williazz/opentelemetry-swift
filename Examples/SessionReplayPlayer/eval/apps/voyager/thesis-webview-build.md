@@ -1,0 +1,24 @@
+# Voyager build for the web view thesis
+
+Addendum to `Sources/Instrumentation/SessionReplay/docs/eval/thesis-webview.md`
+(`dev/session-replay-webview`), committed before Voyager's first measured run (`wvv*`). Nothing else
+about the Voyager arm changes.
+
+| Field | Value |
+| --- | --- |
+| Revyl app | `otel-replay-voyager` (`43d2aef1-5431-49b5-943a-9235d1f8a614`) |
+| Build version id | `f3132445-35b2-463a-8067-c1aad81b9810` |
+| Build job id | `773f6edf-f2ae-45b3-91bf-f793c413b9d9` |
+| SDK revision | `1e5a54c280ffe32bf7287641ef0765e963f51a2e` |
+| App eval branch | `dev/session-replay-webview-eval-voyager` (`sdk.patch` adds `capturesWebViews: setting("SESSION_REPLAY_WEB_VIEWS") == "on"`) |
+| Probe run | `vyp02` (excluded) |
+
+`vyp01`, on build `a9983462-3da7-4849-ac37-d626bdcd9dd5` (SDK `fbc80e79`), is also an excluded
+probe: the 1 MB per minute cap ran out during the first page load and web capture stopped at
+10.6 s of a 71 s run. `f2cecfc0` made the cap a continuously refilling token bucket; in `vyp02`
+web records continue to 60.2 s with no drop.
+
+Batch: `drive/batch.py --scenario eval/apps/voyager/scenario-voyager.json
+--define off=f3132445-35b2-463a-8067-c1aad81b9810,replay,SESSION_REPLAY_WEB_VIEWS=off
+--define on=f3132445-35b2-463a-8067-c1aad81b9810,replay,SESSION_REPLAY_WEB_VIEWS=on
+--cell off=10 --cell on=10 --seed 49684 --workers 2 --prefix wvv`.
