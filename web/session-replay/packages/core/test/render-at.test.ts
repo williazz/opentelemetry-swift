@@ -146,6 +146,42 @@ describe("renderAt", () => {
     expect(firstInkRow).toBeLessThan(40 + 8);
   });
 
+  it("draws a colour run, such as a link, in its own colour and the rest in the text's", () => {
+    const records: ReplayRecord[] = [{
+      kind: "snapshot",
+      timeMs: 1000,
+      sessionId: "s",
+      sequence: 0,
+      body: {
+        v: 1,
+        ts: 1000,
+        vp: [400, 60, 1],
+        wf: [
+          { id: 1, k: "s", f: [0, 0, 400, 60], bg: "ffffff" },
+          { id: 2, k: "t", f: [10, 10, 380, 40], t: { v: "Read our policy", c: "000000", s: 24, sp: [[9, 6, "0000ff"]] } },
+        ],
+      },
+    }];
+    const ctx = createCanvas(400, 60).getContext("2d");
+    ctx.font = "24px sans-serif";
+    const linkStartX = 10 + ctx.measureText("Read our ").width;
+
+    renderAt(ctx as never, buildTimeline(records), 1000);
+
+    const data = ctx.getImageData(0, 0, 400, 60).data;
+    const blue: number[] = [];
+    const dark: number[] = [];
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+      if (b > 150 && r < 100 && g < 100) blue.push((i / 4) % 400);
+      else if (r < 100 && g < 100 && b < 100) dark.push((i / 4) % 400);
+    }
+    expect(blue.length).toBeGreaterThan(20);
+    expect(dark.length).toBeGreaterThan(20);
+    expect(Math.min(...blue)).toBeGreaterThan(Math.max(...dark) - 2);
+    expect(Math.min(...blue)).toBeGreaterThan(linkStartX - 15);
+  });
+
   it("draws text in the generic family its record hints, and in the default family without a hint", () => {
     const fontsFor = (ff?: "serif" | "mono" | "rounded") => {
       const records: ReplayRecord[] = [{

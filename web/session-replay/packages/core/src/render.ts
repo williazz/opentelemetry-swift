@@ -115,7 +115,43 @@ function drawText(ctx: Canvas2D, wf: Wireframe, x: number, y: number, w: number,
   const layout = fitText(ctx, t, size, w, h);
   ctx.font = font(t, layout.size);
   const top = t.top ? y : y + (h - layout.lines.length * layout.lineHeight) / 2;
-  layout.lines.forEach((line, i) => ctx.fillText(line, anchor, top + layout.lineHeight * (i + 0.5)));
+  if (!t.sp?.length) {
+    layout.lines.forEach((line, i) => ctx.fillText(line, anchor, top + layout.lineHeight * (i + 0.5)));
+    return;
+  }
+  const flat = String(t.v).replace(/\n/g, " ");
+  let offset = 0;
+  layout.lines.forEach((line, i) => {
+    const y = top + layout.lineHeight * (i + 0.5);
+    const at = flat.indexOf(line, offset);
+    if (at < 0) {
+      ctx.fillText(line, anchor, y);
+      return;
+    }
+    drawColoredLine(ctx, t, line, at, anchor, y);
+    offset = at + line.length;
+  });
+}
+
+/** Draws one laid-out line piece by piece, each in its colour run's colour or the text's own. */
+function drawColoredLine(ctx: Canvas2D, t: WireframeText, line: string, start: number, anchor: number, y: number): void {
+  const runs = t.sp!;
+  const cuts = new Set([0, line.length]);
+  for (const [runStart, length] of runs) {
+    for (const cut of [runStart - start, runStart + length - start]) if (cut > 0 && cut < line.length) cuts.add(cut);
+  }
+  const points = [...cuts].sort((a, b) => a - b);
+  const width = ctx.measureText(line).width;
+  let x = t.a === "c" ? anchor - width / 2 : t.a === "r" ? anchor - width : anchor;
+  ctx.textAlign = "left";
+  for (let i = 0; i + 1 < points.length; i++) {
+    const piece = line.slice(points[i], points[i + 1]);
+    const index = start + points[i]!;
+    const run = runs.find(([runStart, length]) => index >= runStart && index < runStart + length);
+    ctx.fillStyle = run ? cssColor(run[2], "#000000") : cssColor(t.c, "#000000");
+    ctx.fillText(piece, x, y);
+    x += ctx.measureText(piece).width;
+  }
 }
 
 const MIN_FONT_SCALE = 0.6;
