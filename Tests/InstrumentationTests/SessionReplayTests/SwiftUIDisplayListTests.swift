@@ -140,8 +140,10 @@
       _ = read(host, budgetPerCall: 1, until: 4)
       let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
 
-      let shapes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
-        .filter { $0.kind == .shape && $0.frame.height <= 1 && $0.frame.width > 300 }
+      let wireframes: [Wireframe] = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+      let shapes = wireframes.filter { (wireframe: Wireframe) -> Bool in
+        wireframe.kind == .shape && wireframe.frame.height <= 1 && wireframe.frame.width > 300
+      }
 
       XCTAssertEqual(shapes.last?.background, ReplayColor(red: 255, green: 0, blue: 0))
     }
