@@ -43,7 +43,8 @@ from score_run import (CHANGE_PIXEL_DELTA, CHANGE_PIXEL_SHARE, OCR_CONFIG, OCR_M
 
 MOTION_WINDOW_MS: float = 100.0
 BACKGROUND_SHARE: float = 0.5
-PIXEL_METRICS: tuple[str, ...] = ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes", "pixel_diff_web")
+PIXEL_METRICS: tuple[str, ...] = ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes", "pixel_diff_web",
+                                  "pixel_diff_native")
 SHIFT_SEARCH_PT: float = 60.0
 TEXT_EVERY_SAMPLES: int = 15
 TEXT_STILL_MS: float = 500.0
