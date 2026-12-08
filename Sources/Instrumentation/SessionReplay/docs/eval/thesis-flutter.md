@@ -120,3 +120,32 @@ Flutter merges onto dev/session-replay once all three of these hold:
    `b9213275-abfb-4c09-90e5-3bfdd51269c0`). The guard passes if the session pixel diff (the mean
    over motion-v1 samples) difference CI upper is at most +0.5 pp, and the OCR lag p50 difference
    CI upper is at most +100 ms. Transition lag is reported too.
+
+## Result
+
+First pass (Amendment 1), n = 10 per arm:
+- **LocalSend passes every rule.** Pixel diff −3.0 pp [−3.6, −2.3], lag p50 147 ms, walk share
+  ≤ 0.004, `raster_p90_ms` Δ CI upper +0.05 ms.
+- **Wonderous fails rules 2 and 4.** Pixel diff −62.9 pp [−64.2, −62.3]; OCR lag 274 ms;
+  `raster_p90_ms` Δ CI upper +1.38 ms.
+- **Privacy passes** on all 20 private runs.
+
+Amendment 2:
+
+| Check | Result | Rule | Verdict |
+|---|---|---|---|
+| Transition lag, after-arm median of run p50s, `fw` (n = 10) | 150 ms (133–233) | ±250 ms | passes |
+| Transition lag, after-arm median of run p50s, `fr` (n = 20) | 150 ms (100–167) | ±250 ms | passes |
+| `fr` pixel diff, after − before | −63.4 pp [−63.9, −62.9] | CI upper < 0 | passes |
+| `fr` OCR lag p50, after arm (secondary) | 200 ms | — | — |
+| `fr` `dart_walk_share` max / median `main_thread_share` | 0.0068 / 0.0053 | ≤ 0.02 | passes |
+| `fr` `slow_build_share` Δ | −0.0013 [−0.0029, +0.0012] | CI upper ≤ +0.02 | passes |
+| `fr` `raster_p90_ms` Δ | +0.17 ms [−0.25, +0.57] | CI upper ≤ +1.0 ms | passes |
+| `wkf` session pixel diff, flutter − base | −0.08 pp [−1.07, +0.49] | CI upper ≤ +0.5 pp | passes |
+| `wkf` OCR lag p50, flutter − base | +65 ms [−44, +99] | CI upper ≤ +100 ms | passes |
+| `wkf` transition lag p50, flutter − base | −17 ms [−50, +25] | reported | — |
+
+Both Wikipedia guards pass with little room: +0.49 pp against +0.5 pp, and +99 ms against
++100 ms. The font-independent lag on the same runs shows no regression. `fr22` failed to start a
+device and was replaced by `fr22r`. Flutter capture merges onto dev/session-replay on the
+Captain's ruling.
