@@ -65,6 +65,9 @@ final class ReplaySurfaceWireTests: XCTestCase {
 
 #if os(iOS)
   import AVFoundation
+  import MetalKit
+  import SceneKit
+  import SpriteKit
   import UIKit
 
   final class ReplaySurfaceCaptureTests: XCTestCase {
@@ -101,6 +104,52 @@ final class ReplaySurfaceWireTests: XCTestCase {
       XCTAssertEqual(placeholder?.frame, ReplayRect(x: 0, y: 100, width: 390, height: 400))
       XCTAssertEqual(placeholder?.background, ReplayColor(red: 0, green: 0, blue: 0))
       XCTAssertFalse(wireframes.contains { $0.frame == ReplayRect(x: 10, y: 110, width: 50, height: 50) })
+    }
+
+    @MainActor
+    func testASpriteKitPlaceholderTakesItsScenesBackground() {
+      let wireframes = capture({ window in
+        let sprite = SKView(frame: CGRect(x: 0, y: 100, width: 390, height: 400))
+        sprite.backgroundColor = .black
+        let scene = SKScene(size: sprite.bounds.size)
+        scene.backgroundColor = UIColor(red: 0, green: 0.5, blue: 1, alpha: 1)
+        sprite.presentScene(scene)
+        window.addSubview(sprite)
+      }, privacy: ReplayPrivacy(text: .none))
+
+      XCTAssertEqual(wireframes.first { $0.label == "sprite" }?.background, ReplayColor(red: 0, green: 128, blue: 255))
+    }
+
+    @MainActor
+    func testASceneKitPlaceholderTakesItsScenesColourBackgroundOverItsViews() {
+      let wireframes = capture({ window in
+        let sceneView = SCNView(frame: CGRect(x: 0, y: 100, width: 390, height: 400))
+        sceneView.backgroundColor = .darkGray
+        let scene = SCNScene()
+        scene.background.contents = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
+        sceneView.scene = scene
+        window.addSubview(sceneView)
+      }, privacy: ReplayPrivacy(text: .none))
+
+      XCTAssertEqual(wireframes.first { $0.label == "scene" }?.background, ReplayColor(red: 255, green: 0, blue: 0))
+    }
+
+    @MainActor
+    func testAMetalViewPlaceholderTakesASetClearColourAndOtherwiseItsViewsBackground() throws {
+      let device = try XCTUnwrap(MTLCreateSystemDefaultDevice())
+      let wireframes = capture({ window in
+        let cleared = MTKView(frame: CGRect(x: 0, y: 100, width: 390, height: 300), device: device)
+        cleared.clearColor = MTLClearColor(red: 1, green: 1, blue: 0, alpha: 1)
+        cleared.isPaused = true
+        let unset = MTKView(frame: CGRect(x: 0, y: 450, width: 390, height: 300), device: device)
+        unset.backgroundColor = .white
+        unset.isPaused = true
+        window.addSubview(cleared)
+        window.addSubview(unset)
+      }, privacy: ReplayPrivacy(text: .none))
+
+      let metal = wireframes.filter { $0.label == "metal" }.sorted { $0.frame.y < $1.frame.y }
+      XCTAssertEqual(metal.map(\.background), [ReplayColor(red: 255, green: 255, blue: 0), ReplayColor(red: 255, green: 255, blue: 255)])
     }
 
     @MainActor
