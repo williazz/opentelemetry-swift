@@ -8,7 +8,56 @@
   import UIKit
   import XCTest
 
+  private final class Sketch: UIView {
+    override func draw(_ rect: CGRect) {
+      UIColor.systemPink.setFill()
+      UIBezierPath(ovalIn: bounds).fill()
+    }
+  }
+
   final class UIKitCaptureSourceTests: XCTestCase {
+    @MainActor
+    func testDrawnContentIsAnImageCapturedOnlyWhenImagesAre() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let sketch = Sketch(frame: CGRect(x: 20, y: 100, width: 80, height: 60))
+      sketch.backgroundColor = .clear
+      window.addSubview(sketch)
+      sketch.layer.displayIfNeeded()
+      let photo = CALayer()
+      photo.frame = CGRect(x: 20, y: 300, width: 40, height: 40)
+      photo.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
+        UIColor.red.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+      }.cgImage
+      window.layer.addSublayer(photo)
+      let backed = UIView(frame: CGRect(x: 20, y: 500, width: 40, height: 40))
+      backed.layer.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
+        UIColor.blue.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+      }.cgImage
+      window.addSubview(backed)
+
+      for images in [ReplayPrivacy.ImageCapture.content, .placeholder] {
+        let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: images)),
+                                        touches: { _ in }, clicks: { _ in })
+        let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+        var wireframes = capture.wireframes
+        let resources = capture.finish?(&wireframes) ?? []
+
+        let drawn = wireframes.map(\.wireframe).filter { $0.kind == .image && $0.label == "drawn" }
+        XCTAssertEqual(drawn.map(\.frame.y).sorted(), [100, 300, 500])
+        if images == .content {
+          XCTAssertEqual(drawn.compactMap(\.imageId).count, 3)
+          XCTAssertEqual(resources.count, 3)
+        } else {
+          XCTAssertTrue(drawn.allSatisfy { $0.imageId == nil })
+          XCTAssertNil(capture.finish)
+        }
+      }
+    }
+
     @MainActor
     func testALayerAsLargeAsTheInfiniteRectIsSkippedButItsSublayersAreNot() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
