@@ -32,7 +32,7 @@ flowchart LR
 
 ### Clock
 
-The overlay never runs rrweb's own timer. On every draw it calls `Replayer.pause(timeMs − firstMs)`, which applies every event up to that time, so the page can't drift from the wireframes: in a 60 fps playback of the HackerNewsDemo web lab (2,728 frames at 1×, 1,364 at 2×, headless Chromium), every frame with a page on screen took 16.7 ms at the 95th percentile and none took over 34 ms. The web lab's banner changes colour every 500 ms; on frames rendered from the recording, replay's colour changes landed a median of 44 ms after the recording's (12 changes, run `wvp04`), within the 33 ms frame step plus the recording's own timing error.
+The overlay never runs rrweb's own timer. On every draw it calls `Replayer.pause(timeMs − firstMs)`, which applies every event up to that time, so the page can't drift from the wireframes: in a 60 fps playback of the HackerNewsDemo web lab (2,728 frames at 1×, 1,364 at 2×, headless Chromium), every frame with a page on screen took 16.7 ms at the 95th percentile and none took over 34 ms; in WebKit on a Mac (Playwright), 21 ms at 1× and 20 ms at 2×, and none over 42 ms. The web lab's banner changes colour every 500 ms; on frames rendered from the recording, replay's colour changes landed a median of 44 ms after the recording's (12 changes, run `wvp04`), within the 33 ms frame step plus the recording's own timing error.
 
 ### What it adds to rrweb
 
