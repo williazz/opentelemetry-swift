@@ -122,3 +122,21 @@ A/A per screen:
 The A/A upper bound, +0.32 pp, is within the +0.5 pp bar. Gate 4 therefore stands, and **`waj` fails**. Nothing merges.
 
 Why welcome moved +1.15 pp in `waj`: the SDK sent the same welcome records in both arms. No `ai` appears before the first tap. The median per arm was 6 records and 1,918 bytes before the tap, over 21 walks. Every run in both arms has a per-run median welcome pixel diff of 4.81 to 4.84 %. The arm means differ only through a handful of spike samples during launch and the transition. Welcome's own A/A interval reaches +1.94 pp, which covers +1.15. The welcome shift is noise on that screen, not an effect of the change. The pooled other-screens guard is tighter than welcome alone, so it can still fail on such noise at n = 14.
+
+## Amendment 3, confirmatory round (Captain ruling, preregistered 2026-12-08 before batch `wal`)
+
+`waj` stays a failure. This is one new confirmatory round with more runs. Every statistic and every guard is exactly as in amendments 1 and 2.
+
+- **Base:** the SDK branch merges `dev/session-replay` 96072e22 (ce8cf458). Both arms are rebuilt on that base:
+  - `b0` is 96072e22, Wikipedia build job 4537cc54.
+  - `b1` is ce8cf458, build job f0cc24cd.
+- **Batch `wal`:** seed 51603, **24 runs per arm**, interleaved, `--workers 2`. Scored with renderer `v1ai`, against a store rebuilt from `b1`'s artifact.
+- **Host-speed exclusion:** unchanged. A run whose mean main-thread milliseconds per walk exceeds 1.5 × the batch median is excluded from every gate. The round fails if an arm keeps fewer than 10 runs.
+- **Primary:** unchanged. Mean per-run pixel diff over privacy-labelled motion samples from 1 s after the run's first privacy sample. The median difference `b1` − `b0` must have a 95 % bootstrap CI upper bound below 0 (seed 49101).
+- **Gate 4, other screens:** unchanged, CI upper bound ≤ +0.5 pp. It covers welcome, languages, explore, topics, search, results and article, with no screen or sample dropped.
+- **Gates 2, 3, 5 and 6:** unchanged.
+  - Bytes/min ≤ +5 %.
+  - Same-Mac benchmark: no rise above 10 % with a CI excluding 1, rerun on the new base.
+  - Lag p50 upper bound < +100 ms.
+  - Title loss at Fisher one-sided α = 0.1.
+- **If the round passes,** g merges under CREW.md. **If it fails,** g is parked and the Captain takes it to Billy.
