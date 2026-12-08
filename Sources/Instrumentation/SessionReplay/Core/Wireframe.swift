@@ -114,10 +114,13 @@ public struct ReplayText: Equatable, Sendable {
   public var family: Family?
   /// Stretches drawn in another colour than `color`; empty when the text is one colour or masked.
   public var colorRuns: [ColorRun]
+  /// Whether the frame is exactly the text's own width in the app's font, so a player can scale
+  /// its font's line to that width and draw each glyph where the app did.
+  public var fitsFrameWidth: Bool
 
   public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
               isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
-              family: Family? = nil, colorRuns: [ColorRun] = []) {
+              family: Family? = nil, colorRuns: [ColorRun] = [], fitsFrameWidth: Bool = false) {
     self.value = value
     self.maskedLength = maskedLength
     self.color = color
@@ -128,6 +131,7 @@ public struct ReplayText: Equatable, Sendable {
     self.maximumLines = max(0, maximumLines)
     self.family = family
     self.colorRuns = colorRuns
+    self.fitsFrameWidth = fitsFrameWidth
   }
 }
 

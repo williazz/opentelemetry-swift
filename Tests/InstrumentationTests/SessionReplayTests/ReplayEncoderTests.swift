@@ -129,6 +129,16 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""up":[{"id":1,"gr":null}]"#))
   }
 
+  func testFitIsSentOnlyForTextWhoseFrameIsItsOwnWidth() {
+    var line = label(1, "a")
+    line.text?.fitsFrameWidth = true
+
+    let json = ReplayEncoder.snapshot(frame([line, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"fit":1}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
   func testControlCharactersAreEscaped() throws {
     let json = ReplayEncoder.snapshot(frame([label(1, "a\nb\u{1}\\")]), stats: ReplayCaptureStats())
     let body = try XCTUnwrapDictionary(JSONSerialization.jsonObject(with: Data(json.utf8)))
