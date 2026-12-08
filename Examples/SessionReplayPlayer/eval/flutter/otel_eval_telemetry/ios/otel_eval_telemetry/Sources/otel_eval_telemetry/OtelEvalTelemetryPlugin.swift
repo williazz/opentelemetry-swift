@@ -9,9 +9,9 @@ import UIKit
 
 /// Starts OpenTelemetry logs, sessions and session replay when the engine registers plugins, with
 /// the settings Examples/HackerNewsDemo's Telemetry.swift reads: `OTEL_EXPORTER_OTLP_ENDPOINT`,
-/// `OTEL_SERVICE_NAME`, `SESSION_REPLAY`, `SESSION_REPLAY_TEXT_MASKING`, `SESSION_REPLAY_IMAGES`
-/// and `SESSION_REPLAY_TOUCHES`, from the environment or launch arguments. Emits the Dart side's
-/// frame-timing windows as `eval.flutter.frames` log records.
+/// `OTEL_SERVICE_NAME`, `SESSION_REPLAY`, `SESSION_REPLAY_TEXT_MASKING`, `SESSION_REPLAY_IMAGES`,
+/// `SESSION_REPLAY_TOUCHES` and `SESSION_REPLAY_WEB_VIEWS`, from the environment or launch
+/// arguments. Emits the Dart side's frame-timing windows as `eval.flutter.frames` log records.
 public final class OtelEvalTelemetryPlugin: NSObject, FlutterPlugin {
   private static var started = false
   private static var sessionReplay: SessionReplayInstrumentation?
@@ -64,8 +64,9 @@ public final class OtelEvalTelemetryPlugin: NSObject, FlutterPlugin {
     let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
     let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
     let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
+    let webViews = setting("SESSION_REPLAY_WEB_VIEWS").map { $0 == "on" } ?? SessionReplayConfig().capturesWebViews
     let replay = SessionReplayInstrumentation(config: SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images),
-                                                                          recordsTouches: touches))
+                                                                          recordsTouches: touches, capturesWebViews: webViews))
     replay.start()
     sessionReplay = replay
   }
