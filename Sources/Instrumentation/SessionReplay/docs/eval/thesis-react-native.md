@@ -60,7 +60,9 @@ Adopt the change if all of these hold:
   walk, about 10 to 30 µs, so React Native share rises by 0.1 to 0.3 pp; Wikipedia's is unchanged.
 - The worst after run on each React Native app stays within 1 pp of the arm median.
 
-## Amendment, before the second batch and before any first-batch score
+## Amendment, before the second batch and before any first-batch fidelity score
+
+The first batch's main-thread cost had been read from its records; none of its fidelity scores had.
 
 A probe of the first `after` build (rnp02) showed the replay with React Native text, but its line
 breaks and line heights differ from the app's: React Native sets each paragraph's line height and
