@@ -88,3 +88,17 @@ answers whether reading each new page's text in the walk that first sees it, ins
 time, fits the walk budget: the per-read total against the 100 ms burst of the 2 % main-thread
 budget and against one 16.7 ms frame per walk. Expected answer: onboarding pages read in 8–20 ms,
 so inside the burst but over one frame in the walk that pays for it.
+
+## Fifth amendment, before the sixth batch
+
+Frames of `wsf03` (new3) lost the WIKIPEDIA wordmark: 30635843 dropped image runs with no
+covering `ImageLayer`, and the layers of a nested host (the onboarding `ScrollView`) were taken
+out of the enclosing host's list before it matched its runs. Commit 0ca25094 keeps them, with a
+test that fails without it. The `wsg` batch showed reading a new page in one walk costs 56–119 ms
+(out of budget); by the Captain's ruling the viewer hides a `drawn` placeholder for its first
+1.5 s (c27fdc26) and the reader is profiled next. Sixth batch: **old** as before (e7a0e755);
+**new5**, SDK f1215555 (240c9b99 plus 0ca25094, Revyl build to follow). Prefix `wsh`, seed 49600,
+6 runs each, same SDK rule. The viewer change is scored as `v1hd` (c27fdc26 on top of `v1ff`)
+against `v1ff` on new5 runs: adopt it if the startup-window mean does not rise (CI upper bound
+≤ 0). Expected answer: the wordmark is back, the startup window of new5 is below new2's, and
+`v1hd` lowers it slightly, since a blank patch differs less from text than a grey bar does.
