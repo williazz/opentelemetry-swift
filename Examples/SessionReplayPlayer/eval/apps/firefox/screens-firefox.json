@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of Firefox for iOS at pin.json's commit and of the MDN pages the scenario opens, read from the screen on an iPhone 18 Pro Max. The address bar shows the host (developer.mozilla.org) on both MDN pages, so it weighs 1 there, and no anchor may fuzzily match its words (\"Developers\" matches \"developer\"); page text tells the pages apart in the video, while replay draws the WKWebView as a placeholder, so replay frames of both read unknown. The History panel lists the visited page titles, so its anchors are the panel's own strings only. The homepage News stories are live with no stable string, so the scenario's stories step has no screen here and those frames read unknown. Sponsored tiles and MDN ads are live content and are not anchors. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "home": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["BrowserViewController"],
+   "anchors": [["Firefox", 1], ["Search or enter address", 2], ["News", 1], ["Google", 1], ["Facebook", 1], ["YouTube", 1], ["Wikipedia", 1]]
+  },
+  "address": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["TipUIPopoverViewController", "BrowserViewController"],
+   "anchors": [["Cancel", 2], ["Search With Google Lens", 2], ["choose a photo to search", 2], ["developer.mozilla.org", 1]]
+  },
+  "mdn": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["BrowserViewController"],
+   "anchors": [["Resources for Developers", 3], ["Documenting CSS", 2], ["since 2005", 2], ["Featured articles", 2],
+               ["Latest news", 2], ["Celebrating 20 years of MDN", 2], ["Recent contributions", 1], ["developer.mozilla.org", 1]]
+  },
+  "css": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["BrowserViewController"],
+   "anchors": [["CSS: Cascading Style Sheets", 3], ["Cascading Style Sheets", 2], ["stylesheet language", 2], ["In this article", 2],
+               ["Beginner's tutorials", 2], ["CSS styling basics", 2], ["Styling the content", 1], ["W3C specifications", 1], ["developer.mozilla.org", 1]]
+  },
+  "tabs": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["TabTrayViewController"],
+   "anchors": [["Private", 1], ["Tabs", 1], ["Sync", 1], ["MDN Web Docs", 1]]
+  },
+  "menu": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["MainMenuViewController"],
+   "anchors": [["Make Firefox your default", 3], ["Takes seconds", 2], ["Bookmarks", 1], ["History", 1], ["Downloads", 1], ["Passwords", 1],
+               ["Sign In", 1], ["Sync bookmarks, passwords", 2], ["Settings", 1]]
+  },
+  "history": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["LibraryViewController"],
+   "anchors": [["History", 1], ["Recently Closed", 2], ["Last Hour", 2], ["Done", 1]]
+  }
+ }
+}
