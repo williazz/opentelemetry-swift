@@ -1,0 +1,37 @@
+name: Session Replay Capture Benchmark
+
+on:
+  push:
+    branches: ['dev/session-replay-svg-bench']
+
+permissions:
+  contents: read
+
+jobs:
+  capture-walk:
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
+    timeout-minutes: 360
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+      with:
+        xcode-version: latest-stable
+    - name: Build each revision and alternate base and fix
+      run: |
+        ./Scripts/bench/capture-walk-bench.sh . "$RUNNER_TEMP/bench" \
+          Tests/InstrumentationTests/SessionReplayTests/CaptureWalkBenchmarkTests.swift 10 \
+          rn-svg:34aca253888cf19fec857399b10855b911cf84f4:d3a4e837ba2ad6497f25f502c0b9e42cdfdc6272
+    - name: Compare
+      if: always()
+      run: python3 Scripts/bench/capture_walk_compare.py "$RUNNER_TEMP/bench/bench-results.txt" || true
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: capture-walk-bench
+        path: |
+          ${{ runner.temp }}/bench/bench-results.txt
+          ${{ runner.temp }}/bench/logs/build-*.log
+        if-no-files-found: warn
