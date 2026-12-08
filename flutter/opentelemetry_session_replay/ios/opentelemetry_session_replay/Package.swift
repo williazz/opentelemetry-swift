@@ -13,7 +13,7 @@ let package = Package(
   dependencies: [
     .package(name: "FlutterFramework", path: "../FlutterFramework"),
     // The app's own reference to opentelemetry-swift must name the same revision.
-    .package(url: "https://github.com/williazz/opentelemetry-swift.git", revision: "9a88d63a5add0080e13ede8ba6eac5f636d1f371"),
+    .package(url: "https://github.com/williazz/opentelemetry-swift.git", revision: "fb93a9aa7f50a2f148da724b12e5e27a8ba530aa"),
   ],
   targets: [
     .target(

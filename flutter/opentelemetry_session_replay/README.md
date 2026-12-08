@@ -70,7 +70,8 @@ Each walk visits the element tree from the root in child order, which is paint o
 | `RenderParagraph` (`Text`, `RichText`) | text: value, size with text scale and transform, colour, weight, alignment, line limit, generic family |
 | `RenderEditable` (`TextField`) | text with role `input`; `secure` when obscured or autofill-hinted as a password, one-time code or card field |
 | `Icon` | image labelled `icon`, tinted |
-| `RenderImage`, `DecorationImage` | image box labelled `fill` or `fit` |
+| `RenderImage` (`Image`, `RawImage`) | image labelled `fill` or `fit`; with `privacy.images = .content`, its pixels |
+| `DecorationImage` | image box labelled `fill` or `fit`, never pixels |
 
 Keys come from an `Expando` per element, so a wireframe keeps its identifier while its element stays mounted. The native side namespaces them as `1 << 51 | hostId << 32 | key`.
 
@@ -80,12 +81,13 @@ A walk runs only after Flutter drew a frame since the last one, no sooner than `
 
 ### Privacy
 
+Images are placeholders by default. When the native configuration sets `privacy.images` to `.content`, the plugin tells the Dart side, which downscales each new image to 96 points on its longest edge, at most 4 per walk, reads back its pixels off the UI isolate, and sends them once; the native side encodes them as `session.replay.resource` records as it does `UIImageView` images.
+
 Masking happens natively, with the same rules and defaults as UIKit views: text is masked by default, inputs follow `privacy.text`, secure text is always masked, and images are placeholders. Overrides on the Flutter view or its ancestors (`.hide`, `.mask`) win over everything inside. Unmasked text crosses the platform channel inside the app's process only.
 
 ### Limits
 
 - `CustomPaint`, shaders, `BackdropFilter` and platform-view content aren't drawn; platform views draw through the native walk.
-- Images are always placeholders: `privacy.images = .content` doesn't capture Flutter image pixels yet.
 - Rotated boxes are drawn as their bounding box; rounded clips as rectangles.
 - Touches on a `ReplayPrivacy(mode: hide)` subtree aren't dropped, unlike touches on hidden UIKit views.
 - One implicit view is captured; add-to-app with several engines or views is untested.

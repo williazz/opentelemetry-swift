@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:collection';
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -148,7 +149,7 @@ class ReplayWalker {
       if (render.image == null) return;
       final double opacity = render.opacity?.value ?? 1;
       _emit(element, 2, ReplayWireframeKind.image, frame, paint, scope,
-          opacity: opacity, label: render.fit == BoxFit.cover ? 'fill' : 'fit');
+          opacity: opacity, label: render.fit == BoxFit.cover ? 'fill' : 'fit', image: render.image);
     }
   }
 
@@ -263,7 +264,8 @@ class ReplayWalker {
       ReplayText? text,
       ReplayTextRole role = ReplayTextRole.none,
       int? privacy,
-      String? label}) {
+      String? label,
+      ui.Image? image}) {
     if (_wireframes.length >= maximumWireframes) return;
     final Rect clip = paint.clip;
     final bool clipped = clip.left > frame.left || clip.top > frame.top || clip.right < frame.right || clip.bottom < frame.bottom;
@@ -281,6 +283,7 @@ class ReplayWalker {
       role: role,
       privacy: privacy ?? scope.privacy,
       label: label,
+      image: image,
     ));
   }
 

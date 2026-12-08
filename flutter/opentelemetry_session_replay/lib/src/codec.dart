@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 
@@ -13,25 +14,29 @@ import 'wireframe.dart';
 /// capture   := u8 version=1, u32 walkMicros, str? screen, u32 count, wireframe*
 /// wireframe := u32 key, u8 kind (s t i p), u8 flags, u8 role, u8 privacy (0 none, else override + 1),
 ///              f32 x y w h, [f32 x y w h clip], [u32 background], [u32 border, f32 width],
-///              f32 cornerRadius, f32 opacity, [text], [str label]
-/// flags     := 1 clip, 2 background, 4 border, 8 text, 16 label
+///              f32 cornerRadius, f32 opacity, [text], [str label], [u32 image]
+/// flags     := 1 clip, 2 background, 4 border, 8 text, 16 label, 32 image
 /// text      := str value, f32 fontSize, u8 hasColor, [u32 color], u8 bold, u8 align (l c r),
 ///              u8 topAligned, u16 maxLines, u8 family (sans serif mono rounded)
 /// str       := u32 byteLength (0xFFFFFFFF for none), utf8
 /// ```
 ///
-/// Colours are 0xRRGGBBAA.
+/// Colours are 0xRRGGBBAA. An image identifier names an image sent on the images channel as
+/// u32 identifier, u16 width, u16 height, then unpremultiplied RGBA.
 class ReplayCodec {
   static const int version = 1;
 
-  static ByteData encode(List<ReplayWireframe> wireframes, {required int walkMicros, String? screen}) {
+  static ByteData encode(List<ReplayWireframe> wireframes,
+      {required int walkMicros, String? screen, int? Function(ui.Image image)? imageId}) {
     final WriteBuffer buffer = WriteBuffer(startCapacity: 64 + wireframes.length * 48);
     buffer.putUint8(version);
     buffer.putUint32(walkMicros.clamp(0, 0xFFFFFFFF), endian: Endian.little);
     _string(buffer, screen);
     buffer.putUint32(wireframes.length, endian: Endian.little);
     for (final ReplayWireframe w in wireframes) {
-      final int flags = (w.clip != null ? 1 : 0) |
+      final ui.Image? image = w.image;
+      final int? imageRef = image == null || imageId == null ? null : imageId(image);
+      final int flags = (imageRef != null ? 32 : 0) | (w.clip != null ? 1 : 0) |
           (w.background != null ? 2 : 0) |
           (w.borderColor != null ? 4 : 0) |
           (w.text != null ? 8 : 0) |
@@ -64,6 +69,7 @@ class ReplayCodec {
         buffer.putUint8(text.family.index);
       }
       if (w.label != null) _string(buffer, w.label);
+      if (imageRef != null) buffer.putUint32(imageRef, endian: Endian.little);
     }
     return buffer.done();
   }

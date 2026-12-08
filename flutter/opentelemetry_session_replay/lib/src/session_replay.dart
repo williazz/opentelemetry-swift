@@ -4,8 +4,9 @@
 import 'dart:async';
 import 'dart:developer' show Timeline;
 import 'dart:math' as math;
-import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -38,6 +39,14 @@ class SessionReplay {
 
   static const BasicMessageChannel<ByteData> _channel =
       BasicMessageChannel<ByteData>('io.opentelemetry.sessionreplay/frames', BinaryCodec());
+  static const BasicMessageChannel<ByteData> _imageChannel =
+      BasicMessageChannel<ByteData>('io.opentelemetry.sessionreplay/images', BinaryCodec());
+
+  /// The longest edge of a read-back image, as \`SessionReplayConfig.maximumImageDimension\`.
+  static const int maximumImageDimension = 96;
+
+  /// The most images one walk starts reading back.
+  static const int _imagesPerWalk = 4;
 
   final ReplayWalker _walker = ReplayWalker();
   final Stopwatch _clock = Stopwatch()..start();
@@ -47,6 +56,10 @@ class SessionReplay {
   bool _walkPending = false;
   bool _sending = false;
   bool _observed = true;
+  bool _capturesImages = false;
+  final Expando<int> _imageIds = Expando<int>('SessionReplay.images');
+  int _nextImageId = 0;
+  int _imagesThisWalk = 0;
   bool _listening = false;
   double _lastWalk = double.negativeInfinity;
   double _earliestWalk = 0;
@@ -132,10 +145,11 @@ class SessionReplay {
     _changed = false;
     final double start = _now;
     int count = 0;
+    _imagesThisWalk = 0;
     final ByteData message = Timeline.timeSync('SessionReplay walk', () {
       final wireframes = _walker.walk(root, view);
       count = wireframes.length;
-      return ReplayCodec.encode(wireframes, walkMicros: 0);
+      return ReplayCodec.encode(wireframes, walkMicros: 0, imageId: _capturesImages ? _imageId : null);
     });
     final double duration = _now - start;
     final int micros = (duration * 1e6).round();
@@ -153,8 +167,51 @@ class SessionReplay {
 
   void _replied(ByteData? reply) {
     _sending = false;
-    _observed = reply != null && reply.lengthInBytes > 0 && reply.getUint8(0) == 1;
+    final int status = reply != null && reply.lengthInBytes > 0 ? reply.getUint8(0) : 0;
+    _observed = status & 1 != 0;
+    _capturesImages = status & 2 != 0;
     _schedule();
+  }
+
+  /// The identifier of [image], downscaling it and starting its read-back the first time, at most
+  /// [_imagesPerWalk] per walk. Its pixels reach the native side after this walk's message, so the
+  /// next walk draws it.
+  int? _imageId(ui.Image image) {
+    final int? known = _imageIds[image];
+    if (known != null) return known;
+    if (_imagesThisWalk >= _imagesPerWalk) return null;
+    _imagesThisWalk += 1;
+    final int id = _imageIds[image] = _nextImageId = (_nextImageId + 1) & 0x7FFFFFFF;
+    final double scale = math.min(1, maximumImageDimension / math.max(image.width, image.height));
+    final int width = math.max(1, (image.width * scale).round());
+    final int height = math.max(1, (image.height * scale).round());
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    final ui.Picture picture = recorder.endRecording();
+    final ui.Image small = picture.toImageSync(width, height);
+    picture.dispose();
+    _sendImage(id, small);
+    return id;
+  }
+
+  Future<void> _sendImage(int id, ui.Image image) async {
+    try {
+      final ByteData? rgba = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+      if (rgba == null) return;
+      final WriteBuffer buffer = WriteBuffer(startCapacity: 8 + rgba.lengthInBytes)
+        ..putUint32(id, endian: Endian.little)
+        ..putUint16(image.width, endian: Endian.little)
+        ..putUint16(image.height, endian: Endian.little)
+        ..putUint8List(rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes));
+      await _imageChannel.send(buffer.done());
+    } finally {
+      image.dispose();
+    }
   }
 
   /// The budget is a bucket, as in the native scheduler: it fills at [mainThreadBudget] seconds

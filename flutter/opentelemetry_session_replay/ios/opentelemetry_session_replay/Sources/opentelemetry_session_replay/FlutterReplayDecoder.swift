@@ -11,6 +11,8 @@ struct FlutterReplayCapture {
   var walkMicros: Int
   var screen: String?
   var wireframes: [CapturedWireframe]
+  /// Image identifiers of image wireframes, by index into `wireframes`.
+  var imageRefs: [Int: UInt32] = [:]
 }
 
 /// Decodes `ReplayCodec` messages; see `lib/src/codec.dart` for the layout.
@@ -34,14 +36,17 @@ enum FlutterReplayDecoder {
     let count = Int(try reader.uint32())
     guard count <= reader.remaining / minimumWireframeBytes else { throw Failure.truncated }
     var wireframes: [CapturedWireframe] = []
+    var imageRefs: [Int: UInt32] = [:]
     wireframes.reserveCapacity(count)
-    for _ in 0 ..< count {
-      wireframes.append(try wireframe(&reader))
+    for index in 0 ..< count {
+      let (wireframe, imageRef) = try wireframe(&reader)
+      wireframes.append(wireframe)
+      if let imageRef { imageRefs[index] = imageRef }
     }
-    return FlutterReplayCapture(walkMicros: walkMicros, screen: screen, wireframes: wireframes)
+    return FlutterReplayCapture(walkMicros: walkMicros, screen: screen, wireframes: wireframes, imageRefs: imageRefs)
   }
 
-  private static func wireframe(_ reader: inout Reader) throws -> CapturedWireframe {
+  private static func wireframe(_ reader: inout Reader) throws -> (CapturedWireframe, UInt32?) {
     let key = Int64(try reader.uint32())
     let kinds: [Wireframe.Kind] = [.shape, .text, .image, .placeholder]
     let kindIndex = Int(try reader.uint8())
@@ -82,10 +87,21 @@ enum FlutterReplayDecoder {
                         family: families[family])
     }
     let label = flags & 16 != 0 ? try reader.string() : nil
+    let imageRef = flags & 32 != 0 ? try reader.uint32() : nil
     let wireframe = Wireframe(id: key, kind: kinds[kindIndex], frame: frame, clip: clip, background: background,
                               borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius,
                               opacity: min(1, max(0, opacity)), text: text, label: label)
-    return CapturedWireframe(wireframe, textRole: roles[roleIndex], privacyOverride: overrides[overrideIndex])
+    return (CapturedWireframe(wireframe, textRole: roles[roleIndex], privacyOverride: overrides[overrideIndex]), imageRef)
+  }
+
+  /// Decodes an image message: u32 identifier, u16 width, u16 height, then unpremultiplied RGBA.
+  static func image(_ data: Data) throws -> (id: UInt32, width: Int, height: Int, rgba: Data) {
+    var reader = Reader([UInt8](data.prefix(8)))
+    let id = try reader.uint32()
+    let width = Int(try reader.uint16())
+    let height = Int(try reader.uint16())
+    guard width > 0, height > 0, data.count == 8 + width * height * 4 else { throw Failure.truncated }
+    return (id, width, height, data.dropFirst(8))
   }
 
   private static func color(_ rgba: UInt32) -> ReplayColor {

@@ -1,7 +1,7 @@
 // Copyright The OpenTelemetry Authors
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:ui' show Rect;
+import 'dart:ui' show Image, Rect;
 
 /// What a wireframe draws, as `Wireframe.Kind` in OpenTelemetry Swift.
 enum ReplayWireframeKind { shape, text, image, placeholder }
@@ -56,6 +56,7 @@ class ReplayWireframe {
     this.role = ReplayTextRole.none,
     this.privacy,
     this.label,
+    this.image,
   });
 
   /// Unique in a capture, below 2³², and stable while its element stays mounted.
@@ -78,4 +79,7 @@ class ReplayWireframe {
   /// The nearest enclosing [ReplayPrivacy] override's index in `ReplayPrivacyOverride`, or null.
   final int? privacy;
   final String? label;
+
+  /// The image an image wireframe draws, read back only when the native side sends image content.
+  final Image? image;
 }
