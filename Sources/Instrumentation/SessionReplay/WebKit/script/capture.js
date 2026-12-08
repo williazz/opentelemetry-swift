@@ -94,7 +94,7 @@ function install() {
         recordCanvas: false,
         collectFonts: false,
         inlineImages: false,
-        sampling: { mousemove: false, mouseInteraction: false, scroll: 100, media: 800, input: "last" },
+        sampling: { mousemove: false, mouseInteraction: false, scroll: 100, media: 800 },
         slimDOMOptions: {
           script: true,
           comment: true,
