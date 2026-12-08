@@ -39,7 +39,7 @@ from score_run import (CHANGE_PIXEL_DELTA, CHANGE_PIXEL_SHARE, PLAYER_DIR, Geome
 
 MOTION_WINDOW_MS: float = 100.0
 BACKGROUND_SHARE: float = 0.5
-PIXEL_METRICS: tuple[str, ...] = ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes")
+PIXEL_METRICS: tuple[str, ...] = ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes", "pixel_diff_web")
 SHIFT_SEARCH_PT: float = 60.0
 
 
@@ -80,6 +80,22 @@ def box_regions(run_dir: Path, session_id: str, times: list[float], geo: Geometr
         for wf in frame.get("wireframes", []):
             vis = wf.get("vis")
             if vis and vis[2] * vis[3] < limit:
+                x0, y0 = max(0, int(vis[0])), max(0, int(vis[1]))
+                region[y0:int(np.ceil(vis[1] + vis[3])), x0:int(np.ceil(vis[0] + vis[2]))] = True
+        regions.append(region[geo.top_px_1x:])
+    return regions
+
+
+def web_regions(cache: Path, geo: Geometry) -> list[np.ndarray]:
+    """For each time, the visible rects of the web view placeholders, below the status bar; read after box_regions."""
+    frames = json.loads((cache / "boxes.json").read_text())["frames"]
+    w, h = geo.points_size
+    regions = []
+    for frame in frames:
+        region = np.zeros((h, w), dtype=bool)
+        for wf in frame.get("wireframes", []):
+            vis = wf.get("vis")
+            if vis and wf.get("k") == "p" and wf.get("lb") == "web":
                 x0, y0 = max(0, int(vis[0])), max(0, int(vis[1]))
                 region[y0:int(np.ceil(vis[1] + vis[3])), x0:int(np.ceil(vis[0] + vis[2]))] = True
         regions.append(region[geo.top_px_1x:])
@@ -140,11 +156,12 @@ def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None
 
     top = geo.top_px_1x
     regions = box_regions(run_dir, summary["session_id"], times, geo, run_dir / "eval" / "cache")
+    webs = web_regions(run_dir / "eval" / "cache", geo)
     rows: dict[str, list[dict[str, Any]]] = {v: [] for v in viewers}
     last_change_ms = {v: -1e18 for v in viewers}
     previous_video: dict[str, np.ndarray | None] = {v: None for v in viewers}
     previous_replay_hash: dict[str, str | None] = {v: None for v in viewers}
-    for i, (sample, t, region) in enumerate(zip(samples, times, regions)):
+    for i, (sample, t, region, web) in enumerate(zip(samples, times, regions, webs)):
         if all(paths[v][i] is None for v in viewers):
             continue
         video_bgr = cv2.imread(sample.path)
@@ -157,7 +174,7 @@ def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None
                 continue
             replay_bgr = cv2.imread(replay_path)
             replay = to_points_gray(replay_bgr, geo)
-            pixels = pixel_diff.scores(video_rgb, to_points_rgb(replay_bgr, geo)[top:], region)
+            pixels = pixel_diff.scores(video_rgb, to_points_rgb(replay_bgr, geo)[top:], region, web=web)
             before = previous_video[v]
             video_changed = before is not None and changed(video[top:], before[top:])
             if video_changed:

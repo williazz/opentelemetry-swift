@@ -37,7 +37,7 @@
         for (const scopeLogs of resourceLogs.scopeLogs || []) {
           for (const record of scopeLogs.logRecords || []) {
             const eventName = record.eventName;
-            if (!eventName || !eventName.startsWith("session.replay.")) continue;
+            if (!Object.values(EVENTS).includes(eventName)) continue;
             const attributes = {};
             for (const kv of record.attributes || []) attributes[kv.key] = attributeValue(kv.value);
             const bodyText = record.body && record.body.stringValue;

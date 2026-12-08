@@ -129,23 +129,24 @@ private final class WebViewController: UIViewController {
     webView.loadHTMLString(Self.page, baseURL: URL(string: "https://replay-lab.example/"))
   }
 
-  /// A page that exercises what web view replay has to carry: a CSS animation, a list that changes
-  /// every half second, rules inserted through the CSSOM, an inline SVG, a form with a password, a
+  /// A page that exercises what web view replay has to carry: a CSS animation, a banner and a list
+  /// that change every half second, so the banner's colour times replay against the recording, rules inserted through the CSSOM, an inline SVG, a form with a password, a
   /// same-origin and a cross-origin frame, and content added by a tap.
   static let page = """
   <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <style>
   body{font-family:-apple-system,Helvetica,sans-serif;margin:0;padding:16px;background:#fafafa;color:#111}
   h1{font-size:28px;margin:8px 0}
-  .banner{height:56px;border-radius:12px;background:#0072B2;animation:pulse 3s ease-in-out infinite;color:#fff;
+  .banner{height:56px;border-radius:12px;background:#0072B2;color:#fff;
     display:flex;align-items:center;justify-content:center;font-weight:600}
-  @keyframes pulse{50%{background:#E69F00}}
+  .spin{width:24px;height:24px;border-radius:6px;background:#CC79A7;animation:spin 2s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
   .card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}
   input{font-size:17px;padding:10px;border:1px solid #bbb;border-radius:8px;width:calc(100% - 24px);margin:6px 0}
   button{font-size:17px;padding:10px 16px;border-radius:10px;border:0;background:#009E73;color:#fff}
   iframe{width:100%;height:140px;border:1px solid #ccc;border-radius:12px;background:#fff}
   </style></head><body>
-  <h1>Inside a web view</h1>
+  <h1>Inside a web view <span class="spin"></span></h1>
   <div class="banner" id="clock">Tick 0</div>
   <p>Replay records this page with rrweb when web view capture is on.</p>
   <svg width="100%" height="90" viewBox="0 0 300 90"><rect x="10" y="40" width="40" height="50" fill="#56B4E9"/>
@@ -163,7 +164,8 @@ private final class WebViewController: UIViewController {
   function add(count){for(let i=0;i<count;i++){const n=list.children.length;const card=document.createElement('div');card.className='card';
     card.style.borderLeft='6px solid '+palette[n%palette.length];card.textContent='Story '+(n+1)+': the quick brown fox jumps over the lazy dog';list.append(card)}}
   add(24);
-  let tick=0;setInterval(()=>{tick++;document.getElementById('clock').textContent='Tick '+tick;list.children[tick%list.children.length].style.background=tick%2?'#eef6fb':'#fff'},500);
+  const clock=document.getElementById('clock');
+  let tick=0;setInterval(()=>{tick++;clock.textContent='Tick '+tick;clock.style.background=tick%2?'#E69F00':'#0072B2';list.children[tick%list.children.length].style.background=tick%2?'#eef6fb':'#fff'},500);
   const sheet=document.head.appendChild(document.createElement('style')).sheet;
   sheet.insertRule('.card:nth-child(4n){font-weight:600}',0);
   document.getElementById('more').addEventListener('click',()=>add(10));
