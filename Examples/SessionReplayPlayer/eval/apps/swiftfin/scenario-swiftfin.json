@@ -3,7 +3,7 @@
   "flush_wait": 8,
   "steps": [
     {"name": "launch, connect prompt", "action": "wait", "screen": "connect-start", "wait": 3},
-    {"name": "open connect sheet", "action": "tap", "x": 220, "y": 571, "screen": "connect", "wait": 1.5},
+    {"name": "open connect sheet", "action": "tap", "x": 220, "y": 571, "screen": "connect", "wait": 1.5, "wait_for": {"type": "Button", "label": "Connect", "timeout": 20}, "confirm": {"label": "Connect to server", "timeout": 4}},
     {"name": "type demo server url", "action": "type", "x": 220, "y": 202, "text": "https://demo.jellyfin.org/stable", "screen": "connect", "wait": 1},
     {"name": "connect, user picker over poster wall", "action": "tap", "x": 220, "y": 289, "screen": "select-user", "wait": 3},
     {"name": "add user, sign-in sheet", "action": "tap", "x": 220, "y": 500, "screen": "sign-in", "wait": 1.5},
