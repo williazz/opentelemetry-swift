@@ -115,6 +115,9 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
       };
       for (const [container, ms, x, y] of tuples<ScrollSampleTuple>(b.ss, 4)) addOffset(container, ms, x, y);
     }
+    if (state.wireframes.some((wf) => wf.vd?.t !== undefined && wf.vd.at === undefined)) {
+      state = { ...state, wireframes: state.wireframes.map((wf) => (wf.vd?.t !== undefined && wf.vd.at === undefined ? { ...wf, vd: { ...wf.vd, at: record.timeMs } } : wf)) };
+    }
     for (const [timeMs, phase, x, y] of record.body.tch ?? []) touches.push({ timeMs, phase, x, y });
     if (record.body.an) animations.push(...record.body.an);
     for (const s of state.scroll ?? []) addOffset(s.container, record.timeMs, s.x, s.y);

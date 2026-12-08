@@ -53,3 +53,14 @@ export {
   type Spring,
   type TimingFunction,
 } from "./animation.js";
+export {
+  TILE_POINTS,
+  drawMap,
+  drawVideo,
+  tileUrl,
+  tilesFor,
+  tweenMapCamera,
+  videoTimeAt,
+  type MapTileSource,
+  type TileKey,
+} from "./surfaces.js";

@@ -4,7 +4,10 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { parseArgs } from "node:util";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildTimeline, fromSessionFile, isSessionFile, listSessions, parseOtlpJson, parseOtlpProtobuf, toReplayRecords, toSessionFile } from "../dist/index.js";
+import { createHash } from "node:crypto";
+import { homedir } from "node:os";
+import { dirname } from "node:path";
+import { buildTimeline, playbackStateAt, tileUrl, tilesFor, fromSessionFile, isSessionFile, listSessions, parseOtlpJson, parseOtlpProtobuf, toReplayRecords, toSessionFile } from "../dist/index.js";
 import { renderAt } from "../dist/render.js";
 
 const USAGE = `Usage:
@@ -12,10 +15,13 @@ const USAGE = `Usage:
   otel-session-replay export <logs>... [--session <session.id>] [--output <file.json | file.json.gz>]
   otel-session-replay render <logs or session file>... --output <dir> [--fps 30 | --at <epoch ms>,...]
       [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--no-touches]
+      [--map-tiles <url template with {z} {x} {y}>]
 
 render draws what <otel-session-replay> shows at each time, tweens, declared animations and touch marks
 included, to PNGs with @napi-rs/canvas, and writes <dir>/frames.json. --from and --to are seconds after
 the session's first frame (default: the whole session); --at takes epoch milliseconds instead.
+--map-tiles (or OTEL_SESSION_REPLAY_MAP_TILES) draws maps whose camera was recorded with raster tiles
+from that server, cached under ~/.cache/otel-session-replay/tiles; without it they draw as a grid.
 
 <logs> are OTLP log exports: JSON (one ExportLogsServiceRequest, an array, or JSON Lines) or protobuf
 (one request, or the Collector file exporter's length-delimited stream), optionally gzip-compressed.
@@ -58,6 +64,7 @@ const { positionals, values } = parseArgs({
     output: { type: "string", short: "o" },
     fps: { type: "string" },
     at: { type: "string" },
+    "map-tiles": { type: "string" },
     from: { type: "string" },
     to: { type: "string" },
     scale: { type: "string" },
@@ -136,12 +143,13 @@ async function render() {
   }
   const scale = Number(values.scale ?? 1);
   const tweenMs = values["tween-ms"] === undefined ? undefined : Number(values["tween-ms"]);
+  const mapTiles = await loadMapTiles(values["map-tiles"] ?? process.env.OTEL_SESSION_REPLAY_MAP_TILES, timeline, times, tweenMs, loadImage);
   mkdirSync(values.output, { recursive: true });
   const index = [];
   for (const timeMs of times) {
     const vp = timeline.frames[Math.max(0, timeline.frames.findLastIndex((f) => f.timeMs <= timeMs))].viewport;
     const canvas = createCanvas(Math.round(vp.width * scale), Math.round(vp.height * scale));
-    const state = renderAt(canvas.getContext("2d"), timeline, timeMs, { scale, images, tweenMs, touches: !values["no-touches"] });
+    const state = renderAt(canvas.getContext("2d"), timeline, timeMs, { scale, images, mapTiles, tweenMs, touches: !values["no-touches"] });
     const file = `frame-${String(index.length).padStart(5, "0")}.png`;
     writeFileSync(join(values.output, file), canvas.toBuffer("image/png"));
     const frame = timeline.frames[state.frameIndex];
@@ -151,4 +159,42 @@ async function render() {
   writeFileSync(join(values.output, "frames.json"), JSON.stringify({ sessionId, renderer: "@otel-session-replay/core renderAt", scale,
     tweenMs: tweenMs ?? 450, gaps: timeline.gaps, frames: index }, null, 1));
   process.stderr.write(`${index.length} frames from session ${sessionId} to ${values.output}\n`);
+}
+
+/** Fetches, through a disk cache, every map tile the rendered times show, and returns them as a tile source. */
+async function loadMapTiles(template, timeline, times, tweenMs, loadImage) {
+  if (!template) return undefined;
+  const wanted = new Map();
+  for (const timeMs of times) {
+    const state = playbackStateAt(timeline, timeMs, { maxTweenMs: tweenMs });
+    for (const wf of state?.wireframes ?? []) for (const key of tilesFor(wf)) wanted.set(`${key.z}/${key.x}/${key.y}`, key);
+  }
+  if (!wanted.size) return undefined;
+  const cache = join(homedir(), ".cache", "otel-session-replay", "tiles", createHash("sha1").update(template).digest("hex").slice(0, 12));
+  const tiles = new Map();
+  const queue = [...wanted.entries()];
+  let failed = 0;
+  async function worker() {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [id, key] = next;
+      const file = join(cache, `${id}.img`);
+      let bytes = existsSync(file) ? readFileSync(file) : undefined;
+      if (!bytes) {
+        try {
+          const response = await fetch(tileUrl(template, key), { headers: { "User-Agent": "otel-session-replay-render/0.1 (+https://github.com/williazz/opentelemetry-swift)" }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error(String(response.status));
+          bytes = Buffer.from(await response.arrayBuffer());
+          mkdirSync(dirname(file), { recursive: true });
+          writeFileSync(file, bytes);
+        } catch {
+          failed++;
+          continue;
+        }
+      }
+      tiles.set(id, await loadImage(bytes));
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, worker));
+  process.stderr.write(`${tiles.size} map tiles${failed ? `, ${failed} failed` : ""}\n`);
+  return { tile: (z, x, y) => tiles.get(`${z}/${x}/${y}`) };
 }
