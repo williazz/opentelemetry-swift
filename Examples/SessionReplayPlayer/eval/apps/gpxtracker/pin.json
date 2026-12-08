@@ -1,0 +1,14 @@
+{
+  "repo": "https://github.com/merlos/iOS-Open-GPX-Tracker.git",
+  "tag": "releases/v1.10.1",
+  "commit": "8e14758bec93e38c97ab44d23755339be0d592bd",
+  "commit_note": "the releases/v1.10.1 tag (\"bump to 1.10.1\", 2025-12-21), MARKETING_VERSION 1.10.1; master HEAD cd0954ff (2026-06-30) adds only translations and README changes",
+  "architecture": "Swift UIKit app; the main screen is a full-screen MKMapView (Apple MapKit tiles by default, satellite or MapCache OSM tile overlays by preference) under UIKit buttons and labels",
+  "app_store_url": "https://apps.apple.com/us/app/open-gpx-tracker/id984503772",
+  "license": {
+    "spdx": "GPL-3.0",
+    "url": "https://github.com/merlos/iOS-Open-GPX-Tracker/blob/8e14758bec93e38c97ab44d23755339be0d592bd/LICENSE.txt"
+  },
+  "sdk_revision": "750fb13b8eafa603757dd5ded6641862f3623dd0",
+  "sdk_branch": "dev/session-replay"
+}

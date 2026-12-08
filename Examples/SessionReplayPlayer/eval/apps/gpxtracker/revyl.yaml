@@ -1,0 +1,21 @@
+# Build profile for .revyl/config.yaml in the Open GPX Tracker checkout made by apply.sh (.revyl/ is
+# never committed there). Set app_id to your Revyl app ("otel-replay-gpxtracker"), then:
+#   revyl build --build-profile replay --platform ios --json
+# The app's only dependencies are Swift packages, which xcodebuild resolves on the runner. The
+# runner has SwiftLint, so the app's SwiftLint phase lints everything under the source root,
+# including the package checkouts in build/, and fails on their violations; setup excludes build/.
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - perl -pi -e 's/^  - Pods$/  - Pods\n  - build/' .swiftlint.yml
+                    - grep -qx '  - build' .swiftlint.yml
+                build_commands:
+                    - xcodebuild build -project OpenGpxTracker.xcodeproj -scheme OpenGpxTracker -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation -quiet CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+                    - cat OpenGpxTracker.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: "build/Build/Products/Release-iphonesimulator/OpenGpxTracker.app"
