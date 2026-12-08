@@ -18,6 +18,18 @@
     private var keyboardFrame: CGRect?
     private var wireframes: [CapturedWireframe] = []
     private var images: [Int: UIImage] = [:]
+    /// The last bitmap rendered for each layer that draws its own contents, and the renders left this walk.
+    private var drawnImages: [ObjectIdentifier: DrawnImage] = [:]
+    private static var drawsOwnContentByClass: [ObjectIdentifier: Bool] = [:]
+    private static var appClasses: [ObjectIdentifier: Bool] = [:]
+
+    struct DrawnImage {
+      weak var contents: AnyObject?
+      let size: CGSize
+      let image: UIImage
+    }
+    private var drawnRendersLeft = 0
+    private static let maximumDrawnRendersPerWalk = 8
     private var visited = Set<ObjectIdentifier>()
     /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
     /// draw the same text don't also become text bars.
@@ -181,6 +193,8 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
+      drawnRendersLeft = Self.maximumDrawnRendersPerWalk
+      if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
 
@@ -497,11 +511,74 @@
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
-        return
+        if Self.drawsOwnContent(view) { appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity) }
       }
     }
 
+    /// Whether an app view paints its own bitmap by overriding `draw(_:)`.
+    private static func drawsOwnContent(_ view: UIView) -> Bool {
+      guard view.layer.contents != nil else { return false }
+      let cls: AnyClass = type(of: view)
+      if let known = drawsOwnContentByClass[ObjectIdentifier(cls)] { return known }
+      let selector = #selector(UIView.draw(_:))
+      let overrides = class_getInstanceMethod(cls, selector).map(method_getImplementation)
+        != class_getInstanceMethod(UIView.self, selector).map(method_getImplementation)
+      let result = overrides && isAppClass(cls)
+      drawsOwnContentByClass[ObjectIdentifier(cls)] = result
+      return result
+    }
+
+    /// Whether a plain layer the app made shows a `CGImage` through `contents`.
+    private static func showsAppImage(_ layer: CALayer) -> Bool {
+      guard let contents = layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return false }
+      if layer.delegate is UIView { return false }
+      return type(of: layer) == CALayer.self || isAppClass(type(of: layer))
+    }
+
+    private static func isAppClass(_ cls: AnyClass) -> Bool {
+      if let known = appClasses[ObjectIdentifier(cls)] { return known }
+      let path = Bundle(for: cls).bundlePath
+      let result = !path.contains("/System/Library/") && !path.hasPrefix("/usr/lib")
+      appClasses[ObjectIdentifier(cls)] = result
+      return result
+    }
+
+    /// Sends what a layer's `contents` shows as an image wireframe labelled `drawn`: a placeholder unless
+    /// images are captured. A captured bitmap is re-rendered only when its contents object or size changes,
+    /// and at most `maximumDrawnRendersPerWalk` times a walk.
+    private func appendDrawn(_ layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
+      guard let index = append(.image, for: owner, slot: 4, frame: frame, clip: clip, opacity: opacity, label: "drawn") else { return }
+      let forcesMask = privacyScopes.last?.override == .mask || privacyScopes.last?.override == .hide
+      guard config.privacy.images == .content, !forcesMask, let contents = layer.contents else { return }
+      let key = ObjectIdentifier(layer)
+      let size = layer.bounds.size
+      if let cached = drawnImages[key], cached.contents === (contents as AnyObject), cached.size == size {
+        images[index] = cached.image
+        return
+      }
+      guard drawnRendersLeft > 0, size.width > 0, size.height > 0 else { return }
+      drawnRendersLeft -= 1
+      let scale = min(layer.contentsScale, CGFloat(config.maximumImageDimension) / max(size.width, size.height))
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = max(scale, 0.01)
+      format.opaque = false
+      let copy = CALayer()
+      copy.bounds = CGRect(origin: .zero, size: size)
+      copy.contents = contents
+      copy.contentsGravity = layer.contentsGravity
+      copy.contentsRect = layer.contentsRect
+      copy.contentsCenter = layer.contentsCenter
+      copy.contentsScale = layer.contentsScale
+      let image = UIGraphicsImageRenderer(size: size, format: format).image { context in copy.render(in: context.cgContext) }
+      drawnImages[key] = DrawnImage(contents: contents as AnyObject, size: size, image: image)
+      images[index] = image
+    }
+
     private func drawContent(of layer: CALayer, owner: CALayer, frame: CGRect, clip: CGRect, opacity: Double) {
+      if Self.showsAppImage(layer) {
+        appendDrawn(layer, owner: owner, frame: frame, clip: clip, opacity: opacity)
+        return
+      }
       if layer.contents != nil, Self.isSwiftUIDrawing(layer) {
         // SwiftUI draws text, and some images, into a bitmap. Text its host's display list already
         // gave is skipped; anything else stays a masked text bar sized to the layer.
