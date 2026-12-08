@@ -388,7 +388,8 @@
         let tint = image.isSymbolImage ? Self.color(imageView.tintColor.cgColor) : nil
         let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
-        if config.privacy.images == .content, let index { images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : image }
+        let tinted = image.isSymbolImage || image.renderingMode == .alwaysTemplate
+        if config.privacy.images == .content, let index { images[index] = tinted ? image.withTintColor(imageView.tintColor) : image }
       case let effect as UIVisualEffectView where effect.effect != nil:
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
@@ -400,9 +401,14 @@
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
         guard let paragraph = reactNativeText.paragraph(of: view), paragraph.text.length > 0 else { return }
-        let textFrame = paragraph.contentFrame.offsetBy(dx: frame.minX, dy: frame.minY)
-        append(.text, for: view, slot: 1, frame: textFrame, clip: clip, opacity: opacity,
-               text: Self.replayText(paragraph.text, in: view, frame: textFrame), role: .display)
+        let origin = CGPoint(x: frame.minX + paragraph.contentFrame.minX, y: frame.minY + paragraph.contentFrame.minY)
+        let lines = reactNativeText.lines(of: paragraph, in: view)
+        let ids = lineIdentifiers(of: view, count: lines.count)
+        for (line, id) in zip(lines, ids) {
+          let lineFrame = line.frame.offsetBy(dx: origin.x, dy: origin.y)
+          append(.text, id: id, frame: lineFrame, clip: clip, opacity: opacity,
+                 text: Self.replayText(line.text, in: view, frame: lineFrame, wraps: false), role: .display)
+        }
       }
     }
 
@@ -489,12 +495,13 @@
     }
 
     /// Display text drawn from an attributed string, styled by its first character's attributes.
-    static func replayText(_ run: NSAttributedString, in view: UIView, frame: CGRect) -> ReplayText {
+    /// Unless `wraps` says, it wraps when its frame is taller than one and a half lines.
+    static func replayText(_ run: NSAttributedString, in view: UIView, frame: CGRect, wraps: Bool? = nil) -> ReplayText {
       let attributes = run.attributes(at: 0, effectiveRange: nil)
       let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
       let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: view.traitCollection).cgColor }
       let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
-      let wraps = frame.height > font.lineHeight * 1.5
+      let wraps = wraps ?? (frame.height > font.lineHeight * 1.5)
       return ReplayText(value: run.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
                         isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
                         alignment: Self.alignment(paragraph?.alignment ?? .natural, in: view),
@@ -622,6 +629,22 @@
     }
 
     private nonisolated(unsafe) static var identifierKey: UInt8 = 0
+    private nonisolated(unsafe) static var lineIdentifiersKey: UInt8 = 0
+
+    /// Stable ids for the lines of the text a view draws: its own text slot for the first line, and
+    /// ids kept on the view for the rest.
+    private func lineIdentifiers(of view: UIView, count: Int) -> [Int64] {
+      var ids = [identifier(of: view) * 8 + 1]
+      guard count > 1 else { return ids }
+      let kept = (objc_getAssociatedObject(view, &Self.lineIdentifiersKey) as? NSMutableArray) ?? NSMutableArray()
+      while kept.count < count - 1 {
+        nextId += 1
+        kept.add(NSNumber(value: nextId * 8 + 1))
+      }
+      objc_setAssociatedObject(view, &Self.lineIdentifiersKey, kept, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+      ids += (0 ..< count - 1).map { (kept[$0] as! NSNumber).int64Value }
+      return ids
+    }
 
     private func identifier(of owner: AnyObject) -> Int64 {
       if let number = objc_getAssociatedObject(owner, &Self.identifierKey) as? NSNumber { return number.int64Value }

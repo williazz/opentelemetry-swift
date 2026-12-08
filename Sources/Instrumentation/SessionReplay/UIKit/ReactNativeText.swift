@@ -49,6 +49,54 @@
       return nil
     }
 
+    struct Line {
+      let text: NSAttributedString
+      /// The line's used rectangle in the paragraph's content frame.
+      let frame: CGRect
+    }
+
+    /// The paragraph's lines as React Native lays them out: TextKit with no line fragment padding
+    /// and no font leading, in a container the size of the content frame. Kept on the view until
+    /// its text or size changes.
+    func lines(of paragraph: Paragraph, in view: UIView) -> [Line] {
+      let size = paragraph.contentFrame.size
+      if let cached = objc_getAssociatedObject(view, &Self.linesKey) as? LineLayout,
+         cached.size == size, cached.text.isEqual(to: paragraph.text) {
+        return cached.lines
+      }
+      let storage = NSTextStorage(attributedString: paragraph.text)
+      let container = NSTextContainer(size: CGSize(width: size.width, height: size.height + 1))
+      container.lineFragmentPadding = 0
+      let layout = NSLayoutManager()
+      layout.usesFontLeading = false
+      layout.addTextContainer(container)
+      storage.addLayoutManager(layout)
+      var lines: [Line] = []
+      layout.enumerateLineFragments(forGlyphRange: layout.glyphRange(for: container)) { _, used, _, glyphs, _ in
+        let characters = layout.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        let text = paragraph.text.attributedSubstring(from: characters)
+        let kept = text.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !kept.isEmpty, let start = text.string.range(of: kept) else { return }
+        lines.append(Line(text: text.attributedSubstring(from: NSRange(start, in: text.string)), frame: used))
+      }
+      objc_setAssociatedObject(view, &Self.linesKey, LineLayout(text: paragraph.text, size: size, lines: lines),
+                               .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+      return lines
+    }
+
+    private final class LineLayout {
+      let text: NSAttributedString
+      let size: CGSize
+      let lines: [Line]
+      init(text: NSAttributedString, size: CGSize, lines: [Line]) {
+        self.text = text
+        self.size = size
+        self.lines = lines
+      }
+    }
+
+    private nonisolated(unsafe) static var linesKey: UInt8 = 0
+
     private static func ivar(named name: String, in owner: AnyClass, encodedAs prefix: String) -> Ivar? {
       guard let ivar = class_getInstanceVariable(owner, name),
             let encoding = ivar_getTypeEncoding(ivar), String(cString: encoding).hasPrefix(prefix) else { return nil }

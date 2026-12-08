@@ -64,7 +64,9 @@
 
       let text = try XCTUnwrap(replayed(window, ReplayPrivacy(text: .none)).first { $0.text?.value == "Welcome back" })
 
-      XCTAssertEqual(text.frame, ReplayRect(x: 16, y: 120, width: 300, height: 24))
+      XCTAssertEqual(text.frame.x, 16)
+      XCTAssertEqual(text.frame.y, 120, accuracy: 1)
+      XCTAssertLessThan(text.frame.width, 300)
       XCTAssertEqual(text.text?.fontSize, 20)
       XCTAssertEqual(text.text?.isBold, true)
       XCTAssertEqual(text.text?.color, ReplayColor(red: 255, green: 0, blue: 0))
@@ -94,9 +96,59 @@
 
       let text = try XCTUnwrap(replayed(window, ReplayPrivacy(text: .none)).first { $0.text?.value == "Legacy text" })
 
-      XCTAssertEqual(text.frame, ReplayRect(x: 18, y: 204, width: 184, height: 52))
+      XCTAssertEqual(text.frame.x, 18)
+      XCTAssertEqual(text.frame.y, 204)
       XCTAssertEqual(text.text?.fontSize, 14)
-      XCTAssertEqual(text.text?.maximumLines, 0)
+    }
+
+    @MainActor
+    func testParagraphsBecomeOneTextPerLineWhereTextKitBreaksThem() throws {
+      let window = window()
+      let paragraph = FabricParagraphView(frame: CGRect(x: 20, y: 100, width: 120, height: 200))
+      let style = NSMutableParagraphStyle()
+      style.minimumLineHeight = 30
+      style.maximumLineHeight = 30
+      paragraph.attributedText = NSAttributedString(string: "one two three four five six seven eight", attributes: [
+        .font: UIFont.systemFont(ofSize: 16), .paragraphStyle: style,
+      ])
+      window.addSubview(paragraph)
+
+      let lines = replayed(window, ReplayPrivacy(text: .none)).filter { $0.text != nil }
+      let again = replayed(window, ReplayPrivacy(text: .none)).filter { $0.text != nil }
+
+      XCTAssertGreaterThan(lines.count, 2)
+      XCTAssertEqual(lines.compactMap(\.text?.value).joined(separator: " "), "one two three four five six seven eight")
+      XCTAssertEqual(lines.map(\.frame.y), (0 ..< lines.count).map { 100 + Double($0) * 30 })
+      XCTAssertTrue(lines.allSatisfy { $0.text?.maximumLines == 1 && $0.frame.width <= 120 })
+      XCTAssertEqual(Set(lines.map(\.id)).count, lines.count)
+      XCTAssertEqual(again.map(\.id), lines.map(\.id))
+    }
+
+    @MainActor
+    func testTemplateImagesAreSentInTheirTint() throws {
+      let window = window()
+      let black = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
+        UIColor.black.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+      }
+      let icon = UIImageView(image: black.withRenderingMode(.alwaysTemplate))
+      icon.frame = CGRect(x: 10, y: 10, width: 24, height: 24)
+      icon.tintColor = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
+      window.addSubview(icon)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content)),
+                                      touches: { _ in }, clicks: { _ in })
+
+      var capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+      let resource = try XCTUnwrap(capture.finish?(&capture.wireframes).first)
+      let image = try XCTUnwrap(UIImage(data: resource.data)?.cgImage)
+      var pixel = [UInt8](repeating: 0, count: 4)
+      let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+      context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+
+      XCTAssertGreaterThan(pixel[0], 200)
+      XCTAssertLessThan(pixel[1], 50)
     }
 
     @MainActor
