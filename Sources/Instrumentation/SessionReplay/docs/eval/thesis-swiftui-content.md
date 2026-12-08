@@ -75,3 +75,16 @@ default), drawn by viewer a3b44b76. Fourth batch: **old** as before (e7a0e755); 
 6 runs each, same rule. The font hint is scored as its own viewer comparison on new3 runs:
 `v1ff` (a3b44b76) against `v1xf`. Expected answer: startup-window pixel diff of new3 below
 new2's; `v1ff` lowers it further on new3 runs and changes nothing on old runs, which carry no hint.
+
+## Fourth amendment, before the fifth batch
+
+Two more changes, both in scope by the Captain's ruling. Commit 88f01782 draws the tint of tinted
+Liquid Glass (`.glassEffect(.regular.tint(_:))`) as a shape in the tint, read by reflection from
+the display list's glass effect like the rest of this reader. The trace branch (240c9b99) also
+traces each display-list read: its total main-thread time across walks and the walks it took.
+Fifth batch: **old** as before (e7a0e755); **new4**, SDK 240c9b99 (6900a190 plus 88f01782 and
+the read trace, Revyl build bb3fa976). Prefix `wsg`, seed 49500, 6 runs each, same rule. It
+answers whether reading each new page's text in the walk that first sees it, instead of 6 ms at a
+time, fits the walk budget: the per-read total against the 100 ms burst of the 2 % main-thread
+budget and against one 16.7 ms frame per walk. Expected answer: onboarding pages read in 8–20 ms,
+so inside the burst but over one frame in the walk that pays for it.
