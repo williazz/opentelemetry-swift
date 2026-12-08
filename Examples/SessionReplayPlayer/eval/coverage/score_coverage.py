@@ -21,8 +21,11 @@ the same times with the v1 viewer's renderAt, and scores each region:
 - ssim: grey SSIM of the two crops.
 - motion_rec, motion_replay: share of consecutive samples where the crop changed (mean absolute
   grey difference over 3 levels), for animated components.
-- text_recall (--ocr): share of recording OCR words (3+ characters, confidence 50+) the replay
-  crop also shows, fuzzy-matched at 0.8, on the middle sample.
+- text_recall (--ocr): share of recording OCR words (3+ characters, confidence 50+) that the replay
+  shows, on the middle sample. Only words of the app's own strings count (fuzzy-matched at 0.8 against
+  the words of the coverage app's Swift string literals, exactly for words of four letters or fewer),
+  so OCR read off a curve or an icon is not text. A word counts as shown when the replay crop's OCR or a replay text wireframe in the region
+  holds it (fuzzy at 0.8), so text drawn in a lighter colour than OCR reads is still text.
 - invalid: replay records in the state that are not valid JSON (a non-finite frame written as
   `inf`); every viewer drops them.
 - plaintext, masked, images: replay text wireframes in the region carrying plain text `t.v`,
@@ -38,6 +41,7 @@ import csv
 import difflib
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -136,15 +140,38 @@ def ocr_words(img: np.ndarray, cache: Path) -> list[str]:
     return words
 
 
-def recall(rec: list[str], rep: list[str]) -> float | None:
+APP_SOURCES = EVAL_DIR.parents[1] / "SessionReplayCoverage"
+_vocabulary: list[str] | None = None
+
+
+def app_vocabulary() -> list[str]:
+    global _vocabulary
+    if _vocabulary is None:
+        words: set[str] = set()
+        for path in APP_SOURCES.rglob("*.swift"):
+            for literal in re.findall(r'"((?:[^"\\\n]|\\.)*)"', path.read_text(errors="ignore")):
+                words.update(w.lower() for w in re.findall(r"[A-Za-z0-9’']{3,}", literal))
+        _vocabulary = sorted(words)
+    return _vocabulary
+
+
+def text_words(texts: list[str]) -> list[str]:
+    return [w.lower() for t in texts for w in re.findall(r"[A-Za-z0-9’']{3,}", t)]
+
+
+def recall(rec: list[str], rep: list[str], texts: list[str] = ()) -> float | None:
+    vocabulary = app_vocabulary()
+    rec = [w for w in rec if (w in vocabulary if len(w) <= 4
+                              else difflib.get_close_matches(w, vocabulary, n=1, cutoff=0.8))]
     if not rec:
         return None
-    hit = sum(1 for w in rec if any(difflib.SequenceMatcher(None, w, r).ratio() >= 0.8 for r in rep))
+    shown = rep + text_words(list(texts))
+    hit = sum(1 for w in rec if any(difflib.SequenceMatcher(None, w, r).ratio() >= 0.8 for r in shown))
     return hit / len(rec)
 
 
 def wireframe_stats(frame: dict[str, Any] | None, r: tuple[float, float, float, float]) -> dict[str, Any]:
-    out = {"present": 0.0, "placeholder_share": 0.0, "wf_kinds": "", "plaintext": 0, "masked": 0, "images": 0}
+    out = {"present": 0.0, "placeholder_share": 0.0, "wf_kinds": "", "plaintext": 0, "masked": 0, "images": 0, "texts": []}
     if not frame or frame.get("index") is None:
         return out
     region_area = r[2] * r[3]
@@ -167,6 +194,7 @@ def wireframe_stats(frame: dict[str, Any] | None, r: tuple[float, float, float, 
         if wf["k"] == "t" and inside >= 0.5 and wf.get("t"):
             if wf["t"].get("v"):
                 out["plaintext"] += 1
+                out["texts"].append(str(wf["t"]["v"]))
             elif wf["t"].get("m") is not None:
                 out["masked"] += 1
         if wf["k"] == "i" and wf.get("im") and inside >= 0.5:
@@ -343,7 +371,7 @@ def score(run_dir: Path, v1_bin: Path, ocr: bool) -> dict[str, Any]:
                 k = len(rec_crops) // 2
                 rw = ocr_words(rec_crops[k], cache / "ocr")
                 pw = ocr_words(rep_crops[k], cache / "ocr")
-                row["text_recall"] = recall(rw, pw)
+                row["text_recall"] = recall(rw, pw, wf["texts"])
                 row["rec_words"], row["replay_words"] = " ".join(rw)[:200], " ".join(pw)[:200]
             rows.append(row)
     with open(out / "coverage-regions.csv", "w", newline="") as f:
