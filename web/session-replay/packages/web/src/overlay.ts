@@ -1,4 +1,4 @@
-import { withSafeAreaInsets, type WebViewLayer, type WebViewStream } from "@otel-session-replay/core";
+import { webAnimations, withSafeAreaInsets, type WebAnimation, type WebViewLayer, type WebViewStream } from "@otel-session-replay/core";
 import { Replayer } from "@rrweb/replay";
 
 /** What the viewer shows at one moment: the web views on screen and how it draws them. */
@@ -40,6 +40,9 @@ interface View {
   scrolls: Map<number, ScrollTrack>;
   /** How far the document is pulled past its top, in CSS pixels, as when it bounces. */
   overscrollY: number;
+  /** The page's own Web Animations, and the ones replayed for them by number. */
+  animations: WebAnimation[];
+  replayed: Map<number, { node: Element; animation: Animation }>;
 }
 
 /**
@@ -105,6 +108,8 @@ export class WebViewOverlay {
       speed: 1,
       scrolls: scrollTracks(events),
       overscrollY: 0,
+      animations: webAnimations(events),
+      replayed: new Map(),
     };
     if (events.length >= 2) {
       view.replayer = new Replayer(events as never[], {
@@ -163,6 +168,39 @@ export class WebViewOverlay {
     view.replayer.pause(Math.max(0, timeMs - view.firstMs));
     view.playing = null;
     this.#scroll(view, timeMs);
+    this.#replayAnimations(view, timeMs);
+  }
+
+  /**
+   * Replays the page's own `element.animate()` calls, which rrweb doesn't record: each one running at `timeMs` is
+   * started again on its element, paused, and set to the time it had played.
+   */
+  #replayAnimations(view: View, timeMs: number): void {
+    if (!view.animations.length) return;
+    const mirror = view.replayer!.getMirror();
+    for (const recorded of view.animations) {
+      const running = recorded.startMs <= timeMs && !(recorded.cancelMs !== undefined && recorded.cancelMs <= timeMs);
+      const node = running ? (mirror.getNode(recorded.id) as Node | null) : null;
+      const element = node?.nodeType === Node.ELEMENT_NODE ? (node as Element) : null;
+      let replayed = view.replayed.get(recorded.number);
+      if (replayed && replayed.node !== element) {
+        replayed.animation.cancel();
+        view.replayed.delete(recorded.number);
+        replayed = undefined;
+      }
+      if (!element || typeof element.animate !== "function") continue;
+      if (!replayed) {
+        try {
+          const animation = element.animate(recorded.keyframes as Keyframe[], recorded.timing as KeyframeAnimationOptions);
+          animation.pause();
+          replayed = { node: element, animation };
+          view.replayed.set(recorded.number, replayed);
+        } catch {
+          continue;
+        }
+      }
+      replayed.animation.currentTime = (timeMs - recorded.startMs) * recorded.playbackRate;
+    }
   }
 
   /**

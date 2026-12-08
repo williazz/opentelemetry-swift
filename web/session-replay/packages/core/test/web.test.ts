@@ -4,7 +4,7 @@ import { fromSessionFile, toSessionFile } from "../src/session-file.js";
 import { buildTimeline } from "../src/timeline.js";
 import type { OtlpLogRecord } from "../src/otlp.js";
 import type { ReplayRecord } from "../src/types.js";
-import { webViewInsetsAt, webViewLayers, withSafeAreaInsets } from "../src/web.js";
+import { webAnimations, webViewInsetsAt, webViewLayers, withSafeAreaInsets } from "../src/web.js";
 
 const T0 = 1_700_000_000_000;
 const SESSION = "s-1";
@@ -152,5 +152,25 @@ describe("withSafeAreaInsets", () => {
     const events = [style("body{padding-top:env(safe-area-inset-top)}", 1)];
 
     expect(withSafeAreaInsets(events)).toEqual(events);
+  });
+});
+
+describe("webAnimations", () => {
+  const animate = (payload: Record<string, unknown>, timestamp: number) => ({ type: 5, timestamp, data: { tag: "otel.animate", payload } });
+  const meta = (timestamp: number) => ({ type: 4, timestamp, data: { href: "", width: 390, height: 844 } });
+  const fade = { n: 1, id: 7, kf: [{ opacity: 0, offset: null }, { opacity: 1, offset: null }], t: { duration: 250, iterations: -1, fill: "forwards" }, r: 1 };
+
+  it("reads each animate() call with its start, keyframes and timing", () => {
+    const [animation] = webAnimations([meta(1), animate(fade, 10)]);
+
+    expect(animation).toMatchObject({ number: 1, id: 7, startMs: 10, playbackRate: 1, keyframes: fade.kf });
+    expect(animation!.timing).toEqual({ duration: 250, iterations: Infinity, fill: "forwards" });
+    expect(animation!.cancelMs).toBeUndefined();
+  });
+
+  it("ends an animation when the page cancels it or a new page starts", () => {
+    const animations = webAnimations([meta(1), animate(fade, 10), animate({ n: 1, c: 1 }, 20), animate({ ...fade, n: 2 }, 30), meta(40)]);
+
+    expect(animations.map((a) => [a.number, a.cancelMs])).toEqual([[1, 20], [2, 40]]);
   });
 });

@@ -95,3 +95,61 @@ function safeAreaOf(event: WebEvent): SafeArea | undefined {
   const side = (key: keyof SafeArea) => (typeof data.payload![key] === "number" ? (data.payload![key] as number) : 0);
   return { top: side("top"), right: side("right"), bottom: side("bottom"), left: side("left") };
 }
+
+const ANIMATE_TAG = "otel.animate";
+
+/** One `element.animate()` call the page made, as the recorder reported it. */
+export interface WebAnimation {
+  /** The page's own count of the call. */
+  number: number;
+  /** The rrweb id of the animated element. */
+  id: number;
+  /** When the call was made, in epoch milliseconds. */
+  startMs: number;
+  /** When the page cancelled it, if it did. */
+  cancelMs?: number;
+  keyframes: Record<string, string | number | null>[];
+  timing: { delay?: number; endDelay?: number; duration?: number | string; iterations?: number; iterationStart?: number;
+    direction?: string; easing?: string; fill?: string };
+  playbackRate: number;
+}
+
+/**
+ * Returns the Web Animations the page started with `element.animate()`, from `otel.animate` custom events, each
+ * page (Meta to Meta) on its own: an animation never outlives the page that made it.
+ */
+export function webAnimations(events: readonly WebEvent[]): WebAnimation[] {
+  const found: WebAnimation[] = [];
+  let open = new Map<number, WebAnimation>();
+  for (const event of events) {
+    if (event.type === META) {
+      for (const animation of open.values()) animation.cancelMs ??= event.timestamp;
+      open = new Map();
+      continue;
+    }
+    if (event.type !== CUSTOM) continue;
+    const data = event.data as { tag?: unknown; payload?: Record<string, unknown> } | undefined;
+    if (data?.tag !== ANIMATE_TAG || !data.payload) continue;
+    const payload = data.payload;
+    if (typeof payload.n !== "number") continue;
+    if (payload.c) {
+      const animation = open.get(payload.n);
+      if (animation) animation.cancelMs ??= event.timestamp;
+      continue;
+    }
+    if (typeof payload.id !== "number" || !Array.isArray(payload.kf)) continue;
+    const timing = { ...(payload.t as WebAnimation["timing"]) };
+    if (timing.iterations === -1) timing.iterations = Infinity;
+    const animation: WebAnimation = {
+      number: payload.n,
+      id: payload.id,
+      startMs: event.timestamp,
+      keyframes: payload.kf as WebAnimation["keyframes"],
+      timing,
+      playbackRate: typeof payload.r === "number" ? payload.r : 1,
+    };
+    open.set(animation.number, animation);
+    found.push(animation);
+  }
+  return found;
+}
