@@ -1,0 +1,29 @@
+# Build profile for .revyl/config.yaml in the Voyager checkout made by apply.sh (.revyl/ is never
+# committed there). Set app_id to your Revyl app ("otel-replay-voyager"), then:
+#   revyl build --build-profile replay --platform ios --json
+# project.id is any UUID of your own (revyl init generates one).
+# Revyl uploads only Git-tracked and unignored files, so the web bundle (dist/, synced into the
+# ignored ios/App/App/public) and node_modules (the Capacitor plugins' Swift packages) are made on
+# the runner, the way the app's own release workflow does: pnpm install, build, cap sync ios.
+project:
+    id: <revyl-project-id>
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                # Voyager 2.49.1's AppDelegate has no scene life cycle, which apps linked against the
+                # iOS 27 SDK need to launch, so build against the iOS 26 SDK (the release was built on
+                # macos-26 runners); the app runs on the iOS 27 simulator.
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - node --version && (COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack enable pnpm || npm install -g pnpm@11.20.0) && pnpm --version
+                    - pnpm install --frozen-lockfile
+                    - CI_PLATFORM=ios pnpm build
+                    - pnpm exec cap sync ios
+                build_commands:
+                    - xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath ios/App/build -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
+                    - cat ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: ios/App/build/Build/Products/Release-iphonesimulator/App.app

@@ -1,0 +1,10 @@
+{
+ "repo": "https://github.com/aeharding/voyager.git",
+ "tag": "2.49.1",
+ "commit": "05d74220b142f9409579ca52c72cb36edab7cbd9",
+ "architecture": "Hybrid: Ionic React 9 web UI in one Capacitor 8 WKWebView, Swift AppDelegate and scene delegate, Capacitor plugins by SPM",
+ "app_store_url": "https://apps.apple.com/us/app/voyager-for-lemmy/id6451429762",
+ "license": {"spdx": "AGPL-3.0-only", "url": "https://github.com/aeharding/voyager/blob/05d74220b142f9409579ca52c72cb36edab7cbd9/LICENSE"},
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
