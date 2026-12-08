@@ -24,7 +24,7 @@
         case image(CGImage, tint: UIColor?)
         /// The tint of a Liquid Glass effect, drawn over the glass's untinted material.
         case glassTint(UIColor, cornerRadius: CGFloat)
-        /// A rectangle or shape filled with one colour, such as a `Divider` or a `Color` view.
+        /// A hairline filled with one colour, such as a `Divider`.
         case fill(UIColor)
       }
 
@@ -229,9 +229,9 @@
           run = .text(text)
         } else if kind.label == "image", let image = unwrap(kind.value).flatMap(graphicsImage) {
           run = image
-        } else if kind.label == "color", let color = color(from: String(describing: kind.value)) {
+        } else if kind.label == "color", isHairline(frame), let color = color(from: String(describing: kind.value)) {
           run = .fill(color)
-        } else if kind.label == "shape", let paint = Mirror(reflecting: kind.value).children.dropFirst().first?.value,
+        } else if kind.label == "shape", isHairline(frame), let paint = Mirror(reflecting: kind.value).children.dropFirst().first?.value,
                   let color = resolvedColor(in: paint) {
           run = .fill(color)
         } else {
@@ -262,6 +262,12 @@
             bitmap.label == "cgImage", CFGetTypeID(bitmap.value as CFTypeRef) == CGImage.typeID else { return nil }
       let image = bitmap.value as! CGImage
       return .image(image, tint: child(value, "maskColor").flatMap { color(from: String(describing: $0)) })
+    }
+
+    /// Only hairlines, such as dividers, become fills: runs paint above the host's layers, where a larger
+    /// fill could cover them.
+    static func isHairline(_ frame: CGRect) -> Bool {
+      min(frame.width, frame.height) <= 2 && max(frame.width, frame.height) > 2
     }
 
     /// The `Color.Resolved` a shape's paint wraps, found within a few levels of its reflection.
