@@ -105,3 +105,17 @@ describe("text fitting", () => {
     for (const tr of ["h", "m", "c"]) expect(inkRight(text({ ms: 0.6, tr }))).toBeLessThanOrEqual(101);
   });
 });
+
+describe("label fill", () => {
+  it("draws a text record's fill behind its text", () => {
+    const { at } = render([{ id: 1, k: "t", f: [0, 0, 100, 40], bg: "008080", t: { v: "Hi", c: "ffffff", s: 12 } }]);
+    expect(at(95, 3).slice(0, 3)).toEqual([0, 128, 128]);
+  });
+
+  it("draws a text record without a fill exactly as before", () => {
+    const text = { id: 1, k: "t", f: [0, 0, 100, 40], t: { v: "Hello", c: "000000", s: 17 } } as Wireframe;
+    const under = { id: 2, k: "s", f: [0, 0, 100, 40], bg: "ff0000" } as Wireframe;
+    const { at } = render([under, text]);
+    expect(at(95, 3).slice(0, 3)).toEqual([255, 0, 0]);
+  });
+});
