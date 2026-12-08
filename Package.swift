@@ -302,7 +302,7 @@ let package = Package(
         "Sessions",
       ],
       path: "Sources/Instrumentation/SessionReplay",
-      exclude: ["README.md", "docs", "img"]
+      exclude: ["README.md", "docs", "img", "WebKit/script"]
     ),
     .target(
       name: "Users",

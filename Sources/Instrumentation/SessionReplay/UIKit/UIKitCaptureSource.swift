@@ -6,6 +6,9 @@
 #if os(iOS)
   import ObjectiveC
   import UIKit
+  #if canImport(WebKit)
+    import WebKit
+  #endif
 
   /// Walks the foreground scene's windows, views and their plain sublayers in paint order, and
   /// turns what each draws into wireframes in screen points.
@@ -75,6 +78,10 @@
       ("ARSCNView", "camera"),
     ]
     private let opaqueClasses: [(AnyClass, String)]
+    #if canImport(WebKit)
+      /// Records pages in web views, when `capturesWebViews` is on.
+      let webViews: ReplayWebViewBridge?
+    #endif
 
     init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
          clicks: @escaping @MainActor (ReplayClick) -> Void) {
@@ -82,6 +89,12 @@
       self.touches = touches
       self.clicks = clicks
       opaqueClasses = Self.opaqueContent.compactMap { entry in NSClassFromString(entry.name).map { ($0, entry.label) } }
+      #if canImport(WebKit)
+        webViews = config.capturesWebViews ? ReplayWebViewBridge(config: config) : nil
+      #endif
+      #if canImport(SafariServices) && canImport(AuthenticationServices)
+        if config.capturesWebViews { ReplaySystemBrowsers.rememberHosts() }
+      #endif
       let center = NotificationCenter.default
       for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
         observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
@@ -266,8 +279,24 @@
         if let view, let content, !content.wireframes.isEmpty {
           drawEmbedded(content, in: view, frame: frame, clip: clip, opacity: opacity)
         } else if let view, let label = opaqueLabel(for: view) {
+          #if canImport(SafariServices) && canImport(AuthenticationServices)
+            let browser = label == "web" || label == "remote" ? ReplaySystemBrowsers.placeholder(for: view) : nil
+          #else
+            let browser: (label: String, host: String?)? = nil
+          #endif
           append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
-                 background: ReplayColor(red: 230, green: 230, blue: 230), label: label)
+                 background: ReplayColor(red: 230, green: 230, blue: 230), label: browser?.label ?? label)
+          if let host = browser?.host {
+            let font = UIFont.systemFont(ofSize: 15)
+            appendText(host, role: .display, for: view, frame: CGRect(x: frame.minX, y: frame.midY + 12, width: frame.width, height: 20),
+                       clip: clip, opacity: opacity, color: .darkGray, font: font, alignment: .center, top: false)
+            return
+          }
+          #if canImport(WebKit)
+            if let webViews, let webView = view as? WKWebView {
+              webViews.attach(webView, id: identifier(of: view) * 8 + 3, privacy: privacyScopes.last?.override)
+            }
+          #endif
           return
         } else if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
