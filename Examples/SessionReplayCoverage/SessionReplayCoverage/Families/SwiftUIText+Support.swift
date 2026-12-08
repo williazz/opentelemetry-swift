@@ -20,6 +20,7 @@ final class SUIAHostingController: UIHostingController<AnyView> {
   init(step: SUIAStep, root: AnyView) {
     self.step = step
     super.init(rootView: root)
+    safeAreaRegions = .container
   }
 
   @available(*, unavailable)
