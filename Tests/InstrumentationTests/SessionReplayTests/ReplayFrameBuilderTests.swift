@@ -20,6 +20,16 @@ final class ReplayFrameBuilderTests: XCTestCase {
     XCTAssertEqual(result.map(\.text?.maskedLength), [5, 5])
   }
 
+  func testMaskedTextKeepsNoColorRuns() {
+    var link = label(1, "Read our policy")
+    link.text?.colorRuns = [ReplayText.ColorRun(start: 9, length: 6, color: ReplayColor(red: 51, green: 102, blue: 204))]
+
+    let result = build([CapturedWireframe(link, textRole: .display)])
+
+    XCTAssertNil(result.first?.text?.value)
+    XCTAssertEqual(result.first?.text?.colorRuns, [])
+  }
+
   func testInputMaskingShowsStaticText() {
     let result = build([CapturedWireframe(label(1, "Hello"), textRole: .display),
                         CapturedWireframe(label(2, "typed", 10, 40), textRole: .input)],
