@@ -111,3 +111,34 @@ Written after the measured batch started and before any private run was scored. 
 names its expectations file, `privacy-kotlinconf.json` on dev/session-replay-eval-kotlinconf-compose,
 which lists on-screen strings a masked run must not send. Probe kq301 (unmasked) sends 10 of them,
 which shows the check sees them; the other three are on `kotlinconf-v2`'s new pages.
+
+## Amendment 2
+
+Written after the measured runs. They ran on build 5757494d, whose SDK is 079d3a95: the Compose
+capture on dev/session-replay-flutter b7019c7c plus the eval trace pin 6d1f1fa0. The branch then
+merged dev/session-replay a93f8c57 (9179965b), which carries Flutter capture with the same
+`ReplayEmbeddedContent` and an identical `FlutterReplayDecoder.swift`; no measured run used that
+base.
+
+## Result
+
+Passes, n=10 per arm and 5 private (`kc01` to `kc25`, seed 49751).
+
+| Metric | before | after | after − before, 95 % CI |
+| --- | --- | --- | --- |
+| Pixel diff, per-run mean (primary) | 0.249 | 0.130 | −0.120 [−0.121, −0.116] |
+| Golden Kodee phase | 0.897 | 0.149 | −0.748 [−0.767, −0.679] |
+| Dark phase | 0.795 | 0.094 | −0.700 [−0.776, −0.682] |
+| Pixel diff in motion / still | 0.149 / 0.130 | 0.144 / 0.046 | −0.005 / −0.085 |
+| Text recall / screen agreement | 0 / 0 | 0.968 / 0.968 | |
+| Lag p50 | | 81 ms | |
+| Touches matched (of 20) | 18.5 | 19 | +0.5 [−1, +2] |
+| `kotlin_walk_share` (max over runs) | | 0.0008 (0.00097) | |
+| `main_thread_share` | 0.00067 | 0.00179 | +0.0011 |
+| `dropped_share` | 0.0019 | 0.0022 | +0.0003 [−0.0010, +0.0013] |
+
+All five private runs pass `privacy_check.py` and send no `session.replay.resource` record. The
+after arm classifies as works (median text recall and screen agreement both at least 0.80). The fall
+beat the expected 8 to 12 pp only slightly; the Golden Kodee phase fell far more than expected (to
+0.15, not 0.3 to 0.5), because its rays and Kodee art are painters the walker draws. Coil
+`AsyncImage` content (Info's logo, speaker photos, Golden Kodee avatars) stays missing, as expected.
