@@ -11,6 +11,7 @@ import OpenTelemetryProtocolExporterCommon
 import OpenTelemetryProtocolExporterHttp
 import OpenTelemetrySdk
 import ResourceExtension
+import InteractionInstrumentation
 import SessionReplay
 import Sessions
 import Users
@@ -114,6 +115,7 @@ enum TelemetryConfig {
 enum Telemetry {
   nonisolated(unsafe) private static var urlSessionInstrumentation: URLSessionInstrumentation?
   nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
+  nonisolated(unsafe) private(set) static var interaction: InteractionInstrumentation?
 
   /// The scopes of telemetry about an earlier time, which the Vitals processors would stamp with
   /// readings from now: launch spans start in the past, and a crash is reported on the next launch.
@@ -204,6 +206,13 @@ enum Telemetry {
         let replay = SessionReplayInstrumentation(config: TelemetryConfig.replayConfig)
         replay.start()
         sessionReplay = replay
+      }
+    }
+
+    // The click-dedup eval turns the Interaction instrumentation on beside replay.
+    if TelemetryConfig.setting("INTERACTION_TAPS") == "on" {
+      MainActor.assumeIsolated {
+        interaction = InteractionInstrumentation()
       }
     }
 

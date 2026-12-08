@@ -74,6 +74,26 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(json.utf8)))
   }
 
+  func testAFontFamilyHintIsSentOnlyForNonDefaultFamilies() {
+    var serif = label(1, "a")
+    serif.text?.family = .serif
+
+    let json = ReplayEncoder.snapshot(frame([serif, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"ff":"serif"}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
+  func testColorRunsAreSentAsStartLengthAndColour() {
+    var link = label(1, "Read our policy")
+    link.text?.colorRuns = [ReplayText.ColorRun(start: 9, length: 6, color: ReplayColor(red: 51, green: 102, blue: 204))]
+
+    let json = ReplayEncoder.snapshot(frame([link, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"Read our policy","c":"000000","s":17,"sp":[[9,6,"3366cc"]]}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
   func testControlCharactersAreEscaped() throws {
     let json = ReplayEncoder.snapshot(frame([label(1, "a\nb\u{1}\\")]), stats: ReplayCaptureStats())
     let body = try XCTUnwrapDictionary(JSONSerialization.jsonObject(with: Data(json.utf8)))

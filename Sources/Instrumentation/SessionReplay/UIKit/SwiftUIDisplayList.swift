@@ -6,31 +6,55 @@
 #if os(iOS)
   import UIKit
 
-  /// Reads the text a SwiftUI hosting view last drew, from its renderer's display list.
+  /// Reads the text and images a SwiftUI hosting view last drew, from its renderer's display list.
   ///
-  /// SwiftUI draws `Text` into layer contents, so the layer tree carries no string. The hosting
-  /// view keeps the display list it last rendered, whose text items hold the resolved
-  /// `NSAttributedString` and its frame. None of this is public API: the reader reaches it by
-  /// reflection along the paths SwiftUI has used since iOS 17, and returns `nil` when the shape
-  /// differs, so a future SwiftUI degrades replay to text bars instead of failing.
+  /// SwiftUI draws `Text` into layer contents and `Image` through proxy layer contents, so the layer
+  /// tree carries no string and no readable image. The hosting view keeps the display list it last
+  /// rendered, whose text items hold the resolved `NSAttributedString` and whose image items hold
+  /// the `CGImage`, each with its frame, under the effects that place and fade it. None of this is
+  /// public API: the reader reaches it by reflection along the paths SwiftUI has used since iOS 17,
+  /// and returns `nil` when the shape differs, so a future SwiftUI degrades replay to text bars
+  /// instead of failing.
   @MainActor
   enum SwiftUIDisplayList {
-    struct TextRun {
+    struct Run {
+      enum Content {
+        case text(NSAttributedString)
+        /// A template image carries the colour SwiftUI fills it with.
+        case image(CGImage, tint: UIColor?)
+        /// The tint of a Liquid Glass effect, drawn over the glass's untinted material.
+        case glassTint(UIColor, cornerRadius: CGFloat)
+      }
+
       /// In the hosting view's coordinates as the display list placed it, which misses the scroll
       /// position of any UIKit view the run is drawn inside.
       let frame: CGRect
-      let text: NSAttributedString
+      let content: Content
+      /// The product of the opacity effects around the run, such as a fading transition's.
+      let opacity: Double
+      /// Stable while the view that drew the run keeps its display list identity: the identity
+      /// and the run's order among that identity's runs. Pages that replace each other get new
+      /// identities, so their runs never share a key.
+      let key: Int64
       /// The innermost UIKit view the run's group is laid out in, such as the `UIScrollView` of a
       /// SwiftUI `ScrollView`, and the run's frame in that view's coordinates. The display list
       /// carries no scroll position: UIKit applies it, insets included.
       let container: Weak<UIView>?
       let frameInContainer: CGRect
 
-      init(frame: CGRect, text: NSAttributedString, container: UIView? = nil, frameInContainer: CGRect = .zero) {
+      init(frame: CGRect, content: Content, opacity: Double = 1, key: Int64 = 0, container: UIView? = nil,
+           frameInContainer: CGRect = .zero) {
         self.frame = frame
-        self.text = text
+        self.content = content
+        self.opacity = opacity
+        self.key = key
         self.container = container.map(Weak.init)
         self.frameInContainer = frameInContainer
+      }
+
+      var text: NSAttributedString? {
+        if case let .text(text) = content { return text }
+        return nil
       }
 
       /// The run's frame in `host`'s coordinates now: through its container when the container is
@@ -51,9 +75,9 @@
       weak var host: UIView?
       weak var updater: AnyObject?
       let renderTime: String
-      let runs: [TextRun]
+      let runs: [Run]
 
-      init(host: UIView, updater: AnyObject, renderTime: String, runs: [TextRun]) {
+      init(host: UIView, updater: AnyObject, renderTime: String, runs: [Run]) {
         self.host = host
         self.updater = updater
         self.renderTime = renderTime
@@ -61,21 +85,39 @@
       }
     }
 
+    /// An item list being read, with what its enclosing effects give its items.
+    private struct ItemList {
+      let items: [Any]
+      var next = 0
+      let origin: CGPoint
+      let container: UIView?
+      let containerOrigin: CGPoint
+      let opacity: Double
+      let identity: UInt32
+    }
+
     /// A read in progress: the item lists entered so far, innermost last.
     private final class Read {
       weak var host: UIView?
       let updater: AnyObject
       let renderTime: String
-      var lists: [(items: [Any], next: Int, origin: CGPoint, container: UIView?, containerOrigin: CGPoint)]
-      var runs: [TextRun] = []
+      var lists: [ItemList]
+      var runs: [Run] = []
+      var runsPerIdentity: [UInt32: Int64] = [:]
       var remainingItems: Int
 
       init(host: UIView, updater: AnyObject, renderTime: String, items: [Any], maximumItems: Int) {
         self.host = host
         self.updater = updater
         self.renderTime = renderTime
-        lists = [(items, 0, .zero, nil, .zero)]
+        lists = [ItemList(items: items, origin: .zero, container: nil, containerOrigin: .zero, opacity: 1, identity: 0)]
         remainingItems = maximumItems
+      }
+
+      func key(for identity: UInt32) -> Int64 {
+        let order = runsPerIdentity[identity, default: 0]
+        runsPerIdentity[identity] = order + 1
+        return Int64(identity) << 8 | min(order, 0xFF)
       }
     }
 
@@ -85,12 +127,12 @@
     private static var stringPaths: [ObjectIdentifier: [String]] = [:]
     private static let knownStringPaths = [["text", "storage"], ["text", "string"]]
 
-    /// The text runs of the host's last display list in paint order, or `nil` when it can't be read.
+    /// The text and image runs of the host's last display list in paint order, or `nil` when it can't be read.
     ///
     /// Reflecting a display list costs tens of milliseconds on a large or newly seen SwiftUI view,
     /// so a read spends at most `budget` seconds, less what it takes, and resumes on the next call.
     /// Until it completes, the host's previous runs stand in, or the runs read so far.
-    static func textRuns(in host: UIView, budget: inout TimeInterval) -> [TextRun]? {
+    static func runs(in host: UIView, budget: inout TimeInterval) -> [Run]? {
       let start = CACurrentMediaTime()
       defer { budget -= CACurrentMediaTime() - start }
       let key = ObjectIdentifier(host)
@@ -149,34 +191,88 @@
       return true
     }
 
-    private static func visit(_ item: Any, in list: (items: [Any], next: Int, origin: CGPoint, container: UIView?, containerOrigin: CGPoint),
-                              read: Read) {
+    private static func visit(_ item: Any, in list: ItemList, read: Read) {
       guard let frame = child(item, "frame") as? CGRect,
             let value = child(item, "value"),
             let payload = Mirror(reflecting: value).children.first else { return }
       let placed = frame.offsetBy(dx: list.origin.x, dy: list.origin.y)
       let inContainer = frame.offsetBy(dx: list.containerOrigin.x, dy: list.containerOrigin.y)
+      let ownIdentity = child(item, "identity").flatMap { child($0, "value") as? UInt32 } ?? 0
+      let identity = ownIdentity != 0 ? ownIdentity : list.identity
       switch payload.label {
       case "effect":
         let parts = Array(Mirror(reflecting: payload.value).children)
         guard parts.count == 2, read.lists.count < 32, let items = child(parts[1].value, "items") else { return }
+        let opacity = list.opacity * (effectOpacity(parts[0].value) ?? 1)
+        guard opacity > 0.005 else { return }
+        if let (tint, radius) = glassTint(of: parts[0].value) {
+          read.runs.append(Run(frame: placed, content: .glassTint(tint, cornerRadius: radius), opacity: opacity,
+                               key: read.key(for: identity), container: list.container, frameInContainer: inContainer))
+        }
         if let view = platformView(of: parts[0].value) {
-          read.lists.append((elements(of: items), 0, placed.origin, view, .zero))
+          read.lists.append(ItemList(items: elements(of: items), origin: placed.origin, container: view, containerOrigin: .zero,
+                                 opacity: opacity, identity: identity))
         } else {
-          read.lists.append((elements(of: items), 0, placed.origin, list.container, inContainer.origin))
+          read.lists.append(ItemList(items: elements(of: items), origin: placed.origin, container: list.container,
+                                 containerOrigin: inContainer.origin, opacity: opacity, identity: identity))
         }
       case "content":
         guard let content = child(payload.value, "value"),
               let kind = Mirror(reflecting: content).children.first,
               let first = Mirror(reflecting: kind.value).children.first?.value else { return }
+        let run: Run.Content
         if kind.label == "text", let text = attributedString(in: first), text.length > 0 {
-          read.runs.append(TextRun(frame: placed, text: text, container: list.container, frameInContainer: inContainer))
+          run = .text(text)
         } else if kind.label == "drawing", let drawing = first as? NSObject, let text = RenderBoxText.text(of: drawing) {
-          read.runs.append(TextRun(frame: placed, text: text, container: list.container, frameInContainer: inContainer))
+          run = .text(text)
+        } else if kind.label == "image", let image = unwrap(kind.value).flatMap(graphicsImage) {
+          run = image
+        } else {
+          return
         }
+        read.runs.append(Run(frame: placed, content: run, opacity: list.opacity, key: read.key(for: identity),
+                             container: list.container, frameInContainer: inContainer))
       default:
         return
       }
+    }
+
+    /// An opacity effect's value, such as the one an `.opacity` transition animates.
+    private static func effectOpacity(_ effect: Any) -> Double? {
+      guard let kind = Mirror(reflecting: effect).children.first, kind.label == "opacity",
+            let value = unwrap(kind.value) else { return nil }
+      switch value {
+      case let value as Float: return Double(value)
+      case let value as Double: return value
+      case let value as CGFloat: return Double(value)
+      default: return nil
+      }
+    }
+
+    /// A `GraphicsImage` backed by a bitmap, with the colour a template image is filled with.
+    private static func graphicsImage(_ value: Any) -> Run.Content? {
+      guard let contents = child(value, "contents"), let bitmap = Mirror(reflecting: contents).children.first,
+            bitmap.label == "cgImage", CFGetTypeID(bitmap.value as CFTypeRef) == CGImage.typeID else { return nil }
+      let image = bitmap.value as! CGImage
+      return .image(image, tint: child(value, "maskColor").flatMap { color(from: String(describing: $0)) })
+    }
+
+    /// Parses the `#RRGGBBAA` a resolved SwiftUI colour describes itself with.
+    static func color(from description: String) -> UIColor? {
+      guard let hash = description.firstIndex(of: "#") else { return nil }
+      let hex = description[description.index(after: hash)...].prefix(8)
+      guard hex.count == 8, let value = UInt32(hex, radix: 16) else { return nil }
+      return UIColor(red: CGFloat(value >> 24 & 0xFF) / 255, green: CGFloat(value >> 16 & 0xFF) / 255,
+                     blue: CGFloat(value >> 8 & 0xFF) / 255, alpha: CGFloat(value & 0xFF) / 255)
+    }
+
+    /// The tint and corner radius of a `platformGroup` effect that draws tinted Liquid Glass.
+    private static func glassTint(of effect: Any) -> (UIColor, CGFloat)? {
+      guard let group = Mirror(reflecting: effect).children.first, group.label == "platformGroup",
+            let representable = child(group.value, "representable"),
+            let tint = descend(representable, ["uiGlass", "tint"]) as? UIColor else { return nil }
+      let radius = descend(representable, ["cornerRadii", "topLeft"]) as? CGFloat ?? 0
+      return (tint, radius)
     }
 
     /// The UIKit view a `platformGroup` effect lays its items out in. For a `ScrollView` the group's

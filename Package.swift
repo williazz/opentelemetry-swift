@@ -624,6 +624,10 @@ extension Package {
           name: "MincoreLaunchInstrumentation",
           targets: ["MincoreLaunchInstrumentation"]
         ),
+        .library(
+          name: "InteractionInstrumentation",
+          targets: ["InteractionInstrumentation"]
+        ),
       ])
       targets.append(contentsOf: [
         .target(
@@ -803,6 +807,22 @@ extension Package {
           path: "Tests/InstrumentationTests/SignPostIntegrationTests"
         ),
         .target(
+          name: "InteractionInstrumentation",
+          dependencies: [
+            "OpenTelemetryApi"
+          ],
+          path: "Sources/Instrumentation/Interaction",
+          exclude: ["README.md"]
+        ),
+        .testTarget(
+          name: "InteractionInstrumentationTests",
+          dependencies: [
+            "InteractionInstrumentation",
+            "OpenTelemetrySdk",
+          ],
+          path: "Tests/InstrumentationTests/InteractionTests"
+        ),
+        .target(
           name: "ResourceExtension",
           dependencies: [
             "OpenTelemetrySdk"
@@ -945,6 +965,11 @@ extension Package {
           path: "Tests/InstrumentationTests/AppLaunchTests"
         ),
       ])
+      for name in ["SessionReplay", "SessionReplayTests"] {
+        targets.first { $0.name == name }?.dependencies.append(
+          .target(name: "InteractionInstrumentation", condition: .when(platforms: [.iOS]))
+        )
+      }
     #endif
 
     return self
