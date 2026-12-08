@@ -3,6 +3,8 @@
 #   eval/apps/outline/apply.sh <app-dir> [sdk-revision] [web-views]
 # With `web-views` (an SDK revision that has SessionReplayConfig.capturesWebViews, such as
 # dev/session-replay-webview 1767ed55), the app reads capturesWebViews from SESSION_REPLAY_WEB_VIEWS.
+# `web-views-budget` also reads webViewBytesPerMinute from SESSION_REPLAY_WEB_VIEW_BYTES_PER_MIN (a
+# diagnostic build; the measured `on` arm uses `web-views` and the SDK's 1 MB default).
 # The patch edits Outline's own sources (OutlineAppleLib, which the Xcode workspace links by path, and
 # xcode/, which `cordova/setup` rsyncs over the generated platforms/ios), so it survives cordova prepare.
 # .revyl/ and node_modules are kept. Rerunning it is safe.
@@ -34,5 +36,8 @@ grep -q "revision: \"$sdk_revision\"" "$package" || { echo "failed to set the SD
 if [[ "$web_views" == "web-views" ]]; then
   perl -pi -e 's/recordsTouches: touches\)/recordsTouches: touches,\n                                   capturesWebViews: setting("SESSION_REPLAY_WEB_VIEWS") == "on")/' "$telemetry"
   grep -q capturesWebViews "$telemetry" || { echo "failed to add capturesWebViews" >&2; exit 1; }
+elif [[ "$web_views" == "web-views-budget" ]]; then
+  perl -pi -e 's/recordsTouches: touches\)/recordsTouches: touches,\n                                   capturesWebViews: setting("SESSION_REPLAY_WEB_VIEWS") == "on",\n                                   webViewBytesPerMinute: setting("SESSION_REPLAY_WEB_VIEW_BYTES_PER_MIN").flatMap(Int.init) ?? 1_000_000)/' "$telemetry"
+  grep -q webViewBytesPerMinute "$telemetry" || { echo "failed to add webViewBytesPerMinute" >&2; exit 1; }
 fi
 echo "Outline $commit with OpenTelemetry Swift $sdk_revision${web_views:+ ($web_views)} in $app_dir"

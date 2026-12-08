@@ -48,7 +48,9 @@ nothing before a login; lichobile moved to Capacitor.
 - `apply.sh <app-dir> [sdk-revision] [web-views]`
   - : Clones the app at the pin, applies the patch and sets the SDK revision. With `web-views` it
     also passes `capturesWebViews: setting("SESSION_REPLAY_WEB_VIEWS") == "on"`, for an SDK that has
-    the parameter.
+    the parameter. `web-views-budget` also reads `webViewBytesPerMinute` from
+    `SESSION_REPLAY_WEB_VIEW_BYTES_PER_MIN` (a diagnostic build; the measured `on` arm uses
+    `web-views` and the SDK's 1 MB default).
 - `revyl.yaml`
   - : The `replay` build profile.
 - `scenario-outline.json`, `screens-outline.json`
@@ -107,7 +109,34 @@ OCR errors count). For the `off` arm both measures should agree near 0.
 
 ## Known gaps
 
-Filled in after the runs.
+Measured runs (seed 49754), classified on live-frame text recall (still) and live-frame screen
+agreement per the amendment:
+
+| Arm | Runs | Live text recall | Live screen agreement | Wireframe text recall / agreement | Class |
+| - | - | - | - | - | - |
+| `off` (6d1f1fa0) | com03, com05, com07 | 0.0 | 0.0 | 0.0 / 0.0 | blind |
+| `on` (1767ed55, 1 MB/min) | com01, com02, com04 | 0.36 | 0.31 | 0.0 / 0.0 | partial |
+| diagnostic (1767ed55, 20 MB/min) | cob01, cob02 (seed 49755) | 1.0 | 0.99 | 0.0 / 0.0 | not classified |
+
+- Web view without web capture
+  - : The whole UI is one `WKWebView`, which the `off` arm replays as one grey placeholder.
+- Web capture starved by its budget
+  - : Outline keeps every page in the DOM (1384 shadow roots, the licenses text among them), so
+    rrweb's first full snapshot is about 1.1 MB in 8 chunks. That spends the default
+    `webViewBytesPerMinute` (1 MB) at launch, and the SDK drops every incremental event for the
+    rest of the minute (com01: 434 events, 318,555 bytes), among them the adopted shadow-root
+    stylesheets. The live player shows the launch privacy sheet, unstyled, until the next full
+    snapshot at 60 s, then that page frozen. With 20 MB/min nothing is dropped (cob01: 44
+    records, 2.84 MB) and the replay tracks the recording on every screen.
+- Images
+  - : `<img>` sources are app-bundle URLs the player can't load, so the logo and the privacy
+    lock show their alt text.
+- Native chrome
+  - : The status bar and keyboard are outside the web view; the live element draws neither.
+
+The trace run `com06` (`off` build) showed no walk holes (164 walks; the longest SDK gap,
+880 ms, is at launch). `score_run.py`'s lag is null on every run: the wireframe never changes
+screen.
 
 ## Compatibility
 
