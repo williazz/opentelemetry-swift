@@ -1,4 +1,5 @@
 #if os(iOS)
+  import ObjectiveC
   import SwiftUI
   import UIKit
   import XCTest
@@ -130,7 +131,7 @@
       }
     }
 
-    func testA_DumpMaterialsAndMasks() throws {
+    func skip_DumpMaterialsAndMasks() throws {
       let blur = UIViewController()
       blur.view.backgroundColor = .white
       let styles: [(String, UIBlurEffect.Style)] = [
@@ -249,8 +250,7 @@
       let vc = UIViewController()
       vc.view.backgroundColor = .white
       let styles: [UIBlurEffect.Style] = [
-        .systemUltraThinMaterial, .systemThinMaterial, .systemMaterial, .systemThickMaterial, .systemChromeMaterial,
-        .systemUltraThinMaterialDark, .systemMaterialDark, .systemMaterialLight, .regular, .prominent, .light, .extraLight, .dark,
+        .regular, .prominent, .light, .extraLight, .dark, .systemThinMaterialDark, .systemThickMaterialDark, .systemChromeMaterialDark,
       ]
       for (i, s) in styles.enumerated() {
         let v = UIVisualEffectView(effect: UIBlurEffect(style: s))
@@ -261,8 +261,98 @@
       spin(0.5)
       var lines: [String] = []
       filterValues(w.layer, into: &lines)
-      XCTFail("FILTERS ¦ " + lines.joined(separator: " ¦ "))
+      emit("FILTERS", lines)
       w.isHidden = true
+    }
+    private func emit(_ tag: String, _ lines: [String]) {
+      var chunk = ""
+      var n = 0
+      for line in lines {
+        if chunk.utf8.count + line.utf8.count > 3500 {
+          XCTFail("\(tag)\(n) ¦ " + chunk)
+          n += 1
+          chunk = ""
+        }
+        chunk += line + " ¦ "
+      }
+      XCTFail("\(tag)\(n) ¦ " + chunk + "END")
+    }
+
+    func testA_Alerts() throws {
+      var all: [String] = []
+      for (title, style, actions) in [("Save changes?", UIAlertController.Style.alert, 4), ("Delete?", .alert, 2), ("Sheet", .actionSheet, 3)] {
+        let root = UIViewController()
+        root.view.backgroundColor = .systemGroupedBackground
+        let w = window(root)
+        spin(0.3)
+        let alert = UIAlertController(title: title, message: "This can't be undone.", preferredStyle: style)
+        for i in 0 ..< actions { alert.addAction(UIAlertAction(title: "Action \(i)", style: i == actions - 1 ? .cancel : (i == 1 ? .destructive : .default))) }
+        root.present(alert, animated: false)
+        spin(1.5)
+        out = []
+        out.append("=== \(title) style=\(style.rawValue) alertwindow=\(alert.view.window.map { NSStringFromClass(type(of: $0)) } ?? "nil") container=\(alert.presentationController?.containerView.map { NSStringFromClass(type(of: $0)) } ?? "nil")")
+        if let top = alert.view.window ?? alert.presentationController?.containerView?.window {
+          dump(top.layer, in: top.layer)
+        } else {
+          alert.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+          alert.view.layoutIfNeeded()
+          dump(alert.view.layer, in: alert.view.layer)
+        }
+        all += out
+        root.dismiss(animated: false)
+        spin(0.3)
+        w.isHidden = true
+      }
+      emit("ALERTS", all)
+    }
+
+    func testC_FilterIntrospection() throws {
+      let vc = UIViewController()
+      vc.view.backgroundColor = .white
+      let host = UIHostingController(rootView: GlassOnly())
+      let w = window(host)
+      spin(1)
+      var lines: [String] = []
+      var filters: [NSObject] = []
+      func collect(_ l: CALayer) {
+        for f in l.filters ?? [] { if let o = f as? NSObject { filters.append(o) } }
+        for s in l.sublayers ?? [] { collect(s) }
+      }
+      collect(w.layer)
+      if let first = filters.first {
+        var count: UInt32 = 0
+        if let methods = class_copyMethodList(type(of: first), &count) {
+          lines.append("CAFilter methods: " + (0 ..< Int(count)).map { NSStringFromSelector(method_getName(methods[$0])) }.joined(separator: " "))
+          free(methods)
+        }
+      }
+      for o in filters {
+        let name = (o.responds(to: NSSelectorFromString("name")) ? o.value(forKey: "name") as? String : nil) ?? "?"
+        var s = "filter \(name)"
+        for sel in ["inputKeys", "outputKeys", "attributes", "inputs"] where o.responds(to: NSSelectorFromString(sel)) {
+          s += " \(sel)=\(String(describing: o.value(forKey: sel)).replacingOccurrences(of: "\n", with: " ").prefix(800))"
+        }
+        lines.append(s)
+      }
+      emit("INTRO", lines)
+      lines = []
+      for o in filters.prefix(1) {
+        lines.append("bogus=\(String(describing: o.value(forKey: "inputBogusKey")))")
+      }
+      emit("BOGUS", lines)
+      w.isHidden = true
+    }
+
+    private struct GlassOnly: View {
+      var body: some View {
+        VStack(spacing: 20) {
+          if #available(iOS 26.0, *) {
+            Text("Glass").padding().glassEffect()
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(white: 0.95))
+      }
     }
   }
 #endif
