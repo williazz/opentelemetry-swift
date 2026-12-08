@@ -104,8 +104,10 @@ export interface WebAnimation {
   number: number;
   /** The rrweb id of the animated element. */
   id: number;
-  /** When the call was made, in epoch milliseconds. */
+  /** When the call was made, or the recorder found it running, in epoch milliseconds. */
   startMs: number;
+  /** How far it had played at `startMs`, in milliseconds of its own time. */
+  elapsedMs: number;
   /** When the page cancelled it, if it did. */
   cancelMs?: number;
   keyframes: Record<string, string | number | null>[];
@@ -116,7 +118,8 @@ export interface WebAnimation {
 
 /**
  * Returns the Web Animations the page started with `element.animate()`, from `otel.animate` custom events, each
- * page (Meta to Meta) on its own: an animation never outlives the page that made it.
+ * page (Meta to Meta) on its own: an animation never outlives the page that made it. The recorder reports again, with
+ * how far each has played, every animation still running or filling after each full snapshot.
  */
 export function webAnimations(events: readonly WebEvent[]): WebAnimation[] {
   const found: WebAnimation[] = [];
@@ -144,6 +147,7 @@ export function webAnimations(events: readonly WebEvent[]): WebAnimation[] {
       number: payload.n,
       id: payload.id,
       startMs: event.timestamp,
+      elapsedMs: typeof payload.s === "number" ? payload.s : 0,
       keyframes: payload.kf as WebAnimation["keyframes"],
       timing,
       playbackRate: typeof payload.r === "number" ? payload.r : 1,

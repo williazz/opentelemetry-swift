@@ -163,7 +163,7 @@ describe("webAnimations", () => {
   it("reads each animate() call with its start, keyframes and timing", () => {
     const [animation] = webAnimations([meta(1), animate(fade, 10)]);
 
-    expect(animation).toMatchObject({ number: 1, id: 7, startMs: 10, playbackRate: 1, keyframes: fade.kf });
+    expect(animation).toMatchObject({ number: 1, id: 7, startMs: 10, elapsedMs: 0, playbackRate: 1, keyframes: fade.kf });
     expect(animation!.timing).toEqual({ duration: 250, iterations: Infinity, fill: "forwards" });
     expect(animation!.cancelMs).toBeUndefined();
   });
@@ -172,5 +172,11 @@ describe("webAnimations", () => {
     const animations = webAnimations([meta(1), animate(fade, 10), animate({ n: 1, c: 1 }, 20), animate({ ...fade, n: 2 }, 30), meta(40)]);
 
     expect(animations.map((a) => [a.number, a.cancelMs])).toEqual([[1, 20], [2, 40]]);
+  });
+
+  it("keeps an animation a later snapshot reports again as its own run, at the time it had played", () => {
+    const animations = webAnimations([meta(1), animate(fade, 10), meta(100), animate({ ...fade, s: 90 }, 101), animate({ n: 1, c: 1 }, 150)]);
+
+    expect(animations.map((a) => [a.number, a.startMs, a.elapsedMs, a.cancelMs])).toEqual([[1, 10, 0, 100], [1, 101, 90, 150]]);
   });
 });
