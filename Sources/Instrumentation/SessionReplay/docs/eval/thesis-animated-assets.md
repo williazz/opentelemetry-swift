@@ -31,3 +31,28 @@ The Data & Privacy onboarding page shows `onboarding_data.gif`, 320 × 320 pt, 6
 - The renderer's `animatedImages` origin per run.
 - `b_ms`, `e_ms`, walks per run, walk p95, session and startup pixel diff.
 - Which other eval apps show animated images, and whether each is bundled or remote.
+
+## Result (batch `wai`, seed 51600, 12 runs per arm)
+
+`a0` ran on build version 272ce05c and `a1` on 7ec4f2c3. Every `a1` run sent `ai.h` = `90f9a8f9…`, which is the SHA-256 of `onboarding_data.gif` in the artifact. Each run sent one `st`, which held for as long as the page showed. The renderer loaded all three onboarding GIFs from the store in every `a1` run.
+
+| Gate | Result | Rule | Verdict |
+|---|---|---|---|
+| 1. Privacy-screen pixel diff | 9.26 → 12.78 %, +3.53 pp [−0.67, +7.25] | upper < 0 | **fail** |
+| 2. Bytes/min | ×1.023 | ≤ +5 % | pass |
+| 3. Benchmark, 34aca253 → bab69830, 10 interleaved runs each | mean ×0.938 [0.834, 1.033], p95 ×0.939 | not > +10 % with CI excluding 1 | pass |
+| 4. Other screens' pixel diff | −0.02 pp [−0.39, +0.69] | upper < +0.5 pp | **fail** |
+| 5. Lag p50 | +8.75 ms [−25.75, +173.00] | upper < +100 ms | **fail** |
+| 6. Title loss | 1/12 against 0/12, Fisher one-sided p = 0.50 | p ≥ 0.1 | pass |
+
+The round fails. Four `a1` runs (`wai09`, `wai10`, `wai17`, `wai23`) ran on slow simulators: their mean main-thread cost per walk over the whole session was 7.1 to 12.3 ms, against a median of 5.7 ms over the other 20 runs. They also made 4,282 to 7,663 walks per session, against about 8,000 to 10,000 for the rest. These runs reached Data & Privacy late, with `b_ms` from 1.98 to 4.16 s (`wai17` lost the title). That put up to 0.5 s of transition samples at 90 % pixel diff into the screen mean, and it drove the lag upper bound. The change can't explain a slowdown across the whole session: its main-thread work is a few selector calls per GIF view per walk, and the same-Mac benchmark is flat.
+
+Exploratory, not preregistered: once the screen has settled (privacy samples from 1 s after the first one), `a1` is 3.09 % against 4.04 % for `a0`, −0.96 pp [−1.16, −0.83]. The per-run median of privacy samples gives −1.16 pp [−1.23, −1.12].
+
+## Amendment 1 (preregistered 2026-12-08, before batch `waj`)
+
+This amendment governs a new batch with arms, builds and renderer as above: seed 51601, 14 runs per arm, interleaved, `--workers 2`.
+
+- **Primary:** mean per-run pixel diff over privacy-labelled motion samples from 1 s after the run's first privacy sample, until the screen changes. The rule is unchanged: the median difference CI upper bound must be below 0. The original whole-screen mean is reported alongside it.
+- **Host-speed exclusion, blind to arm:** a run whose mean main-thread milliseconds per walk over the session (from each record's `st`) exceeds 1.5 × the batch median is excluded from every gate. If an arm keeps fewer than 10 runs, the round fails. Exclusions are listed with their values.
+- Gates 2 to 6 are unchanged. They are evaluated on the runs that remain.
