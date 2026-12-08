@@ -4,7 +4,8 @@ const config = __OTEL_SESSION_REPLAY_WEB_CONFIG__;
 const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|cc-number|cc-csc|cc-exp)\b/;
 const IMAGES = "img,picture,video,canvas,svg image,embed,object";
 const SAFE_AREA_SETTLE_MS = [250, 1000, 3000];
-const ANIMATION_RETRY_MS = [0, 16, 100];
+const ANIMATION_BATCH_MS = 100;
+const ANIMATION_ID_ATTEMPTS = 3;
 const KEYFRAME_DEFAULTS = { offset: null, easing: "linear", composite: "auto" };
 const TIMING_DEFAULTS = { delay: 0, endDelay: 0, iterations: 1, iterationStart: 0, direction: "normal", easing: "linear", fill: "auto" };
 
@@ -117,7 +118,9 @@ function install() {
   }
 
   const animationNumbers = new WeakMap();
+  const animationsSent = new WeakSet();
   let animationCount = 0;
+  let animationQueue = [];
 
   function animationNumber(animation) {
     let number = animationNumbers.get(animation);
@@ -125,10 +128,18 @@ function install() {
       number = ++animationCount;
       animationNumbers.set(animation, number);
       animation.addEventListener("cancel", () => {
-        if (stopRecording) record.addCustomEvent("otel.animate", { n: number, c: 1 });
+        if (animationsSent.has(animation)) queueAnimation({ animation, cancelled: true });
       });
     }
     return number;
+  }
+
+  function queueAnimation(entry) {
+    if (!stopRecording) return;
+    animationQueue.push(entry);
+    if (animationQueue.length > 1) return;
+    requestAnimationFrame(sendAnimations);
+    setTimeout(sendAnimations, ANIMATION_BATCH_MS);
   }
 
   function withoutDefaults(source, defaults) {
@@ -141,34 +152,51 @@ function install() {
     return kept;
   }
 
-  function recordAnimation(element, animation, attempt) {
-    const effect = animation && animation.effect;
-    if (!stopRecording || !effect || !effect.getKeyframes || effect.pseudoElement || animation.playState === "idle") return;
-    if (animation.playState === "finished" && effect.getComputedTiming().progress === null) return;
+  function describeAnimation({ element, animation, attempt }, retries) {
+    const effect = animation.effect;
+    if (!effect || !effect.getKeyframes || effect.pseudoElement || animation.playState === "idle") return null;
+    if (animation.playState === "finished" && effect.getComputedTiming().progress === null) return null;
     const id = record.mirror.getId(element);
     if (id < 0) {
-      if (attempt < ANIMATION_RETRY_MS.length) setTimeout(() => recordAnimation(element, animation, attempt + 1), ANIMATION_RETRY_MS[attempt]);
-      return;
+      if (attempt < ANIMATION_ID_ATTEMPTS) retries.push({ element, animation, attempt: attempt + 1 });
+      return null;
     }
-    const keyframes = effect.getKeyframes().map((frame) => withoutDefaults(frame, KEYFRAME_DEFAULTS));
     const timing = effect.getTiming();
-    const payload = {
+    const described = {
       n: animationNumber(animation),
       id,
-      kf: keyframes,
+      kf: effect.getKeyframes().map((frame) => withoutDefaults(frame, KEYFRAME_DEFAULTS)),
       t: withoutDefaults({ ...timing, iterations: timing.iterations === Infinity ? -1 : timing.iterations }, TIMING_DEFAULTS),
     };
     const rate = animation.playState === "paused" ? 0 : animation.playbackRate;
-    if (rate !== 1) payload.r = rate;
-    if (typeof animation.currentTime === "number" && animation.currentTime > 0) payload.s = animation.currentTime;
-    record.addCustomEvent("otel.animate", payload);
+    if (rate !== 1) described.r = rate;
+    if (typeof animation.currentTime === "number" && animation.currentTime > 0) described.s = animation.currentTime;
+    animationsSent.add(animation);
+    return described;
+  }
+
+  function sendAnimations() {
+    if (!animationQueue.length) return;
+    const queued = animationQueue;
+    animationQueue = [];
+    if (!stopRecording) return;
+    const sent = [];
+    const retries = [];
+    for (const entry of queued) {
+      try {
+        const described = entry.cancelled ? { n: animationNumber(entry.animation), c: 1 } : describeAnimation(entry, retries);
+        if (described) sent.push(described);
+      } catch (error) {}
+    }
+    if (sent.length) record.addCustomEvent("otel.animate", { a: sent });
+    for (const entry of retries) queueAnimation(entry);
   }
 
   function recordRunningAnimations() {
     if (!stopRecording || typeof document.getAnimations !== "function") return;
     for (const animation of document.getAnimations()) {
       if (animation.constructor === Animation && animation.effect && animation.effect.target)
-        recordAnimation(animation.effect.target, animation, ANIMATION_RETRY_MS.length);
+        queueAnimation({ element: animation.effect.target, animation, attempt: ANIMATION_ID_ATTEMPTS });
     }
   }
 
@@ -181,7 +209,7 @@ function install() {
         const animation = original.apply(this, arguments);
         try {
           animationNumber(animation);
-          recordAnimation(this, animation, 0);
+          queueAnimation({ element: this, animation, attempt: 0 });
         } catch (error) {}
         return animation;
       },
