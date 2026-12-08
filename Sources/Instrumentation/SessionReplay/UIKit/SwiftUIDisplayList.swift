@@ -22,6 +22,8 @@
         case text(NSAttributedString)
         /// A template image carries the colour SwiftUI fills it with.
         case image(CGImage, tint: UIColor?)
+        /// The tint of a Liquid Glass effect, drawn over the glass's untinted material.
+        case glassTint(UIColor, cornerRadius: CGFloat)
       }
 
       /// In the hosting view's coordinates as the display list placed it, which misses the scroll
@@ -203,6 +205,10 @@
         guard parts.count == 2, read.lists.count < 32, let items = child(parts[1].value, "items") else { return }
         let opacity = list.opacity * (effectOpacity(parts[0].value) ?? 1)
         guard opacity > 0.005 else { return }
+        if let (tint, radius) = glassTint(of: parts[0].value) {
+          read.runs.append(Run(frame: placed, content: .glassTint(tint, cornerRadius: radius), opacity: opacity,
+                               key: read.key(for: identity), container: list.container, frameInContainer: inContainer))
+        }
         if let view = platformView(of: parts[0].value) {
           read.lists.append(ItemList(items: elements(of: items), origin: placed.origin, container: view, containerOrigin: .zero,
                                  opacity: opacity, identity: identity))
@@ -258,6 +264,15 @@
       guard hex.count == 8, let value = UInt32(hex, radix: 16) else { return nil }
       return UIColor(red: CGFloat(value >> 24 & 0xFF) / 255, green: CGFloat(value >> 16 & 0xFF) / 255,
                      blue: CGFloat(value >> 8 & 0xFF) / 255, alpha: CGFloat(value & 0xFF) / 255)
+    }
+
+    /// The tint and corner radius of a `platformGroup` effect that draws tinted Liquid Glass.
+    private static func glassTint(of effect: Any) -> (UIColor, CGFloat)? {
+      guard let group = Mirror(reflecting: effect).children.first, group.label == "platformGroup",
+            let representable = child(group.value, "representable"),
+            let tint = descend(representable, ["uiGlass", "tint"]) as? UIColor else { return nil }
+      let radius = descend(representable, ["cornerRadii", "topLeft"]) as? CGFloat ?? 0
+      return (tint, radius)
     }
 
     /// The UIKit view a `platformGroup` effect lays its items out in. For a `ScrollView` the group's

@@ -228,6 +228,25 @@
       XCTAssertEqual(families, ["Georgia": "serif", "Mono": "mono", "Rounded": "rounded", "Default": "default"])
     }
 
+    @MainActor
+    func testTintedGlassIsCapturedInItsTint() throws {
+      guard #available(iOS 26.0, *) else { throw XCTSkip("Liquid Glass needs iOS 26") }
+      let tint = Color(red: 51 / 255, green: 102 / 255, blue: 204 / 255)
+      let host = UIHostingController(rootView: Text("Next").padding().glassEffect(.regular.tint(tint), in: Capsule()))
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 2)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let tinted = capture.wireframes.map(\.wireframe).filter { $0.kind == .shape && $0.background?.hex == "3366cc" }
+      XCTAssertEqual(tinted.count, 1)
+      XCTAssertGreaterThan(try XCTUnwrap(tinted.first).cornerRadius, 10)
+    }
+
     private static func layers(in layer: CALayer) -> [CALayer] {
       [layer] + (layer.sublayers ?? []).flatMap { layers(in: $0) }
     }
