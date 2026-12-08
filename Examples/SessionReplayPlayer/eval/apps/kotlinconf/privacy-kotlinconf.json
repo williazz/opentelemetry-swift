@@ -1,0 +1,24 @@
+{
+ "name": "kotlinconf-v2-private",
+ "notes": "privacy_check.py expectations for the private arm only (masking all, images placeholder). never_sent lists text the scenario puts on screen, so an unmasked run fails it; that failure on an after-arm run shows the check sees these strings. The notification alert is iOS's own window, so the app never sees that tap; it is listed under no_touches_during rather than counted as a control tap.",
+ "privacy": {
+  "never_sent": [
+   "Privacy notice",
+   "Customize your preferences",
+   "Opening Keynote",
+   "Keeping Tabs on Your Data",
+   "Sebastian Aigner",
+   "Alejandro Serrano Mena",
+   "Developer Advocate",
+   "Community Awards",
+   "Nicole Terc",
+   "About the conference",
+   "Code of conduct",
+   "Compose Multiplatform for UI",
+   "Color theme"
+  ],
+  "no_touches_during": [
+   "decline notification alert"
+  ]
+ }
+}

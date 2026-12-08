@@ -26,6 +26,8 @@ flowchart LR
   - : The build profile for the checkout's `.revyl/config.yaml`.
 - `scenario-kotlinconf.json`, `screens-kotlinconf.json`
   - : The `drive/run.py` scenario and the `score_run.py` screen anchors.
+- `privacy-kotlinconf.json`
+  - : `privacy_check.py` expectations for private-arm runs only: on-screen strings that masked runs must not send. An unmasked run fails it, which shows the check sees them.
 - `compose_cost.py <run-dir>`
   - : Kotlin walk time, the replay's main-thread share and the trace's dropped-frame share of one run, written to `eval/compose-cost.json`.
 
