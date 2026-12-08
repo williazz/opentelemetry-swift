@@ -131,10 +131,21 @@ describe("withSafeAreaInsets", () => {
     expect(cssOf(out[0]!)).toBe("body{padding-top:62px;padding-bottom:34px}");
   });
 
-  it("uses the latest report for later events", () => {
-    const out = withSafeAreaInsets([safeArea(62, 34, 1), safeArea(0, 21, 2), style("a{margin-top:env(safe-area-inset-top, calc(1px + 2px))}", 3)]);
+  it("gives each page the last report it sent, not an earlier page's", () => {
+    const meta = (timestamp: number) => ({ type: 4, timestamp, data: { href: "", width: 390, height: 844 } });
+    const out = withSafeAreaInsets([
+      meta(1),
+      safeArea(0, 0, 2),
+      meta(3),
+      style("a{margin-top:env(safe-area-inset-top, calc(1px + 2px))}", 4),
+      safeArea(0, 0, 5),
+      safeArea(62, 34, 6),
+      meta(7),
+      style("b{margin-top:env(safe-area-inset-top)}", 8),
+    ]);
 
-    expect(cssOf(out[2]!)).toBe("a{margin-top:0px}");
+    expect(cssOf(out[3]!)).toBe("a{margin-top:62px}");
+    expect(cssOf(out[7]!)).toBe("b{margin-top:62px}");
   });
 
   it("leaves events unchanged when the page reported no safe area", () => {

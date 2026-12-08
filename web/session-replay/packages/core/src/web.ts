@@ -64,16 +64,26 @@ interface SafeArea {
 /**
  * Returns `events` with each `env(safe-area-inset-*)` in their style text replaced by the page's safe area, which the
  * recorder reports as `otel.safe-area` custom events. A replayed page has no safe area, so without this, a page
- * padded by it draws too high. Events before the first report take that first report's values.
+ * padded by it draws too high. Each page, from one Meta event to the next, takes the last report sent while it was
+ * shown: a page reads its safe area only after its snapshot, and may first read zeros before its layout settles. A
+ * page that sent none keeps the last report of an earlier page.
  */
 export function withSafeAreaInsets(events: readonly WebEvent[]): WebEvent[] {
-  let area = events.map(safeAreaOf).find((found) => found !== undefined);
-  if (!area) return [...events];
+  const pageAreas: (SafeArea | undefined)[] = [];
+  let area: SafeArea | undefined;
+  let page = -1;
+  for (const event of events) {
+    if (event.type === META || page < 0) pageAreas[++page] = area;
+    area = safeAreaOf(event) ?? area;
+    pageAreas[page] = safeAreaOf(event) ?? pageAreas[page];
+  }
+  page = -1;
   return events.map((event) => {
-    area = safeAreaOf(event) ?? area!;
+    if (event.type === META || page < 0) page++;
+    const inset = pageAreas[page];
+    if (!inset) return event;
     const json = JSON.stringify(event);
     if (!json.includes("safe-area-inset-")) return event;
-    const inset = area;
     return JSON.parse(json.replace(SAFE_AREA_ENV, (_, side: keyof SafeArea) => `${inset[side]}px`)) as WebEvent;
   });
 }
