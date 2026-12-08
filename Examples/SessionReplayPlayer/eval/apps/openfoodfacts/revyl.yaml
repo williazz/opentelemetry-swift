@@ -1,0 +1,35 @@
+# Build profile for .revyl/config.yaml at the root of the smooth-app checkout made by apply.sh
+# (.revyl/ is never committed there; `revyl init -y --force` writes project.id, since the Flutter
+# app in packages/smooth_app has path dependencies on ../app_store and ../scanner). Set app_id to
+# your Revyl app ("otel-replay-openfoodfacts"), then from the checkout root:
+#   revyl build --build-profile replay --platform ios --json
+# Revyl's images have no Flutter SDK, so setup installs the version upstream pins
+# (flutter-version.txt) in ~/flutter-3.44.8 and caches it (the image may already have a newer
+# Flutter in ~/flutter, which fails the pinned intl). Setup and build follow upstream's App Store workflow
+# (.github/workflows/ios-release-to-org-openfoodfacts-scanner.yml): pub get, rive_native's iOS
+# libraries, a fresh pod install (the committed Podfile.lock is stale), the main_ios.dart entry
+# point. Flutter builds for the simulator only in debug mode. The app has no scene delegate, so the
+# image is Xcode 26.6: Xcode 27 images require the UIScene lifecycle at runtime.
+build:
+    framework: flutter
+    caches:
+        - key: flutter-3.44.8-pinned
+          paths:
+              - ~/flutter-3.44.8
+              - ~/.pub-cache
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - test -x ~/flutter-3.44.8/bin/flutter || git clone --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git ~/flutter-3.44.8
+                    - export PATH="$HOME/flutter-3.44.8/bin:$PATH" && flutter --version | grep "Flutter 3.44.8" && cd packages/smooth_app && flutter pub get && dart run rive_native:setup --verbose --clean --platform ios
+                    - export PATH="$HOME/flutter-3.44.8/bin:$PATH" && flutter precache --ios && cd packages/smooth_app/ios && rm -f Podfile.lock && pod install --repo-update
+                build_commands:
+                    - export PATH="$HOME/flutter-3.44.8/bin:$PATH" && cd packages/smooth_app && flutter build ios --debug --simulator -t lib/entrypoints/ios/main_ios.dart
+                    - codesign -dv packages/smooth_app/build/ios/iphonesimulator/Runner.app 2>&1 | grep -q Signature= || codesign --force --sign - --timestamp=none packages/smooth_app/build/ios/iphonesimulator/Runner.app
+                    - codesign -dv packages/smooth_app/build/ios/iphonesimulator/Runner.app
+                    - cat packages/smooth_app/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved || cat packages/smooth_app/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: packages/smooth_app/build/ios/iphonesimulator/Runner.app

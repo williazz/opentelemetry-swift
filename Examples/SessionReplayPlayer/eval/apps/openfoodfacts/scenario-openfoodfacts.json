@@ -1,0 +1,32 @@
+{
+  "name": "openfoodfacts-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "welcome loads", "action": "wait", "screen": "welcome", "wait": 12},
+    {"name": "continue", "action": "tap", "x": 337, "y": 899, "screen": "country", "wait": 2.5},
+    {"name": "next to health card", "action": "tap", "x": 358, "y": 912, "screen": "health_card", "wait": 4},
+    {"name": "next to eco card", "action": "tap", "x": 358, "y": 912, "screen": "eco_card", "wait": 2.5},
+    {"name": "next to preferences", "action": "tap", "x": 358, "y": 912, "screen": "preferences", "wait": 2.5},
+    {"name": "finish onboarding", "action": "tap", "x": 358, "y": 912, "screen": "home", "wait": 3},
+    {"name": "open search", "action": "tap", "x": 180, "y": 346, "screen": "search", "wait": 1.5},
+    {"name": "type nutella", "action": "type", "x": 240, "y": 90, "text": "nutella", "screen": "search", "wait": 1},
+    {"name": "run search", "action": "tap", "x": 411, "y": 89, "screen": "results", "wait": 6},
+    {"name": "open first product", "action": "tap", "x": 200, "y": 255, "screen": "product", "wait": 3},
+    {"name": "health tab", "action": "tap", "x": 143, "y": 411, "screen": "product_health", "wait": 1.5},
+    {"name": "open nutri-score", "action": "tap", "x": 115, "y": 467, "screen": "nutriscore", "wait": 2.5},
+    {"name": "scroll nutri-score", "action": "swipe", "x": 220, "y": 750, "direction": "up", "duration": 500, "screen": "nutriscore", "wait": 1.5},
+    {"name": "back to product", "action": "tap", "x": 28, "y": 89, "screen": "product_health", "wait": 1.5},
+    {"name": "open photos", "action": "tap", "x": 67, "y": 180, "screen": "photos", "wait": 3},
+    {"name": "open nutrition photo", "action": "tap", "x": 110, "y": 600, "screen": "photo_viewer", "wait": 2.5},
+    {"name": "next photo", "action": "swipe", "x": 220, "y": 500, "direction": "left", "duration": 300, "screen": "photo_viewer", "wait": 1.5},
+    {"name": "back to photos", "action": "tap", "x": 28, "y": 89, "screen": "photos", "wait": 1.5},
+    {"name": "scroll photos", "action": "swipe", "x": 220, "y": 750, "direction": "up", "duration": 500, "screen": "photos", "wait": 2},
+    {"name": "back to product 2", "action": "tap", "x": 28, "y": 89, "screen": "product_health", "wait": 1.5},
+    {"name": "back to results", "action": "tap", "x": 28, "y": 89, "screen": "results", "wait": 1.5},
+    {"name": "back to search history", "action": "tap", "x": 28, "y": 89, "screen": "search", "wait": 1.5},
+    {"name": "close search", "action": "tap", "x": 28, "y": 89, "screen": "home", "wait": 1.5},
+    {"name": "lists tab", "action": "tap", "x": 367, "y": 890, "screen": "lists", "wait": 2},
+    {"name": "community tab", "action": "tap", "x": 73, "y": 890, "screen": "community", "wait": 2},
+    {"name": "scroll community", "action": "swipe", "x": 220, "y": 750, "direction": "up", "duration": 500, "screen": "community", "wait": 2.5}
+  ]
+}

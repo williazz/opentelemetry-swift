@@ -1,0 +1,82 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. Strings come from smooth-app v4.24.0's packages/smooth_app/lib/l10n/app_en.arb plus product data the Open Food Facts API served for Nutella (3017620422003-style 1 kg jar) during the tour. screen_names is empty: the SDK reports FlutterViewController for every screen, because Flutter draws into one Metal layer. The photo viewer and the photos grid are image-heavy; their anchors are their titles.",
+ "screens": {
+  "welcome": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Welcome", 2], ["helps you choose food", 2], ["good for", 1], ["planet", 1], ["Continue", 1]]
+  },
+  "country": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["global non-profit", 2], ["local communities", 2], ["Please choose a country", 3], ["location-specific", 2]]
+  },
+  "health_card": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Choose foods that are good for you", 2], ["Health", 1], ["Nutrient levels", 2], ["Serving size", 1], ["tap on any part of the card", 2]]
+  },
+  "eco_card": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["good for the planet", 2], ["Environment", 1], ["Packaging with a low impact", 2], ["Packaging parts", 2], ["Bottle cap", 1]]
+  },
+  "preferences": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["food data relevant to your preferences", 3], ["A good product for you", 2], ["Food Preferences", 1], ["Very good nutritional quality", 1]]
+  },
+  "home": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Scan a barcode or", 2], ["search for a product", 2], ["Our application needs you", 2], ["millions of consumers", 1]]
+  },
+  "search": {
+   "priority": 2, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Search a product", 2], ["a brand or a barcode", 2], ["Search history", 2]]
+  },
+  "results": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["products (United States)", 3], ["Nutella B-ready", 2], ["Ferrero Technical Services", 1], ["My personalised ranking", 2]]
+  },
+  "product": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Compatible", 1], ["Lower nutritional quality", 2], ["Very high environmental impact", 2], ["My compatibility", 2], ["Importance", 1], ["Matches", 1], ["Add a price", 1]]
+  },
+  "product_health": {
+   "priority": 3, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Nutri-Score E", 1], ["Saturated fat", 1], ["Sugars", 1], ["Ultra-processed foods", 2], ["ultra-processing marker", 2], ["Lecithins", 1]]
+  },
+  "nutriscore": {
+   "priority": 4, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["FERRERO FRANCE COMMERCIALE", 1], ["Negative points", 2], ["Positive points", 2], ["Discover the new Nutri-Score", 1], ["What is the Nutri-Score", 1], ["amount of fiber is not specified", 2]]
+  },
+  "photos": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Photos", 1], ["Recycling instructions", 2], ["More interesting photos", 2], ["Add photo", 1], ["Deutsch", 1]]
+  },
+  "photo_viewer": {
+   "priority": 4, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Nutrition Facts Photo", 3], ["Recycling instructions Photo", 3], ["Select an existing image", 1], ["Take a new picture", 1], ["Unselect photo", 1]]
+  },
+  "lists": {
+   "priority": 2, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["All viewed products", 2], ["Multi-select", 2]]
+  },
+  "community": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Logged out", 2], ["Search for a setting", 2], ["Customize the app", 1], ["Food Preferences", 1], ["Hunger Games", 1], ["Contribute to the project", 1], ["Help & Support", 1], ["Get answers to your questions", 1], ["Legal information", 1], ["About the app", 1]]
+  }
+ }
+}
