@@ -5,6 +5,8 @@ const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|c
 const IMAGES = "img,picture,video,canvas,svg image,embed,object";
 const SAFE_AREA_SETTLE_MS = [250, 1000, 3000];
 const ANIMATION_RETRY_MS = [0, 16, 100];
+const KEYFRAME_DEFAULTS = { offset: null, easing: "linear", composite: "auto" };
+const TIMING_DEFAULTS = { delay: 0, endDelay: 0, iterations: 1, iterationStart: 0, direction: "normal", easing: "linear", fill: "auto" };
 
 function install() {
   const existing = window.__otelSessionReplayWeb;
@@ -129,6 +131,16 @@ function install() {
     return number;
   }
 
+  function withoutDefaults(source, defaults) {
+    const kept = {};
+    for (const key in source) {
+      const value = source[key];
+      if (key === "computedOffset" || (key in defaults && defaults[key] === value)) continue;
+      if (typeof value === "string" || typeof value === "number") kept[key] = value;
+    }
+    return kept;
+  }
+
   function recordAnimation(element, animation, attempt) {
     const effect = animation && animation.effect;
     if (!stopRecording || !effect || !effect.getKeyframes || effect.pseudoElement || animation.playState === "idle") return;
@@ -138,31 +150,16 @@ function install() {
       if (attempt < ANIMATION_RETRY_MS.length) setTimeout(() => recordAnimation(element, animation, attempt + 1), ANIMATION_RETRY_MS[attempt]);
       return;
     }
-    const keyframes = effect.getKeyframes().map((frame) => {
-      const kept = {};
-      for (const key in frame) {
-        const value = frame[key];
-        if (key !== "computedOffset" && (typeof value === "string" || typeof value === "number" || value === null)) kept[key] = value;
-      }
-      return kept;
-    });
+    const keyframes = effect.getKeyframes().map((frame) => withoutDefaults(frame, KEYFRAME_DEFAULTS));
     const timing = effect.getTiming();
     const payload = {
       n: animationNumber(animation),
       id,
       kf: keyframes,
-      t: {
-        delay: timing.delay,
-        endDelay: timing.endDelay,
-        duration: timing.duration,
-        iterations: timing.iterations === Infinity ? -1 : timing.iterations,
-        iterationStart: timing.iterationStart,
-        direction: timing.direction,
-        easing: timing.easing,
-        fill: timing.fill,
-      },
-      r: animation.playState === "paused" ? 0 : animation.playbackRate,
+      t: withoutDefaults({ ...timing, iterations: timing.iterations === Infinity ? -1 : timing.iterations }, TIMING_DEFAULTS),
     };
+    const rate = animation.playState === "paused" ? 0 : animation.playbackRate;
+    if (rate !== 1) payload.r = rate;
     if (typeof animation.currentTime === "number" && animation.currentTime > 0) payload.s = animation.currentTime;
     record.addCustomEvent("otel.animate", payload);
   }
