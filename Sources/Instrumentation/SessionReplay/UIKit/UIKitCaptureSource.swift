@@ -447,7 +447,7 @@
         if case let .fill(color) = run.content {
           let rect = Self.rect(frame)
           guard SwiftUIDisplayList.isHairline(frame),
-                !wireframes[wireframeMark ..< layersDrawn].contains(where: { $0.wireframe.kind == .shape && Self.isClose($0.wireframe.frame, rect) })
+                !wireframes[wireframeMark ..< layersDrawn].contains(where: { Self.keepsLine($0.wireframe, near: rect) })
           else { continue }
           let onePointThick = frame.insetBy(dx: min(0, (frame.width - 1) / 2), dy: min(0, (frame.height - 1) / 2))
           append(.shape, id: id, frame: onePointThick, clip: clip, opacity: opacity * run.opacity,
@@ -664,6 +664,11 @@
     /// Core Animation draws nothing for a layer as large as `CGRect.infinite`, and its edges are
     /// numbers no player can lay out.
     private static let maximumDrawableExtent: CGFloat = 1e7
+
+    /// Whether a layer already drew this line thick enough to survive rounding to whole points.
+    private static func keepsLine(_ wireframe: Wireframe, near rect: ReplayRect) -> Bool {
+      wireframe.kind == .shape && min(wireframe.frame.width, wireframe.frame.height) >= 1 && isClose(wireframe.frame, rect)
+    }
 
     private static func isClose(_ a: ReplayRect, _ b: ReplayRect) -> Bool {
       abs(a.x - b.x) <= 1 && abs(a.y - b.y) <= 1 && abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1

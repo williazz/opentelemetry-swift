@@ -108,3 +108,18 @@ Rescoring the same 12 `fix5` runs with the viewer that ignores `wt` (`v1dp`) put
 The likely SDK cause is 0dcbc086. It made every rectangle thinner than a point round up to one point instead of vanishing, so every UIKit hairline on every screen now travels and draws. That adds wireframes to every walk and three times the hairline's thickness to every pixel comparison. The fix6 change reverts that rounding and gives one point only to the hairline fills that f adds.
 
 The seventh batch is `wfi` (seed 51000): `fix6`, that build, 12 times, beside 6 more `b6` runs. f, h (as amended), bytes and the pixel and lag guards are judged against the pooled `b6` runs (48). The walk guard is judged the same way, with no further control.
+
+## Amendment 7, before the eighth batch
+
+`wfi` results, against the pooled `b6` runs (48):
+- f failed: 0 of 12.
+- h passed: all 11 runs that showed the title carried `wt` 700.
+- Walk p95: +1.05 ms [+0.4, +3.3], down from +2.4 but still past the bound.
+- Walk p50: +0.0 ms [0.0, +0.1].
+- Bytes: +2.2 % [−0.4, +5.7].
+
+The records explain f. In `fix3` to `fix5`, the divider that passed f came from layers, not from the fill. SwiftUI paints `Divider` and its overlay as two 0.33 pt layers. The global one-point rounding kept those layers, and the fill was rightly skipped as a duplicate. The same rounding also kept UIKit's tab bar and navigation bar hairlines, 3 px tall where the app draws 1 px. Those lines are a plausible source of `fix5`'s +0.42 pp startup pixel diff.
+
+`fix6` dropped the rounding. Its fill was still skipped, as a duplicate of layers that rounding then removed. `fix7` skips a fill only when a layer drew the same line at least one point thick.
+
+The eighth batch is `wfj` (seed 51100): `fix7`, that build, 12 times, beside 6 more `b6` runs. The rules and guards are unchanged, against the pooled `b6` runs (54).
