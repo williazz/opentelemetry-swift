@@ -35,6 +35,14 @@
     private var gradients: [ObjectIdentifier: CachedGradient] = [:]
     /// The wire path last built for each shape layer, reused while its path, style and size are unchanged.
     private var paths: [ObjectIdentifier: CachedPath] = [:]
+    /// A label's resolved `backgroundColor`, and the fill a flat label's text wireframe carries this walk.
+    private var labelFills: [ObjectIdentifier: CachedLabelFill] = [:]
+    private var pendingLabelFill: (label: ObjectIdentifier, fill: ReplayColor)?
+    struct CachedLabelFill {
+      weak var color: UIColor?
+      let style: UIUserInterfaceStyle
+      let fill: ReplayColor?
+    }
     struct CachedPath {
       let path: CGPath
       let bounds: CGRect
@@ -258,6 +266,8 @@
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
+      if labelFills.count > 256 { labelFills.removeAll(keepingCapacity: true) }
+      pendingLabelFill = nil
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
       embeddedScreens.removeAll(keepingCapacity: true)
@@ -435,11 +445,15 @@
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
       guard layer.compositingFilter == nil, layer.filters?.isEmpty ?? true else { return }
       var background = layer.backgroundColor.flatMap(Self.color)
-      if background?.isVisible != true, let label = owner as? UILabel, Self.fillsAsShape(label) {
-        background = Self.labelFill(label)
-      }
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
+      if background?.isVisible != true, let label = owner as? UILabel, let fill = labelFill(label) {
+        if layer.cornerRadius > 0 || border?.isVisible == true {
+          background = fill
+        } else {
+          pendingLabelFill = (ObjectIdentifier(label), fill)
+        }
+      }
       var fill = background?.isVisible == true ? background : nil
       let shape = layer as? CAShapeLayer
       let shapeFill = shape.flatMap { $0.path == nil ? nil : $0.fillColor.flatMap(Self.color) }.flatMap { $0.isVisible ? $0 : nil }
@@ -573,7 +587,8 @@
       switch view {
       case let label as UILabel:
         let value = label.attributedText?.string ?? label.text ?? ""
-        let fill = Self.fillsAsShape(label) ? nil : Self.labelFill(label)
+        let fill = pendingLabelFill?.label == ObjectIdentifier(label) ? pendingLabelFill?.fill : nil
+        pendingLabelFill = nil
         guard !value.isEmpty, let font = label.font else {
           if let fill { append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill) }
           return
@@ -966,16 +981,16 @@
       append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, background: background, text: text, role: role)
     }
 
-    /// The fill a label paints into its own contents from `backgroundColor`, when its layer has none.
-    private static func labelFill(_ label: UILabel) -> ReplayColor? {
-      guard label.layer.backgroundColor.flatMap(color)?.isVisible != true, let fill = label.backgroundColor else { return nil }
-      return color(fill.resolvedColor(with: label.traitCollection).cgColor).flatMap { $0.isVisible ? $0 : nil }
-    }
-
-    /// Whether a label's fill needs its own shape: a rounded or bordered label. Otherwise it rides on the
-    /// label's text wireframe as `bg`.
-    private static func fillsAsShape(_ label: UILabel) -> Bool {
-      label.layer.cornerRadius > 0 || (label.layer.borderWidth > 0 && label.layer.borderColor.flatMap(color)?.isVisible == true)
+    /// The fill a label paints into its own contents from `backgroundColor`; its layer's own background
+    /// is checked by the caller. Resolved once per colour and appearance.
+    private func labelFill(_ label: UILabel) -> ReplayColor? {
+      guard let color = label.backgroundColor else { return nil }
+      let key = ObjectIdentifier(label)
+      let style = label.traitCollection.userInterfaceStyle
+      if let cached = labelFills[key], cached.color === color, cached.style == style { return cached.fill }
+      let fill = Self.color(color.resolvedColor(with: label.traitCollection).cgColor).flatMap { $0.isVisible ? $0 : nil }
+      labelFills[key] = CachedLabelFill(color: color, style: style, fill: fill)
+      return fill
     }
 
     @discardableResult
