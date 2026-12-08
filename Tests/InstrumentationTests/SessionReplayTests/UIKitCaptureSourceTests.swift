@@ -148,6 +148,38 @@
     }
 
     @MainActor
+    func testALabelThatShrinksToFitSendsItsFloorAndTruncation() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let shrinking = UILabel(frame: CGRect(x: 20, y: 100, width: 100, height: 30))
+      shrinking.text = "This sentence shrinks to fit"
+      shrinking.adjustsFontSizeToFitWidth = true
+      shrinking.minimumScaleFactor = 0.4
+      shrinking.lineBreakMode = .byTruncatingMiddle
+      let plain = UILabel(frame: CGRect(x: 20, y: 200, width: 100, height: 30))
+      plain.text = "Plain"
+      window.addSubview(shrinking)
+      window.addSubview(plain)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let texts = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.compactMap(\.wireframe.text)
+
+      let shrunk = try XCTUnwrap(texts.first { $0.value == shrinking.text })
+      XCTAssertEqual(shrunk.minimumScaleFactor ?? 0, 0.4, accuracy: 0.001)
+      XCTAssertEqual(shrunk.truncation, .middle)
+      let other = try XCTUnwrap(texts.first { $0.value == "Plain" })
+      XCTAssertNil(other.minimumScaleFactor)
+      XCTAssertNil(other.truncation)
+    }
+
+    @MainActor
+    func testARunShorterThanALineOfItsFontWasShrunk() {
+      XCTAssertNil(UIKitCaptureSource.shrink(of: CGRect(x: 0, y: 0, width: 100, height: 20), lineHeight: 20.3))
+      XCTAssertEqual(UIKitCaptureSource.shrink(of: CGRect(x: 0, y: 0, width: 100, height: 9), lineHeight: 20), 0.45)
+    }
+
+    @MainActor
     func testAGradientLayerBecomesAShapeWithItsGradient() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
