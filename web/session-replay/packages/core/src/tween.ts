@@ -2,6 +2,7 @@ import { frameIndexAt } from "./timeline.js";
 import type { Frame, Rect, Timeline, Viewport, Wireframe } from "./types.js";
 import { declaredAnimator, type Animator } from "./animation.js";
 import { lerpColor } from "./color.js";
+import { tweenMapCamera } from "./surfaces.js";
 
 export { lerpColor };
 
@@ -63,6 +64,7 @@ export function tweenWireframe(a: Wireframe, b: Wireframe, p: number): Wireframe
   if (bc !== undefined) out.bc = bc;
   if (a.bw !== undefined || b.bw !== undefined) out.bw = lerp(a.bw ?? 0, b.bw ?? 0, p);
   if (a.cr !== undefined || b.cr !== undefined) out.cr = lerp(a.cr ?? 0, b.cr ?? 0, p);
+  if (a.mp && b.mp) out.mp = tweenMapCamera(a.mp, b.mp, p);
   if (a.t && b.t && base.t) {
     const c = lerpColor(a.t.c, b.t.c, p);
     out.t = { ...base.t, s: lerp(a.t.s ?? 17, b.t.s ?? 17, p) };
