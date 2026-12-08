@@ -160,6 +160,28 @@
       XCTAssertEqual(resources.map(\.id), [try XCTUnwrap(image.imageId)])
     }
 
+    @MainActor
+    func testARunTakesTheOpacityOfTheLayerThatDrawsIt() throws {
+      let host = UIHostingController(rootView: Image(uiImage: Self.bitmap()).resizable().frame(width: 120, height: 80))
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 1)
+      let imageLayer = try XCTUnwrap(Self.layers(in: host.view.layer).first { NSStringFromClass(type(of: $0)) == "SwiftUI.ImageLayer" })
+      imageLayer.opacity = 0.4
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let image = try XCTUnwrap(capture.wireframes.map(\.wireframe).first { $0.kind == .image && $0.frame.width == 120 })
+      XCTAssertEqual(image.opacity, 0.4, accuracy: 0.01)
+    }
+
+    private static func layers(in layer: CALayer) -> [CALayer] {
+      [layer] + (layer.sublayers ?? []).flatMap { layers(in: $0) }
+    }
+
     private final class InsertModel: ObservableObject {
       @Published var inserted = false
     }

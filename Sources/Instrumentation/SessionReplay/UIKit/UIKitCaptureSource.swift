@@ -22,6 +22,10 @@
     /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
     /// draw the same text don't also become text bars.
     private var swiftUITextFrames: [CGRect] = []
+    /// Frames and opacities of the layers SwiftUI draws text and images into, under the hosts
+    /// being walked. A run takes its opacity from the layer that draws it, since a transition can
+    /// fade that layer through Core Animation without the display list saying so.
+    private var swiftUIRunLayers: [(frame: CGRect, opacity: Double)] = []
     /// Seconds left in this walk for reading SwiftUI text; a read that runs out resumes next walk.
     private var swiftUITextBudget: TimeInterval = 0
     private static let swiftUITextBudgetPerWalk: TimeInterval = 0.006
@@ -169,6 +173,7 @@
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
+      swiftUIRunLayers.removeAll(keepingCapacity: true)
 
       for window in windows {
         if config.recordsTouches, window.gestureRecognizers?.contains(where: { $0 is ReplayTouchRecognizer }) != true {
@@ -258,6 +263,7 @@
         if let view {
           if !Self.drawsTextAboveSubviews(view) { drawContent(of: view, frame: frame, clip: clip, opacity: opacity) }
         } else {
+          if Self.isSwiftUIDrawing(layer) || Self.isSwiftUIImage(layer) { swiftUIRunLayers.append((frame, opacity)) }
           drawContent(of: layer, owner: modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
       } else if clipsChildren || view?.sessionReplayPrivacy == .hide {
@@ -287,6 +293,7 @@
       }
       let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget) : nil } ?? []
       let mark = swiftUITextFrames.count
+      let layerMark = swiftUIRunLayers.count
       let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
       swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {
@@ -294,8 +301,10 @@
       }
       swiftUITextFrames.removeSubrange(mark...)
       if let view, !swiftUIRuns.isEmpty {
-        drawSwiftUIRuns(swiftUIRuns, of: view, origin: frame.origin, clip: childClip, opacity: opacity)
+        drawSwiftUIRuns(swiftUIRuns, of: view, origin: frame.origin, clip: childClip, opacity: opacity,
+                        layers: swiftUIRunLayers[layerMark...])
       }
+      if swiftUIRunLayers.count > layerMark, view.map(Self.isSwiftUIHost) == true { swiftUIRunLayers.removeSubrange(layerMark...) }
     }
 
     /// Opens a privacy scope for a view that sets an override or holds input text; returns whether
@@ -406,7 +415,7 @@
 
     /// Text and image runs from a SwiftUI host's display list, painted above the host's layers.
     private func drawSwiftUIRuns(_ runs: [SwiftUIDisplayList.Run], of host: UIView, origin: CGPoint, clip: CGRect,
-                                 opacity: Double) {
+                                 opacity: Double, layers: ArraySlice<(frame: CGRect, opacity: Double)>) {
       let hostId = identifier(of: host)
       var used = Set<Int64>()
       for (index, run) in runs.enumerated() {
@@ -416,11 +425,14 @@
           used.insert(id)
         }
         let frame = run.frame(in: host).offsetBy(dx: origin.x, dy: origin.y)
+        let drawn = layers.map { (layer: $0, fit: min(Self.overlap(of: frame, with: $0.frame), Self.overlap(of: $0.frame, with: frame))) }
+          .filter { $0.fit > 0.5 }.max { $0.fit < $1.fit }?.layer
+        let runOpacity = drawn?.opacity ?? opacity * run.opacity
         switch run.content {
         case let .text(text):
-          drawSwiftUIText(text, id: id, of: host, frame: frame, clip: clip, opacity: opacity * run.opacity)
+          drawSwiftUIText(text, id: id, of: host, frame: frame, clip: clip, opacity: runOpacity)
         case let .image(image, tint):
-          let index = append(.image, id: id, frame: frame, clip: clip, opacity: opacity * run.opacity)
+          let index = append(.image, id: id, frame: frame, clip: clip, opacity: runOpacity)
           if config.privacy.images == .content, let index { images[index] = swiftUIImage(image, tint: tint) }
         }
       }
@@ -484,6 +496,10 @@
         pending.append(contentsOf: next.sublayers ?? [])
       }
       return Double(min(frame.width, frame.height) / 2)
+    }
+
+    private static func isSwiftUIImage(_ layer: CALayer) -> Bool {
+      NSStringFromClass(type(of: layer)) == "SwiftUI.ImageLayer"
     }
 
     private static func isSwiftUIDrawing(_ layer: CALayer) -> Bool {
