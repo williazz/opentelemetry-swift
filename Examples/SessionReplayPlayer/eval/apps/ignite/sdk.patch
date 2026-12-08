@@ -10,7 +10,7 @@ index 9e5d9a1..625e182 100644
 +    "expo-build-properties",
 +    [
 +      "./plugins/sessionReplay/withSessionReplay.js",
-+      { "sdkRevision": "b01fdb026b1e62135a645c098671de0668caaa1d" }
++      { "sdkRevision": "df8cc1f659c5152275f71f424d5772cf02fed149" }
 +    ]
    ],
    "experiments": {
