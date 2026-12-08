@@ -52,3 +52,13 @@ onboarding page, about 9 s in, so the startup window has no first page. The batc
 second batch on the trace builds, which keep the first export, with `SESSION_REPLAY_TRACE=on`:
 **old**, SDK a8e7c2e8 (trace base 74420358 plus f5f70f8d, Revyl build e7a0e755); **new**, SDK
 5a6c13b8 (a8e7c2e8 plus this change). Prefix `wsk`, seed 49200, 6 runs each, same rule.
+
+## Second amendment, before scoring the third batch
+
+Frames of a `wsk` new run showed the globe, wordmark and page-1 texts still at full opacity
+through the page-1→2 fade: Core Animation fades the layers that draw them, outside the display
+list. Commit 496cf859 gives each run the presentation opacity of the drawing layer it overlaps
+best. Third batch: **old** as in `wsk` (Revyl build e7a0e755); **new2**, SDK 63d44b63 (5a6c13b8
+plus 496cf859, Revyl build dcc748a5). `SESSION_REPLAY_TRACE=on`, prefix `wsn`, seed 49300,
+6 runs each, same rule. Expected answer: startup-window pixel diff of new2 below new's, from the
+fade alone (about 0.6 s of the first 15 s), so smaller than the `wsk` effect.
