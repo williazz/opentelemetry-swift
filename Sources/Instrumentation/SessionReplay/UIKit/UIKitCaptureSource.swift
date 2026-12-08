@@ -262,7 +262,7 @@
           return
         }
         let content = view?.sessionReplayContent
-        if let content { embeddedMicros += content.walked { [weak self] in self?.onChange?() } }
+        if let content { embeddedMicros += content.walked(capturesImages: config.privacy.images == .content) { [weak self] in self?.onChange?() } }
         if let view, let content, !content.wireframes.isEmpty {
           drawEmbedded(content, in: view, frame: frame, clip: clip, opacity: opacity)
         } else if let view, let label = opaqueLabel(for: view) {
@@ -591,7 +591,7 @@
       if let screen = content.screen { embeddedScreens[ObjectIdentifier(view)] = screen }
       let scope = privacyScopes.last
       let walkClip = Self.rect(clip)
-      for item in content.wireframes {
+      for (index, item) in content.wireframes.enumerated() {
         var wireframe = item.wireframe
         wireframe.id = Self.embeddedIdBase | hostId << 32 | (wireframe.id & 0xFFFF_FFFF)
         wireframe.frame.x += Double(frame.minX)
@@ -608,6 +608,9 @@
         let role = wireframe.text == nil ? item.textRole : max(item.textRole, scope?.minimumRole ?? .none)
         wireframes.append(CapturedWireframe(wireframe, textRole: role, privacyOverride: item.privacyOverride ?? scope?.override,
                                             groups: groupStack))
+        if config.privacy.images == .content, wireframe.kind == .image, let image = content.images[index] {
+          images[wireframes.count - 1] = image
+        }
       }
     }
 

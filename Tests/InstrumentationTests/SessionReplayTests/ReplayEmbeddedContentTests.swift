@@ -136,6 +136,30 @@
       XCTAssertEqual(capture().additionalMainThreadMicros, 300)
     }
 
+    func testSendsEmbeddedImagesAsResourcesOnlyWhenImagesAreContent() {
+      let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+        UIColor.red.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+      }
+      let content = ReplayEmbeddedContent()
+      content.update([CapturedWireframe(Wireframe(id: 2, kind: .image, frame: ReplayRect(x: 0, y: 0, width: 50, height: 50)))],
+                     images: [0: image])
+      host.sessionReplayContent = content
+
+      var placeholder = capture()
+      XCTAssertFalse(content.capturesImages)
+      XCTAssertTrue((placeholder.finish?(&placeholder.wireframes) ?? []).isEmpty)
+
+      source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(images: .content)), touches: { _ in }, clicks: { _ in })
+      var captured = capture()
+      let resources = captured.finish?(&captured.wireframes) ?? []
+
+      XCTAssertTrue(content.capturesImages)
+      XCTAssertEqual(resources.count, 1)
+      XCTAssertNotNil(resources.first?.id)
+      XCTAssertEqual(captured.wireframes.first { $0.wireframe.kind == .image }?.wireframe.imageId, resources.first?.id)
+    }
+
     func testUsesTheContentScreenNameWhenTheHostIsTheTopController() {
       let controller = UIViewController()
       controller.view = host

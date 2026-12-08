@@ -19,6 +19,12 @@
   @MainActor
   public final class ReplayEmbeddedContent {
     public private(set) var wireframes: [CapturedWireframe] = []
+    /// Images drawn by image wireframes, by index into `wireframes`, used when
+    /// `privacy.images` is `.content`.
+    public private(set) var images: [Int: UIImage] = [:]
+    /// Whether the last walk that reached the host sends image content, so a renderer reads
+    /// pixels only then.
+    public private(set) var capturesImages = false
     /// A screen name the renderer chose, such as a route name, used while the host is the top view
     /// controller's view.
     public private(set) var screen: String?
@@ -31,8 +37,10 @@
 
     /// Replaces the content and brings the next walk forward. `mainThreadMicros` is the main-thread
     /// time the renderer spent producing it, counted with the next walk's.
-    public func update(_ wireframes: [CapturedWireframe], screen: String? = nil, mainThreadMicros: Int = 0) {
+    public func update(_ wireframes: [CapturedWireframe], images: [Int: UIImage] = [:], screen: String? = nil,
+                       mainThreadMicros: Int = 0) {
       self.wireframes = wireframes
+      self.images = images
       self.screen = screen
       pendingMainThreadMicros += max(0, mainThreadMicros)
       onChange?()
@@ -45,8 +53,9 @@
       return ReplayPipeline.systemUptime() - lastWalked <= seconds
     }
 
-    func walked(onChange: @escaping @MainActor () -> Void) -> Int {
+    func walked(capturesImages: Bool, onChange: @escaping @MainActor () -> Void) -> Int {
       lastWalked = ReplayPipeline.systemUptime()
+      self.capturesImages = capturesImages
       self.onChange = onChange
       defer { pendingMainThreadMicros = 0 }
       return pendingMainThreadMicros
