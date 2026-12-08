@@ -59,3 +59,38 @@ Adopt the change if all of these hold:
 - Lag: unchanged. Main thread: each visible paragraph converts its C++ attributed string once per
   walk, about 10 to 30 µs, so React Native share rises by 0.1 to 0.3 pp; Wikipedia's is unchanged.
 - The worst after run on each React Native app stays within 1 pp of the arm median.
+
+## Amendment, before the second batch and before any first-batch score
+
+A probe of the first `after` build (rnp02) showed the replay with React Native text, but its line
+breaks and line heights differ from the app's: React Native sets each paragraph's line height and
+the player wraps in its own font, so lines drift down a paragraph. Commit e9ab3ed8 sends one text
+wireframe per line, laid out with TextKit as React Native lays it out, and sends template images
+(React Native images with a `tintColor`) in their tint. Commit c17e310c adds
+`UIView.sessionReplayPrivacyValue`, which the optional package
+(`react-native/session-replay`, d83750b4) sets from its `<ReplayPrivacy>` component.
+
+Second batch, same metrics and rule 1–5, **after2** in place of **after**: SDK 07ad1924
+(trace branch: d493991c plus e9ab3ed8 and c17e310c).
+
+| App | before | after2 | Seed | Prefix |
+| --- | --- | --- | --- | --- |
+| Ignite demo | 8703289b | bb0ef01d | 49800 | `rnj` |
+| BlueWallet | 5523989b | 40cc56a2 | 49810 | `rnc` |
+| Wikipedia | d0b73054 | 7f2e9de5 | 49820 | `rnx` |
+
+Ignite adds a third arm, **package** (Revyl build 7c06604b): after2 plus the package through
+`apply-rn-package.sh`, which names screens with `trackNavigation` and wraps the welcome screen's
+subheading in `<ReplayPrivacy mode="hide">` and its postscript in `mode="mask"`. 10 runs per arm.
+The package passes if, in every package run:
+
+6. Every snapshot and mutation after the first one that carries `app.screen.name` names a route of
+   the app, and the run's names include `Login`, `Welcome`, `DemoShowroom`, `DemoCommunity`,
+   `DemoPodcastList` and `DemoDebug`.
+7. No wireframe sends the postscript's text, and the subheading arrives only as a `hidden`
+   placeholder, with text masking `none`.
+
+Expected answer: per-line text lowers Ignite's pixel diff below the first batch's `after` arm on
+text-heavy screens (login, community), but the player's font still differs from Space Grotesk, so
+the whole-session effect against `before` is small, −1 to +0.5 pp, and its CI may cross 0. Rules 6
+and 7 hold in every run. BlueWallet and Wikipedia as before.
