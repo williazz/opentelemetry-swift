@@ -16,7 +16,7 @@ flowchart LR
 
 ## Usage
 
-Set up `SessionReplayInstrumentation` in the app's native code as for any iOS app, then start the Dart side once:
+Set up `SessionReplayInstrumentation` in the app's native code as for any iOS app, then start the Dart side once, after `runApp`:
 
 ```dart
 void main() {
@@ -41,7 +41,7 @@ The plugin needs Swift Package Manager integration (`flutter config --enable-swi
 ## Static methods
 
 - `SessionReplay.start({minimumInterval, maximumInterval, mainThreadBudget})`
-  - : Starts capturing and returns the instance; later calls return it unchanged. Defaults match `SessionReplayConfig`: 250 ms, 800 ms and 0.02.
+  - : Starts capturing and returns the instance; later calls return it unchanged. Defaults match `SessionReplayConfig`: 250 ms, 800 ms and 0.02. It needs an initialized binding and never installs one, so an app's custom binding, such as a test-driver binding, keeps working.
 
 ## Instance properties
 

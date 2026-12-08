@@ -66,13 +66,14 @@ class SessionReplay {
   double _credit = _burstSeconds;
   double _creditTime = 0;
 
-  /// Starts capturing, once; later calls return the running instance.
+  /// Starts capturing, once; later calls return the running instance. Call it after \`runApp\`,
+  /// or after the app's own binding is initialized: it never installs a binding itself, so apps
+  /// with a custom binding keep theirs.
   static SessionReplay start({
     Duration minimumInterval = const Duration(milliseconds: 250),
     Duration maximumInterval = const Duration(milliseconds: 800),
     double mainThreadBudget = 0.02,
   }) {
-    WidgetsFlutterBinding.ensureInitialized();
     final SessionReplay replay = _instance ??= SessionReplay._(minimumInterval, maximumInterval, mainThreadBudget);
     replay._resume();
     return replay;

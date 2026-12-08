@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks out LocalSend at pin.json's commit in <app-dir> and adds the replay eval: the
 # opentelemetry_session_replay and otel_eval_telemetry plugins, copied from this checkout into
-# <app-dir>/app/otel/, both pinned to <sdk-revision>, and ReplayEval.start() at the top of main().
+# <app-dir>/app/otel/, both pinned to <sdk-revision>, and ReplayEval.start() after runApp in main().
 # Running it again resets the checkout; it keeps .revyl/.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -43,9 +43,9 @@ text = text.replace(anchor, anchor + "  otel_eval_telemetry:\n    path: otel/ote
 open(path, "w").write(text)
 path = f"{app}/lib/main.dart"
 text = open(path).read()
-old = "Future<void> main(List<String> args) async {\n"
-assert old in text
-text = text.replace(old, old + "  ReplayEval.start();\n", 1)
+start = text.index("Future<void> main(List<String> args) async {\n")
+end = text.index("\n  );\n}\n", text.index("  runApp(", start)) + len("\n  );\n")
+text = text[:end] + "  ReplayEval.start();\n" + text[end:]
 text = "import 'package:otel_eval_telemetry/otel_eval_telemetry.dart';\n" + text
 open(path, "w").write(text)
 path = f"{app}/ios/Runner.xcodeproj/project.pbxproj"
