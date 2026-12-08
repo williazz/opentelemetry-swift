@@ -1,0 +1,389 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. UI strings are from packages/web at the pinned commit (the whole notes UI is the web app in a WKWebView); note text is what the scenario types. Sheets and the preferences pane cover the screens below them and win on priority. Every screen is the same RN view controller hosting one WKWebView, so screen_names are documentation only.",
+ "screens": {
+  "account-sheet": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "You're offline",
+     2
+    ],
+    [
+     "Sign in to sync your notes",
+     1.5
+    ],
+    [
+     "Switch workspace",
+     1.5
+    ],
+    [
+     "Create free account",
+     1
+    ],
+    [
+     "Email us",
+     1
+    ],
+    [
+     "Help & feedback",
+     1
+    ],
+    [
+     "Import",
+     0.5
+    ],
+    [
+     "Account",
+     0.5
+    ],
+    [
+     "Done",
+     0.5
+    ]
+   ]
+  },
+  "notes-list": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "Data not backed up",
+     2
+    ],
+    [
+     "OPEN ACCOUNT MENU",
+     2
+    ],
+    [
+     "Sign in or register to sync",
+     1.5
+    ],
+    [
+     "Language Preferences",
+     1
+    ],
+    [
+     "Not now",
+     1
+    ],
+    [
+     "No items",
+     1
+    ],
+    [
+     "Notes",
+     0.5
+    ],
+    [
+     "Search...",
+     1
+    ],
+    [
+     "Groceries",
+     1
+    ],
+    [
+     "Travel journal",
+     1
+    ]
+   ]
+  },
+  "editor": {
+   "priority": 2,
+   "min_score": 2,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "Grocery list: milk, eggs, bread",
+     3
+    ],
+    [
+     "coffee beans and oranges",
+     2
+    ],
+    [
+     "Groceries",
+     1
+    ],
+    [
+     "Paste",
+     0.5
+    ],
+    [
+     "Select All",
+     0.5
+    ],
+    [
+     "AutoFill",
+     0.5
+    ],
+    [
+     "wrote three pages of the travel journal",
+     1
+    ],
+    [
+     "Travel journal",
+     0.5
+    ]
+   ]
+  },
+  "note-journal": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "walked to the harbor",
+     2
+    ],
+    [
+     "read two chapters",
+     2
+    ],
+    [
+     "wrote three pages of the travel journal",
+     2
+    ],
+    [
+     "Travel journal",
+     1.5
+    ]
+   ]
+  },
+  "navigation": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "Search tags",
+     2
+    ],
+    [
+     "Views",
+     1
+    ],
+    [
+     "Starred",
+     1
+    ],
+    [
+     "Archived",
+     1
+    ],
+    [
+     "Trash",
+     1
+    ],
+    [
+     "Untagged",
+     1.5
+    ],
+    [
+     "No tags or folders",
+     2
+    ],
+    [
+     "SIGN UP TO SYNC",
+     2
+    ],
+    [
+     "Files",
+     0.5
+    ]
+   ]
+  },
+  "quick-settings": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "Quick settings",
+     2
+    ],
+    [
+     "APPEARANCE",
+     1
+    ],
+    [
+     "Autobiography",
+     1.5
+    ],
+    [
+     "Carbon",
+     1
+    ],
+    [
+     "Futura",
+     1
+    ],
+    [
+     "Midnight",
+     1
+    ],
+    [
+     "Solarized Dark",
+     1.5
+    ],
+    [
+     "Titanium",
+     1
+    ]
+   ]
+  },
+  "prefs-account": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "Preferences",
+     1
+    ],
+    [
+     "You're not signed in",
+     2
+    ],
+    [
+     "Already have an account",
+     1.5
+    ],
+    [
+     "Subscription sharing",
+     1.5
+    ],
+    [
+     "Clear workspace",
+     1.5
+    ],
+    [
+     "Create free account",
+     0.5
+    ]
+   ]
+  },
+  "prefs-menu": {
+   "priority": 4,
+   "min_score": 3,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "What's New",
+     1.5
+    ],
+    [
+     "General",
+     1
+    ],
+    [
+     "Security",
+     1
+    ],
+    [
+     "Backups",
+     1
+    ],
+    [
+     "Appearance",
+     0.5
+    ],
+    [
+     "Listed",
+     1
+    ],
+    [
+     "Plugins",
+     1
+    ],
+    [
+     "Help & feedback",
+     0.5
+    ]
+   ]
+  },
+  "prefs-appearance": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "Use system color scheme",
+     2
+    ],
+    [
+     "Automatic Light Theme",
+     1.5
+    ],
+    [
+     "Automatic Dark Theme",
+     1.5
+    ],
+    [
+     "Monospace Font",
+     1.5
+    ],
+    [
+     "Font size",
+     1
+    ],
+    [
+     "Line height",
+     1
+    ],
+    [
+     "Editor width",
+     1
+    ],
+    [
+     "Full width",
+     1
+    ]
+   ]
+  },
+  "search": {
+   "priority": 3,
+   "min_score": 2,
+   "screen_names": [
+    "UIViewController"
+   ],
+   "anchors": [
+    [
+     "1 search result",
+     3
+    ],
+    [
+     "search result",
+     1
+    ],
+    [
+     "harbor",
+     1
+    ]
+   ]
+  }
+ }
+}
