@@ -1,0 +1,150 @@
+diff --git a/ios/ReplayEval/GoogleService-Info.plist b/ios/ReplayEval/GoogleService-Info.plist
+new file mode 100644
+index 00000000..5c7676de
+--- /dev/null
++++ b/ios/ReplayEval/GoogleService-Info.plist
+@@ -0,0 +1,28 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<plist version="1.0">
++<dict>
++	<key>API_KEY</key>
++	<string>AIzaReplayEvalPlaceholder00000000000000</string>
++	<key>GCM_SENDER_ID</key>
++	<string>000000000000</string>
++	<key>PLIST_VERSION</key>
++	<string>1</string>
++	<key>BUNDLE_ID</key>
++	<string>org.meditofoundation</string>
++	<key>PROJECT_ID</key>
++	<string>replay-eval-placeholder</string>
++	<key>IS_ADS_ENABLED</key>
++	<false/>
++	<key>IS_ANALYTICS_ENABLED</key>
++	<false/>
++	<key>IS_APPINVITE_ENABLED</key>
++	<false/>
++	<key>IS_GCM_ENABLED</key>
++	<false/>
++	<key>IS_SIGNIN_ENABLED</key>
++	<false/>
++	<key>GOOGLE_APP_ID</key>
++	<string>1:000000000000:ios:0000000000000000</string>
++</dict>
++</plist>
+diff --git a/ios/Runner.xcodeproj/project.pbxproj b/ios/Runner.xcodeproj/project.pbxproj
+index 4c6b2ebd..1608263f 100644
+--- a/ios/Runner.xcodeproj/project.pbxproj
++++ b/ios/Runner.xcodeproj/project.pbxproj
+@@ -623,7 +623,6 @@
+ 				97C146EB1CF9000F007C117D /* Frameworks */,
+ 				97C146EC1CF9000F007C117D /* Resources */,
+ 				EDFD4D232C9359BF0066E874 /* Embed App Extensions */,
+-				0786BB01AC83A751DAD96021 /* Embed Watch Content */,
+ 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+ 				DA924EFF1FA9E02F0BAC8C9E /* [CP] Embed Pods Frameworks */,
+ 				1F09CDF1A6D489A27D3AF8EB /* [CP] Copy Pods Resources */,
+@@ -633,7 +632,6 @@
+ 			);
+ 			dependencies = (
+ 				EDFD4D262C9359BF0066E874 /* PBXTargetDependency */,
+-				5E319F3FFA7104EBF43EA87A /* PBXTargetDependency */,
+ 			);
+ 			fileSystemSynchronizedGroups = (
+ 				ED8A5BC82CCCE1060043D20A /* Fonts */,
+@@ -1189,7 +1187,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -1685,7 +1682,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -1827,7 +1823,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -1895,7 +1890,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -2271,7 +2265,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -2306,7 +2299,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -2390,7 +2382,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -2757,7 +2748,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -2823,7 +2813,6 @@
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				INFOPLIST_FILE = MeditoWatch/Info.plist;
+ 				INFOPLIST_KEY_CFBundleDisplayName = Medito;
+-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = org.meditofoundation;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+diff --git a/ios/Runner/Info.plist b/ios/Runner/Info.plist
+index 1be6d5e3..584588a1 100755
+--- a/ios/Runner/Info.plist
++++ b/ios/Runner/Info.plist
+@@ -433,5 +433,19 @@
+ 	<string>Add voice shortcuts to quickly play your favourite meditations</string>
+ 	<key>NSUserTrackingUsageDescription</key>
+ 	<string>This helps us understand how our meditation content is helping people, so we can improve it and keep Medito free for everyone.</string>
++	<key>FirebaseDataCollectionDefaultEnabled</key>
++	<false/>
++	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
++	<false/>
++	<key>FirebaseCrashlyticsCollectionEnabled</key>
++	<false/>
++	<key>FirebaseMessagingAutoInitEnabled</key>
++	<false/>
++	<key>FacebookAutoLogAppEventsEnabled</key>
++	<false/>
++	<key>FacebookAdvertiserIDCollectionEnabled</key>
++	<false/>
++	<key>FacebookAutoInitEnabled</key>
++	<false/>
+ </dict>
+ </plist>

@@ -1,0 +1,7 @@
+# Paths the iOS build never reads, left out of the `revyl build` source upload.
+/output/
+/docs/
+/android/
+/widgetbook/
+/fastlane/
+/.maestro/

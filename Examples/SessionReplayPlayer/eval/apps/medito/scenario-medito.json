@@ -1,0 +1,31 @@
+{
+  "name": "medito-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "welcome loads", "action": "wait", "screen": "welcome", "wait": 12},
+    {"name": "get started", "action": "tap", "x": 220, "y": 624, "screen": "question", "wait": 3},
+    {"name": "answer experience", "action": "tap", "x": 220, "y": 570, "screen": "donation", "wait": 3},
+    {"name": "see how to help", "action": "tap", "x": 220, "y": 810, "screen": "reminders", "wait": 3},
+    {"name": "skip reminders", "action": "tap", "x": 220, "y": 826, "screen": "tracking", "wait": 2.5},
+    {"name": "continue to tracking prompt", "action": "tap", "x": 220, "y": 810, "screen": "tracking", "wait": 2.5},
+    {"name": "ask app not to track", "action": "tap", "x": 220, "y": 597, "screen": "home", "wait": 4},
+    {"name": "settings tab", "action": "tap", "x": 385, "y": 893, "screen": "settings", "wait": 2},
+    {"name": "sync with apple health", "action": "tap", "x": 220, "y": 646, "screen": "health", "wait": 5},
+    {"name": "scroll health sheet", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 400, "screen": "health", "wait": 1.5},
+    {"name": "decline health", "action": "tap", "x": 220, "y": 821, "screen": "health", "wait": 1.5},
+    {"name": "dismiss health alert", "action": "tap", "x": 220, "y": 538, "screen": "settings", "wait": 2},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "home tab", "action": "tap", "x": 55, "y": 893, "screen": "home", "wait": 2.5},
+    {"name": "scroll home", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "home", "wait": 2},
+    {"name": "open pack", "action": "tap", "x": 106, "y": 265, "screen": "pack", "wait": 3},
+    {"name": "open track", "action": "tap", "x": 150, "y": 588, "screen": "track", "wait": 2.5},
+    {"name": "play", "action": "tap", "x": 220, "y": 593, "screen": "player", "wait": 6},
+    {"name": "pause", "action": "tap", "x": 220, "y": 518, "screen": "player", "wait": 2},
+    {"name": "close player", "action": "tap", "x": 32, "y": 882, "screen": "track", "wait": 2},
+    {"name": "back to pack", "action": "tap", "x": 32, "y": 890, "screen": "pack", "wait": 2},
+    {"name": "back to home", "action": "tap", "x": 32, "y": 890, "screen": "home", "wait": 2.5},
+    {"name": "explore tab", "action": "tap", "x": 165, "y": 893, "screen": "explore", "wait": 3},
+    {"name": "search tab", "action": "tap", "x": 275, "y": 893, "screen": "search", "wait": 2},
+    {"name": "search sleep", "action": "type", "x": 220, "y": 121, "text": "sleep", "screen": "search", "wait": 3}
+  ]
+}

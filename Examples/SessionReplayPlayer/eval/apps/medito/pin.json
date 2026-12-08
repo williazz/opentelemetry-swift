@@ -1,0 +1,15 @@
+{
+  "repo": "https://github.com/meditohq/medito-app",
+  "tag": "2612.5.0",
+  "commit": "356db750fcab337f1622244fb851c77c24ed7dab",
+  "architecture": "Flutter (Dart UI drawn into one FlutterView Metal layer) in a Swift UIKit host with a scene delegate; just_audio playback, cached_network_image packs",
+  "app_store_url": "https://apps.apple.com/us/app/medito-mindfulness-meditation/id1500780518",
+  "license": {
+    "spdx": "AGPL-3.0",
+    "url": "https://github.com/meditohq/medito-app/blob/356db750fcab337f1622244fb851c77c24ed7dab/LICENSE"
+  },
+  "content": "mock mode, app's own lib/mock",
+  "flutter_version": "3.50.0",
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}

@@ -1,0 +1,38 @@
+# Build profile for .revyl/config.yaml in the Medito checkout made by apply.sh (.revyl/ is never
+# committed). Fill in project.id (any UUID; `revyl init -y` writes one) and app_id from your own
+# `revyl app create --name otel-replay-medito --platform ios`, then from the checkout root:
+#   revyl build --build-profile replay --platform ios --json
+# Revyl's images ship an older Flutter in ~/flutter, so setup installs the version the app pins (.fvmrc) in
+# ~/flutter-3.50.0 and caches
+# it, then generates what the app gitignores: the pigeon and build_runner Dart sources and the
+# placeholder GoogleService-Info.plist from build.patch. Flutter builds the simulator only in debug
+# mode, against the app's own mock data (.mock.json: MOCK_MODE=true, no backend, no keys). build.patch
+# drops the Watch companion from the build: with it, Flutter needs a booted-simulator id (-d) the
+# build runners lack. FLUTTER_XCODE_* become xcodebuild settings: ad hoc signing for the keychain.
+# SMOKE_TEST_MODE=true is the app's own switch for its simulator smoke tests: it pins the onboarding
+# donation experiments (the native-pay arm is otherwise a coin flip per install), so every run takes
+# the same path.
+project:
+  id: <revyl-project-id>
+build:
+  framework: flutter
+  caches:
+    - key: flutter-3.50.0
+      paths:
+        - ~/flutter-3.50.0
+        - ~/.pub-cache
+  profiles:
+    replay:
+      ios:
+        app_id: <revyl-app-id>
+        image: ios-macos-26-xcode-27.1
+        timeout_seconds: 5400
+        setup_commands:
+          - test -x ~/flutter-3.50.0/bin/flutter || git clone --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git ~/flutter-3.50.0
+          - export PATH="$HOME/flutter-3.50.0/bin:$PATH" && flutter --version && flutter pub get
+          - export PATH="$HOME/flutter-3.50.0/bin:$PATH" && for f in pigeon_conf.dart pigeons/*.dart; do dart run pigeon --input "$f" --package_name=medito || exit 1; done
+          - export PATH="$HOME/flutter-3.50.0/bin:$PATH" && dart run build_runner build --delete-conflicting-outputs
+          - cp ios/ReplayEval/GoogleService-Info.plist ios/Runner/GoogleService-Info.plist
+        build_commands:
+          - export PATH="$HOME/flutter-3.50.0/bin:$PATH" && FLUTTER_XCODE_CODE_SIGN_IDENTITY=- FLUTTER_XCODE_CODE_SIGN_STYLE=Manual FLUTTER_XCODE_DEVELOPMENT_TEAM= FLUTTER_XCODE_PROVISIONING_PROFILE_SPECIFIER= flutter build ios --debug --simulator --dart-define-from-file=.mock.json --dart-define=SMOKE_TEST_MODE=true
+        output_path: build/ios/iphonesimulator/*.app
