@@ -146,3 +146,28 @@ Gates, all needed to merge:
 6. **Same-Mac benchmark:** `WalkBenchmarkTests`, one test kept outside the commit. It shows 40 new SwiftUI pages like Data & Privacy and languages, a divider with an overlay plus 12 rows with dividers, and times 8 captures after each page appears. The three builds are base (bbae8ee4), `fix7` (4a9459e0) and `fix8`. They are Release builds with testability, on one Revyl Mac's iPhone 16 Pro simulator, in 8 interleaved rounds. The metric is each round's mean capture time. The effect is the median ratio over rounds, `fix8` against base, with a 95 % bootstrap CI. Rule: block if it rises more than 10 % with a CI that excludes 0. Walk p95 on device is reported, not gated.
 
 The session and startup pixel diffs and lag are reported, not gated.
+
+## Result of the ninth batch
+
+`wfk` against the pooled controls. `b6` is 60 runs for pixel diff and bytes; `b6` and `b6r` together are 72 runs for title loss.
+
+| gate | result | rule | verdict |
+|---|---|---|---|
+| pixel diff, privacy and languages screens | +0.13 pp [−0.52, +1.02] | CI upper < 0 | **fails** |
+| f | 11 of 12 | ≥ 10 of 12 | passes |
+| h | 10 of 10 runs that showed the title | ≥ 10 of 12 | passes |
+| title loss | 2 of 12 against 4 of 72, p = 0.20 | p ≥ 0.1 | passes |
+| bytes per minute | +1.8 % [−1.0, +4.7] | ≤ +20 % | passes |
+| same-Mac benchmark, mean capture time | ×1.004 [0.942, 1.057] against base | no rise > 10 % with CI excluding 1 | passes |
+
+Reported only:
+- Walk p95 on device: −0.1 ms [−1.7, +3.6].
+- Startup pixel diff: +0.23 pp [−0.17, +0.86].
+- Session pixel diff: +0.10 pp [−0.08, +0.55].
+- Lag: −22.5 ms [−61.5, +53.8].
+- Benchmark p95: ×0.989 [0.953, 1.057].
+- `fix7` on the benchmark: ×1.077 [0.89, 1.39].
+
+The primary fails, so nothing merges. On the languages screen alone, the divider costs +0.15 pp [+0.10, +0.22]: the replay draws it 1 pt (3 px) thick where the app draws 1 px. On the privacy screen, the effect is −0.17 pp [−1.18, +1.60], dominated by the two runs that lost the title. As this thesis said at the start, pixel diff can't see a 0.33 pt divider or a weight step. f and h are correct by their own metrics but can't move it below zero.
+
+The benchmark ran on an iPhone 18 Pro simulator (iOS 27.2), not the iPhone 16 Pro that amendment 8 named, because the 16 Pro (iOS 18.5) was rejected as a destination.
