@@ -399,12 +399,15 @@
             }
           #endif
           return
+        } else if let fill = Self.materialFill(of: modelLayer) {
+          append(.shape, for: modelLayer, slot: 0, frame: frame, clip: clip, opacity: opacity,
+                 background: fill, cornerRadius: Self.backdropCornerRadius(of: modelLayer))
         } else if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
                  background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
         } else if let radius = Self.glassCornerRadius(of: modelLayer, frame: frame) {
           append(.shape, for: modelLayer, slot: 0, frame: frame, clip: clip, opacity: opacity,
-                 background: ReplayColor(red: 200, green: 200, blue: 205, alpha: 60), cornerRadius: radius)
+                 background: Self.glassFill(of: modelLayer), cornerRadius: radius)
         } else {
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
@@ -489,7 +492,7 @@
     }
 
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
-      guard layer.compositingFilter == nil, layer.filters?.isEmpty ?? true else { return }
+      guard Self.compositesNormally(layer), layer.filters?.isEmpty ?? true else { return }
       var background = layer.backgroundColor.flatMap(Self.color)
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
@@ -666,10 +669,6 @@
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
         let tinted = image.isSymbolImage || image.renderingMode == .alwaysTemplate
         if config.privacy.images == .content, let index { images[index] = tinted ? image.withTintColor(imageView.tintColor) : image }
-      case let effect as UIVisualEffectView where effect.effect != nil:
-        append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
-               background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
-               cornerRadius: Double(max(effect.layer.cornerRadius, effect.contentView.layer.cornerRadius)))
       case let toggle as UISwitch:
         let on = toggle.isOn
         let track = on ? (toggle.onTintColor ?? .systemGreen) : .systemGray5
@@ -971,6 +970,71 @@
 
     private static func isSwiftUIDrawing(_ layer: CALayer) -> Bool {
       NSStringFromClass(type(of: layer)).hasSuffix("CGDrawingLayer")
+    }
+
+    /// A system material's backdrop: the fill it reads as, from its own filters. A material maps the
+    /// luminance under it through a curve, blends that in by an amount and adds a brightness; the
+    /// straight line through the curve's ends makes that a flat colour laid over the content at an
+    /// alpha, `amount × (1 − slope)`, which is what replay can draw. `nil` when the layer is no
+    /// material backdrop, as for a legacy blur, whose tint is a subview with its own colour.
+    static func materialFill(of layer: CALayer) -> ReplayColor? {
+      guard NSStringFromClass(type(of: layer)).hasSuffix("BackdropLayer"), let filters = layer.filters, !filters.isEmpty else { return nil }
+      var curve: [Double] = []
+      var amount = 1.0
+      var brightness = 0.0
+      for case let filter as NSObject in filters {
+        switch filter.value(forKey: "name") as? String {
+        case "luminanceCurveMap":
+          curve = (filter.value(forKey: "inputValues") as? [Any] ?? []).compactMap(Self.number)
+          amount = filter.value(forKey: "inputAmount").flatMap(Self.number) ?? 1
+        case "colorBrightness":
+          brightness = filter.value(forKey: "inputAmount").flatMap(Self.number) ?? 0
+        default:
+          continue
+        }
+      }
+      guard let low = curve.first, let high = curve.last, curve.count >= 2 else { return nil }
+      let alpha = min(1, max(0, amount * (1 - (high - low))))
+      guard alpha >= 0.01 else { return nil }
+      let grey = UInt8((min(1, max(0, (amount * low + brightness) / alpha)) * 255).rounded())
+      return ReplayColor(red: grey, green: grey, blue: grey, alpha: UInt8((alpha * 255).rounded()))
+    }
+
+    private static func number(_ value: Any) -> Double? {
+      if let number = value as? NSNumber { return number.doubleValue }
+      return Double("\(value)")
+    }
+
+    /// A backdrop's corner radius, or that of the nearest ancestor of its size that rounds it.
+    private static func backdropCornerRadius(of layer: CALayer) -> Double {
+      var current: CALayer? = layer
+      for _ in 0 ..< 4 {
+        guard let candidate = current, candidate.bounds.size == layer.bounds.size else { break }
+        if candidate.cornerRadius > 0 { return Double(candidate.cornerRadius) }
+        current = candidate.superlayer
+      }
+      return 0
+    }
+
+    /// Whether a layer composites over what is under it as a plain layer does.
+    private static func compositesNormally(_ layer: CALayer) -> Bool {
+      guard let filter = layer.compositingFilter else { return true }
+      let name = (filter as? String) ?? ((filter as? NSObject)?.value(forKey: "name") as? String)
+      return name == "sourceOver" || name == "normalBlendMode"
+    }
+
+    /// Liquid Glass reads as a light veil over light content and a faint one over dark.
+    private static func glassFill(of layer: CALayer) -> ReplayColor {
+      var current = layer.superlayer
+      for _ in 0 ..< 8 {
+        guard let candidate = current else { break }
+        if let view = candidate.delegate as? UIView {
+          return view.traitCollection.userInterfaceStyle == .dark
+            ? ReplayColor(red: 255, green: 255, blue: 255, alpha: 38) : ReplayColor(red: 255, green: 255, blue: 255, alpha: 128)
+        }
+        current = candidate.superlayer
+      }
+      return ReplayColor(red: 255, green: 255, blue: 255, alpha: 128)
     }
 
     /// Views that draw a material: a sheet's card, a blur, or a floating bar's platter. They draw

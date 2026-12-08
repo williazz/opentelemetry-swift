@@ -109,6 +109,58 @@
     }
 
     @MainActor
+    func testABlurIsCapturedInItsMaterialsOwnFill() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.backgroundColor = .white
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let styles: [UIBlurEffect.Style] = [.systemThickMaterial, .systemMaterialDark, .dark]
+      for (index, style) in styles.enumerated() {
+        let blur = UIVisualEffectView(effect: UIBlurEffect(style: style))
+        blur.frame = CGRect(x: 20, y: 100 + CGFloat(index) * 100, width: 200, height: 60)
+        window.addSubview(blur)
+      }
+      let vibrancy = UIVisualEffectView(effect: UIVibrancyEffect(blurEffect: UIBlurEffect(style: .systemMaterial)))
+      vibrancy.frame = CGRect(x: 20, y: 500, width: 200, height: 60)
+      window.addSubview(vibrancy)
+      window.layoutIfNeeded()
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let shapes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+        .filter { $0.kind == .shape && $0.background != nil }
+
+      let light = try XCTUnwrap(shapes.first { $0.frame.y == 100 }?.background)
+      XCTAssertGreaterThan(light.red, 220)
+      XCTAssertGreaterThan(light.alpha, 200)
+      let dark = try XCTUnwrap(shapes.first { $0.frame.y == 200 }?.background)
+      XCTAssertLessThan(dark.red, 80)
+      XCTAssertGreaterThan(dark.alpha, 150)
+      let legacy = try XCTUnwrap(shapes.first { $0.frame.y == 300 }?.background)
+      XCTAssertLessThan(legacy.red, 80)
+      XCTAssertFalse(shapes.contains { $0.frame.y == 500 })
+    }
+
+    @MainActor
+    func testAMaterialCurveBecomesAFlatFillAtItsAlpha() throws {
+      let backdrop = try XCTUnwrap((NSClassFromString("CABackdropLayer") as? CALayer.Type)?.init())
+      let curve = try Self.filter("luminanceCurveMap")
+      curve.setValue([0.45, 0.55, 0.65, 0.68], forKey: "inputValues")
+      curve.setValue(0.5, forKey: "inputAmount")
+      let brightness = try Self.filter("colorBrightness")
+      brightness.setValue(0.12, forKey: "inputAmount")
+      backdrop.filters = [curve, brightness]
+
+      let fill = try XCTUnwrap(UIKitCaptureSource.materialFill(of: backdrop))
+
+      XCTAssertEqual(fill, ReplayColor(red: 229, green: 229, blue: 229, alpha: 98))
+    }
+
+    private static func filter(_ name: String) throws -> NSObject {
+      let type = try XCTUnwrap(NSClassFromString("CAFilter")) as AnyObject
+      return try XCTUnwrap(type.perform(NSSelectorFromString("filterWithName:"), with: name)?.takeUnretainedValue() as? NSObject)
+    }
+
+    @MainActor
     func testALayerAsLargeAsTheInfiniteRectIsSkippedButItsSublayersAreNot() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
