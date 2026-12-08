@@ -56,10 +56,10 @@ enum Telemetry {
   }
 
   static func start() {
-    let resource = DefaultResources().get().merging(other: Resource(attributes: [
+    let resource = Resource(attributes: [
       ResourceAttributes.serviceName.rawValue: .string("SessionReplayCoverage"),
       ResourceAttributes.serviceVersion.rawValue: .string("1.0.0"),
-    ]))
+    ])
     SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(restorePersistedSession: false)))
     let exporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"))
     OpenTelemetry.registerLoggerProvider(loggerProvider:
