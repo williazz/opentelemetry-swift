@@ -55,7 +55,9 @@ defaults, capture on), 5 runs, is checked only for privacy.
   app's `eval.compose.walks` records), `main_thread_share` (replay records' `st[1]`, native walks
   plus Kotlin walks plus native decoding, over the record span) and `dropped_share` (the trace's
   `dr / (fr + dr)` display-link frames, from the last trace record).
-- **Privacy:** `privacy_check.py` on each private run.
+- **Privacy:** `privacy_check.py --scenario eval/apps/kotlinconf/privacy-kotlinconf.json` on each
+  private run: none of 13 on-screen strings sent, touches recorded on every tap the app sees; and
+  no `session.replay.resource` record (images are placeholders).
 
 ## Decision rule
 
@@ -102,3 +104,10 @@ kq01on's walks took 0.5 ms mean and 1.6 ms max in the Release Kotlin/Native buil
 `kotlin_walk_share` 0.0007 and `main_thread_share` 0.0017. Its trace dropped 0.23 % of frames,
 against 0.19 % for kq02off. Expect `kotlin_walk_share` under 0.002, `main_thread_share` under 0.005,
 and a `dropped_share` difference under 0.2 pp.
+
+## Amendment 1
+
+Written after the measured batch started and before any private run was scored. The privacy metric
+names its expectations file, `privacy-kotlinconf.json` on dev/session-replay-eval-kotlinconf-compose,
+which lists on-screen strings a masked run must not send. Probe kq301 (unmasked) sends 10 of them,
+which shows the check sees them; the other three are on `kotlinconf-v2`'s new pages.
