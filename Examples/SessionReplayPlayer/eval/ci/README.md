@@ -62,17 +62,25 @@ It exits 0 when every app scored, 2 when any app failed to build, tour or score,
 
 ## Prerequisites
 
-- A Linux x86_64 machine with Python 3.12, Node 24 and pnpm. It also needs \`tesseract\`,
-  \`ffmpeg\`, \`cloudflared\`, \`git\` and \`curl\`, plus Playwright's Chromium and WebKit:
-  \`npx playwright install --with-deps chromium webkit\` in \`Examples/SessionReplayPlayer\`.
-- \`pip install -r eval/requirements.txt\` and \`npm ci\` in \`Examples/SessionReplayPlayer\`.
-- The V1 viewer built from \`dev/session-replay-viewer\` (\`pnpm install && pnpm -r --filter
-  './packages/core' run build\` in \`web/session-replay\`). The viewer bin needs \`@napi-rs/canvas\`
-  in its \`node_modules\`, so symlink the player's.
-- The \`revyl\` CLI authenticated with \`REVYL_API_KEY\`. The script finds or creates each Revyl app
-  \`otel-replay-<app>\`, and builds land on the Revyl branch \`replay-eval-ci\`.
-- Outbound HTTPS to trycloudflare.com: the apps export to a local \`otlp_receiver.py\` through a
-  quick tunnel.
+- A Linux x86_64 machine (Ubuntu 24.04) with Python 3.12, Node 24, pnpm, git and sudo for apt.
+- The `revyl` CLI, authenticated by `REVYL_API_KEY`. The script finds or creates each Revyl app
+  `otel-replay-<app>`, and builds land on the Revyl branch `replay-eval-ci`.
+- Outbound HTTPS to github.com, Revyl and trycloudflare.com. The apps export to a local
+  `otlp_receiver.py` through a quick tunnel.
+- Everything else comes from `eval/ci/setup.sh`:
+  - tesseract, ffmpeg and cloudflared;
+  - a venv with `eval/requirements.txt`;
+  - `npm ci` and Playwright's Chromium and WebKit;
+  - the V1 viewer, built from `dev/session-replay-viewer`.
+
+  The script prints the `PY` and `V1_BIN` exports.
+
+```bash
+git clone --branch dev/session-replay-eval-ci https://github.com/williazz/opentelemetry-swift.git
+cd opentelemetry-swift/Examples/SessionReplayPlayer
+eval "$(eval/ci/setup.sh)"
+$PY eval/ci/run_eval.py --sdk-ref dev/session-replay --out ~/eval/$(date +%F) --v1-bin $V1_BIN
+```
 
 ## Description
 
