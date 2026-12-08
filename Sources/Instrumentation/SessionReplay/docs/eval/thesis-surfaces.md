@@ -16,7 +16,11 @@ their surface screen for reasons outside the SDK: Jellyfin's demo server returne
 "play stream" tap left the app on the stream screen. Such a run is invalid, decided blind to arm
 and to pixel diff: a run is valid when, for each of its scenario's surface screens, the recording
 carries that screen's `video_label` (`score_run.py` `frames.csv`, OCR anchors) on at least 2 s of
-samples. Invalid runs are replaced by top-up batches with seeds 49750 onward until every arm has
+samples. (Amended 12:55Z, after validity was computed and before any arm comparison was read: a
+surface screen whose label OCR finds on ≥ 2 s in no run of its app, in any arm, is not checked.
+OCR never reads the fixture's `AVPlayerLayer`, `SpriteKit`, `SceneKit` and `OpenGL ES` titles, so
+those four fail in 30 of 30 runs of every arm; every other checked screen passes in ≥ 36 of 40.)
+Invalid runs are replaced by top-up batches with seeds 49750 onward until every arm has
 10 valid runs, and every run, valid or not, is listed in the results.
 
 ## Question
