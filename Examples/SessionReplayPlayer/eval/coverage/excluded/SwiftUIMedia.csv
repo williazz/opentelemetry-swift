@@ -1,0 +1,20 @@
+component,reason,note
+lookAroundViewer(isPresented:initialScene:allowsNavigation:showsRoadLabels:pointsOfInterest:onDismiss:),system-process,needs a Look Around scene fetched from Apple servers; MapKit renders the imagery
+lookAroundViewer(isPresented:scene:allowsNavigation:showsRoadLabels:pointsOfInterest:onDismiss:),system-process,needs a Look Around scene fetched from Apple servers; MapKit renders the imagery
+mapFeatureSelectionAccessory(_:),non-rendering,affects UI only after the user taps a map feature
+mapFeatureSelectionContent(content:),non-rendering,affects UI only after the user taps a map feature
+mapFeatureSelectionDisabled(_:),non-rendering,affects UI only after the user taps a map feature
+onMapCameraChange(frequency:_:),non-rendering,camera callback
+webViewBackForwardNavigationGestures(_:),non-rendering,gesture behaviour
+webViewElementFullscreenBehavior(_:),non-rendering,behaviour when page content requests fullscreen
+webViewLinkPreviews(_:),non-rendering,long-press link preview behaviour
+webViewMagnificationGestures(_:),non-rendering,gesture behaviour
+webViewOnScrollGeometryChange(for:of:action:),non-rendering,scroll callback
+webViewScrollInputBehavior(_:for:),non-rendering,input behaviour
+webViewTextSelection(_:),non-rendering,selection behaviour
+AsyncShareablePassConfiguration,needs-account-or-hardware,needs PKShareablePassMetadata from a provisioned pass issuer
+CameraView,needs-account-or-hardware,camera
+DeviceActivityReport,needs-account-or-hardware,Family Controls entitlement and Screen Time authorization
+DevicePicker,needs-account-or-hardware,DeviceDiscoveryUI needs its entitlement and a nearby networked device
+FamilyActivityPicker,needs-account-or-hardware,Family Controls entitlement and authorization
+SubscriptionView,structural,subscribes a view to a Combine publisher; draws nothing
