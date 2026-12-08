@@ -224,3 +224,35 @@ scored, when this was written. The Captain's gate for it:
 
 If either fails, the change is fixed forward and reported. The icon-glyph change (28448fbd) isn't
 in this batch.
+
+## Fourth batch result
+
+All 40 BlueWallet runs finished, and none met the exclusion rule. Run `rne29` (before3) sent
+3 export requests instead of 17, so its replay ends 14.5 s in, during the add-wallet steps, and
+it has frames only on `wallets`. The rules don't drop it. Each screen's arm median uses the
+runs with frames on that screen, so six before3 screen medians use 19 runs. Dropping `rne29`
+leaves every effect below unchanged, because `wallets` is never the median screen.
+
+| Rule | Effect (after3 − before3) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| BlueWallet text recall | +0.902 | [+0.895, +0.909] | lower > 0 | pass |
+| BlueWallet screen agreement | +0.94 | [+0.917, +0.962] | lower > 0 | pass |
+| BlueWallet per-screen pixel diff | +0.417 pp | [+0.394, +0.442] | upper ≤ +1.0 | pass |
+| BlueWallet main-thread share | +0.154 pp | [+0.118, +0.207] | upper ≤ +0.5 | pass |
+| Pooled Ignite + BlueWallet pixel diff | +0.279 pp | [+0.180, +0.334] | upper < 0 | **fail** |
+
+BlueWallet's whole-run pixel diff is +0.064 pp [−0.358, +1.105]. Its per-screen differences are
+`wallets` −0.01, `settings` +0.22, `network` +0.22, `language` +0.42, `about` +0.63, `currency`
++0.71 and `license` +2.11. Ignite's per-screen effect is +0.179 pp [−0.363, +0.224]: `podcasts`
+−2.40, `welcome` −1.71, `debug` −0.32, `showroom` +0.18, `drawer` +0.34, `login` +0.38 and
+`community` +2.09.
+
+The third amendment's rules all pass. The fourth amendment's pooled gate fails, so the change
+stays merged and is fixed forward. On `license`, after3 draws every line at its frame in the
+wire colour `#0c2550`, and before3 draws none. Text that lands near its glyphs but not on them
+mismatches more pixels than absent text. The scoring viewer renders in Linux Chrome, which lacks
+SF Pro and falls back to Inter, and its glyphs have about 20 % less ink than the device's.
+
+Joplin and Pixy, three runs per arm, decide nothing. Text recall (median) went from 0 to 1.0 on
+Joplin and from 0 to 0.878 on Pixy. Screen agreement went from 0.08 to 0.648 on Joplin and from
+0.073 to 0.808 on Pixy.
