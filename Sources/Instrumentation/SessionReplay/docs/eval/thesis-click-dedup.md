@@ -36,3 +36,25 @@ Adopt the change if:
 ## Expected answer
 
 Exact click counts as above; touch counts equal; fidelity within noise, since sampling and coordinates are unchanged.
+
+## Result
+
+Every rule passes; adopt. 22 runs scored (old-on 4, new-on 6, old-off 6, new-off 6; aborted partial runs dd04,
+dd05 and dd06 excluded), 10 scripted taps per run.
+
+| Check | old-on | new-on | old-off | new-off |
+| --- | --- | --- | --- | --- |
+| Clicks per run | 22 (11 Interaction + 11 replay) | 11 Interaction | 11 replay | 11 replay |
+| Click pairs under 300 ms | 11 | 0 | 0 | 0 |
+| `tch` down / up per run, median | 20 / 20 | 20 / 20 | 20 / 20 | 20 / 20 |
+
+Fidelity, new-off minus old-off (and new-on minus old-on for reference), medians over runs with 95 % bootstrap CIs
+(seed 47900):
+
+| Metric | new-off − old-off | new-on − old-on |
+| --- | --- | --- |
+| `pixel_diff_still` | +0.00 pp [−0.01, +0.01] | −0.01 pp [−0.07, +0.01] |
+| `pixel_diff_motion` | −0.18 pp [−0.45, +0.32] | +0.17 pp [−0.39, +0.64] |
+| lag p50 | +13 ms [−27, +68] | +5 ms [−14, +32] |
+
+The expected answer held. The on-arm motion CI reaches +0.64 pp with only 4 old-on runs; the rule is on the off arms.
