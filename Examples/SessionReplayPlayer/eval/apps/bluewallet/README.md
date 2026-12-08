@@ -40,7 +40,7 @@ flowchart LR
 - `revyl.yaml`
   - : The `replay` build profile for the checkout's `.revyl/config.yaml`.
 - `scenario-bluewallet.json`
-  - : `bluewallet-v1` for `drive/run.py`: 19 steps, about 75 s, 18 touch steps.
+  - : `bluewallet-v1` for `drive/run.py`: 19 steps, about 88 s with the flush wait, 18 touch steps.
 - `screens-bluewallet.json`
   - : Screen anchors for `score_run.py`, from the app's `loc/en.json`.
 
@@ -64,7 +64,9 @@ Do Not Track setting, so neither the native nor the JavaScript side starts Bugsn
 
 ## Scenario
 
-`bluewallet-v1` starts on the empty Wallets screen of a fresh install, opens the Add Wallet sheet,
+`bluewallet-v1` waits 12 s for the empty Wallets screen of a fresh install (cold launch took 4 s
+alone and 7 to 8 s with three sessions in parallel, when a 6 s wait let the first tap hit the
+splash screen), then opens the Add Wallet sheet,
 types a wallet name on the system keyboard and closes the sheet without
 creating a wallet. It then pushes Settings and, from there, Currency (a long list with the
 large title collapsing into the bar and a bottom search bar; two scrolls), Language (one scroll,

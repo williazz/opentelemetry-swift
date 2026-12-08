@@ -3,7 +3,7 @@
  "flush_wait": 8,
  "launch_env": ["donottrack=1"],
  "steps": [
-  {"name": "wallets loads", "action": "wait", "screen": "wallets", "wait": 6},
+  {"name": "wallets loads", "action": "wait", "screen": "wallets", "wait": 12},
   {"name": "open add wallet", "action": "tap", "x": 342, "y": 84, "screen": "add-wallet", "wait": 3},
   {"name": "type wallet name", "action": "type", "x": 220, "y": 216, "text": "Replay wallet", "screen": "add-wallet", "wait": 3},
   {"name": "close add wallet", "action": "tap", "x": 41, "y": 104, "screen": "wallets", "wait": 3},
