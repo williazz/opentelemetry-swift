@@ -1,6 +1,6 @@
 # Wonderous
 
-**Wonderous** ([gskinnerTeam/flutter-wonderous-app](https://github.com/gskinnerTeam/flutter-wonderous-app)), the Flutter architecture in the replay-gap experiment, is gskinner's animation-heavy Flutter showcase app. Its patch adds `SessionReplay` to the native Runner so `drive/run.py` can drive it unchanged.
+**Wonderous** ([gskinnerTeam/flutter-wonderous-app](https://github.com/gskinnerTeam/flutter-wonderous-app)), the Flutter architecture in the replay-gap experiment, is gskinner's animation-heavy Flutter showcase app. Its patch adds `SessionReplay` to the native Runner and the `opentelemetry_session_replay` Flutter plugin to the app, so replay draws Flutter's widgets instead of one placeholder, and `drive/run.py` can drive it unchanged.
 
 ```mermaid
 flowchart LR
@@ -15,11 +15,11 @@ flowchart LR
 ## Files
 
 - `pin.json`
-  - : The app repository and commit, the architecture, the SDK revision and the Flutter version.
+  - : The app repository and commit, the architecture, the SDK revision, the Flutter plugin's revision and the Flutter version.
 - `sdk.patch`
-  - : `git diff` against the pinned commit: adds `ios/Runner/Telemetry.swift`, calls `Telemetry.start()` from `AppDelegate`'s `willFinishLaunchingWithOptions`, and adds `williazz/opentelemetry-swift` to `Runner.xcodeproj` pinned by revision, with products `OpenTelemetryApi`, `OpenTelemetrySdk`, `OpenTelemetryProtocolExporterHTTP`, `Sessions` and `SessionReplay`.
+  - : `git diff` against the pinned commit: adds `ios/Runner/Telemetry.swift`, calls `Telemetry.start()` from `AppDelegate`'s `willFinishLaunchingWithOptions`, and adds `williazz/opentelemetry-swift` to `Runner.xcodeproj` pinned by revision, with products `OpenTelemetryApi`, `OpenTelemetrySdk`, `OpenTelemetryProtocolExporterHTTP`, `Sessions` and `SessionReplay`. It adds the plugin to `pubspec.yaml` as a git dependency at `plugin_revision`, whose own `Package.swift` pins the same SDK revision, and `lib/replay_eval.dart`, which `main.dart` calls after `runApp`. `ReplayEval.start` reads `SESSION_REPLAY` and `SESSION_REPLAY_FLUTTER` from native over the `otel.eval` channel, starts Flutter capture unless either is `off`, and reports frame build and raster times every 5 seconds as `eval.flutter.frames` log records.
 - `apply.sh <app-dir> [<sdk-revision>]`
-  - : Checks out the pinned commit in `<app-dir>`, applies the patch and sets the package revision, the only place the app names it. The revision defaults to `pin.json`'s. Running it again resets the checkout to the same state; it keeps `.revyl/`.
+  - : Checks out the pinned commit in `<app-dir>`, applies the patch and sets the Runner's package revision. A different `<sdk-revision>` must match the plugin's `Package.swift` pin, or SwiftPM resolves two revisions of one package and fails. The revision defaults to `pin.json`'s. Running it again resets the checkout to the same state; it keeps `.revyl/`.
 - `revyl.yaml`
   - : The build profile for the checkout's `.revyl/config.yaml`.
 - `scenario-wonderous.json`, `screens-wonderous.json`
@@ -45,6 +45,6 @@ Revyl's iOS images have no Flutter SDK, so the profile installs Flutter 3.47.1 (
 
 ### Known gaps
 
-Flutter draws every screen into one `CAMetalLayer` in `FlutterView`, with no UIKit view tree below it. Each replay snapshot is a single full-screen placeholder (`k: "p"`, `lb: "metal"`), every record's screen is `FlutterViewController`, and mutations carry only touch samples. So text recall, box precision and screen agreement are 0, layout IoU has no replay box to score, and edge SSIM is high only because a blank replay matches the recording's sparse edge maps. Touches and taps are recorded, so alignment works.
+Flutter draws every screen into one `CAMetalLayer` in `FlutterView`, with no UIKit view tree below it. Without the plugin (`SESSION_REPLAY_FLUTTER=off`), each replay snapshot is a single full-screen placeholder (`k: "p"`, `lb: "metal"`) and every record's screen is `FlutterViewController`. With it, the Dart walker sends wireframes for text, shapes and images, and the UIKit walk draws them in place of the placeholder. The walker draws what a widget declares, so shaders, custom painters and clipped paths become their bounding boxes, and images are read back at 96 px at most, 4 per walk, only when `privacy.images` is `.content`.
 
 The photos tab has no text, so `screens-wonderous.json` never classifies it. The artifact carousel's swipe lands on a different artifact than the one it starts on; screen anchors use the artifact page's field names, not its title.
