@@ -1,5 +1,5 @@
 diff --git a/packages/mobile/ios/StandardNotes.xcodeproj/project.pbxproj b/packages/mobile/ios/StandardNotes.xcodeproj/project.pbxproj
-index a831cf7..b77b52d 100644
+index a831cf7..69ac7a0 100644
 --- a/packages/mobile/ios/StandardNotes.xcodeproj/project.pbxproj
 +++ b/packages/mobile/ios/StandardNotes.xcodeproj/project.pbxproj
 @@ -7,6 +7,12 @@
@@ -86,7 +86,7 @@ index a831cf7..b77b52d 100644
 +			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
 +			requirement = {
 +				kind = revision;
-+				revision = a164e4db89026047dc84445ba7ec92028819671c;
++				revision = b69e97f652c42f2077120d1de0aebc9155d940bb;
 +			};
 +		};
 +/* End XCRemoteSwiftPackageReference section */

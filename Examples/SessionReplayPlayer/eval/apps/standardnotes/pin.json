@@ -7,6 +7,6 @@
  "architecture": "React Native 0.78 (New Architecture), Yarn 3 monorepo, CocoaPods; Obj-C++ AppDelegate (RCTAppDelegate, no SceneDelegate); the whole notes UI is the Standard Notes web app (React, packages/web) in a react-native-webview WKWebView, RN draws only the launch shell and native modals",
  "app_store_url": "https://apps.apple.com/us/app/standard-notes/id1285392450",
  "license": {"spdx": "AGPL-3.0-only", "url": "https://github.com/standardnotes/app/blob/f64d5a4a1991d0e5d1c326c6131673ab4b72684c/LICENSE"},
- "sdk_revision": "a164e4db89026047dc84445ba7ec92028819671c",
+ "sdk_revision": "b69e97f652c42f2077120d1de0aebc9155d940bb",
  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
 }
