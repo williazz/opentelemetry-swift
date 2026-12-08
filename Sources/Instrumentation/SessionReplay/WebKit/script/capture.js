@@ -91,7 +91,29 @@ function install() {
     post(events);
   }
 
+  let safeArea = null;
+  function emitSafeArea(always) {
+    if (!stopRecording) return;
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.documentElement.appendChild(probe);
+    const style = getComputedStyle(probe);
+    const insets = {
+      top: parseFloat(style.paddingTop) || 0,
+      right: parseFloat(style.paddingRight) || 0,
+      bottom: parseFloat(style.paddingBottom) || 0,
+      left: parseFloat(style.paddingLeft) || 0,
+    };
+    probe.remove();
+    const key = JSON.stringify(insets);
+    if (!always && key === safeArea) return;
+    safeArea = key;
+    record.addCustomEvent("otel.safe-area", insets);
+  }
+
   function emit(event) {
+    if (event.type === 2) setTimeout(() => emitSafeArea(true), 0);
     buffer.push(event);
     if (event.type === 2 || buffer.length >= config.maximumBatchEvents) flush();
     else if (flushTimer === null) flushTimer = setTimeout(flush, config.flushMs);
@@ -144,6 +166,7 @@ function install() {
   start();
   if (emitsHere) {
     addEventListener("pagehide", flush);
+    addEventListener("resize", () => emitSafeArea(false));
     addEventListener("pageshow", (event) => {
       if (event.persisted) window.__otelSessionReplayWeb.checkout();
     });
