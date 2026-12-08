@@ -43,10 +43,11 @@ and every app in the same way.
 
 One stacked round covers fixes 3, 4 and 5 together.
 
-- **Base:** SDK 71ae9c3f (`dev/session-replay` with fixes 1 and 2). Viewer 1acf9728
-  (`dev/session-replay-viewer`).
+- **Base:** SDK c56841cc, the `dev/session-replay` head: fixes 1 and 2 at 71ae9c3f plus the
+  data and privacy latency merge. Viewer 1acf9728 (`dev/session-replay-viewer`).
 - **New:** SDK at this amendment's commit on `dev/session-replay-fix-label-background`. That is
-  dd5c2688, fixes 3, 4 and 5 merged with 71ae9c3f, plus this file. Viewer 9d5064f9
+  fixes 3, 4 and 5 merged with c56841cc, plus this file. Its source differs from the base only by
+  fixes 3–5. Viewer 9d5064f9
   (`dev/session-replay-viewer-stack345`): 1acf9728 with the text-fit and label-fill viewer changes.
 - **Apps:** Wikipedia, Swiftfin and Pocket Casts, 20 runs per arm, arms interleaved, seed 51695.
   Run names are fresh (`g345*`).
