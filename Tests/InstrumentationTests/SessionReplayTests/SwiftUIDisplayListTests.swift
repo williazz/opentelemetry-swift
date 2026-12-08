@@ -207,6 +207,28 @@
     }
 
     @MainActor
+    func testATemplateImageInAScrollViewIsCapturedBesideAnImageOutsideIt() throws {
+      let host = UIHostingController(rootView: VStack {
+        ScrollView {
+          Image(uiImage: Self.bitmap()).renderingMode(.template).resizable().scaledToFit()
+            .frame(height: 24).frame(maxWidth: .infinity).foregroundStyle(.white)
+        }
+        Image(uiImage: Self.bitmap()).resizable().frame(width: 200, height: 60)
+      }.background(Color.black))
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 2)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let heights = capture.wireframes.map(\.wireframe).filter { $0.kind == .image }.map(\.frame.height).sorted()
+      XCTAssertEqual(heights, [24, 60])
+    }
+
+    @MainActor
     func testTextRecordsTheGenericFamilyOfItsFont() throws {
       let host = UIHostingController(rootView: VStack {
         Text("Georgia").font(.custom("Georgia", size: 28))
