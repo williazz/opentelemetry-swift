@@ -112,4 +112,30 @@ describe("renderAt", () => {
     expect(oneLineWidth).toBeGreaterThan(100);
     expect(ink.bottom).toBeLessThanOrEqual(10 + 44);
   });
+
+  it("draws text in the generic family its record hints, and in the default family without a hint", () => {
+    const fontsFor = (ff?: "serif" | "mono" | "rounded") => {
+      const records: ReplayRecord[] = [{
+        kind: "snapshot",
+        timeMs: 1000,
+        sessionId: "s",
+        sequence: 0,
+        body: { v: 1, ts: 1000, vp: [240, 60, 1], wf: [{ id: 1, k: "t", f: [0, 0, 240, 60], t: { v: "Wikipedia", s: 20, ...(ff && { ff }) } }] },
+      }];
+      const ctx = createCanvas(240, 60).getContext("2d");
+      const fonts: string[] = [];
+      const recording = new Proxy(ctx, {
+        get: (target, key) => { const value = Reflect.get(target, key); return typeof value === "function" ? value.bind(target) : value; },
+        set: (target, key, value) => { if (key === "font") fonts.push(value); return Reflect.set(target, key, value); },
+      });
+      renderAt(recording as never, buildTimeline(records), 1000);
+      return fonts;
+    };
+
+    expect(fontsFor("serif").every((f) => f.includes("ui-serif"))).toBe(true);
+    expect(fontsFor("mono").every((f) => f.includes("ui-monospace"))).toBe(true);
+    expect(fontsFor("rounded").every((f) => f.includes("ui-rounded"))).toBe(true);
+    expect(fontsFor().some((f) => /ui-(serif|monospace|rounded)/.test(f))).toBe(false);
+    expect(fontsFor().length).toBeGreaterThan(0);
+  });
 });

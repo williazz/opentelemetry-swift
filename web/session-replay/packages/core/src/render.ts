@@ -30,6 +30,15 @@ export interface RenderOptions {
 export const DEFAULT_TOUCH_MS = 700;
 
 const FONT = '-apple-system, "SF Pro Text", "Helvetica Neue", Inter, Helvetica, Arial, sans-serif';
+const FAMILIES: Record<NonNullable<WireframeText["ff"]>, string> = {
+  serif: 'ui-serif, "New York", Georgia, "Times New Roman", serif',
+  mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+  rounded: `ui-rounded, "SF Pro Rounded", ${FONT}`,
+};
+
+function font(t: WireframeText, size: number): string {
+  return `${t.b ? "600 " : ""}${size}px ${(t.ff && FAMILIES[t.ff]) || FONT}`;
+}
 
 /** Converts `RRGGBB` or `RRGGBBAA` hex into a CSS colour. */
 export function cssColor(color: string | undefined, fallback = "transparent"): string {
@@ -82,7 +91,7 @@ function wrap(ctx: Canvas2D, text: string, width: number): string[] {
 function drawText(ctx: Canvas2D, wf: Wireframe, x: number, y: number, w: number, h: number): void {
   const t = wf.t!;
   const size = t.s || 17;
-  ctx.font = `${t.b ? "600 " : ""}${size}px ${FONT}`;
+  ctx.font = font(t, size);
   ctx.textBaseline = "middle";
   const lineHeight = size * 1.2;
   if (t.v === undefined) {
@@ -104,7 +113,7 @@ function drawText(ctx: Canvas2D, wf: Wireframe, x: number, y: number, w: number,
   ctx.textAlign = t.a === "c" ? "center" : t.a === "r" ? "right" : "left";
   const anchor = t.a === "c" ? x + w / 2 : t.a === "r" ? x + w : x;
   const layout = fitText(ctx, t, size, w, h);
-  ctx.font = `${t.b ? "600 " : ""}${layout.size}px ${FONT}`;
+  ctx.font = font(t, layout.size);
   const top = t.top ? y + TOP_INSET : y + (h - layout.lines.length * layout.lineHeight) / 2;
   layout.lines.forEach((line, i) => ctx.fillText(line, anchor, top + layout.lineHeight * (i + 0.5)));
 }
@@ -113,7 +122,7 @@ const TOP_INSET = 8;
 const MIN_FONT_SCALE = 0.6;
 
 function layoutText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: number): { lines: string[]; size: number; lineHeight: number } {
-  ctx.font = `${t.b ? "600 " : ""}${size}px ${FONT}`;
+  ctx.font = font(t, size);
   const lineHeight = size * 1.2;
   const maxLines = t.ln === undefined ? 1 : t.ln;
   const oneLine = String(t.v).replace(/\n/g, " ");
