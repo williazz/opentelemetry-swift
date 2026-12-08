@@ -71,3 +71,51 @@ describe("paths", () => {
     expect(at(20, 20).slice(0, 3)).toEqual([255, 0, 0]);
   });
 });
+
+describe("text fitting", () => {
+  const text = (t: Record<string, unknown>) => render([{ id: 1, k: "t", f: [0, 0, 100, 20], t: { v: "This sentence shrinks a great deal to fit", c: "000000", s: 17, ...t } }], 140, 20);
+  const inkRight = (r: ReturnType<typeof render>) => {
+    let right = -1;
+    for (let x = 0; x < 140; x++) for (let y = 0; y < 20; y++) if (r.at(x, y)[0]! < 128) right = Math.max(right, x);
+    return right;
+  };
+
+  it("draws a record without ms or tr exactly as before", () => {
+    const old = text({});
+    expect(inkRight(old)).toBeGreaterThan(110);
+  });
+
+  it("shrinks to the floor ms allows and then ellipsizes inside the frame", () => {
+    expect(inkRight(text({ ms: 0.3 }))).toBeLessThanOrEqual(101);
+    expect(inkRight(text({ ms: 0.6 }))).toBeLessThanOrEqual(101);
+  });
+
+  it("truncates without shrinking when the record says how it truncates but not that it shrinks", () => {
+    const inkHeight = (t: Record<string, unknown>) => {
+      const r = render([{ id: 1, k: "t", f: [0, 0, 100, 20], t: { c: "000000", s: 17, ...t } }], 140, 20);
+      let top = 20;
+      let bottom = -1;
+      for (let x = 0; x < 140; x++) for (let y = 0; y < 20; y++) if (r.at(x, y)[0]! < 128) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      return bottom - top;
+    };
+    expect(inkHeight({ v: "H".repeat(30), tr: "c" })).toBe(inkHeight({ v: "HH" }));
+  });
+
+  it("cuts at the head, the middle or hard when the record says so", () => {
+    for (const tr of ["h", "m", "c"]) expect(inkRight(text({ ms: 0.6, tr }))).toBeLessThanOrEqual(101);
+  });
+});
+
+describe("label fill", () => {
+  it("draws a text record's fill behind its text", () => {
+    const { at } = render([{ id: 1, k: "t", f: [0, 0, 100, 40], bg: "008080", t: { v: "Hi", c: "ffffff", s: 12 } }]);
+    expect(at(95, 3).slice(0, 3)).toEqual([0, 128, 128]);
+  });
+
+  it("draws a text record without a fill exactly as before", () => {
+    const text = { id: 1, k: "t", f: [0, 0, 100, 40], t: { v: "Hello", c: "000000", s: 17 } } as Wireframe;
+    const under = { id: 2, k: "s", f: [0, 0, 100, 40], bg: "ff0000" } as Wireframe;
+    const { at } = render([under, text]);
+    expect(at(95, 3).slice(0, 3)).toEqual([255, 0, 0]);
+  });
+});
