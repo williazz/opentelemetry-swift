@@ -114,10 +114,18 @@ public struct ReplayText: Equatable, Sendable {
   public var family: Family?
   /// Stretches drawn in another colour than `color`; empty when the text is one colour or masked.
   public var colorRuns: [ColorRun]
+  /// How far the app may shrink the font to fit the frame, 0...1; `nil` when it never shrinks.
+  public var minimumScaleFactor: Double?
+  /// Where text that still overflows is cut; `nil` for the default, an ellipsis at the end.
+  public var truncation: Truncation?
+
+  public enum Truncation: String, Sendable {
+    case head = "h", middle = "m", tail = "t", clip = "c"
+  }
 
   public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
               isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
-              family: Family? = nil, colorRuns: [ColorRun] = []) {
+              family: Family? = nil, colorRuns: [ColorRun] = [], minimumScaleFactor: Double? = nil, truncation: Truncation? = nil) {
     self.value = value
     self.maskedLength = maskedLength
     self.color = color
@@ -128,6 +136,8 @@ public struct ReplayText: Equatable, Sendable {
     self.maximumLines = max(0, maximumLines)
     self.family = family
     self.colorRuns = colorRuns
+    self.minimumScaleFactor = minimumScaleFactor.flatMap { $0 > 0 && $0 < 1 ? $0 : nil }
+    self.truncation = truncation == .tail ? nil : truncation
   }
 }
 
