@@ -114,11 +114,10 @@ function drawText(ctx: Canvas2D, wf: Wireframe, x: number, y: number, w: number,
   const anchor = t.a === "c" ? x + w / 2 : t.a === "r" ? x + w : x;
   const layout = fitText(ctx, t, size, w, h);
   ctx.font = font(t, layout.size);
-  const top = t.top ? y + TOP_INSET : y + (h - layout.lines.length * layout.lineHeight) / 2;
+  const top = t.top ? y : y + (h - layout.lines.length * layout.lineHeight) / 2;
   layout.lines.forEach((line, i) => ctx.fillText(line, anchor, top + layout.lineHeight * (i + 0.5)));
 }
 
-const TOP_INSET = 8;
 const MIN_FONT_SCALE = 0.6;
 
 function layoutText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: number): { lines: string[]; size: number; lineHeight: number } {
@@ -140,7 +139,7 @@ function layoutText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h:
  */
 function fitText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: number): { lines: string[]; size: number; lineHeight: number } {
   const overflows = (layout: { lines: string[]; size: number; lineHeight: number }) =>
-    (t.top ? TOP_INSET : 0) + layout.lines.length * layout.lineHeight > h + layout.size * 0.3 ||
+    layout.lines.length * layout.lineHeight > h + layout.size * 0.3 ||
     layout.lines.some((line) => ctx.measureText(line).width > w + 1);
   let layout = layoutText(ctx, t, size, w, h);
   while (overflows(layout) && layout.size * 0.92 >= size * MIN_FONT_SCALE) layout = layoutText(ctx, t, layout.size * 0.92, w, h);

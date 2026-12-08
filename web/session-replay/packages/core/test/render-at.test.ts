@@ -113,6 +113,39 @@ describe("renderAt", () => {
     expect(ink.bottom).toBeLessThanOrEqual(10 + 44);
   });
 
+  it("draws top-aligned text from its frame's top at its own size when its lines fill the frame", () => {
+    const records: ReplayRecord[] = [{
+      kind: "snapshot",
+      timeMs: 1000,
+      sessionId: "s",
+      sequence: 0,
+      body: {
+        v: 1,
+        ts: 1000,
+        vp: [400, 200, 1],
+        wf: [
+          { id: 1, k: "s", f: [0, 0, 400, 200], bg: "ffffff" },
+          { id: 2, k: "t", f: [20, 40, 360, 77], t: { v: "We\nbelieve\nthat\nyou", c: "000000", s: 16, top: 1, ln: 0 } },
+        ],
+      },
+    }];
+    const ctx = createCanvas(400, 200).getContext("2d");
+    const fonts: string[] = [];
+    const recording = new Proxy(ctx, {
+      get: (target, key) => { const value = Reflect.get(target, key); return typeof value === "function" ? value.bind(target) : value; },
+      set: (target, key, value) => { if (key === "font") fonts.push(value); return Reflect.set(target, key, value); },
+    });
+
+    renderAt(recording as never, buildTimeline(records), 1000);
+
+    const data = ctx.getImageData(0, 0, 400, 200).data;
+    let firstInkRow = -1;
+    for (let i = 0; i < data.length && firstInkRow < 0; i += 4) if (data[i]! < 128) firstInkRow = Math.floor(i / 4 / 400);
+    expect(fonts.at(-1)).toMatch(/^16px /);
+    expect(firstInkRow).toBeGreaterThanOrEqual(40);
+    expect(firstInkRow).toBeLessThan(40 + 8);
+  });
+
   it("draws text in the generic family its record hints, and in the default family without a hint", () => {
     const fontsFor = (ff?: "serif" | "mono" | "rounded") => {
       const records: ReplayRecord[] = [{
