@@ -16,6 +16,7 @@ export interface WebViewOverlayFrame {
   zIndex?: (layer: number) => number;
 }
 
+const FULL_SNAPSHOT = 2;
 const META = 4;
 const INCREMENTAL = 3;
 const SCROLL = 3;
@@ -165,9 +166,9 @@ export class WebViewOverlay {
   }
 
   /**
-   * rrweb samples scroll offsets every 100 ms and applies the latest, so a fling plays as jumps. Between two samples
-   * of one movement this sets the offset in between, and shows a pull past the top, which a document can't scroll
-   * to, as the page moving down.
+   * Sets every recorded scroll offset itself. rrweb samples offsets every 100 ms and applies the latest, so a fling
+   * plays as jumps; between two samples of one movement this sets the offset in between, and shows a pull past the
+   * top, which a document can't scroll to, as the page moving down.
    */
   #scroll(view: View, timeMs: number): void {
     const replayer = view.replayer!;
@@ -201,18 +202,31 @@ export class WebViewOverlay {
 
 function scrollTracks(events: readonly { type: number; timestamp: number; data?: unknown }[]): Map<number, ScrollTrack> {
   const tracks = new Map<number, ScrollTrack>();
+  const push = (id: number, sample: [number, number, number]) => {
+    let track = tracks.get(id);
+    if (!track) tracks.set(id, (track = []));
+    track.push(sample);
+  };
   for (const event of events) {
+    if (event.type === FULL_SNAPSHOT) {
+      const data = event.data as { node?: { id?: number }; initialOffset?: { left?: number; top?: number } } | undefined;
+      const id = data?.node?.id;
+      if (typeof id === "number") push(id, [event.timestamp, data?.initialOffset?.left ?? 0, data?.initialOffset?.top ?? 0]);
+      continue;
+    }
     if (event.type !== INCREMENTAL) continue;
     const data = event.data as { source?: number; id?: number; x?: number; y?: number } | undefined;
     if (data?.source !== SCROLL || typeof data.id !== "number" || typeof data.x !== "number" || typeof data.y !== "number") continue;
-    let track = tracks.get(data.id);
-    if (!track) tracks.set(data.id, (track = []));
-    track.push([event.timestamp, data.x, data.y]);
+    push(data.id, [event.timestamp, data.x, data.y]);
   }
   return tracks;
 }
 
-/** The interpolated offset at `timeMs` when it falls inside one movement, or `undefined` to keep rrweb's. */
+/**
+ * The recorded offset at `timeMs`, interpolated when it falls inside one movement, or `undefined` before the first
+ * sample. rrweb's own offset is not kept: seeking forward from an earlier pause can leave a document scrolled where
+ * the recording never was.
+ */
 function scrollAt(track: ScrollTrack, timeMs: number): [number, number] | undefined {
   let lo = 0;
   let hi = track.length;
@@ -224,7 +238,7 @@ function scrollAt(track: ScrollTrack, timeMs: number): [number, number] | undefi
   const before = track[lo - 1];
   const after = track[lo];
   if (!before) return undefined;
-  if (!after || after[0] - before[0] > SCROLL_GAP_MS) return before[2] < 0 ? [before[1], before[2]] : undefined;
+  if (!after || after[0] - before[0] > SCROLL_GAP_MS) return [before[1], before[2]];
   const p = (timeMs - before[0]) / (after[0] - before[0]);
   return [before[1] + (after[1] - before[1]) * p, before[2] + (after[2] - before[2]) * p];
 }

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-/** rrweb's packages ship no license file; this is the repository's, at tag rrweb@2.4.0 (ef26d1ee). */
+/** rrweb's packages ship no license file; this is the repository's, at tag rrweb@2.4.0 (f992c038). */
 const RRWEB_LICENSE = new URL("rrweb-LICENSE.txt", import.meta.url);
 
 /** The directory of `name` as `fromRoot`'s package resolves it, or null when it isn't installed. */

@@ -2,7 +2,7 @@
 
 **Experimental**
 
-**`@otel-session-replay/web`** plays the pages an iOS app recorded inside its web views, the `session.replay.web` records, over the replay viewer's canvas. Each page is a stock [`@rrweb/replay`](https://github.com/rrweb-io/rrweb/tree/ef26d1eefe2dc8a8def4cc29de861da2ecfa716f/packages/replay) 2.4.0 `Replayer`, seeked to the viewer's clock on every draw and placed, clipped and scaled to the web view's placeholder wireframe.
+**`@otel-session-replay/web`** plays the pages an iOS app recorded inside its web views, the `session.replay.web` records, over the replay viewer's canvas. Each page is a stock [`@rrweb/replay`](https://github.com/rrweb-io/rrweb/tree/f992c038f96f9321c03ba6ae1b256a8a6cd238ee/packages/replay) 2.4.0 `Replayer`, seeked to the viewer's clock on every draw and placed, clipped and scaled to the web view's placeholder wireframe.
 
 ```mermaid
 flowchart LR
@@ -36,14 +36,14 @@ The overlay never runs rrweb's own timer. On every draw it calls `Replayer.pause
 
 ### What it adds to rrweb
 
-- **Scroll.** rrweb samples a scroll offset every 100 ms and jumps to the latest. Between two samples of one movement, under 400 ms apart, the overlay sets the offset in between; a pull past the top, which a document can't scroll to, moves the page down instead, as iOS's bounce does.
+- **Scroll.** The overlay sets every recorded scroll offset itself, from the scroll events and each full snapshot's initial offset. rrweb's own can be wrong: seeking forward from an earlier pause left MDN's document about 650 px down in 10 of 10 benchmark runs. rrweb samples offsets every 100 ms; between two samples of one movement, under 400 ms apart, the overlay sets the offset in between, and a pull past the top, which a document can't scroll to, moves the page down instead, as iOS's bounce does.
 - **Background.** The box behind the page takes the page's body or root background colour, as WebKit paints it under overscroll.
 - **Chrome.** The iframe has no border and rrweb's mouse cursor is hidden.
 - **Insets.** The page starts below the web view's top content inset and is scaled so its CSS width fills the web view's width between the side insets.
 
 ### Fork or not
 
-This package uses `@rrweb/replay` 2.4.0 unmodified, as an npm dependency bundled into `otel-session-replay-web.js`, with every bundled package's license in [`embed/THIRD_PARTY_NOTICES.md`](../../embed/THIRD_PARTY_NOTICES.md). Everything the embedded view needs (clock, placement, scroll, background) sits outside rrweb, so there is no fork and no patch list. Fork rrweb as `williazz/rrweb` only when a fix has to change the replayer itself; keep its patches in a `PATCHES.md` there, one commit per patch.
+This package uses `@rrweb/replay` 2.4.0 unmodified, as an npm dependency bundled into `otel-session-replay-web.js`, with every bundled package's license in [`embed/THIRD_PARTY_NOTICES.md`](../../embed/THIRD_PARTY_NOTICES.md). Everything the embedded view needs (clock, placement, scroll, background) sits outside rrweb, so the replayer has no fork and no patches. The recorder in the SDK takes one build-time patch, listed in [`PATCHES.md`](../../../../Sources/Instrumentation/SessionReplay/WebKit/script/PATCHES.md) beside its build. Patch rrweb the same way, as an exact-match replacement applied while bundling, before forking it; fork it as `williazz/rrweb` only when patches stop being small.
 
 ### Limits
 
@@ -55,5 +55,5 @@ This package uses `@rrweb/replay` 2.4.0 unmodified, as an npm dependency bundled
 
 | Part | Source |
 | --- | --- |
-| Events | [rrweb event types](https://github.com/rrweb-io/rrweb/blob/ef26d1eefe2dc8a8def4cc29de861da2ecfa716f/packages/types/src/index.ts), version 2.4.0 |
+| Events | [rrweb event types](https://github.com/rrweb-io/rrweb/blob/f992c038f96f9321c03ba6ae1b256a8a6cd238ee/packages/types/src/index.ts), version 2.4.0 |
 | `session.replay.web` | [SessionReplay README](../../../../Sources/Instrumentation/SessionReplay/README.md#events) |
