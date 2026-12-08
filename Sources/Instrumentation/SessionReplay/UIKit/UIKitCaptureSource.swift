@@ -60,25 +60,30 @@
     /// Called on the first layer change after each walk, when `walksOnChange` is on.
     var onChange: (@MainActor () -> Void)?
 
-    /// Content drawn outside the app's view tree, by class name, and the label its placeholder gets.
-    private static let opaqueContent: [(name: String, label: String)] = [
-      ("WKWebView", "web"),
-      ("_UIRemoteView", "remote"),
-      ("SFSafariView", "web"),
-      ("MTKView", "metal"),
-      ("GLKView", "opengl"),
-      ("AVPlayerView", "video"),
-      ("SCNView", "scene"),
-      ("ARSCNView", "camera"),
-    ]
-    private let opaqueClasses: [(AnyClass, String)]
+    /// The views enclosing the layer being walked, so a surface without its own view can be
+    /// snapshotted through the nearest one.
+    private var viewStack: [UIView] = []
+    /// The frames of the map views enclosing the layer being walked. Their tile layers, and their
+    /// own views that fill them, are skipped, so only annotations and controls draw over the map.
+    private var mapFrames: [CGRect] = []
+    private var screenScale: CGFloat = 1
+    /// Surface snapshots by wireframe index, encoded at their own size.
+    private var surfaceImages: [Int: UIImage] = [:]
+    /// The last snapshot of each surface by wireframe id, and the ones taken or kept this walk.
+    private var lastSnapshots: [Int64: (time: TimeInterval, image: UIImage)] = [:]
+    private var keptSnapshots: [Int64: (time: TimeInterval, image: UIImage)] = [:]
+    /// The playback each video was last sent with, and this walk's.
+    private var lastVideos: [Int64: ReplayVideo] = [:]
+    private var keptVideos: [Int64: ReplayVideo] = [:]
+    /// How far a video's time may stray from where its last record's time and rate put it before
+    /// it is sent again.
+    private static let videoDriftMilliseconds: Double = 250
 
     init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
          clicks: @escaping @MainActor (ReplayClick) -> Void) {
       self.config = config
       self.touches = touches
       self.clicks = clicks
-      opaqueClasses = Self.opaqueContent.compactMap { entry in NSClassFromString(entry.name).map { ($0, entry.label) } }
       let center = NotificationCenter.default
       for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
         observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
@@ -183,6 +188,10 @@
       visited.removeAll(keepingCapacity: true)
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
+      surfaceImages.removeAll(keepingCapacity: true)
+      viewStack.removeAll(keepingCapacity: true)
+      mapFrames.removeAll(keepingCapacity: true)
+      screenScale = CGFloat(scale)
 
       for window in windows {
         if config.recordsTouches {
@@ -202,10 +211,19 @@
       var capture = ReplayCapture(viewport: viewport, screen: keyWindow.flatMap { Self.screenName(of: $0.rootViewController) },
                                   wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
       scrollSamples.removeAll(keepingCapacity: true)
-      if config.privacy.images == .content, !images.isEmpty {
+      lastSnapshots = keptSnapshots
+      keptSnapshots.removeAll(keepingCapacity: true)
+      lastVideos = keptVideos
+      keptVideos.removeAll(keepingCapacity: true)
+      if config.privacy.images == .content, !images.isEmpty || !surfaceImages.isEmpty {
         let images = images
+        let surfaceImages = surfaceImages
         let maximumDimension = config.maximumImageDimension
-        capture.finish = { wireframes in ReplayImageEncoder.resources(for: images, in: &wireframes, maximumDimension: maximumDimension) }
+        let maximumSurfaceDimension = config.maximumSurfaceDimension
+        capture.finish = { wireframes in
+          ReplayImageEncoder.resources(for: images, in: &wireframes, maximumDimension: maximumDimension) +
+            ReplayImageEncoder.resources(for: surfaceImages, in: &wireframes, maximumDimension: maximumSurfaceDimension)
+        }
       }
       return capture
     }
@@ -219,6 +237,8 @@
       if let view, view.isHidden || view.alpha <= 0.01 { return }
       let scoped = view.map(enterPrivacyScope) ?? false
       defer { if scoped { privacyScopes.removeLast() } }
+      if let view { viewStack.append(view) }
+      defer { if view != nil { viewStack.removeLast() } }
       let layer = modelLayer.presentation() ?? modelLayer
       let rootLayer = modelLayer.presentation() != nil ? (root.presentation() ?? root) : root
       var frame = layer.convert(layer.bounds, to: rootLayer)
@@ -247,18 +267,23 @@
         }
       }
 
+      var entersMap = false
+      defer { if entersMap { mapFrames.removeLast() } }
       if !visible.isNull, !visible.isEmpty {
         if let view, view.sessionReplayPrivacy == .hide {
           append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
                  background: ReplayColor(red: 230, green: 230, blue: 230), label: "hidden")
           return
         }
-        if let view, let label = opaqueLabel(for: view) {
-          append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
-                 background: ReplayColor(red: 230, green: 230, blue: 230), label: label)
-          return
-        }
-        if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
+        if let surface = ReplaySurfaces.surface(of: modelLayer, view: view) {
+          if !mapFrames.isEmpty, case .gpu = surface { return }
+          drawSurface(surface, layer: modelLayer, view: view, frame: frame, clip: clip, opacity: opacity)
+          guard surface == .map else { return }
+          mapFrames.append(frame)
+          entersMap = true
+        } else if let map = mapFrames.last, Self.overlap(of: map, with: frame) > 0.9 {
+          // A map's own backdrop, which would cover the map drawn under it.
+        } else if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
                  background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
         } else if let radius = Self.glassCornerRadius(of: modelLayer, frame: frame) {
@@ -339,10 +364,77 @@
       view is UITextField || view is UITextView
     }
 
-    private func opaqueLabel(for view: UIView) -> String? {
-      for (opaqueClass, label) in opaqueClasses where view.isKind(of: opaqueClass as AnyClass) { return label }
-      if view.layer is CAMetalLayer { return "metal" }
+    // MARK: - Surfaces
+
+    /// Draws a surface the view tree can't describe: a map with its camera, a video with its
+    /// playback, a rate-limited snapshot when opted in, or a labelled placeholder.
+    private func drawSurface(_ surface: ReplaySurface, layer: CALayer, view: UIView?, frame: CGRect, clip: CGRect, opacity: Double) {
+      let owner: AnyObject = view ?? layer
+      let id = identifier(of: owner) * 8 + 3
+      let override = privacyScopes.last?.override
+      let masked = override == .mask || override == .hide
+      var map: ReplayMapCamera?
+      var video: ReplayVideo?
+      if !masked {
+        if surface == .map, config.privacy.maps == .camera, let view { map = ReplaySurfaces.mapCamera(of: view) }
+        if surface == .video {
+          video = ReplaySurfaces.video(of: layer, frame: frame, includesURL: config.privacy.video == .source, now: Date())
+            .map { steadied($0, id: id) }
+        }
+      }
+      var snapshot: UIImage?
+      if map == nil, !masked, surface.snapshots, config.privacy.snapshotsSurfaces {
+        snapshot = surfaceSnapshot(id: id, layer: layer, view: view)
+      }
+      let index = append(snapshot == nil ? .placeholder : .image, id: id, frame: frame, clip: clip, opacity: opacity,
+                         background: surfaceBackground(layer: layer, view: view), label: surface.label, map: map, video: video)
+      if let index, let snapshot { surfaceImages[index] = snapshot }
+    }
+
+    /// The video as last sent while it plays on as that record said, so steady playback sends no
+    /// mutation each walk; `video` itself when anything else changed.
+    private func steadied(_ video: ReplayVideo, id: Int64) -> ReplayVideo {
+      var result = video
+      if let last = lastVideos[id], let lastTime = last.time, let lastAnchor = last.anchor, let time = video.time,
+         let anchor = video.anchor {
+        var comparable = last
+        comparable.time = video.time
+        comparable.anchor = video.anchor
+        let expected = Double(lastTime) + last.rate * Double(anchor - lastAnchor)
+        if comparable == video, abs(Double(time) - expected) < Self.videoDriftMilliseconds { result = last }
+      }
+      keptVideos[id] = result
+      return result
+    }
+
+    /// The surface's own opaque background, or its view's or nearest enclosing view's, which shows
+    /// before the first frame and around a letterboxed picture.
+    private func surfaceBackground(layer: CALayer, view: UIView?) -> ReplayColor? {
+      let candidates = [layer.backgroundColor, view?.backgroundColor?.cgColor, viewStack.last(where: { $0 !== view })?.backgroundColor?.cgColor]
+      for candidate in candidates {
+        if let color = candidate.flatMap(Self.color), color.isVisible { return color }
+      }
       return nil
+    }
+
+    /// A snapshot of the surface, at most one per `surfaceSnapshotInterval`; between them the last
+    /// one is reused, so it travels once.
+    private func surfaceSnapshot(id: Int64, layer: CALayer, view: UIView?) -> UIImage? {
+      let now = ProcessInfo.processInfo.systemUptime
+      if let last = lastSnapshots[id], now - last.time < config.surfaceSnapshotInterval {
+        keptSnapshots[id] = last
+        return last.image
+      }
+      guard let host = view ?? viewStack.last else { return nil }
+      let rect = view != nil ? host.bounds : layer.convert(layer.bounds, to: host.layer)
+      let pixels = ReplaySurfaces.snapshotPixels(for: rect.size, capture: config.privacy.surfaces,
+                                                 maximumDimension: config.maximumSurfaceDimension, screenScale: screenScale)
+      guard let image = ReplaySurfaces.snapshot(of: host, rect: rect, pixels: pixels) else {
+        if let last = lastSnapshots[id] { keptSnapshots[id] = last }
+        return lastSnapshots[id]?.image
+      }
+      keptSnapshots[id] = (now, image)
+      return image
     }
 
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
@@ -600,12 +692,13 @@
     private func append(_ kind: Wireframe.Kind, id: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
+                        map: ReplayMapCamera? = nil, video: ReplayVideo? = nil,
                         role: CapturedWireframe.TextRole = .none) -> Int? {
       guard frame.width > 0, frame.height > 0, Self.isDrawable(frame) else { return nil }
       let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
-                                opacity: (opacity * 100).rounded() / 100, text: text, label: label)
+                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, map: map, video: video)
       let scope = privacyScopes.last
       let textRole = text == nil ? role : max(role, scope?.minimumRole ?? .none)
       wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))

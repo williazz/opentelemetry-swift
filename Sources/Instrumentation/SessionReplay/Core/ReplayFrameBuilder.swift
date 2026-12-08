@@ -94,6 +94,14 @@ enum ReplayFrameBuilder {
                    privacy: ReplayPrivacy) {
     let forcesMask = override == .mask || override == .hide
     if privacy.images == .placeholder || forcesMask { wireframe.imageId = nil }
+    if wireframe.kind == .image, wireframe.imageId == nil, let label = wireframe.label, Wireframe.surfaceLabels.contains(label) {
+      wireframe.kind = .placeholder
+    }
+    let masksContent = forcesMask || (privacy.text == .all && override != .unmask)
+    if masksContent {
+      wireframe.map = nil
+      wireframe.video = nil
+    }
     guard var text = wireframe.text, let value = text.value else { return }
     let masked: Bool
     switch (role, override) {

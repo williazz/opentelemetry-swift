@@ -131,6 +131,70 @@ public struct ReplayText: Equatable, Sendable {
   }
 }
 
+/// Where a map view looks, so a player can draw a map of the same place under the app's own
+/// annotations. Sent only with `ReplayPrivacy.maps` set to `camera`.
+public struct ReplayMapCamera: Equatable, Sendable {
+  public enum MapType: String, Sendable {
+    case standard, satellite, hybrid, muted
+  }
+
+  public var latitude: Double
+  public var longitude: Double
+  /// The visible region's height and width in degrees.
+  public var latitudeSpan: Double
+  public var longitudeSpan: Double
+  /// Degrees clockwise from north.
+  public var heading: Double
+  /// Degrees from looking straight down.
+  public var pitch: Double
+  public var mapType: MapType
+  public var isDark: Bool
+
+  public init(latitude: Double, longitude: Double, latitudeSpan: Double, longitudeSpan: Double, heading: Double = 0,
+              pitch: Double = 0, mapType: MapType = .standard, isDark: Bool = false) {
+    self.latitude = latitude
+    self.longitude = longitude
+    self.latitudeSpan = latitudeSpan
+    self.longitudeSpan = longitudeSpan
+    self.heading = heading
+    self.pitch = pitch
+    self.mapType = mapType
+    self.isDark = isDark
+  }
+}
+
+/// The playback of a video layer, so a player can show its state and progress, and play the same
+/// media when its address was recorded.
+public struct ReplayVideo: Equatable, Sendable {
+  public enum State: String, Sendable {
+    case playing = "play", paused = "pause", waiting = "wait"
+  }
+
+  public var state: State
+  /// The media time at `anchor`, in milliseconds; `nil` before the media is ready.
+  public var time: Int64?
+  /// When `time` was read, in epoch milliseconds. A player adds `rate` × the time since then.
+  public var anchor: Int64?
+  /// The media's length in milliseconds; `nil` while unknown or live.
+  public var duration: Int64?
+  public var rate: Double
+  /// Where the picture is drawn inside the layer's frame, in screen points.
+  public var videoRect: ReplayRect?
+  /// The media's address as scheme, host and path. Sent only with `ReplayPrivacy.video` set to `source`.
+  public var url: String?
+
+  public init(state: State, time: Int64? = nil, anchor: Int64? = nil, duration: Int64? = nil, rate: Double = 0,
+              videoRect: ReplayRect? = nil, url: String? = nil) {
+    self.state = state
+    self.time = time
+    self.anchor = anchor
+    self.duration = duration
+    self.rate = rate
+    self.videoRect = videoRect
+    self.url = url
+  }
+}
+
 /// One drawable box of a replay frame. Frames are flat lists of wireframes in paint order,
 /// each positioned in screen points, so a player needs no view tree to draw them.
 public struct Wireframe: Equatable, Sendable {
@@ -162,11 +226,15 @@ public struct Wireframe: Equatable, Sendable {
   public var imageId: String?
   /// What a placeholder stands for, such as `web` or `remote`.
   public var label: String?
+  /// The camera of a `map` placeholder.
+  public var map: ReplayMapCamera?
+  /// The playback of a `video` placeholder.
+  public var video: ReplayVideo?
 
   public init(id: Int64, kind: Kind, frame: ReplayRect, clip: ReplayRect? = nil,
               background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
               cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
-              imageId: String? = nil, label: String? = nil) {
+              imageId: String? = nil, label: String? = nil, map: ReplayMapCamera? = nil, video: ReplayVideo? = nil) {
     self.id = id
     self.kind = kind
     self.frame = frame
@@ -179,7 +247,13 @@ public struct Wireframe: Equatable, Sendable {
     self.text = text
     self.imageId = imageId
     self.label = label
+    self.map = map
+    self.video = video
   }
+
+  /// Labels of content the GPU draws outside the view tree. A snapshot of one travels as an image
+  /// with its label, and as a placeholder with the same label where images are not captured.
+  public static let surfaceLabels: Set<String> = ["metal", "opengl", "video", "scene", "sprite", "reality", "camera", "map"]
 
   /// The part of the screen the wireframe paints.
   public var visibleFrame: ReplayRect { clip.map { frame.intersection($0) } ?? frame }
