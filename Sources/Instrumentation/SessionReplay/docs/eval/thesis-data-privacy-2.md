@@ -92,3 +92,19 @@ The sixth batch, `wfg` (seed 50900), tests that. `b6r` rebuilds `b6`'s exact SDK
 - Otherwise the walk guard has failed, and nothing merges.
 
 f, h, bytes and the pixel and lag guards keep their rules against the pooled `b6` runs.
+
+## Amendment 6, before the seventh batch
+
+`wfg` collected nothing: the receiver was down for all 30 runs. It reran unchanged as `wfh`. Results:
+- The `b6` → `b6r` walk p95 difference is +1.0 ms [−2.7, +5.1], under the +1.5 ms threshold. The build doesn't explain the gap, so `fix5` fails the walk guard: `b6r` → `fix5` is +1.6 ms [−2.7, +4.2].
+- `b6r` also lost the title in 2 of 12 runs. That rate is close to the fix arms', so the lost title is not a fix defect.
+
+Pixel guards for `wff` against the pooled `b6` runs (36), viewer `v1wt`:
+- Session +0.03 pp [−0.22, +0.30], and lag +15 ms [−84, +78], both pass.
+- Startup fails at +0.42 pp [+0.09, +0.88].
+
+Rescoring the same 12 `fix5` runs with the viewer that ignores `wt` (`v1dp`) puts the viewer's share of the startup effect at +0.08 pp. Most of it comes from the SDK.
+
+The likely SDK cause is 0dcbc086. It made every rectangle thinner than a point round up to one point instead of vanishing, so every UIKit hairline on every screen now travels and draws. That adds wireframes to every walk and three times the hairline's thickness to every pixel comparison. The fix6 change reverts that rounding and gives one point only to the hairline fills that f adds.
+
+The seventh batch is `wfi` (seed 51000): `fix6`, that build, 12 times, beside 6 more `b6` runs. f, h (as amended), bytes and the pixel and lag guards are judged against the pooled `b6` runs (48). The walk guard is judged the same way, with no further control.

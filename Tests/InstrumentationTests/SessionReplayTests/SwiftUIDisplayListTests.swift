@@ -146,6 +146,7 @@
       }
 
       XCTAssertEqual(shapes.last?.background, ReplayColor(red: 255, green: 0, blue: 0))
+      XCTAssertEqual(shapes.last?.frame.height ?? 0, 1, accuracy: 0.001)
     }
 
     @MainActor
