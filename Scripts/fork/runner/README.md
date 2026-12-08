@@ -29,7 +29,9 @@ Each Mac has a 204 GB data volume, and Xcode, the runtimes and the system take m
 Three guards keep the disk free:
 - **Job hooks.** `install-guard.sh` installs `disk-guard.sh` as the runner's job-started and job-completed hooks (`ACTIONS_RUNNER_HOOK_JOB_STARTED`/`_COMPLETED` in `~/actions-runner/.env`). After every job it empties `_work/_temp`. Before and after every job, if the disk has under 20 GB free (`CLEAN_BELOW_GB`), it deletes DerivedData and the `.build`/`.derivedData` directories under `_work`. If the disk is still under 10 GB free (`FAIL_BELOW_GB`), the job fails before it runs, with an error naming the runner, instead of failing midway with ENOSPC.
 - **Keep-alive.** Each hourly run reads every Mac's free space. An idle Mac under 20 GB loses its labels while `disk-guard.sh clean` runs, then gets them back.
-- **Runtimes.** `prune-runtimes.sh 26.5` deletes the simulator runtimes the jobs don't use, which frees about 45 GB. It keeps 26.5, and each platform's newest released runtime for going back to Xcode 27.2.
+- **Runtimes.** `prune-runtimes.sh` deletes the simulator runtimes nothing uses, which freed about 40 GB per Mac. It keeps every runtime the selected Xcode resolves (`xcrun simctl runtime match list`), every runtime with a device (what `pin-simulators.sh` set up for the jobs), and each platform's newest released runtime for going back to Xcode 27.2. It deletes nothing when it can't read the matches; `DRY_RUN=1` lists what it would delete.
+
+After a Mac boots, CoreSimulator sometimes leaves a downloaded runtime unmounted: the runtime reads Ready, but its devices are unavailable ("runtime profile not found") and `resolve-simulator.sh` finds no simulator. Before every job `disk-guard.sh` checks that iOS, tvOS, watchOS and visionOS each have an available device, runs `xcrun simctl runtime scan-and-mount` if one doesn't, and fails the job before it runs if that doesn't help.
 
 To clear a Mac by hand, drain it (see below), then run `~/actions-runner/disk-guard.sh clean` on it.
 
@@ -75,7 +77,7 @@ revyl computer upload "$ID" Scripts/fork/runner/install-xcode.sh install-xcode.s
 revyl computer upload "$ID" Scripts/fork/runner/select-xcode.sh select-xcode.sh
 revyl computer exec "$ID" --timeout 40m -- bash -c 'bash ./install-xcode.sh 26.6 ./xcode-url && bash ./select-xcode.sh 26.6'
 revyl computer upload "$ID" Scripts/fork/runner/prune-runtimes.sh prune-runtimes.sh
-revyl computer exec "$ID" --timeout 15m -- bash ./prune-runtimes.sh 26.5
+revyl computer exec "$ID" --timeout 15m -- bash ./prune-runtimes.sh
 
 # 4. Check that it's online
 gh api repos/williazz/opentelemetry-swift/actions/runners --jq '.runners[] | [.name, .status, .busy] | @tsv'
