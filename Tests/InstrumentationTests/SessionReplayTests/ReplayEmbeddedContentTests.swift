@@ -61,8 +61,11 @@
     }
 
     func testDrawsContentInWindowPointsInsideTheWalkClip() {
-      host.sessionReplayContent = content()
+      host.removeFromSuperview()
+      host = MetalView(frame: CGRect(x: 10, y: 100, width: 300, height: 400))
       host.alpha = 0.5
+      window.addSubview(host)
+      host.sessionReplayContent = content()
 
       let wireframes = replayed(capture(), privacy: ReplayPrivacy(text: .none))
 
@@ -171,12 +174,16 @@
       let second = MetalView(frame: CGRect(x: 10, y: 520, width: 300, height: 200))
       window.addSubview(second)
       host.sessionReplayContent = content()
-      second.sessionReplayContent = content()
+      let secondContent = ReplayEmbeddedContent()
+      secondContent.update([CapturedWireframe(Wireframe(id: 4, kind: .shape, frame: ReplayRect(x: 0, y: 0, width: 300, height: 200),
+                                                        background: ReplayColor(red: 48, green: 32, blue: 16)))])
+      second.sessionReplayContent = secondContent
 
       let ids = replayed(capture()).map(\.id)
 
-      XCTAssertEqual(ids.count, 4)
-      XCTAssertEqual(Set(ids).count, 4)
+      XCTAssertEqual(ids.count, 3)
+      XCTAssertEqual(Set(ids).count, 3)
+      XCTAssertEqual(ids.filter { $0 & 0xFFFF_FFFF == 4 }.count, 2)
     }
 
     func testCountsTheRenderersTimeOnceAndBringsTheNextWalkForward() {
