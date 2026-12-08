@@ -1,0 +1,92 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. UI strings are the en values in apps/mobile/src/i18n/locales/en/messages.po at the pinned commit; the browser anchors are leather.io page text, which can change. Sheets (add-wallet, secure-skip, theme, receive, send) cover a dimmed screen and win on priority. Home and wallets share token rows, so home needs Total balance or Get your first token. Every React Native screen reports scr RCTRootViewController or a react-native-screens host, so screen_names are documentation only.",
+ "screens": {
+  "home-empty": {
+   "priority": 2, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Add account", 2], ["Leather", 0.5], ["Home", 0.25], ["Activity", 0.25], ["Browser", 0.25]]
+  },
+  "add-wallet": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Generate new Secret Key for self-custody", 3], ["Import existing accounts from self-custody", 2], ["Create new wallet", 1], ["Restore wallet", 1], ["Add wallet", 0.5]]
+  },
+  "backup": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Back up your Secret Key", 3], ["Store it securely since it can never be recovered", 2], ["Tap to view Secret Key", 2], ["For your eyes only", 1], ["backed it up", 1]]
+  },
+  "secure": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Secure your wallet", 3], ["Use your device PIN, Face ID or other biometrics", 2], ["Enable device security", 2], ["Skip for now", 1]]
+  },
+  "secure-skip": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Continue without security", 3], ["Proceed with caution", 2], ["native security mechanism", 2], ["Cancel", 0.5]]
+  },
+  "home": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Total balance", 2], ["Get your first token", 2], ["Fund your wallet by buying tokens", 2], ["Getting Started with Leather", 1], ["Learn more about stacking", 1], ["What is sBTC", 1], ["Account 1", 0.5], ["Bitcoin", 0.25], ["Stacks", 0.25], ["Tokens", 0.5], ["Send", 0.25], ["Receive", 0.25]]
+  },
+  "collectibles": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Get your first NFT", 3], ["Register .btc domain", 2], ["Decentralized Bitcoin identity", 2], ["Receive Stacks NFT", 1], ["Discover Stacks NFTs", 1], ["Browse on Gamma", 1]]
+  },
+  "receive-select": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Select asset", 2], ["Native Segwit", 1], ["Taproot", 1.5], ["Receive", 0.5]]
+  },
+  "receive": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["This is your Native Segwit address for receiving tokens", 3], ["Bitcoin network", 1], ["Share", 1], ["Receive", 0.5], ["Account 1", 0.25]]
+  },
+  "send-select": {
+   "priority": 3, "min_score": 2.5,
+   "screen_names": [],
+   "anchors": [["Select asset", 2], ["Send", 0.5], ["BTC", 0.25], ["STX", 0.5]]
+  },
+  "send": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Enter recipient", 3], ["Insufficient funds", 2], ["Review", 1], ["MAX", 1], ["Send", 0.5]]
+  },
+  "activity": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Make your first transaction to get started", 3], ["Activity", 1]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Wallets and accounts", 2], ["Theme and account identifier", 2], ["Analytics and app authentication", 2], ["Mainnet, testnet or signet", 2], ["Customize your app icon", 1], ["Get support or provide feedback", 1], ["Lock app", 1], ["Device ID", 1], ["Settings", 0.5]]
+  },
+  "display": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Conversion unit", 2], ["Account identifier", 2], ["Toggle tactile feedback for interactions", 2], ["Haptics", 1], ["Display", 0.5], ["Theme", 0.5]]
+  },
+  "theme": {
+   "priority": 3, "min_score": 2.5,
+   "screen_names": [],
+   "anchors": [["Light", 1], ["Dark", 1], ["System", 1], ["Theme updated", 1], ["Theme", 0.5]]
+  },
+  "networks": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Mainnet", 1.5], ["Testnet4", 2], ["Signet", 1.5], ["Enabled", 0.5], ["Disabled", 0.5], ["Networks", 0.5]]
+  },
+  "browser": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Explore sBTC", 2], ["Compare independent sBTC providers", 2], ["More apps on Stacks", 2], ["All apps", 1], ["Lock in a pool", 1], ["Stay liquid", 1], ["leather.io", 1], ["Hermetica", 0.5], ["ALEX", 0.5], ["Arkadiko", 0.5]]
+  }
+ }
+}

@@ -1,0 +1,23 @@
+# Build profile for the app checkout's .revyl/config.yaml (never committed there). Put the Revyl
+# app's id in app_id; the pilot's app is otel-replay-leather. The checkout is the monorepo root.
+build:
+    framework: expo
+    profiles:
+        replay:
+            ios:
+                app_id: <revyl-app-id>
+                # Expo 54's AppDelegate has no scene delegate, which apps linked against the iOS 27
+                # SDK need, so build against the iOS 26 SDK.
+                image: ios-macos-26-xcode-26.6
+                timeout_seconds: 5400
+                setup_commands:
+                    # The release's pnpm (packageManager) and the workspace packages the app imports.
+                    - npx -y pnpm@10.33.0 install --frozen-lockfile
+                    - npx -y pnpm@10.33.0 -w build:mobile
+                    # The App Store build's environment, without its keys: production APIs, and no
+                    # Sentry DSN, Mixpanel token or LaunchDarkly key.
+                    - printf 'EXPO_PUBLIC_NODE_ENV=production\n' > apps/mobile/.env
+                    - cd apps/mobile && if [ ! -d ios ]; then npx -y pnpm@10.33.0 exec expo prebuild --platform ios --no-install; fi
+                build_commands:
+                    - cd apps/mobile/ios && if [ ! -d Pods ]; then pod install; fi && SENTRY_DISABLE_AUTO_UPLOAD=true xcodebuild -workspace Leather.xcworkspace -scheme Leather -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGN_IDENTITY=- -derivedDataPath build
+                output_path: apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Leather.app
