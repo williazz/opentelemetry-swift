@@ -105,6 +105,8 @@
       var runs: [Run] = []
       var runsPerIdentity: [UInt32: Int64] = [:]
       var remainingItems: Int
+      var spent: TimeInterval = 0
+      var calls = 0
 
       init(host: UIView, updater: AnyObject, renderTime: String, items: [Any], maximumItems: Int) {
         self.host = host
@@ -149,7 +151,12 @@
         guard let list = child(updater, "lastList"), let items = child(list, "items") else { return nil }
         read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems)
       }
-      guard advance(read, until: start + budget) else {
+      let done = advance(read, until: start + budget)
+      read.spent += CACurrentMediaTime() - start
+      read.calls += 1
+      ReplayTrace.shared?.note(done ? "dlDone" : "dlPart", read.spent * 1000, Double(read.calls),
+                               "\(read.runs.count)/\(maximumItems - read.remainingItems)")
+      guard done else {
         if reads.count >= maximumCachedHosts { reads = reads.filter { $0.value.host != nil } }
         reads[key] = read
         return cached?.runs ?? read.runs
