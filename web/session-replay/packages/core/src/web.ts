@@ -104,8 +104,10 @@ export interface WebAnimation {
   number: number;
   /** The rrweb id of the animated element. */
   id: number;
-  /** When the call was made, in epoch milliseconds. */
+  /** When the call was made, or the recorder found it running, in epoch milliseconds. */
   startMs: number;
+  /** How far it had played at `startMs`, in milliseconds of its own time. */
+  elapsedMs: number;
   /** When the page cancelled it, if it did. */
   cancelMs?: number;
   keyframes: Record<string, string | number | null>[];
@@ -115,8 +117,10 @@ export interface WebAnimation {
 }
 
 /**
- * Returns the Web Animations the page started with `element.animate()`, from `otel.animate` custom events, each
- * page (Meta to Meta) on its own: an animation never outlives the page that made it.
+ * Returns the Web Animations the page started with `element.animate()`, from `otel.animate` custom events (one call
+ * each, or a frame's calls in `a`), each
+ * page (Meta to Meta) on its own: an animation never outlives the page that made it. The recorder reports again, with
+ * how far each has played, every animation still running or filling after each full snapshot.
  */
 export function webAnimations(events: readonly WebEvent[]): WebAnimation[] {
   const found: WebAnimation[] = [];
@@ -130,26 +134,29 @@ export function webAnimations(events: readonly WebEvent[]): WebAnimation[] {
     if (event.type !== CUSTOM) continue;
     const data = event.data as { tag?: unknown; payload?: Record<string, unknown> } | undefined;
     if (data?.tag !== ANIMATE_TAG || !data.payload) continue;
-    const payload = data.payload;
-    if (typeof payload.n !== "number") continue;
-    if (payload.c) {
-      const animation = open.get(payload.n);
-      if (animation) animation.cancelMs ??= event.timestamp;
-      continue;
+    const entries = Array.isArray(data.payload.a) ? (data.payload.a as Record<string, unknown>[]) : [data.payload];
+    for (const payload of entries) {
+      if (typeof payload?.n !== "number") continue;
+      if (payload.c) {
+        const animation = open.get(payload.n);
+        if (animation) animation.cancelMs ??= event.timestamp;
+        continue;
+      }
+      if (typeof payload.id !== "number" || !Array.isArray(payload.kf)) continue;
+      const timing = { ...(payload.t as WebAnimation["timing"]) };
+      if (timing.iterations === -1) timing.iterations = Infinity;
+      const animation: WebAnimation = {
+        number: payload.n,
+        id: payload.id,
+        startMs: event.timestamp,
+        elapsedMs: typeof payload.s === "number" ? payload.s : 0,
+        keyframes: payload.kf as WebAnimation["keyframes"],
+        timing,
+        playbackRate: typeof payload.r === "number" ? payload.r : 1,
+      };
+      open.set(animation.number, animation);
+      found.push(animation);
     }
-    if (typeof payload.id !== "number" || !Array.isArray(payload.kf)) continue;
-    const timing = { ...(payload.t as WebAnimation["timing"]) };
-    if (timing.iterations === -1) timing.iterations = Infinity;
-    const animation: WebAnimation = {
-      number: payload.n,
-      id: payload.id,
-      startMs: event.timestamp,
-      keyframes: payload.kf as WebAnimation["keyframes"],
-      timing,
-      playbackRate: typeof payload.r === "number" ? payload.r : 1,
-    };
-    open.set(animation.number, animation);
-    found.push(animation);
   }
   return found;
 }

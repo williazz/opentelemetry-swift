@@ -45,9 +45,9 @@ interface View {
   scrolls: Map<number, ScrollTrack>;
   /** How far the document is pulled past its top, in CSS pixels, as when it bounces. */
   overscrollY: number;
-  /** The page's own Web Animations, and the ones replayed for them by number. */
+  /** The page's own Web Animations, and the ones replayed for them. */
   animations: WebAnimation[];
-  replayed: Map<number, { node: Element; animation: Animation }>;
+  replayed: Map<WebAnimation, { node: Element; animation: Animation }>;
 }
 
 /**
@@ -192,10 +192,10 @@ export class WebViewOverlay {
       const running = recorded.startMs <= timeMs && !(recorded.cancelMs !== undefined && recorded.cancelMs <= timeMs);
       const node = running ? (mirror.getNode(recorded.id) as Node | null) : null;
       const element = node?.nodeType === Node.ELEMENT_NODE ? (node as Element) : null;
-      let replayed = view.replayed.get(recorded.number);
+      let replayed = view.replayed.get(recorded);
       if (replayed && replayed.node !== element) {
         replayed.animation.cancel();
-        view.replayed.delete(recorded.number);
+        view.replayed.delete(recorded);
         replayed = undefined;
       }
       if (!element || typeof element.animate !== "function") continue;
@@ -204,12 +204,12 @@ export class WebViewOverlay {
           const animation = element.animate(recorded.keyframes as Keyframe[], recorded.timing as KeyframeAnimationOptions);
           animation.pause();
           replayed = { node: element, animation };
-          view.replayed.set(recorded.number, replayed);
+          view.replayed.set(recorded, replayed);
         } catch {
           continue;
         }
       }
-      replayed.animation.currentTime = (timeMs - recorded.startMs) * recorded.playbackRate;
+      replayed.animation.currentTime = recorded.elapsedMs + (timeMs - recorded.startMs) * recorded.playbackRate;
     }
   }
 
