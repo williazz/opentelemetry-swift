@@ -90,6 +90,17 @@ describe("text fitting", () => {
     expect(inkRight(text({ ms: 0.6 }))).toBeLessThanOrEqual(101);
   });
 
+  it("truncates without shrinking when the record says how it truncates but not that it shrinks", () => {
+    const inkHeight = (t: Record<string, unknown>) => {
+      const r = render([{ id: 1, k: "t", f: [0, 0, 100, 20], t: { c: "000000", s: 17, ...t } }], 140, 20);
+      let top = 20;
+      let bottom = -1;
+      for (let x = 0; x < 140; x++) for (let y = 0; y < 20; y++) if (r.at(x, y)[0]! < 128) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      return bottom - top;
+    };
+    expect(inkHeight({ v: "H".repeat(30), tr: "c" })).toBe(inkHeight({ v: "HH" }));
+  });
+
   it("cuts at the head, the middle or hard when the record says so", () => {
     for (const tr of ["h", "m", "c"]) expect(inkRight(text({ ms: 0.6, tr }))).toBeLessThanOrEqual(101);
   });

@@ -253,7 +253,7 @@ function fitText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: nu
     layout.lines.length * layout.lineHeight > h + layout.size * 0.3 ||
     layout.lines.some((line) => ctx.measureText(line).width > w + 1);
   const fitsToFrame = t.ms !== undefined || t.tr !== undefined;
-  const floor = t.ms !== undefined ? Math.min(MIN_FONT_SCALE, t.ms) : MIN_FONT_SCALE;
+  const floor = t.ms !== undefined ? Math.min(MIN_FONT_SCALE, t.ms) : t.tr !== undefined ? 1 : MIN_FONT_SCALE;
   let layout = layoutText(ctx, t, size, w, h);
   while (overflows(layout) && layout.size * 0.92 >= size * floor) layout = layoutText(ctx, t, layout.size * 0.92, w, h);
   if (!overflows(layout)) return layout;
