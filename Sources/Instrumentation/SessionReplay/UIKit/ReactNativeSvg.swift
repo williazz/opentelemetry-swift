@@ -12,8 +12,10 @@
   /// `RNSVGSvgView` draws its whole tree of `RNSVGNode` subviews into its own backing store, so no
   /// layer holds the shapes. Each renderable node keeps the path it last drew (`path`, in its own
   /// space) and the transform it drew it with (`ctm`, from its space into the canvas's points), and
-  /// its brushes give the colours. Groups add their opacity. Text, images, `use` references,
-  /// gradients, patterns, clips and masks are not read.
+  /// its brushes give the colours. A node inherits each paint attribute missing from its `propList`
+  /// from its groups, as react-native-svg merges them only while drawing; `currentColor` resolves
+  /// to the nearest `color`. Groups add their opacity. Text, images, `use` references, gradients,
+  /// patterns, clips and masks are not read.
   @MainActor
   final class ReactNativeSvg {
     struct Shape {
@@ -31,6 +33,10 @@
     private static let pathSelector = NSSelectorFromString("path")
     private static let colorSelector = NSSelectorFromString("getColorWithOpacity:")
     private static let lengthSelector = NSSelectorFromString("relativeOnOther:")
+    private static let paintKeys = ["fill", "fillOpacity", "fillRule", "stroke", "strokeOpacity", "strokeWidth"]
+
+    /// Paint attributes a node takes from its groups: a value per key, `NSNull` for an unset brush.
+    private typealias Inherited = [String: Any]
 
     private struct Cached {
       let path: CGPath
@@ -59,11 +65,12 @@
     /// The shapes a canvas draws, in paint order.
     func shapes(in canvas: UIView) -> [Shape] {
       var shapes: [Shape] = []
-      collect(canvas.subviews, opacity: 1, into: &shapes)
+      collect(canvas.subviews, opacity: 1, inherited: [:], currentColor: Self.value(canvas, "color") as? UIColor, into: &shapes)
       return shapes
     }
 
-    private func collect(_ nodes: [UIView], opacity: Double, into shapes: inout [Shape]) {
+    private func collect(_ nodes: [UIView], opacity: Double, inherited: Inherited, currentColor: UIColor?,
+                         into shapes: inout [Shape]) {
       for node in nodes {
         let name = NSStringFromClass(type(of: node))
         let isGroup = Self.groupClasses.contains(name)
@@ -71,12 +78,14 @@
         if (Self.value(node, "display") as? String) == "none" { continue }
         let nodeOpacity = opacity * Self.number(node, "opacity")
         guard nodeOpacity > 0.01 else { continue }
+        let paint = Self.paint(of: node, inherited: inherited)
+        let color = (Self.value(node, "color") as? UIColor) ?? currentColor
         if isGroup {
-          collect(node.subviews, opacity: nodeOpacity, into: &shapes)
+          collect(node.subviews, opacity: nodeOpacity, inherited: paint, currentColor: color, into: &shapes)
           continue
         }
         let key = ObjectIdentifier(node)
-        guard let entry = read(node, cached: current[key] ?? previous[key]) else { continue }
+        guard let entry = read(node, paint: paint, currentColor: color, cached: current[key] ?? previous[key]) else { continue }
         current[key] = entry
         if let shape = entry.shape {
           shapes.append(Shape(node: node, frame: shape.frame, path: shape.path, opacity: nodeOpacity))
@@ -84,14 +93,19 @@
       }
     }
 
-    private func read(_ node: UIView, cached: Cached?) -> Cached? {
+    private func read(_ node: UIView, paint: Inherited, currentColor: UIColor?, cached: Cached?) -> Cached? {
       guard let path = Self.path(of: node), !path.isEmpty,
             let ctm = (Self.value(node, "ctm") as? NSValue)?.cgAffineTransformValue else { return nil }
-      let fill = Self.color(of: Self.value(node, "fill"), opacity: Self.number(node, "fillOpacity"))
-      var stroke = Self.color(of: Self.value(node, "stroke"), opacity: Self.number(node, "strokeOpacity"))
-      let width = stroke == nil ? 0 : Self.length(node, Self.value(node, "strokeWidth"))
+      func attribute(_ key: String) -> Any? {
+        guard let value = paint[key] else { return Self.value(node, key) }
+        return value is NSNull ? nil : value
+      }
+      func number(_ key: String) -> Double { (attribute(key) as? NSNumber)?.doubleValue ?? 1 }
+      let fill = Self.color(of: attribute("fill"), opacity: number("fillOpacity"), currentColor: currentColor)
+      var stroke = Self.color(of: attribute("stroke"), opacity: number("strokeOpacity"), currentColor: currentColor)
+      let width = stroke == nil ? 0 : Self.length(node, attribute("strokeWidth"))
       if width <= 0 { stroke = nil }
-      let evenOdd = (Self.value(node, "fillRule") as? NSNumber)?.int32Value == 0
+      let evenOdd = (attribute("fillRule") as? NSNumber)?.int32Value == 0
       if let cached, cached.path === path || cached.path == path, cached.ctm == ctm, cached.fill == fill,
          cached.stroke == stroke, cached.lineWidth == width, cached.evenOdd == evenOdd {
         return cached
@@ -121,8 +135,25 @@
       return getter(node, pathSelector)?.takeUnretainedValue()
     }
 
-    private static func color(of brush: Any?, opacity: Double) -> ReplayColor? {
-      guard let brush = brush as? NSObject, brush.responds(to: colorSelector) else { return nil }
+    /// The paint attributes a node sets or inherits: its own for keys in its `propList`, its groups'
+    /// for the rest. A key in neither keeps the node's own value.
+    private static func paint(of node: UIView, inherited: Inherited) -> Inherited {
+      let own = Set((value(node, "propList") as? [String]) ?? [])
+      var paint = inherited
+      for key in paintKeys where own.contains(key) {
+        paint[key] = value(node, key) ?? NSNull()
+      }
+      return paint
+    }
+
+    private static func color(of brush: Any?, opacity: Double, currentColor: UIColor?) -> ReplayColor? {
+      guard let brush = brush as? NSObject else { return nil }
+      if NSStringFromClass(type(of: brush)) == "RNSVGBrush" {
+        guard let currentColor else { return nil }
+        let color = currentColor.cgColor
+        return UIKitCaptureSource.color(color.copy(alpha: color.alpha * CGFloat(opacity)) ?? color).flatMap { $0.isVisible ? $0 : nil }
+      }
+      guard brush.responds(to: colorSelector) else { return nil }
       typealias Getter = @convention(c) (AnyObject, Selector, CGFloat) -> Unmanaged<CGColor>?
       let getter = unsafeBitCast(brush.method(for: colorSelector), to: Getter.self)
       guard let color = getter(brush, colorSelector, CGFloat(opacity))?.takeRetainedValue() else { return nil }

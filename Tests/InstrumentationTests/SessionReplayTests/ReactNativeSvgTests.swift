@@ -10,13 +10,25 @@
 
   /// Stands in for react-native-svg's canvas, which draws its node subviews into its own backing store.
   @objc(RNSVGSvgView)
-  private final class SvgCanvas: UIView {}
+  private final class SvgCanvas: UIView {
+    @objc var color: UIColor?
+  }
 
+  /// Stands in for react-native-svg's group, whose set paint attributes are named in `propList`.
   @objc(RNSVGGroup)
   private final class SvgGroup: UIView {
     @objc var opacity: CGFloat = 1
     @objc var display: String?
+    @objc var propList: [String]?
+    @objc var color: UIColor?
+    @objc var fill: NSObject?
+    @objc var stroke: NSObject?
+    @objc var strokeWidth: NSNumber? = 1
   }
+
+  /// Stands in for react-native-svg's `currentColor` brush, the base brush class.
+  @objc(RNSVGBrush)
+  private final class SvgCurrentColor: NSObject {}
 
   /// Stands in for react-native-svg's solid brush, whose colour getter returns a +1 colour.
   private final class SvgBrush: NSObject {
@@ -39,10 +51,12 @@
     @objc var ctm: CGAffineTransform = .identity
     @objc var opacity: CGFloat = 1
     @objc var display: String?
-    @objc var fill: SvgBrush?
+    @objc var propList: [String]?
+    @objc var color: UIColor?
+    @objc var fill: NSObject?
     @objc var fillOpacity: CGFloat = 1
     @objc var fillRule: Int32 = 1
-    @objc var stroke: SvgBrush?
+    @objc var stroke: NSObject?
     @objc var strokeOpacity: CGFloat = 1
     @objc var strokeWidth: NSNumber? = 1
 
@@ -106,6 +120,37 @@
       XCTAssertEqual(shape.path?.stroke, ReplayColor(red: 0, green: 0, blue: 255))
       XCTAssertNil(shape.path?.fill)
       XCTAssertEqual(shape.path?.evenOdd, true)
+    }
+
+    @MainActor
+    func testAnSvgShapeTakesThePaintItDoesNotSetFromItsGroupAndResolvesCurrentColor() throws {
+      let canvas = SvgCanvas(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+      canvas.color = .green
+      let group = SvgGroup(frame: canvas.bounds)
+      group.propList = ["fill", "stroke", "strokeWidth"]
+      group.fill = nil
+      group.stroke = SvgCurrentColor()
+      group.strokeWidth = 2
+      let arc = SvgPath(frame: canvas.bounds)
+      arc.path = CGPath(rect: CGRect(x: 10, y: 10, width: 20, height: 20), transform: nil)
+      arc.fill = SvgBrush(.black)
+      arc.propList = []
+      let tinted = SvgPath(frame: canvas.bounds)
+      tinted.path = CGPath(rect: CGRect(x: 50, y: 50, width: 20, height: 20), transform: nil)
+      tinted.fill = SvgBrush(.red)
+      tinted.propList = ["fill"]
+      group.addSubview(arc)
+      group.addSubview(tinted)
+      canvas.addSubview(group)
+
+      let shapes = capture(canvas).filter { $0.path != nil }
+
+      let inherited = try XCTUnwrap(shapes.first { $0.frame.x == 9 })
+      XCTAssertNil(inherited.path?.fill)
+      XCTAssertEqual(inherited.path?.stroke, ReplayColor(red: 0, green: 255, blue: 0))
+      XCTAssertEqual(inherited.path?.lineWidth, 2)
+      let own = try XCTUnwrap(shapes.first { $0.frame.x == 49 })
+      XCTAssertEqual(own.path?.fill, ReplayColor(red: 255, green: 0, blue: 0))
     }
 
     @MainActor
