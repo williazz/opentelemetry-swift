@@ -17,12 +17,12 @@
 
   final class UIKitCaptureSourceTests: XCTestCase {
     @MainActor
-    func testDrawnContentIsAnImageCapturedOnlyWhenImagesAre() throws {
+    func testDrawnContentSendsOnlyAppSuppliedImagesAndOnlyWhenImagesAre() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
       defer { window.isHidden = true }
       let sketch = Sketch(frame: CGRect(x: 20, y: 100, width: 80, height: 60))
-      sketch.backgroundColor = .clear
+      sketch.backgroundColor = .yellow
       window.addSubview(sketch)
       sketch.layer.displayIfNeeded()
       let photo = CALayer()
@@ -42,18 +42,18 @@
       for images in [ReplayPrivacy.ImageCapture.content, .placeholder] {
         let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: images)),
                                         touches: { _ in }, clicks: { _ in })
-        let first = source.capture(windows: [window], bounds: window.bounds, scale: 3)
-        var firstWireframes = first.wireframes
-        let firstResources = first.finish?(&firstWireframes) ?? []
         let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
         var wireframes = capture.wireframes
         let resources = capture.finish?(&wireframes) ?? []
 
         let drawn = wireframes.map(\.wireframe).filter { $0.kind == .image && $0.label == "drawn" }
         XCTAssertEqual(drawn.map(\.frame.y).sorted(), [100, 300, 500])
+        let painted = try XCTUnwrap(drawn.first { $0.frame.y == 100 })
+        XCTAssertNil(painted.imageId)
+        XCTAssertEqual(painted.background, ReplayColor(red: 255, green: 255, blue: 0))
         if images == .content {
-          XCTAssertEqual(drawn.compactMap(\.imageId).count, 3)
-          XCTAssertEqual(Set((firstResources + resources).map(\.id)).count, 3)
+          XCTAssertEqual(drawn.compactMap(\.imageId).count, 2)
+          XCTAssertEqual(resources.count, 2)
         } else {
           XCTAssertTrue(drawn.allSatisfy { $0.imageId == nil })
           XCTAssertNil(capture.finish)
@@ -62,30 +62,49 @@
     }
 
     @MainActor
-    func testDrawnBitmapsPastTheWalkCapRenderOnLaterWalks() throws {
+    func testAViewThatPaintsItselfIsNeverRasterisedUnderAnyPrivacy() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
       defer { window.isHidden = true }
-      for index in 0 ..< 3 {
-        let sketch = Sketch(frame: CGRect(x: 20, y: 100 + 200 * CGFloat(index), width: 80, height: 60))
-        sketch.backgroundColor = .clear
-        window.addSubview(sketch)
-        sketch.layer.displayIfNeeded()
-      }
+      let sketch = Sketch(frame: CGRect(x: 20, y: 100, width: 80, height: 60))
+      sketch.backgroundColor = .clear
+      window.addSubview(sketch)
+      sketch.layer.displayIfNeeded()
+      let photo = CALayer()
+      photo.frame = CGRect(x: 20, y: 300, width: 40, height: 40)
+      let pixel = UIGraphicsImageRendererFormat()
+      pixel.scale = 1
+      photo.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: pixel).image { context in
+        UIColor.red.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+      }.cgImage
+      window.layer.addSublayer(photo)
+      let imaged = Sketch(frame: CGRect(x: 20, y: 500, width: 80, height: 60))
+      window.addSubview(imaged)
+      imaged.layer.contents = UIGraphicsImageRenderer(size: CGSize(width: 80, height: 60), format: pixel).image { context in
+        UIColor.green.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 80, height: 60))
+      }.cgImage
 
-      for (interval, budget, rendered) in [(1.0, 1.0, [2, 3]), (0.05, 0.001, [1, 2, 3])] {
-        let config = SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content), minimumInterval: interval,
-                                         maximumInterval: interval, mainThreadBudget: budget)
-        let source = UIKitCaptureSource(config: config, touches: { _ in }, clicks: { _ in })
-        var counts: [Int] = []
-        for _ in rendered {
-          let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
-          var wireframes = capture.wireframes
-          _ = capture.finish?(&wireframes)
-          counts.append(wireframes.map(\.wireframe).filter { $0.label == "drawn" && $0.imageId != nil }.count)
+      for text in [ReplayPrivacy.TextMasking.none, .all] {
+        for images in [ReplayPrivacy.ImageCapture.content, .placeholder] {
+          let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images)),
+                                          touches: { _ in }, clicks: { _ in })
+          var resources: [ReplayResource] = []
+          var wireframes: [Wireframe] = []
+          for _ in 0 ..< 3 {
+            let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+            var captured = capture.wireframes
+            resources += capture.finish?(&captured) ?? []
+            wireframes = captured.map(\.wireframe)
+          }
+
+          let painted = try XCTUnwrap(wireframes.first { $0.label == "drawn" && $0.frame.y == 100 })
+          XCTAssertNil(painted.imageId, "\(text) \(images)")
+          let paintedOverImage = try XCTUnwrap(wireframes.first { $0.label == "drawn" && $0.frame.y == 500 })
+          XCTAssertNil(paintedOverImage.imageId, "\(text) \(images)")
+          XCTAssertTrue(resources.allSatisfy { $0.width == 4 && $0.height == 4 }, "\(text) \(images)")
         }
-
-        XCTAssertEqual(counts, rendered, "budget \(budget)")
       }
     }
 
