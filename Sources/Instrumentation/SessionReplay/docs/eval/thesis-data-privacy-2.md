@@ -1,0 +1,37 @@
+# Thesis: dividers, GIF frames and font weight on Wikipedia's onboarding (REV-7472 f, g and h)
+
+Written before the measured runs. Pixel diff can't see a 0.33 pt divider or a weight step, so each defect has
+its own primary metric, read from the replay records.
+
+| defect | cause | fix (34bc9b45) |
+|---|---|---|
+| f: the divider under "your device:" is missing | SwiftUI `Divider` and its `.overlay(Color)` are display-list colour fills, which replay didn't read | read `color` items as fills; draw those with a side ≤ 2 pt that no layer already drew |
+| g: the GIFs (`WMFGIFImageView`, an `SDAnimatedImageView`) are still in replay | the view sets each frame as its layer's contents and leaves `image` at frame 1 | send the frame the layer shows |
+| h: "Data & Privacy" draws at 600, the app at bold (700) | the wire carries only a bold flag, which the viewer draws at 600 | send the CSS weight as `wt`; the viewer draws `wt` when present |
+
+## Arms and runs
+
+One Wikipedia batch, prefix `wfb`, seed 50400, with the `scenario-wikipedia.json` scenario. `b6` is
+`dev/session-replay-budget-probe` at the default 6 ms budget, which serves as the before arm. `fix` is
+`dev/session-replay-dp-fidelity-trace` (866fc8e7), the same build plus the fix. Each has 12 runs. The budget arms
+`b8`, `b10` and `b12` share the batch (see `thesis-swiftui-budget.md`).
+
+## Primary metrics and rules
+
+- **f, hairline recall:** a run counts when, 1.5 s after the first record holding "We’ve noticed the
+  following languages on your device:", the replay state has a shape no more than 2 pt tall and at least
+  200 pt wide whose top is within 40 pt below that text. Rule: `fix` ≥ 10 of 12 runs; `b6` ≤ 1 of 12.
+- **g, GIF frames:** the number of distinct images the Data & Privacy GIF wireframe (the image directly
+  above the "Data & Privacy" title) shows from the title's first record to the next touch. Rule: `fix`
+  median ≥ 3; `b6` median 1.
+- **h, weight:** the share of runs whose "Data & Privacy" text carries `wt` 700. Rule: `fix` 12 of 12;
+  `b6` 0 of 12.
+
+## Guards, `b6` → `fix`
+
+Each guard uses the median difference with a 95 % bootstrap CI and checks the CI's upper bound:
+- Startup pixel diff (first 15 s): no more than +0.5 pp.
+- Session pixel diff: no more than +0.5 pp.
+- Lag p50: no more than +100 ms.
+- Main-thread walk p95: no more than +1 ms.
+- Replay bytes per minute: no more than +20 %.
