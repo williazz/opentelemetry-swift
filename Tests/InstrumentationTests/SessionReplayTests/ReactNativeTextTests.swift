@@ -179,6 +179,44 @@
     }
 
     @MainActor
+    func testALineMixingAnIconGlyphWithTextIsSentAsTextAndNeverRasterised() throws {
+      let window = window()
+      let lines = ["Language \u{F105}", "\u{F105} Back", "\u{F105}a", "1\u{E000}"]
+      for (index, line) in lines.enumerated() {
+        let label = FabricParagraphView(frame: CGRect(x: 16, y: 100 + CGFloat(index) * 40, width: 300, height: 24))
+        label.attributedText = NSAttributedString(string: line, attributes: [.font: UIFont.systemFont(ofSize: 17)])
+        window.addSubview(label)
+      }
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content)),
+                                      touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      XCTAssertNil(capture.finish)
+      XCTAssertFalse(capture.wireframes.contains { $0.wireframe.kind == .image })
+      XCTAssertEqual(Set(capture.wireframes.compactMap(\.wireframe.text?.value)), Set(lines))
+    }
+
+    @MainActor
+    func testIconGlyphsAreNeverRenderedUnlessImagesAreCaptured() {
+      let window = window()
+      let chevron = FabricParagraphView(frame: CGRect(x: 300, y: 100, width: 20, height: 24))
+      chevron.attributedText = NSAttributedString(string: "\u{F105}", attributes: [.font: UIFont.systemFont(ofSize: 20)])
+      window.addSubview(chevron)
+      for text in [ReplayPrivacy.TextMasking.all, .inputs, .none] {
+        for maps in [ReplayPrivacy.MapCapture.placeholder, .camera] {
+          let privacy = ReplayPrivacy(text: text, images: .placeholder, maps: maps)
+          let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: privacy), touches: { _ in }, clicks: { _ in })
+
+          let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+          XCTAssertNil(capture.finish, "\(privacy)")
+          XCTAssertEqual(capture.wireframes.filter { $0.wireframe.kind == .image }.map(\.wireframe.label), ["icon"], "\(privacy)")
+        }
+      }
+    }
+
+    @MainActor
     func testABackgroundSublayerBehindItsSiblingsIsPaintedFirst() throws {
       let window = window()
       let card = UIView(frame: CGRect(x: 0, y: 100, width: 390, height: 100))
