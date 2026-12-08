@@ -1193,6 +1193,261 @@
     "pxyb03"
    ]
   },
+  "nmfearth": {
+   "replay_coverage": {
+    "median": 0.979,
+    "min": 0.9788,
+    "max": 0.9836,
+    "n": 3
+   },
+   "pixel_diff_motion": {
+    "median": 0.0635,
+    "min": 0.0633,
+    "max": 0.064,
+    "n": 3
+   },
+   "pixel_diff_still": {
+    "median": 0.0483,
+    "min": 0.0401,
+    "max": 0.053,
+    "n": 3
+   },
+   "text_recall": {
+    "median": 0.1786,
+    "min": 0.1786,
+    "max": 0.1786,
+    "n": 3
+   },
+   "screen_agreement": {
+    "median": 0.0454,
+    "min": 0.0385,
+    "max": 0.0469,
+    "n": 3
+   },
+   "sdk_holes": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "sdk_gap_ms_max": {
+    "median": 885.0,
+    "min": 884.0,
+    "max": 887.0,
+    "n": 3
+   },
+   "main_thread_gaps_over_1s": {
+    "median": 1,
+    "min": 1,
+    "max": 1,
+    "n": 3
+   },
+   "drift_p95_ms": {
+    "median": 4.7,
+    "min": 4.7,
+    "max": 4.9,
+    "n": 3
+   },
+   "event_offset_p50_ms": {
+    "median": 75.5,
+    "min": 58.0,
+    "max": 277.7,
+    "n": 3
+   },
+   "event_offset_p95_ms": {
+    "median": 1613.7,
+    "min": 271.5,
+    "max": 2268.5,
+    "n": 3
+   },
+   "recovery_max_ms": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "touches_matched": {
+    "median": 34,
+    "min": 34,
+    "max": 34,
+    "n": 3
+   },
+   "runs": [
+    "nmf01",
+    "nmf02",
+    "nmf03"
+   ]
+  },
+  "standardnotes": {
+   "replay_coverage": {
+    "median": 0.9746,
+    "min": 0.97,
+    "max": 0.9752,
+    "n": 3
+   },
+   "pixel_diff_motion": {
+    "median": 0.1013,
+    "min": 0.1005,
+    "max": 0.1019,
+    "n": 3
+   },
+   "pixel_diff_still": {
+    "median": 0.1684,
+    "min": 0.1679,
+    "max": 0.1693,
+    "n": 3
+   },
+   "text_recall": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   },
+   "screen_agreement": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   },
+   "sdk_holes": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "sdk_gap_ms_max": {
+    "median": 881.0,
+    "min": 880.0,
+    "max": 881.0,
+    "n": 3
+   },
+   "main_thread_gaps_over_1s": {
+    "median": 1,
+    "min": 0,
+    "max": 1,
+    "n": 3
+   },
+   "drift_p95_ms": {
+    "median": 4.6,
+    "min": 4.1,
+    "max": 4.6,
+    "n": 3
+   },
+   "event_offset_p50_ms": {
+    "median": 0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   },
+   "event_offset_p95_ms": {
+    "median": 0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   },
+   "recovery_max_ms": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "touches_matched": {
+    "median": 25,
+    "min": 25,
+    "max": 25,
+    "n": 3
+   },
+   "runs": [
+    "stn01",
+    "stn02",
+    "stn03"
+   ]
+  },
+  "bitkit": {
+   "replay_coverage": {
+    "median": 0.9808,
+    "min": 0.9757,
+    "max": 0.9862,
+    "n": 3
+   },
+   "pixel_diff_motion": {
+    "median": 0.086,
+    "min": 0.084,
+    "max": 0.0886,
+    "n": 3
+   },
+   "pixel_diff_still": {
+    "median": 0.1041,
+    "min": 0.1041,
+    "max": 0.1041,
+    "n": 3
+   },
+   "text_recall": {
+    "median": 0.9474,
+    "min": 0.9474,
+    "max": 0.9474,
+    "n": 3
+   },
+   "screen_agreement": {
+    "median": 0.6144,
+    "min": 0.6141,
+    "max": 0.6306,
+    "n": 3
+   },
+   "sdk_holes": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "sdk_gap_ms_max": {
+    "median": 881.0,
+    "min": 880.0,
+    "max": 883.4,
+    "n": 3
+   },
+   "main_thread_gaps_over_1s": {
+    "median": 0,
+    "min": 0,
+    "max": 1,
+    "n": 3
+   },
+   "drift_p95_ms": {
+    "median": 4.9,
+    "min": 4.4,
+    "max": 5,
+    "n": 3
+   },
+   "event_offset_p50_ms": {
+    "median": 69.7,
+    "min": 38.0,
+    "max": 148.0,
+    "n": 3
+   },
+   "event_offset_p95_ms": {
+    "median": 263.2,
+    "min": 240.6,
+    "max": 409.1,
+    "n": 3
+   },
+   "recovery_max_ms": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "touches_matched": {
+    "median": 36,
+    "min": 36,
+    "max": 36,
+    "n": 3
+   },
+   "runs": [
+    "btk01",
+    "btk02",
+    "btk03"
+   ]
+  },
   "firefox": {
    "replay_coverage": {
     "median": 0.9375,
@@ -1789,5 +2044,5 @@
    ]
   }
  },
- "note": "Wave-1 to wave-3 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline)."
+ "note": "Wave-1 to wave-4 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline)."
 }
