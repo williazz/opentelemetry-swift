@@ -56,3 +56,9 @@ The tap that opens a session follows a list fling, so its step waits 4 seconds f
 The first-run planner's second page is an [Avalonia](https://github.com/AvaloniaUI/Avalonia.Controls.Maui) control drawn with Skia inside the MAUI page, and its content depends on whether the simulator offers on-device AI: with it, a free-text prompt; without it, a shortlist of six preselected sessions, after which Skip setup raises a "Leave without adding?" alert. The scenario skips the planner to stay deterministic, so the eval does not measure that Skia surface.
 
 Home's hero button reads "Ask about the conference" when on-device AI is available and "Browse sessions" otherwise.
+
+Replay sees MAUI's native UIKit views well: in three runs (`dnc01`–`dnc03`, seed 4821) text recall is 1.0 and precision 0.98, screen agreement 0.98, and V1 pixel diff 0.069 in motion and 0.061 still. Its visible gaps:
+
+- A Shell push from Sessions to a session holds the mid-transition frame, both pages and both titles overlapped, for about a second after the video shows the session page.
+- The Sessions header fades and collapses as the list scrolls; replay draws the header and search field opaque.
+- Speaker photos clipped to circles draw as squares, and the search fields' rounded stroked borders are missing. MAUI draws both on its own `CALayer` (a mask and a stroke layer).
