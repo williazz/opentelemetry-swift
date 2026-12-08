@@ -42,7 +42,7 @@ One build per app; the arms differ only in `SESSION_REPLAY_WEB_VIEWS`, read by t
 
 | App | Build | Scenario | Seed | Run ids |
 | --- | --- | --- | --- | --- |
-| HackerNewsDemo web lab | added before its first measured run, from [`b0340193`](https://github.com/williazz/opentelemetry-swift/commit/b0340193) | `webview-v2` | 49683 | `wvh*` |
+| HackerNewsDemo web lab | `aea704e1-3ebe-46d9-8a17-7a01dda4e8ab` (job `657b72a6`, [`b0340193`](https://github.com/williazz/opentelemetry-swift/commit/b0340193)) | `webview-v3` | 49683 | `wvh*` |
 | Voyager (Capacitor, whole UI in one web view) | added before its first measured run | `scenario-voyager.json` | 49684 | `wvv*` |
 | Firefox (`WKWebView` pages in a UIKit shell) | added before its first measured run | `scenario-firefox.json` (firefox-v1) | 49685 | `wvf*` |
 
@@ -52,8 +52,8 @@ is retried once under a new id; both attempts stay in `batch.jsonl`.
 The HackerNewsDemo web lab page has a banner whose colour flips every 500 ms, an inline SVG, rules
 inserted through the CSSOM, a same-origin and a cross-origin (`example.com`) iframe, a name field,
 a password field and a "Load more" button that appends stories. The scenario taps "Load more",
-types "Ada Lovelace" into the name field and "hunter2" into the password field, dismisses the
-keyboard, scrolls to the iframes and back, and swipes back.
+types "Ada Lovelace" into the name field, dismisses the keyboard, types "hunter2" into the
+password field, dismisses the keyboard, scrolls to the iframes and back, and swipes back.
 
 ## Metrics
 

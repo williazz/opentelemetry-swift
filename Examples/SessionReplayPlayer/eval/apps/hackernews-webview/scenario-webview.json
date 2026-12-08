@@ -1,5 +1,5 @@
 {
-  "name": "webview-v2",
+  "name": "webview-v3",
   "flush_wait": 8,
   "steps": [
     {"name": "home loads", "action": "wait", "screen": "home", "wait": 6},
@@ -7,6 +7,7 @@
     {"name": "web view", "action": "tap", "x": 220, "y": 231, "screen": "webview", "wait": 5},
     {"name": "load more", "action": "tap", "x": 72, "y": 537, "screen": "webview", "wait": 2},
     {"name": "type name", "action": "type", "x": 220, "y": 432, "text": "Ada Lovelace", "screen": "webview", "wait": 2},
+    {"name": "dismiss name keyboard", "action": "tap", "x": 395, "y": 601, "screen": "webview", "wait": 2},
     {"name": "type password", "action": "type", "x": 220, "y": 340, "text": "hunter2", "screen": "webview", "wait": 2},
     {"name": "dismiss keyboard", "action": "tap", "x": 395, "y": 601, "screen": "webview", "wait": 2},
     {"name": "scroll page", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "webview", "wait": 2},
