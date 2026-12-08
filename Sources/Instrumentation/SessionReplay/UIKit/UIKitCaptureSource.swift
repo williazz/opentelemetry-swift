@@ -75,6 +75,7 @@
       ("ARSCNView", "camera"),
     ]
     private let opaqueClasses: [(AnyClass, String)]
+    private let reactNativeText = ReactNativeText()
 
     init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
          clicks: @escaping @MainActor (ReplayClick) -> Void) {
@@ -320,7 +321,7 @@
       let layerMark = swiftUIRunLayers.count
       let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
       swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
-      for sublayer in sublayers {
+      for sublayer in Self.paintOrder(sublayers) {
         walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
       }
       swiftUITextFrames.removeSubrange(mark...)
@@ -411,7 +412,10 @@
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
-        return
+        guard let paragraph = reactNativeText.paragraph(of: view), paragraph.text.length > 0 else { return }
+        let textFrame = paragraph.contentFrame.offsetBy(dx: frame.minX, dy: frame.minY)
+        append(.text, for: view, slot: 1, frame: textFrame, clip: clip, opacity: opacity,
+               text: Self.replayText(paragraph.text, in: view, frame: textFrame), role: .display)
       }
     }
 
@@ -495,24 +499,38 @@
     }
 
     private func drawSwiftUIText(_ run: NSAttributedString, id: Int64, of host: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
+      append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: Self.replayText(run, in: host, frame: frame), role: .display)
+    }
+
+    /// Display text drawn from an attributed string, styled by its first character's attributes.
+    static func replayText(_ run: NSAttributedString, in view: UIView, frame: CGRect) -> ReplayText {
       let attributes = run.attributes(at: 0, effectiveRange: nil)
       let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
-      let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
+      let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: view.traitCollection).cgColor }
       let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
       let wraps = frame.height > font.lineHeight * 1.5
       let base = color.flatMap(Self.color)
       var colorRuns: [ReplayText.ColorRun] = []
       run.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: run.length)) { value, range, _ in
-        guard let runColor = (value as? UIColor).flatMap({ Self.color($0.resolvedColor(with: host.traitCollection).cgColor) }),
+        guard let runColor = (value as? UIColor).flatMap({ Self.color($0.resolvedColor(with: view.traitCollection).cgColor) }),
               runColor != base else { return }
         colorRuns.append(ReplayText.ColorRun(start: range.location, length: range.length, color: runColor))
       }
-      let text = ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
-                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
-                            alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
-                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
-                            colorRuns: colorRuns)
-      append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: text, role: .display)
+      return ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
+                        isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                        alignment: Self.alignment(paragraph?.alignment ?? .natural, in: view),
+                        isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
+                        colorRuns: colorRuns)
+    }
+
+    /// Sublayers in the order Core Animation composites them: by `zPosition`, then by index.
+    /// React Native puts a view's background in a sublayer at `zPosition` -1024 when its borders
+    /// differ, after its children in the array but behind them on screen.
+    static func paintOrder(_ sublayers: [CALayer]) -> [CALayer] {
+      guard sublayers.contains(where: { $0.zPosition != 0 }) else { return sublayers }
+      return sublayers.enumerated()
+        .sorted { ($0.element.zPosition, $0.offset) < ($1.element.zPosition, $1.offset) }
+        .map(\.element)
     }
 
     /// SwiftUI run wireframes take ids above every view's, from the host's id and the run's display
