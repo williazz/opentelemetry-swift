@@ -10,7 +10,8 @@
   video screen labels, or known labels on under 30 % of frames.csv samples) is dropped from its arm.
   Losses are reported per arm.
 - Pixel diff, per screen: each 30 fps motion sample takes the video label of the nearest frames.csv
-  sample within 250 ms; `unknown` is dropped. A run's value for a screen is its median sample pixel
+  sample within 250 ms on the video's own clock (pts); `unknown` is dropped. A sample whose frames.csv
+  row shows a software keyboard (video_keyboard) is labelled `<screen>+keyboard` (amendment 3). A run's value for a screen is its median sample pixel
   diff there. For each screen seen in at least 3 kept runs of each arm, the screen effect is the
   median over new runs minus the median over base runs; the app effect is the median of the screen
   effects.
@@ -36,28 +37,30 @@ COST_KEYS = ("lag_p50_ms", "mt_ms_per_min", "bytes_per_min")
 
 
 def run_screens(run_dir: Path) -> tuple[dict[str, float], list[str], float]:
-    labels: list[tuple[float, str]] = []
+    labels: list[tuple[float, str, bool]] = []
     with open(run_dir / "eval" / "frames.csv") as f:
         for row in csv.DictReader(f):
-            if row.get("video_epoch_ms"):
-                labels.append((float(row["video_epoch_ms"]), row.get("video_label") or "unknown"))
+            if row.get("video_pts_ms"):
+                labels.append((float(row["video_pts_ms"]), row.get("video_label") or "unknown",
+                               row.get("video_keyboard") == "1"))
     labels.sort()
-    known = [label for _, label in labels if label != "unknown"]
+    known = [label for _, label, _ in labels if label != "unknown"]
     share = len(known) / len(labels) if labels else 0.0
-    times = [t for t, _ in labels]
+    times = [t for t, _, _ in labels]
     motion = sorted(glob.glob(str(run_dir / "eval" / "motion-v1-*.csv")))
     per: dict[str, list[float]] = {}
     if motion and labels:
         with open(motion[-1]) as f:
             for row in csv.DictReader(f):
-                if not row.get("pixel_diff") or not row.get("app_ms"):
+                if not row.get("pixel_diff") or not row.get("pts_ms"):
                     continue
-                t = float(row["app_ms"])
+                t = float(row["pts_ms"])
                 i = bisect.bisect_left(times, t)
                 best = min((j for j in (i - 1, i) if 0 <= j < len(times)), key=lambda j: abs(times[j] - t))
-                if abs(times[best] - t) > LABEL_WINDOW_MS or labels[best][1] == "unknown":
+                _, label, keyboard = labels[best]
+                if abs(times[best] - t) > LABEL_WINDOW_MS or label == "unknown":
                     continue
-                per.setdefault(labels[best][1], []).append(float(row["pixel_diff"]))
+                per.setdefault(f"{label}+keyboard" if keyboard else label, []).append(float(row["pixel_diff"]))
     return {s: statistics.median(v) for s, v in per.items()}, sorted(set(known)), share
 
 
