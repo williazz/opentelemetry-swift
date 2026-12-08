@@ -22,3 +22,18 @@ Batch: `drive/batch.py --scenario eval/apps/voyager/scenario-voyager.json
 --define off=f3132445-35b2-463a-8067-c1aad81b9810,replay,SESSION_REPLAY_WEB_VIEWS=off
 --define on=f3132445-35b2-463a-8067-c1aad81b9810,replay,SESSION_REPLAY_WEB_VIEWS=on
 --cell off=10 --cell on=10 --seed 49684 --workers 2 --prefix wvv`.
+
+## Rerun
+
+Addendum to `Sources/Instrumentation/SessionReplay/docs/eval/thesis-webview-rerun.md`
+(`dev/session-replay-webview` at `f224fc1a`), committed before the rerun's first measured run
+(`wvv2-*`). The `wvv` results above stand.
+
+| Field | Value |
+| --- | --- |
+| Build version id | `3ef5df93-121f-403c-943b-60c036ea74d2` |
+| Build job id | `3fbfbce7-2722-4f9c-9997-45ab381effbe` |
+| SDK revision | `f224fc1aec0e9374745ffc03eb49ba25a040dd56` (default `webViewBytesPerMinute` 2,000,000) |
+| Probe run | `vyp2a` (excluded): 46 web records to 61.2 s of 72.3 s, no drop notices |
+
+Batch: same arms and scenario, `--seed 49783 --workers 2 --prefix wvv2-`.
