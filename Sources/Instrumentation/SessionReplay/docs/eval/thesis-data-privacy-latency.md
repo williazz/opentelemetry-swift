@@ -33,3 +33,29 @@ The onboarding pages are one SwiftUI host. The tap makes the host render the new
 ## Reported, not gated
 
 Walk p95, walks per minute, main-thread milliseconds per second from the trace, dropped frames per minute, and startup and session pixel diff.
+
+## Result (batch `wbf`, seed 51500, 12 runs per arm)
+
+`be1` is Wikipedia build b32d0084, from `dev/session-replay-dp-latency-fix-trace` ec0ccd6f.
+
+| Gate | Result | Rule | Verdict |
+|---|---|---|---|
+| 1. `b_ms` | 1470 → 391 ms, −1079 ms [−1394, −1067] (11 of 12 runs show the title) | upper < 0 | pass |
+| 1. `e_ms` | 1212 → 392 ms, −820 ms [−1135, −808] | upper < 0 | pass |
+| 2. Privacy-screen pixel diff | 10.69 → 9.01 %, −1.68 pp [−4.71, +2.80] | upper < 0 | **fail** |
+| 3. Title loss | 1/12 against 0/12, Fisher one-sided p = 0.50 | p ≥ 0.1 | pass |
+| 4. Benchmark, ee6cd7d9 → bd78a87a, 10 interleaved runs each | mean ×0.963 [0.891, 1.041], p95 ×1.041 | not > +10 % with CI excluding 1 | pass |
+| 5. Bytes/min | ×1.027 | ≤ +20 % | pass |
+| 6. Other screens' pixel diff | −0.18 pp [−0.43, +0.21] | upper < +0.5 pp | pass |
+| 7. Lag p50 | −106 ms [−183, −31] | upper < +100 ms | pass |
+
+Both latencies reach the 0.4 s floor: the median run shows the title and clears the tint at 0.39 s.
+
+Reported only:
+- Startup pixel diff: −0.86 pp [−1.35, +0.07].
+- Session pixel diff: −0.14 pp [−0.34, +0.14].
+- Walks: 156 → 174 per run.
+- Walk p95: 19.9 → 19.1 ms.
+- Dropped frames per minute: 315 → 284.
+
+Gate 2 fails. An exploratory look, not preregistered, shows why pixel diff can't see b or e. Binned by time after the tap, the median pixel diff is about 4 % in both arms from +0.75 s onwards, although `c0` lacks the title until +1.47 s: the missing text and the tint are too small a share of the screen's pixels. The difference between arms falls in +0.25 to +0.5 s: 70.8 % for `be1` against 23.5 % for `c0`. `be1` draws the new page about 100 ms before the recording shows it, which is also why its lag is negative.
