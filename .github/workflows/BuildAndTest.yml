@@ -49,7 +49,7 @@ jobs:
   FormattingLint: 
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,7 +74,7 @@ jobs:
   macOS:
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -93,7 +93,7 @@ jobs:
   iOS:
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -119,7 +119,7 @@ jobs:
   tvOS:
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -145,7 +145,7 @@ jobs:
   watchOS:
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -171,7 +171,7 @@ jobs:
   visionOS:
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -224,7 +224,7 @@ jobs:
   ThreadSanitizer:
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -240,7 +240,7 @@ jobs:
   Traits-macOS:
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
