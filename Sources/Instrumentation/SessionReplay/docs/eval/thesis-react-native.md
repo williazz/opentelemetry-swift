@@ -366,3 +366,27 @@ per arm, whole-run statistic) is replaced by the crew-standard form, run fresh.
 
 **Expected answer.** The change doesn't run in Wikipedia, so the effect should be about 0, with
 an upper bound under +0.5.
+
+## Wikipedia guard round result
+
+All 40 runs finished, and none was excluded. `igx23` (before5) has frames only on `welcome` and
+`privacy`, so six before5 screen medians use 19 runs.
+
+| Rule | Effect (after5 − before5) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| Wikipedia per-screen pixel diff | −0.013 pp | [−0.162, +0.128] | upper ≤ +0.5 | pass |
+
+The per-screen differences are:
+
+| Screen | Difference (pp) |
+| --- | --- |
+| `welcome` | +0.12 |
+| `privacy` | −0.04 |
+| `languages` | −0.01 |
+| `topics` | −0.02 |
+| `explore` | −0.45 |
+| `search` | +0.58 |
+| `results` | +0.22 |
+| `article` | −0.07 |
+
+The icon batch's primary and other guards stand, so after5's change is adopted.
