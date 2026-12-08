@@ -65,6 +65,15 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""v":"c","c":"000000","s":17}"#))
   }
 
+  func testANumberThatOverflowsWhenRoundedIsSentAsValidJSON() throws {
+    let huge = shape(1, -Double.greatestFiniteMagnitude / 2, 0, Double.greatestFiniteMagnitude, 10)
+
+    let json = ReplayEncoder.snapshot(frame([huge]), stats: ReplayCaptureStats())
+
+    XCTAssertFalse(json.contains("inf"))
+    XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(json.utf8)))
+  }
+
   func testAFontFamilyHintIsSentOnlyForNonDefaultFamilies() {
     var serif = label(1, "a")
     serif.text?.family = .serif

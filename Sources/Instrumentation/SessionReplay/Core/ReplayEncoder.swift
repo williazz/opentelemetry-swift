@@ -296,6 +296,7 @@ struct JSONWriter {
     }
     let factor = pow(10, Double(places))
     let rounded = (value * factor).rounded() / factor
+    guard rounded.isFinite else { output.append("0"); return }
     guard abs(rounded) < 1e15 else { output.append(String(format: "%.0f", rounded)); return }
     if rounded == rounded.rounded() {
       output.append(String(Int64(rounded)))

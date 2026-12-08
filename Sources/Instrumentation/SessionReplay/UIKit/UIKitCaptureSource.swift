@@ -601,7 +601,7 @@
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
                         role: CapturedWireframe.TextRole = .none) -> Int? {
-      guard frame.width > 0, frame.height > 0 else { return nil }
+      guard frame.width > 0, frame.height > 0, Self.isDrawable(frame) else { return nil }
       let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
@@ -622,6 +622,14 @@
     }
 
     // MARK: - Conversions
+
+    /// Core Animation draws nothing for a layer as large as `CGRect.infinite`, and its edges are
+    /// numbers no player can lay out.
+    private static let maximumDrawableExtent: CGFloat = 1e7
+
+    private static func isDrawable(_ frame: CGRect) -> Bool {
+      [frame.minX, frame.minY, frame.maxX, frame.maxY].allSatisfy { $0.isFinite && abs($0) < maximumDrawableExtent }
+    }
 
     static func rect(_ rect: CGRect) -> ReplayRect {
       ReplayRect(x: Double(rect.minX), y: Double(rect.minY), width: Double(rect.width), height: Double(rect.height))
