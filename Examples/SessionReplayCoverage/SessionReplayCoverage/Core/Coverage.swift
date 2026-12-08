@@ -130,7 +130,16 @@ enum Coverage {
   private static func filters(_ list: [Any]?) -> String {
     (list ?? []).compactMap { $0 as? NSObject }.map { o in
       var s = (o.value(forKey: "name") as? String) ?? "?"
-      for k in filterKeys { if let v = o.value(forKey: k) { s += " \(k)=\("\(v)".replacingOccurrences(of: "\n", with: "").replacingOccurrences(of: " ", with: ""))" } }
+      for k in filterKeys {
+        guard let v = o.value(forKey: k) else { continue }
+        if let value = v as? NSValue, k == "inputColorMatrix" {
+          var floats = [Float](repeating: 0, count: 20)
+          floats.withUnsafeMutableBytes { value.getValue($0.baseAddress!, size: 80) }
+          s += " \(k)=" + floats.map { String(format: "%.3f", $0) }.joined(separator: ",")
+        } else {
+          s += " \(k)=\("\(v)".replacingOccurrences(of: "\n", with: "").replacingOccurrences(of: " ", with: ""))"
+        }
+      }
       return s
     }.joined(separator: "; ")
   }
