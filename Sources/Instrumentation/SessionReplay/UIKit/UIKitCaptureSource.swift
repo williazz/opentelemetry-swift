@@ -679,7 +679,8 @@
         guard let paragraph = reactNativeText.paragraph(of: view) else {
           if Self.drawsOwnContent(view) {
             appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity,
-                        background: view.backgroundColor.flatMap { Self.color($0.cgColor) })
+                        background: view.backgroundColor.flatMap { Self.color($0.cgColor) },
+                        sendsContents: !Self.paintsItself(type(of: view)))
           }
           return
         }
@@ -708,7 +709,13 @@
     private static func drawsOwnContent(_ view: UIView) -> Bool {
       guard let contents = view.layer.contents else { return false }
       let cls: AnyClass = type(of: view)
-      if CFGetTypeID(contents as CFTypeRef) == CGImage.typeID, cls == UIView.self || isAppClass(cls) { return true }
+      if paintsItself(cls) { return true }
+      return CFGetTypeID(contents as CFTypeRef) == CGImage.typeID && (cls == UIView.self || isAppClass(cls))
+    }
+
+    /// Whether an app view class paints itself by overriding `draw(_:)`. Its layer's `contents` is then
+    /// its backing store, a rendering of app UI, which replay never sends.
+    private static func paintsItself(_ cls: AnyClass) -> Bool {
       if let known = drawsOwnContentByClass[ObjectIdentifier(cls)] { return known }
       let selector = #selector(UIView.draw(_:))
       let overrides = class_getInstanceMethod(cls, selector).map(method_getImplementation)
@@ -737,11 +744,11 @@
     /// `CGImage` is ever sent, under the image rule; a view that paints itself in `draw(_:)` stays a placeholder,
     /// since replay is logs-only and never rasterises the app's UI.
     private func appendDrawn(_ layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double,
-                             background: ReplayColor?) {
+                             background: ReplayColor?, sendsContents: Bool = true) {
       guard let index = append(.image, for: owner, slot: 4, frame: frame, clip: clip, opacity: opacity,
                                background: background.flatMap { $0.isVisible ? $0 : nil }, label: "drawn") else { return }
       let forcesMask = privacyScopes.last?.override == .mask || privacyScopes.last?.override == .hide
-      guard config.privacy.images == .content, !forcesMask, let contents = layer.contents,
+      guard sendsContents, config.privacy.images == .content, !forcesMask, let contents = layer.contents,
             CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return }
       let key = ObjectIdentifier(layer)
       if let cached = drawnImages[key], cached.contents === (contents as AnyObject) {

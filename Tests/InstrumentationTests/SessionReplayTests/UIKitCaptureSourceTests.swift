@@ -79,6 +79,12 @@
         context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
       }.cgImage
       window.layer.addSublayer(photo)
+      let imaged = Sketch(frame: CGRect(x: 20, y: 500, width: 80, height: 60))
+      window.addSubview(imaged)
+      imaged.layer.contents = UIGraphicsImageRenderer(size: CGSize(width: 80, height: 60), format: pixel).image { context in
+        UIColor.green.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 80, height: 60))
+      }.cgImage
 
       for text in [ReplayPrivacy.TextMasking.none, .all] {
         for images in [ReplayPrivacy.ImageCapture.content, .placeholder] {
@@ -95,6 +101,8 @@
 
           let painted = try XCTUnwrap(wireframes.first { $0.label == "drawn" && $0.frame.y == 100 })
           XCTAssertNil(painted.imageId, "\(text) \(images)")
+          let paintedOverImage = try XCTUnwrap(wireframes.first { $0.label == "drawn" && $0.frame.y == 500 })
+          XCTAssertNil(paintedOverImage.imageId, "\(text) \(images)")
           XCTAssertTrue(resources.allSatisfy { $0.width == 4 && $0.height == 4 }, "\(text) \(images)")
         }
       }
