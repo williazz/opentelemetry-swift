@@ -1,5 +1,5 @@
 diff --git a/packages/mobile/ios/StandardNotes.xcodeproj/project.pbxproj b/packages/mobile/ios/StandardNotes.xcodeproj/project.pbxproj
-index a831cf7..e9912f4 100644
+index a831cf7..b77b52d 100644
 --- a/packages/mobile/ios/StandardNotes.xcodeproj/project.pbxproj
 +++ b/packages/mobile/ios/StandardNotes.xcodeproj/project.pbxproj
 @@ -7,6 +7,12 @@
@@ -86,7 +86,7 @@ index a831cf7..e9912f4 100644
 +			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
 +			requirement = {
 +				kind = revision;
-+				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++				revision = a164e4db89026047dc84445ba7ec92028819671c;
 +			};
 +		};
 +/* End XCRemoteSwiftPackageReference section */
@@ -143,10 +143,10 @@ index f8390d6..1617dc9 100644
    [self configurePinning];
 diff --git a/packages/mobile/ios/StandardNotes/ReplayTelemetry.swift b/packages/mobile/ios/StandardNotes/ReplayTelemetry.swift
 new file mode 100644
-index 0000000..72bbe90
+index 0000000..9cfd586
 --- /dev/null
 +++ b/packages/mobile/ios/StandardNotes/ReplayTelemetry.swift
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,70 @@
 +import Foundation
 +import OpenTelemetryApi
 +import OpenTelemetryProtocolExporterHttp
@@ -184,7 +184,8 @@ index 0000000..72bbe90
 +    let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
 +    let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
 +    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
-+    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches,
++                                capturesWebViews: setting("SESSION_REPLAY_WEB_VIEWS") == "on")
 +  }
 +
 +  @MainActor @objc static func start() {
