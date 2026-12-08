@@ -2,8 +2,9 @@
 #
 # pr      <number>  <commit title>  <resolver|->  <pin sha|->
 #   An open, non-draft upstream PR by williazz. Skipped once it is merged or closed.
-# branch  <name>    <commit title>  <resolver|->
-#   A fork-only branch. Skipped when the fork has no such branch.
+# branch  <name>    <commit title>  <resolver|->  [<base branch>]
+#   A fork-only branch. Skipped when the fork has no such branch. With a base
+#   branch that it contains, only what it adds over that branch is squashed.
 # fold    <branch>  <into branch>
 #   Squashes <branch> into the item for <into branch> when <branch> exists.
 # patch   <name>
@@ -17,12 +18,12 @@ pr	1321	feat(screen): record navigations and first draw for swiftui/uikit	views	
 branch	doc/mincore-fields	docs(applaunch): add missing app launch and resume traits	-
 branch	feat/otlp-http-retries	feat(otlp-http): retry transient failures with jittered backoff	-
 branch	feat/hangs	feat(apphang): record main-thread hangs, jitter and anrs	hangs
-branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay
+branch	dev/interaction-taps	feat(interaction): record taps as app.widget.click without replay	taps
+branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay	dev/interaction-taps
 branch	dev/session-replay-viewer	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay
 branch	dev/signpost-accuracy	fix(signpost): pair overlapping spans and honour explicit times	-
 branch	dev/crash-accuracy	fix(crash): drop false crashes after kills, symbolicate, add app.crash opt-in	-
 branch	dev/network-connectivity	feat(network): add connectivity to every signal and network.change	-
-branch	dev/interaction-taps	feat(interaction): record taps as app.widget.click without replay	taps
 branch	dev/applaunch-accuracy	fix(applaunch): end launch and resume at first commit, add lifecycle events	applaunch
 patch	firstcommitfix
 patch	navhangfix

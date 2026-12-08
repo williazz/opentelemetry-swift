@@ -53,7 +53,7 @@ elif which=='hangs':
         return a+b
     sub(D+'HackerNewsDemo.xcodeproj/project.pbxproj', pat, pbx)
 elif which=='replay':
-    pat=r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
+    pat=r'<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
     sub('Package.swift', pat, lambda m: m.group(1)+m.group(2))
     def hn(m):
         a,b=m.group(1),m.group(2)
