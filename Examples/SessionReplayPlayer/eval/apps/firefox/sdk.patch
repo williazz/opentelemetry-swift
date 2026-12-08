@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client.xcodeproj/project.pbxproj b/firefox-ios/Client.xcodeproj/project.pbxproj
-index d2b903923..3f197f0d1 100644
+index d2b903923..2580e3e1a 100644
 --- a/firefox-ios/Client.xcodeproj/project.pbxproj
 +++ b/firefox-ios/Client.xcodeproj/project.pbxproj
 @@ -24,6 +24,11 @@
@@ -55,7 +55,7 @@ index d2b903923..3f197f0d1 100644
 +			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
 +			requirement = {
 +				kind = revision;
-+				revision = fbc80e798ea8831fa597d2f7f6160dbdfe2a8310;
++				revision = f224fc1aec0e9374745ffc03eb49ba25a040dd56;
 +			};
 +		};
  /* End XCRemoteSwiftPackageReference section */
@@ -94,7 +94,7 @@ index d2b903923..3f197f0d1 100644
  	};
  	rootObject = F84B21B61A090F8100AAB793 /* Project object */;
 diff --git a/firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-index e4e88a61d..f5a1cd4ee 100644
+index e4e88a61d..77bb4c554 100644
 --- a/firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 +++ b/firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 @@ -90,6 +90,14 @@
@@ -106,7 +106,7 @@ index e4e88a61d..f5a1cd4ee 100644
 +      "kind" : "remoteSourceControl",
 +      "location" : "https://github.com/williazz/opentelemetry-swift.git",
 +      "state" : {
-+        "revision" : "fbc80e798ea8831fa597d2f7f6160dbdfe2a8310"
++        "revision" : "f224fc1aec0e9374745ffc03eb49ba25a040dd56"
 +      }
 +    },
      {
