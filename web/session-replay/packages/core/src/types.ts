@@ -51,11 +51,24 @@ export interface WireframePath {
   eo?: 1;
 }
 
+/**
+ * A path that clips a wireframe, as an ancestor layer's shape mask clips it: SVG path data in the grammar of
+ * `WireframePath.d`, in points from `o`, a point on the screen, and the even-odd rule. It steps when a tween or
+ * a declared animation moves the frame.
+ */
+export interface ClipPath {
+  o: [x: number, y: number];
+  d: string;
+  eo?: 1;
+}
+
 export interface Wireframe {
   id: number;
   k: WireframeKind;
   f: Rect;
   cl?: Rect;
+  /** A path clipping the wireframe inside `cl`; players that can't trace it draw the wireframe unclipped. */
+  cp?: ClipPath;
   bg?: string;
   bc?: string;
   bw?: number;
