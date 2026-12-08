@@ -59,7 +59,8 @@ enum SB {
   /// presents, and dismisses its own presentation 0.8 s before the hold ends, so the next state's
   /// presentation is up by the time the tour records its regions; `keepsPresented` skips that for a
   /// state whose next state works on the same presentation. `marks` are system views found by
-  /// predicate in the scene's windows; `presented` marks the topmost presented controller's view;
+  /// predicate in the scene's windows; `presented` marks the topmost presented controller's frame
+  /// (a rect: SwiftUI reuses one alert controller for every alert);
   /// `hides` drops SwiftUI regions whose views stay laid out under a pushed or covering view.
   static func state(_ name: String, _ n: Int, hold: Double? = nil, gesture: CoverageGesture? = nil, present: Bool = false,
                     keepsPresented: Bool = false, animated: Bool = true, after: Double = 0.9,
@@ -126,7 +127,8 @@ enum SB {
     var top = vc.view.window?.rootViewController
     while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
     guard let top, top !== vc.view.window?.rootViewController, let view = top.view, view.window != nil else { return }
-    Coverage.mark(view, id)
+    transient.insert(id)
+    Coverage.mark(rect: view.convert(view.bounds, to: nil), id)
   }
 
   static func find(_ vc: UIViewController, _ match: (UIView) -> Bool) -> UIView? {
