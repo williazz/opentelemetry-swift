@@ -1,0 +1,219 @@
+diff --git a/apps/mobile/ios/Notesnook.xcodeproj/project.pbxproj b/apps/mobile/ios/Notesnook.xcodeproj/project.pbxproj
+index 9069a7f..847eb55 100644
+--- a/apps/mobile/ios/Notesnook.xcodeproj/project.pbxproj
++++ b/apps/mobile/ios/Notesnook.xcodeproj/project.pbxproj
+@@ -7,6 +7,12 @@
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
++		0E7E15B00000000000000003 /* ReplayTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E7E15B00000000000000002 /* ReplayTelemetry.swift */; };
++		0E7E15B00000000000000200 /* OpenTelemetryApi in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15B00000000000000100 /* OpenTelemetryApi */; };
++		0E7E15B00000000000000201 /* OpenTelemetrySdk in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15B00000000000000101 /* OpenTelemetrySdk */; };
++		0E7E15B00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15B00000000000000102 /* OpenTelemetryProtocolExporterHTTP */; };
++		0E7E15B00000000000000203 /* Sessions in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15B00000000000000103 /* Sessions */; };
++		0E7E15B00000000000000204 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15B00000000000000104 /* SessionReplay */; };
+ 		00E356F31AD99517003FC87E /* NotesnookTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 00E356F21AD99517003FC87E /* NotesnookTests.m */; };
+ 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+ 		13B07FC11A68108700A75B9A /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB71A68108700A75B9A /* main.m */; };
+@@ -91,6 +97,7 @@
+ /* End PBXCopyFilesBuildPhase section */
+ 
+ /* Begin PBXFileReference section */
++		0E7E15B00000000000000002 /* ReplayTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReplayTelemetry.swift; path = Notesnook/ReplayTelemetry.swift; sourceTree = "<group>"; };
+ 		008F07F21AC5B25A0029DE68 /* main.jsbundle */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = main.jsbundle; sourceTree = "<group>"; };
+ 		00E356EE1AD99517003FC87E /* NotesnookTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NotesnookTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		00E356F11AD99517003FC87E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+@@ -166,6 +173,11 @@
+ 			isa = PBXFrameworksBuildPhase;
+ 			buildActionMask = 2147483647;
+ 			files = (
++				0E7E15B00000000000000200 /* OpenTelemetryApi in Frameworks */,
++				0E7E15B00000000000000201 /* OpenTelemetrySdk in Frameworks */,
++				0E7E15B00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */,
++				0E7E15B00000000000000203 /* Sessions in Frameworks */,
++				0E7E15B00000000000000204 /* SessionReplay in Frameworks */,
+ 				6515C42F2580AA3000E83E39 /* StoreKit.framework in Frameworks */,
+ 				543E4A8A0C7887D72387D34C /* libPods-Notesnook.a in Frameworks */,
+ 			);
+@@ -236,6 +248,7 @@
+ 				13B07FB61A68108700A75B9A /* Info.plist */,
+ 				13B07FB71A68108700A75B9A /* main.m */,
+ 				65E0340A257B9FF100793428 /* File.swift */,
++				0E7E15B00000000000000002 /* ReplayTelemetry.swift */,
+ 				65E03409257B9FF100793428 /* Notesnook-Bridging-Header.h */,
+ 				4B679E87FDFB1312CAD6CF45 /* PrivacyInfo.xcprivacy */,
+ 			);
+@@ -390,6 +403,13 @@
+ 				65AA858325E6DDEE00772A01 /* PBXTargetDependency */,
+ 			);
+ 			name = Notesnook;
++			packageProductDependencies = (
++				0E7E15B00000000000000100 /* OpenTelemetryApi */,
++				0E7E15B00000000000000101 /* OpenTelemetrySdk */,
++				0E7E15B00000000000000102 /* OpenTelemetryProtocolExporterHTTP */,
++				0E7E15B00000000000000103 /* Sessions */,
++				0E7E15B00000000000000104 /* SessionReplay */,
++			);
+ 			productName = Notesnook;
+ 			productReference = 13B07F961A680F5B00A75B9A /* Notesnook.app */;
+ 			productType = "com.apple.product-type.application";
+@@ -510,6 +530,9 @@
+ 				Base,
+ 			);
+ 			mainGroup = 83CBB9F61A601CBA00E9B192;
++			packageReferences = (
++				0E7E15B00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */,
++			);
+ 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
+ 			projectDirPath = "";
+ 			projectRoot = "";
+@@ -859,6 +882,7 @@
+ 			buildActionMask = 2147483647;
+ 			files = (
+ 				65E0340B257B9FF100793428 /* File.swift in Sources */,
++				0E7E15B00000000000000003 /* ReplayTelemetry.swift in Sources */,
+ 				6593E4A3281C345400492C50 /* AppDelegate.mm in Sources */,
+ 				13B07FC11A68108700A75B9A /* main.m in Sources */,
+ 			);
+@@ -1866,6 +1890,45 @@
+ 			defaultConfigurationName = Release;
+ 		};
+ /* End XCConfigurationList section */
++
++/* Begin XCRemoteSwiftPackageReference section */
++		0E7E15B00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */ = {
++			isa = XCRemoteSwiftPackageReference;
++			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
++			requirement = {
++				kind = revision;
++				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++			};
++		};
++/* End XCRemoteSwiftPackageReference section */
++
++/* Begin XCSwiftPackageProductDependency section */
++		0E7E15B00000000000000100 /* OpenTelemetryApi */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15B00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryApi;
++		};
++		0E7E15B00000000000000101 /* OpenTelemetrySdk */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15B00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetrySdk;
++		};
++		0E7E15B00000000000000102 /* OpenTelemetryProtocolExporterHTTP */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15B00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryProtocolExporterHTTP;
++		};
++		0E7E15B00000000000000103 /* Sessions */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15B00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = Sessions;
++		};
++		0E7E15B00000000000000104 /* SessionReplay */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15B00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = SessionReplay;
++		};
++/* End XCSwiftPackageProductDependency section */
+ 	};
+ 	rootObject = 83CBB9F71A601CBA00E9B192 /* Project object */;
+ }
+diff --git a/apps/mobile/ios/Notesnook/AppDelegate.mm b/apps/mobile/ios/Notesnook/AppDelegate.mm
+index b6623c2..1b6d66c 100644
+--- a/apps/mobile/ios/Notesnook/AppDelegate.mm
++++ b/apps/mobile/ios/Notesnook/AppDelegate.mm
+@@ -5,6 +5,7 @@
+ #import "RNBootSplash.h"
+ #import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>
+ #import "RNFileUploader.h"
++#import "Notesnook-Swift.h"
+ 
+ @interface ReactNativeDelegate : RCTDefaultReactNativeFactoryDelegate
+ @end
+@@ -35,6 +36,7 @@
+ 
+ - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+ {
++  [ReplayTelemetry start];
+   self.dependencyProvider = [RCTAppDependencyProvider new];
+   ReactNativeDelegate *delegate = [ReactNativeDelegate new];
+   RCTReactNativeFactory *factory = [[RCTReactNativeFactory alloc] initWithDelegate:delegate];
+diff --git a/apps/mobile/ios/Notesnook/ReplayTelemetry.swift b/apps/mobile/ios/Notesnook/ReplayTelemetry.swift
+new file mode 100644
+index 0000000..fd7d04d
+--- /dev/null
++++ b/apps/mobile/ios/Notesnook/ReplayTelemetry.swift
+@@ -0,0 +1,70 @@
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++
++/// OpenTelemetry logs, sessions and session replay for the replay eval, configured like
++/// Examples/HackerNewsDemo/HackerNewsDemo/Telemetry.swift in williazz/opentelemetry-swift.
++///
++/// Settings come from the environment first, then from launch arguments, which iOS registers in
++/// `UserDefaults` as `-NAME value` pairs: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`,
++/// `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs` or `none`),
++/// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or `off`).
++/// `AppDelegate` is Objective-C++, so this is an `NSObject` it calls through `Notesnook-Swift.h`.
++@objc final class ReplayTelemetry: NSObject {
++  private static var sessionReplay: SessionReplayInstrumentation?
++
++  static func setting(_ name: String) -> String? {
++    if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++      return value
++    }
++    guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++      return nil
++    }
++    return value
++  }
++
++  static var collectorBaseURL: URL {
++    setting("OTEL_EXPORTER_OTLP_ENDPOINT").flatMap(URL.init(string:)) ?? URL(string: "http://localhost:4318")!
++  }
++
++  static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++  static var replayConfig: SessionReplayConfig {
++    let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++    let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++  }
++
++  @objc @MainActor static func start() {
++    let resource = Resource().merging(other: Resource(attributes: [
++      ResourceAttributes.serviceName.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "Notesnook"),
++      ResourceAttributes.serviceVersion.rawValue: .string(
++        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
++      )
++    ]))
++
++    SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++    let logExporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"))
++    OpenTelemetry.registerLoggerProvider(loggerProvider:
++      LoggerProviderBuilder()
++        .with(resource: resource)
++        .with(processors: [
++          SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++        ])
++        .build()
++    )
++
++    SessionEventInstrumentation.install()
++
++    if replayEnabled {
++      let replay = SessionReplayInstrumentation(config: replayConfig)
++      replay.start()
++      sessionReplay = replay
++    }
++  }
++}

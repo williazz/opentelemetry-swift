@@ -1,0 +1,30 @@
+# Build profile for the Notesnook checkout's .revyl/config.yaml (made at the repository root by
+# `revyl init -y --force`, since the app lives in apps/mobile and imports sibling packages;
+# .revyl/ is never committed). Replace that file's `build:` block with this one, keep its
+# project.id, set app_id to the Revyl app ("otel-replay-notesnook"), then:
+#   revyl build --build-profile replay --platform ios --json
+# The setup mirrors upstream's .github/workflows/ios.preview.build.yml: the root `npm ci`, the
+# monorepo bootstrap for the mobile scope (each package's npm install and patch-package), and the
+# task runner's build of every package the app imports, which also builds the Tiptap editor's web
+# bundle (packages/editor-mobile/build.bundle) that the app ships as a resource. NN_PREBUILT_THIRD_PARTY=0
+# builds the third-party pods from source instead of the committed xcframeworks (left out of the
+# upload by .revylignore); React Native core still comes from its official prebuilt artifacts.
+# Release bundles the JavaScript into the app, so no Metro is needed. The app has no scene delegate,
+# so the profile pins Xcode 26.6 (upstream's own CI Xcode).
+build:
+    framework: react_native
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 5400
+                setup_commands:
+                    - node --version && npm --version && xcodebuild -version
+                    - npm ci --ignore-scripts --no-audit --no-fund
+                    - npm run bootstrap -- --scope=mobile
+                    - npm run tx @notesnook/mobile:build
+                    - cd apps/mobile/ios && NN_PREBUILT_THIRD_PARTY=0 pod install
+                build_commands:
+                    - cd apps/mobile/ios && xcodebuild -workspace Notesnook.xcworkspace -scheme Notesnook -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+                output_path: apps/mobile/ios/build/Build/Products/Release-iphonesimulator/Notesnook.app

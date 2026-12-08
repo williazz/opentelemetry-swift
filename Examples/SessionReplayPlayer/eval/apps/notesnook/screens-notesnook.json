@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. UI strings are the en msgstr values in packages/intl/locale/en.po at the pinned commit (the intro carousel's strings.introData, the auth screen, the offline-mode dialog, the side menu, the notebook dialog, settings and search); note text is what scenario-notesnook.json types. The intro carousel auto-advances, so it anchors every slide; the empty notes list shows a random tip, so its anchors are the tip chrome and the Create a new note button. Dialogs and the side menu cover the screen under them and win on priority; the notes list also shows note titles and previews, so the editor anchors its own chrome (word count, Add tag, toolbar). Every React Native screen reports scr UIViewController, so screen_names are documentation only.",
+ "screens": {
+  "intro": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Privacy for everyone", 3], ["not just the", 2], ["privileged few", 2], ["Write notes with freedom", 3], ["no spying, no tracking", 2], ["End to end encrypted", 2], ["Open source", 1], ["You simply cannot get any better", 2], ["andrewsayer on Twitter", 2], ["Get started", 1], ["I already have an account", 1]]
+  },
+  "create-account": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Create account", 2], ["Use offline", 2], ["Confirm password", 2], ["Already have an account", 1], ["Terms of Service", 1], ["Privacy Policy", 1], ["marketing emails", 1], ["Email", 0.5], ["Password", 0.5], ["Continue", 0.5]]
+  },
+  "offline-dialog": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Offline mode", 2], ["without an account will", 2], ["sync your notes across devices", 2], ["could result in data loss", 2], ["backup your notes regularly", 1], ["I understand", 1], ["Cancel", 0.5]]
+  },
+  "notes-empty": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Create a new note", 2], ["TIP", 1], ["Long press on any item", 1], ["Mark important notes", 1], ["Login to encrypt and sync notes", 0.5], ["Search in Notes", 0.5]]
+  },
+  "notes": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Login to encrypt and sync notes", 2], ["You are not logged in", 2], ["Search in Notes", 1], ["RECENT", 1], ["Grocery list", 1], ["Lisbon trip", 1], ["Call the plumber on Friday", 0.5], ["walk from Baixa up to the castle", 0.5]]
+  },
+  "editor": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["words", 1], ["Add tag", 2], ["Note title", 2], ["Start writing your note", 2], ["Paragraph", 1], ["16px", 1], ["Grocery list", 0.5], ["Lisbon trip", 0.5], ["Milk, eggs and bread", 0.5], ["Day two: tram 28 through Alfama", 0.5], ["Packing: light jacket", 0.5], ["Learn a few words", 0.5], ["mail postcards from the old post office", 0.5]]
+  },
+  "side-menu": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Notesnook", 1], ["Favorites", 1], ["Reminders", 1], ["Monographs", 2], ["Archive", 1], ["Trash", 1], ["Wrapped", 1], ["Email support", 1], ["Documentation", 1], ["Not logged in", 0.5], ["Notes", 0.5]]
+  },
+  "notebooks": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["No notebooks", 3], ["Filter notebooks", 3], ["Notebook added", 2], ["Add notes", 1], ["Travel", 1], ["Notesnook", 0.5]]
+  },
+  "new-notebook": {
+   "priority": 4, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["New notebook", 2], ["Enter notebook title", 2], ["Enter notebook description", 2], ["Add", 0.5], ["Cancel", 0.5], ["Travel", 0.5]]
+  },
+  "settings": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Settings", 1], ["ACCOUNT", 0.5], ["Delete data", 1], ["CUSTOMIZATION", 1], ["Customize the appearance", 2], ["Change how the app behaves", 2], ["Customize the note editor", 2], ["Configure server URLs", 2], ["PRIVACY & SECURITY", 1], ["CORS bypass", 2], ["Multi-layer encryption", 2], ["Privacy mode", 1], ["BACKUP & RESTORE", 1], ["Manage your backups", 2], ["Restore backup", 1], ["Export all notes", 2], ["PRODUCTIVITY", 1], ["HELP AND SUPPORT", 1], ["Report an issue", 1], ["Debugging", 1]]
+  },
+  "search": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Type a keyword", 2], ["Search in Notes", 1], ["1 result", 3], ["plumber", 1], ["Grocery list", 0.5]]
+  }
+ }
+}
