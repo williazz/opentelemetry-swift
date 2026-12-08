@@ -28,7 +28,7 @@ The thesis amendments define which runs count, and they were made blind to arm a
 
 | App | Excluded runs | Reason |
 | --- | --- | --- |
-| Swiftfin | 21 (sw01–06, 08, 15, 19, 21, 22, 24–29, 32, 33, sx06; plus sw07) | Jellyfin's demo server returned 503, or the player never opened. |
+| Swiftfin | 21 (sw01–08, sw15, sw19, sw21, sw22, sw24–29, sw32, sw33, sx06) | Jellyfin's demo server returned 503, or the player never opened. |
 | VLC | 4 (vl09, 11, 12, 16) | The "play stream" tap missed. |
 | Organic Maps | 1 (om14) | A Revyl gateway 502. The batch reran it as om14r. |
 
