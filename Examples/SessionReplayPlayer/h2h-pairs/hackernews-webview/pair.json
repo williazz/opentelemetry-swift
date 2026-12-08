@@ -1,0 +1,68 @@
+[
+ {
+  "app": "hackernews-webview",
+  "title": "HackerNewsDemo web lab: WKWebView replay",
+  "before": {
+   "id": "wvh01",
+   "arm": "before",
+   "label": "Web view capture off: grey placeholder",
+   "sessionId": "EE48258D-A752-4630-8A0A-AF052268650D",
+   "revylSessionId": "fdea5ee0-71f8-4af9-9068-0b24184c8f72",
+   "logs": "data/holes/hackernews-webview/before.jsonl",
+   "video": "data/holes/hackernews-webview/before.mp4",
+   "videoStartEpochMs": 1796709471627.0,
+   "endEpochMs": 1796709531409,
+   "taps": [
+    1796709478965.0,
+    1796709481672.0,
+    1796709487208.0,
+    1796709489899.0,
+    1796709493414.0,
+    1796709496083.0,
+    1796709499685.0,
+    1796709502626.0,
+    1796709505838.0,
+    1796709509009.0,
+    1796709513026.0,
+    1796709515954.0,
+    1796709519848.0
+   ],
+   "walks": [],
+   "holes": [],
+   "longestSdkGapMs": 0,
+   "longestWalkGapMs": 0,
+   "openAtMs": 1796709471627
+  },
+  "after": {
+   "id": "wvh03",
+   "arm": "after",
+   "label": "Web view capture on: rrweb page",
+   "sessionId": "E1E59275-07FE-4860-84FD-D8B0D34CCA6C",
+   "revylSessionId": "423c0610-221a-4858-8043-e9433380dccf",
+   "logs": "data/holes/hackernews-webview/after.jsonl",
+   "video": "data/holes/hackernews-webview/after.mp4",
+   "videoStartEpochMs": 1796709553617.0,
+   "endEpochMs": 1796709613788,
+   "taps": [
+    1796709560285.0,
+    1796709562973.0,
+    1796709568984.0,
+    1796709571814.0,
+    1796709575212.0,
+    1796709578065.0,
+    1796709581373.0,
+    1796709584058.0,
+    1796709587383.0,
+    1796709590549.0,
+    1796709594536.0,
+    1796709598008.0,
+    1796709602243.0
+   ],
+   "walks": [],
+   "holes": [],
+   "longestSdkGapMs": 0,
+   "longestWalkGapMs": 0,
+   "openAtMs": 1796709553617
+  }
+ }
+]

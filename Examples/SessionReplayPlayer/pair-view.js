@@ -249,7 +249,8 @@ export async function mountPairView(root, entry, sides = ["before", "after"], op
 
   sizePlayer();
   player.sessionId = B.sessionId;
-  player.renderer = renderLead;
+  const leadRenderer = () => (viewer.value === "v1" && v1[lead].webViews?.size ? null : renderLead);
+  player.renderer = leadRenderer();
   const loaded = new Promise((done) => player.addEventListener("loadedmetadata", done, { once: true }));
   player.source = V1.toReplayRecords(V1.parseOtlpJson(texts[0]));
   await loaded;
@@ -270,7 +271,7 @@ export async function mountPairView(root, entry, sides = ["before", "after"], op
   vb.onpause = () => { va?.pause(); drawBefore(); drawAfter(); };
   vb.onended = () => va?.pause();
   vb.onratechange = () => { if (va) va.playbackRate = vb.playbackRate; };
-  viewer.onchange = () => { player.renderer = renderLead; drawBefore(); drawAfter(); };
+  viewer.onchange = () => { player.renderer = leadRenderer(); drawBefore(); drawAfter(); };
   const nowMs = () => B.videoStartEpochMs + vb.currentTime * 1000;
   nextGap.onclick = () => { const g = gapsOnClock.find((x) => x.startMs > nowMs() + 600); if (g) { vb.pause(); seekMs(g.startMs - 500); } };
   prevGap.onclick = () => { const g = gapsOnClock.findLast((x) => x.startMs < nowMs() - 600); if (g) { vb.pause(); seekMs(g.startMs - 500); } };
