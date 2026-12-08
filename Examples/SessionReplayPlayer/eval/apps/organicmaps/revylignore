@@ -1,0 +1,7 @@
+# Paths the iOS build never reads, left out of the `revyl build` source upload (limit 500 MB).
+/android/
+/qt/
+/tools/
+/docs/
+/data/borders/
+/data/test_data/

@@ -1,0 +1,14 @@
+{
+  "repo": "https://github.com/organicmaps/organicmaps.git",
+  "branch": "master",
+  "commit": "389c466cf6c90d229cf2256b011a822fe6f36cee",
+  "commit_note": "master HEAD on 2026-12-08 (\"Release notes 2026.12.02\"); the repo has no iOS release tag newer than 2025.08.19-ios",
+  "architecture": "Objective-C++ and Swift UIKit app over a C++ core; the map is a Metal view drawn by the C++ drape engine",
+  "app_store_url": "https://apps.apple.com/us/app/organic-maps-offline-maps-gps/id1567437057",
+  "license": {
+    "spdx": "Apache-2.0",
+    "url": "https://github.com/organicmaps/organicmaps/blob/389c466cf6c90d229cf2256b011a822fe6f36cee/LICENSE"
+  },
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
