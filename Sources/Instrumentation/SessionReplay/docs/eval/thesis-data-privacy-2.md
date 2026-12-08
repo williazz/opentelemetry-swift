@@ -77,3 +77,18 @@ The fourth batch is `wfe` (seed 50700): `fix4`, that build, 12 times, beside 6 m
 Every fix arm ran about 2 ms above its batch's `b6` on walk p95, including `fix`, which reflects no shapes. One cost they all share sits outside the SwiftUI read budget: each walk reads the traits of every text's font descriptor to find its weight. 5d397aee caches each font's weight. The trace build also stops tracing unread display list kinds, a set insert per unread item that the shipped branch never carried.
 
 The fifth batch is `wff` (seed 50800): `fix5`, that build, 12 times, beside 6 more `b6` runs. f's rule and the guards are unchanged, against the pooled `b6` runs (36). h's rule as written assumes every run shows the title. Written after `wfd` and `wfe` showed otherwise, it becomes: every `fix5` run that shows the title carries `wt` 700, and at least 10 of 12 do. Runs that never show the title are reported per arm. They are the (b) latency defect, which `b6` shares: 2 of 30 `b6` runs against 8 of 48 fix runs across batches (Fisher one-sided p = 0.18).
+
+## Amendment 5, before the sixth batch
+
+`wff` results, against the pooled `b6` runs (36):
+- f passed: 11 of 12 `fix5` runs. The twelfth never showed the title, nor reached the languages page, in replay.
+- h passed the amended rule: all 10 runs that showed the title carried `wt` 700. The other 2 never showed it.
+- Guards: replay bytes per minute passed at −1.9 % [−10.6, +4.6]. Walk p95 failed again at +2.4 ms [+0.7, +4.5].
+
+Caching the weight changed nothing, so that hypothesis is wrong. Walk p50 is unchanged at +0.0 ms [−0.1, +0.3]. Every fix arm sits about 2 ms above `b6` at p95 alike, whether or not it reflects shapes or sends GIF frames. Its code differs from `b6` only in the f and h changes. The other difference is the build: `b6` is Wikipedia build 5e15d7ee, made days earlier, while each fix arm is a fresh build.
+
+The sixth batch, `wfg` (seed 50900), tests that. `b6r` rebuilds `b6`'s exact SDK commit (6d1f1fa0) today with the same recipe. It runs 12 times, interleaved with 12 `fix5` runs and 6 `b6` runs.
+- If the `b6` → `b6r` walk p95 difference is ≥ +1.5 ms, the build explains the gap. The walk guard is then judged `b6r` → `fix5` within `wfg`, with the same +1 ms bound on the CI's upper end.
+- Otherwise the walk guard has failed, and nothing merges.
+
+f, h, bytes and the pixel and lag guards keep their rules against the pooled `b6` runs.
