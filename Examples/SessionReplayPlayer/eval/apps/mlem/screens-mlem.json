@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are Mlem 2.6.1's English UI text (Mlem/Localizable.xcstrings) and the content of one old, stable post (lemmy.world/post/41527898, 'This is Jehan Pages...', reached by searching 'Jehan Pages' with the Posts scope), read from the screen on an iPhone 18 Pro Max. The guest Local feed is live content, so it is anchored on its header and the guest banner. Tab bar labels (Feeds, Inbox, lemmy.world, Search, Settings) and the search scope chips (Communities, Users, Instances, Posts) show on several screens and carry no weight alone. The image viewer has no text, so it never qualifies on either side. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "feed": {
+   "priority": 1, "min_score": 2,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<ContentView>, RootModifier>>"],
+   "anchors": [["Local", 2], ["Posts from lemmy.world communities", 2], ["Welcome to Lemmy", 2], ["browsing lemmy.world as a guest", 2],
+               ["Log In", 0.5], ["Sign Up", 0.5]]
+  },
+  "search": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<ContentView>, RootModifier>>"],
+   "anchors": [["Browse", 3], ["Communities", 0.5], ["Users", 0.5], ["Instances", 0.5]]
+  },
+  "communities": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<ContentView>, RootModifier>>"],
+   "anchors": [["egg_irl", 2], ["animepics", 2], ["nocontextpics", 2], ["nowlemmyexplain", 2], ["veryrealtechpics", 2],
+               ["japanpics", 1], ["lemmy.blahaj.zone", 1], ["reddthat.com", 1]]
+  },
+  "search-empty": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<ContentView>, RootModifier>>"],
+   "anchors": [["Search for communities", 3], ["found the bottom", 3]]
+  },
+  "results": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<ContentView>, RootModifier>>"],
+   "anchors": [["Top Photography posts of the month", 3], ["lemmydirectory", 2], ["Jehan Pages", 1], ["top developer behind GIMP", 1]]
+  },
+  "post": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<ContentView>, RootModifier>>"],
+   "anchors": [["Crosspost", 2], ["Johnnyvibrant", 2], ["Adobe hasn't lost anything", 2], ["VitoRobles", 2], ["Design lead here", 2],
+               ["Pixelmator and Affinity", 2], ["personal workflow", 2], ["nilloc", 1], ["moopet", 1], ["enthusiasm_headquarters", 1]]
+  },
+  "image": {
+   "priority": 1, "min_score": 1,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": []
+  },
+  "settings": {
+   "priority": 2, "min_score": 4,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<ContentView>, RootModifier>>"],
+   "anchors": [["Guest", 1], ["Accounts", 1], ["General", 1], ["Privacy", 1], ["Safety Filtering", 2], ["Accessibility", 1],
+               ["Sorting", 1], ["App Icon", 2], ["Theme", 1], ["Comments", 0.5], ["Tab Bar", 1], ["About Mlem", 2], ["Advanced", 1]]
+  },
+  "media-settings": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<ContentView>, RootModifier>>"],
+   "anchors": [["Manage how Mlem handles links", 3], ["Open External Links", 2], ["Tap-Friendly Links", 2], ["Image Viewer", 1],
+               ["Autoplay", 1], ["Mute Videos", 1], ["Embedded Content", 1]]
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+  "repo": "https://github.com/mlemgroup/mlem",
+  "tag": "release-2.6.1",
+  "commit": "db6fac0caa810b12344d9953f50057c652747179",
+  "submodules": {
+    "Mlem/Packages/MlemMiddleware/Sources/MlemMiddleware/MlemApiTypes": "https://github.com/mlemgroup/MlemApiTypes.git@a83b49d0e0945c118b5e611b679ab2573b2c5887"
+  },
+  "architecture": "SwiftUI App lifecycle, local SPM packages, Nuke/SDWebImage image feed, LemmyMarkdownUI",
+  "app_store_url": "https://apps.apple.com/us/app/mlem-for-lemmy/id6450543782",
+  "license": "GPL-3.0 https://github.com/mlemgroup/mlem/blob/db6fac0caa810b12344d9953f50057c652747179/LICENSE",
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
