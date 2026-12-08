@@ -1,0 +1,27 @@
+{
+  "name": "duckduckgo-v1",
+  "flush_wait": 8,
+  "launch_env": ["isOnboardingCompleted=true"],
+  "steps": [
+    {"name": "new tab loads", "action": "wait", "screen": "newtab", "wait": 12},
+    {"name": "type address", "action": "type", "x": 220, "y": 98, "text": "developer.mozilla.org", "screen": "address", "wait": 2},
+    {"name": "go", "action": "tap", "x": 398, "y": 850, "screen": "mdn", "wait": 6},
+    {"name": "scroll mdn", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "mdn", "wait": 2},
+    {"name": "scroll mdn back", "action": "swipe", "x": 220, "y": 350, "direction": "down", "duration": 500, "screen": "mdn", "wait": 2},
+    {"name": "open css link", "action": "tap", "x": 191, "y": 441, "screen": "css", "wait": 5},
+    {"name": "scroll css page", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "css", "wait": 2},
+    {"name": "scroll css page more", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "css", "wait": 2},
+    {"name": "scroll css page back", "action": "swipe", "x": 220, "y": 350, "direction": "down", "duration": 500, "screen": "css", "wait": 2},
+    {"name": "back to mdn", "action": "tap", "x": 60, "y": 903, "screen": "mdn", "wait": 4},
+    {"name": "tab switcher", "action": "tap", "x": 299, "y": 903, "screen": "tabs", "wait": 3},
+    {"name": "new tab", "action": "tap", "x": 320, "y": 897, "screen": "newtab", "wait": 3},
+    {"name": "leave address", "action": "tap", "x": 43, "y": 98, "screen": "newtab", "wait": 2},
+    {"name": "main menu", "action": "tap", "x": 379, "y": 903, "screen": "menu", "wait": 2},
+    {"name": "settings", "action": "tap", "x": 351, "y": 516, "screen": "settings", "wait": 3},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "scroll settings more", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "close settings", "action": "tap", "x": 383, "y": 104, "screen": "newtab", "wait": 2},
+    {"name": "fire button", "action": "tap", "x": 220, "y": 903, "screen": "fire", "wait": 2},
+    {"name": "delete all", "action": "tap", "x": 220, "y": 866, "screen": "newtab", "wait": 4}
+  ]
+}

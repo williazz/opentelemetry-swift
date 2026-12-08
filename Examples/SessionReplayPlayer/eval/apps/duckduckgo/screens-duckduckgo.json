@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of DuckDuckGo for iOS at pin.json's commit and of the MDN pages the scenario opens, read from the screen on an iPhone 18 Pro Max. The address bar shows the host (developer.mozilla.org) on both MDN pages and while typing, so it is no anchor. The tab switcher shows a thumbnail of the MDN page, so tabs outranks mdn by priority and is told apart by the tab title. The main menu and the fire dialog are sheets over the new tab page, which stays readable behind them, so they outrank newtab. MDN ads and the MDN home page's featured articles are live content and are not anchors, apart from long-standing headings. Tokens are 3+ character runs, so two-letter suggestions such as zh-cn are no anchors. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "newtab": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["MainViewController"],
+   "anchors": [["Search or enter address", 3], ["DuckDuckGo", 1]]
+  },
+  "address": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["MainViewController"],
+   "anchors": [["html elements", 2], ["Ask anything privately", 2], ["developer.mozilla.org css", 1], ["developer.mozilla.org html", 1]]
+  },
+  "mdn": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["MainViewController"],
+   "anchors": [["Resources for Developers", 3], ["Documenting CSS", 2], ["since 2005", 2], ["Featured articles", 2],
+               ["Latest news", 2], ["Celebrating 20 years of MDN", 2], ["Recent contributions", 1]]
+  },
+  "css": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["MainViewController"],
+   "anchors": [["CSS: Cascading Style Sheets", 3], ["Cascading Style Sheets", 2], ["stylesheet language", 2], ["In this article", 2],
+               ["Beginner's tutorials", 2], ["CSS styling basics", 2], ["Styling the content", 1], ["W3C specifications", 1], ["CSS text styling", 1], ["Guides", 1]]
+  },
+  "tabs": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["TabSwitcherViewController"],
+   "anchors": [["MDN Web Docs", 3]]
+  },
+  "menu": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["MainViewController"],
+   "anchors": [["New Tab", 1], ["Settings", 1], ["Bookmarks", 1], ["Passwords", 1], ["Downloads", 1], ["New Voice Chat", 2], ["Chats", 1]]
+  },
+  "settings": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["SettingsHostingController"],
+   "anchors": [["Complete Your Setup", 2], ["Set As Default Browser", 2], ["Privacy Protections", 2], ["Web Tracking Protection", 2],
+               ["Cookie Pop-Up Protection", 2], ["Personal Information Removal", 2], ["Main Settings", 2], ["Data Clearing", 1],
+               ["Appearance", 1], ["Accessibility", 1], ["Site Permissions", 1]]
+  },
+  "fire": {
+   "priority": 4, "min_score": 3,
+   "screen_names": ["MainViewController"],
+   "anchors": [["Delete tabs and site data", 3], ["Delete This Tab", 2], ["Delete All", 2], ["tabs and their data deleted", 3]]
+  }
+ }
+}
