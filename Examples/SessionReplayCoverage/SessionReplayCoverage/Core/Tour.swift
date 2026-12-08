@@ -55,6 +55,7 @@ final class Tour {
     if container.presentedViewController != nil { container.dismiss(animated: false) }
     resetTraits()
     Coverage.reset()
+    overlay?.outline([])
     screenIndex = index
     let controller: UIViewController
     if index < entries.count {
@@ -92,6 +93,7 @@ final class Tour {
       allowedOrientations = .portrait
       scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
       container.setNeedsUpdateOfSupportedInterfaceOrientations()
+      overlay?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
     }
   }
 
@@ -99,6 +101,7 @@ final class Tour {
   func rotate(to orientation: UIInterfaceOrientationMask) {
     allowedOrientations = orientation
     container.setNeedsUpdateOfSupportedInterfaceOrientations()
+    overlay?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
     scene?.requestGeometryUpdate(.iOS(interfaceOrientations: orientation))
   }
 }
@@ -142,7 +145,7 @@ final class TourOverlayWindow: UIWindow {
     super.init(windowScene: windowScene)
     windowLevel = .alert + 100
     backgroundColor = .clear
-    let root = UIViewController()
+    let root = TourOverlayRootViewController()
     root.view.backgroundColor = .clear
     rootViewController = root
     outlines.isUserInteractionEnabled = false
@@ -186,6 +189,10 @@ final class TourOverlayWindow: UIWindow {
       outlines.addSubview(box)
     }
   }
+}
+
+final class TourOverlayRootViewController: UIViewController {
+  override var supportedInterfaceOrientations: UIInterfaceOrientationMask { Tour.shared.allowedOrientations }
 }
 
 final class TourDoneViewController: UIViewController {
