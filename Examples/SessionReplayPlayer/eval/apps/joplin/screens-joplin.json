@@ -1,0 +1,52 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. Note titles and bodies are the en_GB welcome notes in packages/lib/welcomeAssets.js at the pinned commit; UI strings are from packages/app-mobile and packages/lib/models/settings. The drawer and the new-item menu cover the notes list and win on priority; the list itself shows only note titles. Every screen reports scr UIViewController (Expo/RN hosts the screens in plain view controllers), so screen_names are documentation only. Note bodies render in a WKWebView and Fabric draws list titles in RCTParagraphComponentView, so most replay text is missing (see README).",
+ "screens": {
+  "notes-list": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Welcome to Joplin", 1], ["Importing and exporting notes", 1.5], ["Synchronising your notes", 1.5], ["Tips", 0.5], ["Joplin Privacy Policy", 1.5], ["Grocery list", 1], ["All notes", 1], ["Welcome", 0.5]]
+  },
+  "drawer": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Notebooks", 1], ["Trash", 1], ["New Notebook", 1.5], ["Tags", 0.5], ["Configuration", 1.5], ["Synchronize", 1.5]]
+  },
+  "fab-menu": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Camera", 1], ["Attachment", 1], ["Scan notebook", 1.5], ["Drawing", 1], ["Recording", 1], ["New to-do", 1.5], ["New note", 1.5]]
+  },
+  "note-welcome": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["free, open source note taking", 3], ["Joplin is divided into three parts", 2], ["Writing notes in Markdown", 2], ["Markdown is a lightweight markup language", 2], ["Sub-heading", 1], ["Note Editor", 1], ["Rich Text editor", 1], ["Organising your notes", 2], ["With notebooks", 1], ["numbered lists", 1], ["horizontal rule", 1], ["wash", 0.5], ["rinse", 0.5], ["repeat", 0.5]]
+  },
+  "note-tips": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["overview of the main functionalities", 3], ["Web clipper", 2], ["browser extension", 1], ["Attachments", 1.5], ["Any kind of file can be attached", 2], ["advanced search queries", 2], ["Alarms", 1.5], ["Plugins", 1], ["Web Clipper Options", 1]]
+  },
+  "editor": {
+   "priority": 2, "min_score": 2,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Add title", 2], ["Grocery list", 1], ["Milk, eggs and bread", 2], ["Call the plumber", 2], ["Markdown formatting is now rendered", 2], ["Keep it enabled", 1], ["Disable it", 1], ["Allow While Using App", 1], ["Don't Allow", 1]]
+  },
+  "search": {
+   "priority": 2, "min_score": 2,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Search notes, notebooks", 3], ["Search", 1], ["alarm", 1], ["Tips", 0.5]]
+  },
+  "config": {
+   "priority": 2, "min_score": 4,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Configuration", 1], ["Language, date format", 2], ["Themes, notebook sort order", 2], ["Sync, encryption, proxy", 2], ["Typography, spellcheck, layout", 2], ["Enable or disable plugins", 2], ["Media player, math, diagrams", 2], ["Geolocation, image resize", 2], ["Logs, profiles, sync status", 2], ["Import or export your data", 2], ["Donate, website", 1]]
+  },
+  "config-markdown": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Enable soft breaks", 1.5], ["typographer support", 1.5], ["Enable Linkify", 1.5], ["math expressions", 1], ["Fountain syntax", 1.5], ["Mermaid diagrams", 1.5], ["ABC musical notation", 1.5], ["audio player", 1], ["video player", 1], ["mark syntax", 1], ["footnotes", 1], ["table of contents", 1], ["deflist syntax", 1.5], ["abbreviation syntax", 1.5], ["markdown emoji", 1.5], ["multimarkdown table", 1.5]]
+  }
+ }
+}
