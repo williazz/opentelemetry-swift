@@ -27,6 +27,7 @@
     private let config: SessionReplayConfig
     private var attached: [ObjectIdentifier: Attached] = [:]
     private var stopped: Set<ObjectIdentifier> = []
+    private var assets: [ObjectIdentifier: ReplayWebAssetLog] = [:]
     /// Receives each batch the pages post.
     var onBatch: ((ReplayWebBatch) -> Void)?
     /// Whether the current session is replayed. Web views attach only while it is.
@@ -61,6 +62,7 @@
     /// replayed session starts or the app returns to the foreground.
     func checkoutAll() {
       stopped.removeAll()
+      assets.removeAll()
       for entry in attached.values {
         entry.view?.evaluateJavaScript(Self.checkoutScript, in: nil, in: .page) { _ in }
       }
@@ -79,8 +81,13 @@
         }
         return
       }
+      var posted = events
+      if let hashed = body["a"] as? [[String]], let origin = body["o"] as? String,
+         let hashedAt = (body["at"] as? NSNumber)?.int64Value {
+        posted = assets[key, default: ReplayWebAssetLog()].appending(hashed, origin: origin, timestampMs: hashedAt, to: events)
+      }
       let insets = webView.scrollView.adjustedContentInset
-      onBatch?(ReplayWebBatch(viewId: entry.id, timestamp: Date(timeIntervalSince1970: timestamp / 1000), events: events,
+      onBatch?(ReplayWebBatch(viewId: entry.id, timestamp: Date(timeIntervalSince1970: timestamp / 1000), events: posted,
                               insets: [insets.top, insets.left, insets.bottom, insets.right].map { Double($0) }))
     }
 

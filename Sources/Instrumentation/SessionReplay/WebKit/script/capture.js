@@ -75,6 +75,8 @@ function install() {
   let tokens = config.bytesPerMinute;
   let refilledAt = Date.now();
   let dropped = null;
+  const assetOrigin = location.host ? `${location.protocol}//${location.host}/` : "";
+  let assetsHashed = [];
   let resumeTimer = null;
   let stopRecording = null;
 
@@ -124,16 +126,23 @@ function install() {
     const now = Date.now();
     refill(now);
     const json = JSON.stringify(events);
-    const bytes = utf8Bytes(json);
+    const bytes = utf8Bytes(json) + (assetsHashed.length ? utf8Bytes(JSON.stringify(assetsHashed)) : 0);
     if (dropped || tokens <= 0) {
-      dropped = dropped || { events: 0, bytes: 0, since: events[0].timestamp };
+      dropped = dropped || { events: 0, bytes: 0, since: events.length ? events[0].timestamp : now };
       dropped.events += events.length;
       dropped.bytes += bytes;
       scheduleResume();
       return;
     }
     tokens -= bytes;
-    handler.postMessage({ t: events[0].timestamp, e: json });
+    const message = { t: events.length ? events[0].timestamp : now, e: json };
+    if (assetsHashed.length) {
+      message.o = assetOrigin;
+      message.a = assetsHashed;
+      message.at = now;
+      assetsHashed = [];
+    }
+    handler.postMessage(message);
   }
 
   function flush() {
@@ -141,7 +150,7 @@ function install() {
       clearTimeout(flushTimer);
       flushTimer = null;
     }
-    if (buffer.length === 0) return;
+    if (buffer.length === 0 && !assetsHashed.length) return;
     const events = buffer;
     buffer = [];
     post(events);
@@ -315,11 +324,13 @@ function install() {
           const buffer = await response.arrayBuffer();
           if (buffer.byteLength > ASSET_LIMITS.bytes) continue;
           const type = (response.headers.get("content-type") || "").split(";")[0].trim();
-          if (stopRecording) record.addCustomEvent("otel.asset", { u: url, h: await sha256(buffer), mt: type, b: buffer.byteLength });
+          const hash = await sha256(buffer);
+          if (stopRecording) assetsHashed.push([url.startsWith(assetOrigin) ? url.slice(assetOrigin.length) : url, hash, type]);
         } catch (error) {}
       }
     } finally {
       assetFetching = false;
+      if (assetsHashed.length && stopRecording) flush();
     }
   }
 
@@ -390,6 +401,7 @@ function install() {
 
   window.__otelSessionReplayWeb = {
     checkout() {
+      assetsSeen.clear();
       if (stopRecording) record.takeFullSnapshot(true);
       else start();
     },
@@ -397,6 +409,7 @@ function install() {
       if (stopRecording) stopRecording();
       stopRecording = null;
       buffer = [];
+      assetsHashed = [];
       if (resumeTimer !== null) clearTimeout(resumeTimer);
       resumeTimer = null;
     },
