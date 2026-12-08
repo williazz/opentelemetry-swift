@@ -1,0 +1,180 @@
+{
+ "name": "kotlinconf-v2",
+ "flush_wait": 8,
+ "steps": [
+  {
+   "name": "privacy notice loads",
+   "action": "wait",
+   "screen": "privacy",
+   "wait": 12
+  },
+  {
+   "name": "reject privacy notice",
+   "action": "tap",
+   "x": 68,
+   "y": 880,
+   "screen": "notifications",
+   "wait": 3
+  },
+  {
+   "name": "get started",
+   "action": "tap",
+   "x": 220,
+   "y": 878,
+   "screen": "notifications",
+   "wait": 3
+  },
+  {
+   "name": "decline notification alert",
+   "action": "tap",
+   "x": 146,
+   "y": 559,
+   "screen": "schedule",
+   "wait": 4
+  },
+  {
+   "name": "conference day 1",
+   "action": "tap",
+   "x": 220,
+   "y": 139,
+   "screen": "schedule",
+   "wait": 3
+  },
+  {
+   "name": "open opening keynote",
+   "action": "tap",
+   "x": 150,
+   "y": 518,
+   "screen": "session",
+   "wait": 4
+  },
+  {
+   "name": "scroll session",
+   "action": "swipe",
+   "x": 220,
+   "y": 650,
+   "direction": "up",
+   "duration": 500,
+   "screen": "session",
+   "wait": 3
+  },
+  {
+   "name": "back to schedule",
+   "action": "tap",
+   "x": 23,
+   "y": 86,
+   "screen": "schedule",
+   "wait": 3
+  },
+  {
+   "name": "scroll schedule",
+   "action": "swipe",
+   "x": 220,
+   "y": 650,
+   "direction": "up",
+   "duration": 500,
+   "screen": "schedule",
+   "wait": 3
+  },
+  {
+   "name": "speakers tab",
+   "action": "tap",
+   "x": 132,
+   "y": 897,
+   "screen": "speakers",
+   "wait": 4
+  },
+  {
+   "name": "scroll speakers",
+   "action": "swipe",
+   "x": 220,
+   "y": 650,
+   "direction": "up",
+   "duration": 500,
+   "screen": "speakers",
+   "wait": 3
+  },
+  {
+   "name": "golden kodee tab",
+   "action": "tap",
+   "x": 220,
+   "y": 897,
+   "screen": "kodee",
+   "wait": 3
+  },
+  {
+   "name": "scroll golden kodee",
+   "action": "swipe",
+   "x": 220,
+   "y": 650,
+   "direction": "up",
+   "duration": 500,
+   "screen": "kodee",
+   "wait": 3
+  },
+  {
+   "name": "info tab",
+   "action": "tap",
+   "x": 396,
+   "y": 897,
+   "screen": "info",
+   "wait": 3
+  },
+  {
+   "name": "about the app",
+   "action": "tap",
+   "x": 220,
+   "y": 397,
+   "screen": "about_app",
+   "wait": 3
+  },
+  {
+   "name": "back to info",
+   "action": "tap",
+   "x": 23,
+   "y": 86,
+   "screen": "info",
+   "wait": 3
+  },
+  {
+   "name": "about the conference",
+   "action": "tap",
+   "x": 220,
+   "y": 269,
+   "screen": "about_conference",
+   "wait": 4
+  },
+  {
+   "name": "back to info again",
+   "action": "tap",
+   "x": 23,
+   "y": 86,
+   "screen": "info",
+   "wait": 3
+  },
+  {
+   "name": "open settings",
+   "action": "tap",
+   "x": 220,
+   "y": 461,
+   "screen": "settings",
+   "wait": 3
+  },
+  {
+   "name": "dark theme",
+   "action": "tap",
+   "x": 220,
+   "y": 227,
+   "screen": "settings",
+   "wait": 3
+  },
+  {
+   "name": "back to info in dark theme",
+   "action": "tap",
+   "x": 23,
+   "y": 86,
+   "screen": "info",
+   "wait": 3
+  }
+ ]
+}

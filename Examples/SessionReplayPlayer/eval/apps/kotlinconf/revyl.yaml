@@ -1,0 +1,29 @@
+# Build profile for .revyl/config.yaml in the KotlinConf checkout made by apply.sh (.revyl/ is never
+# committed there). Set app_id to the otel-replay-kotlinconf app (`revyl app list --platform ios`).
+# The iosApp target's "Compile Kotlin" run-script phase calls ./gradlew
+# :app:shared:embedAndSignAppleFrameworkForXcode, so the runner needs a JDK: setup installs
+# Temurin 21 (the app's jvmToolchain) and warms Gradle; Gradle, the Kotlin/Native toolchain
+# (~/.konan) and the JDK are cached.
+project:
+    id: <revyl-project-id>
+build:
+    framework: ios
+    caches:
+        - key: kotlinconf-jdk21-gradle-konan
+          paths:
+              - ~/jdk21
+              - ~/.gradle/caches
+              - ~/.gradle/wrapper
+              - ~/.konan
+    profiles:
+        replay-eval:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: 227c446c-d49f-4146-9685-9b349ee2969e
+                timeout_seconds: 3600
+                setup_commands:
+                    - test -x ~/jdk21/Contents/Home/bin/java || (mkdir -p ~/jdk21 && curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/mac/$(test "$(uname -m)" = arm64 && echo aarch64 || echo x64)/jdk/hotspot/normal/eclipse" | tar xz -C ~/jdk21 --strip-components 1)
+                    - export JAVA_HOME="$HOME/jdk21/Contents/Home" && "$JAVA_HOME/bin/java" -version && ./gradlew --version
+                build_commands:
+                    - export JAVA_HOME="$HOME/jdk21/Contents/Home" PATH="$HOME/jdk21/Contents/Home/bin:$PATH" && xcodebuild -workspace app/iosApp/KotlinConf.xcworkspace -scheme KotlinConfAppScheme -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath app/iosApp/build -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
+                output_path: app/iosApp/build/Build/Products/Release-iphonesimulator/KotlinConf.app

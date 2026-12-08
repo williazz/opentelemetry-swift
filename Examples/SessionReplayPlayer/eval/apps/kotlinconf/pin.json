@@ -1,0 +1,11 @@
+{
+ "repo": "https://github.com/JetBrains/kotlinconf-app",
+ "commit": "2e543d696f2916d1de652fd6df1772d370f7c65d",
+ "architecture": "compose-multiplatform",
+ "sdk_revision": "6d1f1fa0633eaef43f3028fb21e7f82ddab6d9cc",
+ "kotlin_version": "2.5.0",
+ "compose_multiplatform_version": "1.13.0",
+ "app_store": "https://apps.apple.com/us/app/kotlinconf/id1299196584",
+ "license": "Apache-2.0",
+ "note": "The repository has no release tags; commit is main's head on 2026-12-08 (app MARKETING_VERSION 40.0.5)."
+}
