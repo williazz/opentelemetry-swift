@@ -72,7 +72,9 @@
       sketch.layer.displayIfNeeded()
       let photo = CALayer()
       photo.frame = CGRect(x: 20, y: 300, width: 40, height: 40)
-      photo.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
+      let pixel = UIGraphicsImageRendererFormat()
+      pixel.scale = 1
+      photo.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: pixel).image { context in
         UIColor.red.setFill()
         context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
       }.cgImage
