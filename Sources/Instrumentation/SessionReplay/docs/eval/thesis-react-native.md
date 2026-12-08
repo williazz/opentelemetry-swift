@@ -96,3 +96,45 @@ Expected answer: per-line text lowers Ignite's pixel diff below the first batch'
 text-heavy screens (login, community), but the player's font still differs from Space Grotesk, so
 the whole-session effect against `before` is small, −1 to +0.5 pp, and its CI may cross 0. Rules 6
 and 7 hold in every run. BlueWallet and Wikipedia as before.
+
+## Second amendment: the third batch, before any of its runs
+
+The second batch failed rule 1 on BlueWallet: +0.539 pp [−0.257, +1.264]. The frames show React
+Native lines in the right place and at the right width, but drawn in the player's font. Pixel
+diff counts every stroke that doesn't overlap the app's, so it scores correct text in another
+font worse than no text at all. An offline re-score of the second batch's runs had shown this:
+stretching each line to its frame (`fit`, commit 68fc9343, with viewer commit 38f92a96) moved
+BlueWallet to +0.238 [−0.554, +0.970] and Ignite to −0.686 [−0.767, −0.500]. Drawing regular text
+at 500 and bold at 700 made BlueWallet worse (3.062 → 3.106 on rnc20). BlueWallet's runs are
+bimodal, with before runs at 2.7–2.8 and 3.6–3.7 pp, which widens its CI to about ±0.75 pp at
+n = 10.
+
+Pixel diff can't judge a text-capture fix, so for this defect the primary metrics are text
+recall and screen agreement, and pixel diff becomes a guard. The rule below replaces rules 1–5.
+
+Third batch: **before3** is `dev/session-replay` 750fb13b, and **after3** is 68fc9343 (the
+first and second batch's commits rebased onto 750fb13b, plus `fit: 1` on every React Native
+line). Both carry the env-gated trace commit: before3 is 7a126093 and after3 is 87253c51. Scoring
+uses `motion_score.py` with the V1 viewer at 38f92a96 (`dev/session-replay-viewer` 2f430817
+plus `fit`) for both arms. Seed 49701, 10,000 resamples, after minus before.
+
+| App | Runs per arm | Seed | Prefix |
+| --- | --- | --- | --- |
+| Ignite demo | 10 | 49900 | `rnk` |
+| BlueWallet | 10 | 49910 | `rnd` |
+| Wikipedia | 20 | 49920 | `rny` |
+
+Adopt after3 if all of these hold:
+
+1. On Ignite and on BlueWallet, the text recall effect's CI lower bound is above 0.
+2. On Ignite and on BlueWallet, the screen agreement effect's CI lower bound is above 0.
+3. On Ignite, the pixel diff effect's CI upper bound is below 0. On BlueWallet, it is at most
+   +1.0 pp. This bound is wide because BlueWallet's runs are bimodal.
+4. On Wikipedia, the pixel diff effect's CI upper bound is at most +0.5 pp, and the lag p50
+   effect's CI upper bound is at most +100 ms.
+5. On every app, the main-thread share effect's CI upper bound is at most +0.5 pp.
+
+Expected answer: text recall goes from 0 to about 0.98 on Ignite and from 0.1 to about 1.0 on
+BlueWallet. Screen agreement goes from 0 to about 0.97 on both. Pixel diff is about −0.7 pp on
+Ignite and +0.2 pp on BlueWallet, and Wikipedia's is within ±0.3 pp, since `fit` only touches
+React Native lines. Lag and main thread are unchanged against the second batch.
