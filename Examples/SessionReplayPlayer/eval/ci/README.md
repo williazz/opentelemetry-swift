@@ -46,7 +46,7 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
     n = 3 takes about 5 h.
 - `--sessions`, `--builds`, `--score-workers` Optional
   - : Revyl simulator sessions at once (6, which is 3 per app), cloud builds at once (8), and runs
-    scored at once (half the CPUs). Each run's scoring takes about 12 CPU-minutes and about 1 GB of
+    scored at once (half the CPUs). Each run’s scoring takes about 20 CPU-minutes and about 1 GB of
     cache, which is deleted afterwards.
 - `--write-baseline` Optional
   - : Also writes this run's medians as a baseline file.
