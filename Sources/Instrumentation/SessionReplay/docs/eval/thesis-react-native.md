@@ -250,9 +250,11 @@ BlueWallet's whole-run pixel diff is +0.064 pp [−0.358, +1.105]. Its per-scree
 The third amendment's rules all pass. The fourth amendment's pooled gate fails, so the change
 stays merged and is fixed forward. On `license`, after3 draws every line at its frame in the
 wire colour `#0c2550`, and before3 draws none. Text that lands near its glyphs but not on them
-mismatches more pixels than absent text. The scoring viewer renders in Linux Chrome, which lacks
-SF Pro and falls back to Inter. On one sampled `license` frame, its glyphs have about 20 % less
-ink than the device's.
+mismatches more pixels than absent text. The scorer renders replay frames with `@napi-rs/canvas`
+on Linux, which has no SF Pro and falls back to Inter. That is not the cause: an exploratory
+re-render of six runs (`rne01`–`rne03` after3, `rne04`, `rne07` and `rne08` before3) on macOS
+with SF Pro registered raised their per-screen effect from +0.422 to +0.575 pp, and Helvetica
+Neue raised it to +0.706 pp. Near-miss text costs pixels in any font.
 
 Joplin and Pixy, three runs per arm, decide nothing. Text recall (median) went from 0 to 1.0 on
 Joplin and from 0 to 0.878 on Pixy. Screen agreement went from 0.08 to 0.648 on Joplin and from
