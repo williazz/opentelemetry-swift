@@ -421,9 +421,8 @@
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
       guard layer.compositingFilter == nil, layer.filters?.isEmpty ?? true else { return }
       var background = layer.backgroundColor.flatMap(Self.color)
-      if background?.isVisible != true, let label = owner as? UILabel, let color = label.backgroundColor {
-        // A label paints its background colour into its own contents, not its layer's.
-        background = Self.color(color.resolvedColor(with: label.traitCollection).cgColor)
+      if background?.isVisible != true, let label = owner as? UILabel, Self.fillsAsShape(label) {
+        background = Self.labelFill(label)
       }
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
@@ -560,8 +559,12 @@
       switch view {
       case let label as UILabel:
         let value = label.attributedText?.string ?? label.text ?? ""
-        guard !value.isEmpty, let font = label.font else { return }
-        appendText(value, role: .display, for: view, frame: frame, clip: clip, opacity: opacity, color: label.textColor,
+        let fill = Self.fillsAsShape(label) ? nil : Self.labelFill(label)
+        guard !value.isEmpty, let font = label.font else {
+          if let fill { append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill) }
+          return
+        }
+        appendText(value, role: .display, for: view, frame: frame, clip: clip, opacity: opacity, background: fill, color: label.textColor,
                    font: font, alignment: label.textAlignment, top: false, lines: label.numberOfLines,
                    minimumScaleFactor: label.adjustsFontSizeToFitWidth ? Double(label.minimumScaleFactor) : nil,
                    truncation: Self.truncation(label.lineBreakMode))
@@ -858,14 +861,27 @@
     // MARK: - Wireframes
 
     private func appendText(_ value: String, role: CapturedWireframe.TextRole, for view: UIView, frame: CGRect, clip: CGRect,
-                            opacity: Double, color: UIColor?, font: UIFont, alignment: NSTextAlignment, top: Bool,
+                            opacity: Double, background: ReplayColor? = nil, color: UIColor?, font: UIFont,
+                            alignment: NSTextAlignment, top: Bool,
                             lines: Int = 1, minimumScaleFactor: Double? = nil, truncation: ReplayText.Truncation? = nil) {
       let resolved = color?.resolvedColor(with: view.traitCollection)
       let text = ReplayText(value: value, color: resolved.flatMap { Self.color($0.cgColor) }, fontSize: Double(font.pointSize),
                             isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
                             alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines,
                             family: Self.family(of: font), minimumScaleFactor: minimumScaleFactor, truncation: truncation)
-      append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, text: text, role: role)
+      append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, background: background, text: text, role: role)
+    }
+
+    /// The fill a label paints into its own contents from `backgroundColor`, when its layer has none.
+    private static func labelFill(_ label: UILabel) -> ReplayColor? {
+      guard label.layer.backgroundColor.flatMap(color)?.isVisible != true, let fill = label.backgroundColor else { return nil }
+      return color(fill.resolvedColor(with: label.traitCollection).cgColor).flatMap { $0.isVisible ? $0 : nil }
+    }
+
+    /// Whether a label's fill needs its own shape: a rounded or bordered label. Otherwise it rides on the
+    /// label's text wireframe as `bg`.
+    private static func fillsAsShape(_ label: UILabel) -> Bool {
+      label.layer.cornerRadius > 0 || (label.layer.borderWidth > 0 && label.layer.borderColor.flatMap(color)?.isVisible == true)
     }
 
     @discardableResult
