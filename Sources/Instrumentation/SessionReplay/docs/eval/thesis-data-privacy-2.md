@@ -123,3 +123,26 @@ The records explain f. In `fix3` to `fix5`, the divider that passed f came from 
 `fix6` dropped the rounding. Its fill was still skipped, as a duplicate of layers that rounding then removed. `fix7` skips a fill only when a layer drew the same line at least one point thick.
 
 The eighth batch is `wfj` (seed 51100): `fix7`, that build, 12 times, beside 6 more `b6` runs. The rules and guards are unchanged, against the pooled `b6` runs (54).
+
+## Amendment 8, before the ninth batch, on the Captain's ruling
+
+`wfj` results, against the pooled `b6` runs (54):
+- f passed: 10 of 12.
+- h: all 9 runs that showed the title carried `wt` 700, but 3 runs never showed the title.
+- Walk p95: +1.75 ms [+0.65, +5.85].
+
+The Captain retired the walk-p95 guard. It is too noisy on cloud simulators: in null splits of the control runs, a no-op passes only 43 % of the time at n = 12. CPU cost moves to a same-Mac benchmark. Title loss becomes a guard: fix arms lost the title 15 times in 96 runs, against 4 in 66 control runs.
+
+The suspect is the hairline paint read inside the budgeted SwiftUI read. One shape's paint was reflected up to three levels deep through every child and superclass. The budget is checked only between items, so one costly item could overrun it. 60372e5e removes the read entirely: no display-list fills are read. It draws the divider from the layers SwiftUI already paints: a shape layer with no view of its own, inside a SwiftUI host, and thinner than a point, is widened to one point. UIKit hairlines are unchanged, so they still round away as before 0dcbc086.
+
+`fix8` is that build (trace build af49d9ed). The ninth batch is `wfk` (seed 51200): `fix8` 12 times, beside 6 more `b6` runs. Control means every `b6` and `b6r` run so far plus these.
+
+Gates, all needed to merge:
+1. **Primary, pixel diff on the screens f and h change:** each run's mean pixel diff (viewer `v1wt`) over the samples whose recording frame is labelled `privacy` or `languages` (`screens-wikipedia.json`). Samples are matched by replay time to `frames.csv`. The effect is the median difference, `fix8` against pooled `b6`, with a 95 % bootstrap CI (seed 49101). Rule: CI upper < 0.
+2. **f:** ≥ 10 of 12 `fix8` runs.
+3. **h:** ≥ 10 of 12 `fix8` runs that show the title carry `wt` 700.
+4. **Title loss:** a run loses the title when "Data & Privacy" never appears in replay before the next tap. `fix8`'s rate must not exceed control's: one-sided Fisher exact test, `fix8` against all control runs, failing at p < 0.1.
+5. **Bytes per minute:** CI upper ≤ +20 %.
+6. **Same-Mac benchmark:** `WalkBenchmarkTests`, one test kept outside the commit. It shows 40 new SwiftUI pages like Data & Privacy and languages, a divider with an overlay plus 12 rows with dividers, and times 8 captures after each page appears. The three builds are base (bbae8ee4), `fix7` (4a9459e0) and `fix8`. They are Release builds with testability, on one Revyl Mac's iPhone 16 Pro simulator, in 8 interleaved rounds. The metric is each round's mean capture time. The effect is the median ratio over rounds, `fix8` against base, with a 95 % bootstrap CI. Rule: block if it rises more than 10 % with a CI that excludes 0. Walk p95 on device is reported, not gated.
+
+The session and startup pixel diffs and lag are reported, not gated.
