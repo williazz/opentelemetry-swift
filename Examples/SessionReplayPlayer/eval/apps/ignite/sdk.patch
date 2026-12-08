@@ -1,5 +1,5 @@
 diff --git a/app.json b/app.json
-index 9e5d9a1..54ac130 100644
+index 9e5d9a1..625e182 100644
 --- a/app.json
 +++ b/app.json
 @@ -52,7 +52,11 @@
@@ -10,17 +10,139 @@ index 9e5d9a1..54ac130 100644
 +    "expo-build-properties",
 +    [
 +      "./plugins/sessionReplay/withSessionReplay.js",
-+      { "sdkRevision": "aba1ea75c04b3b3cfb73c526428c09ca7996d483" }
++      { "sdkRevision": "b01fdb026b1e62135a645c098671de0668caaa1d" }
 +    ]
    ],
    "experiments": {
      "tsconfigPaths": true
+diff --git a/app/navigators/DemoNavigator.tsx b/app/navigators/DemoNavigator.tsx
+index f67ec64..e4b6d6c 100644
+--- a/app/navigators/DemoNavigator.tsx
++++ b/app/navigators/DemoNavigator.tsx
+@@ -9,6 +9,7 @@ import { DemoCommunityScreen } from "@/screens/DemoCommunityScreen"
+ import { DemoDebugScreen } from "@/screens/DemoDebugScreen"
+ import { DemoPodcastListScreen } from "@/screens/DemoPodcastListScreen"
+ import { DemoShowroomScreen } from "@/screens/DemoShowroomScreen/DemoShowroomScreen"
++import { DemoWebScreen } from "@/screens/DemoWebScreen"
+ import type { ThemedStyle } from "@/theme/types"
+ import { useAppTheme } from "@/theme/context"
+ 
+@@ -95,6 +96,16 @@ export function DemoNavigator() {
+             ),
+           }}
+         />
++        <Tab.Screen
++          name="DemoWeb"
++          component={DemoWebScreen}
++          options={{
++            tabBarLabel: "Web",
++            tabBarIcon: ({ focused }) => (
++              <Icon icon="view" color={focused ? colors.tint : colors.tintInactive} size={30} />
++            ),
++          }}
++        />
+       </Tab.Navigator>
+     </EpisodeProvider>
+   )
+diff --git a/app/navigators/navigationTypes.ts b/app/navigators/navigationTypes.ts
+index 85d8aa3..75d8f75 100644
+--- a/app/navigators/navigationTypes.ts
++++ b/app/navigators/navigationTypes.ts
+@@ -13,6 +13,7 @@ export type DemoTabParamList = {
+   DemoShowroom: { queryIndex?: string; itemIndex?: string }
+   DemoDebug: undefined
+   DemoPodcastList: undefined
++  DemoWeb: undefined
+ }
+ 
+ // App Stack Navigator types
+diff --git a/app/screens/DemoWebScreen.tsx b/app/screens/DemoWebScreen.tsx
+new file mode 100644
+index 0000000..19844e1
+--- /dev/null
++++ b/app/screens/DemoWebScreen.tsx
+@@ -0,0 +1,75 @@
++import { FC } from "react"
++import { TextStyle, View, ViewStyle } from "react-native"
++import { WebView } from "react-native-webview"
++
++import { Screen } from "@/components/Screen"
++import { Text } from "@/components/Text"
++import { DemoTabScreenProps } from "@/navigators/navigationTypes"
++import { useAppTheme } from "@/theme/context"
++import type { ThemedStyle } from "@/theme/types"
++
++const items = Array.from({ length: 20 }, (_, i) => `<li>Harbor item ${i + 1}</li>`).join("")
++
++const labPage = `<!doctype html>
++<html>
++<head>
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<style>
++  body { font-family: -apple-system, sans-serif; margin: 16px; color: #1c1c1e; background: #fdfaf2; }
++  h1 { font-size: 28px; margin: 0 0 8px; color: #0072b2; }
++  p { font-size: 17px; line-height: 1.4; }
++  li { font-size: 18px; padding: 6px 0; border-bottom: 1px solid #ddd; }
++  .row { display: flex; gap: 8px; margin: 12px 0; }
++  input { flex: 1; font-size: 18px; padding: 8px; border: 1px solid #999; border-radius: 6px; }
++  button { font-size: 18px; padding: 8px 14px; background: #e69f00; color: #000; border: 0; border-radius: 6px; }
++</style>
++</head>
++<body>
++  <h1>Lighthouse Web Lab</h1>
++  <p>This page lives inside a React Native WebView. Type a word below and press Append to grow the list.</p>
++  <div class="row">
++    <input id="entry" placeholder="New item" autocomplete="off">
++    <button id="append" onclick="appendItem()">Append</button>
++  </div>
++  <ol id="list">${items}</ol>
++  <script>
++    function appendItem() {
++      var entry = document.getElementById("entry");
++      var li = document.createElement("li");
++      li.textContent = "Added " + (entry.value || "blank");
++      var list = document.getElementById("list");
++      list.insertBefore(li, list.firstChild);
++      entry.value = "";
++    }
++  </script>
++</body>
++</html>`
++
++export const DemoWebScreen: FC<DemoTabScreenProps<"DemoWeb">> = function DemoWebScreen() {
++  const { themed } = useAppTheme()
++  return (
++    <Screen preset="fixed" safeAreaEdges={["top"]} contentContainerStyle={$container}>
++      <Text preset="subheading" text="Web views" style={themed($title)} />
++      <View style={$labFrame}>
++        <WebView originWhitelist={["*"]} source={{ html: labPage }} style={$web} />
++      </View>
++      <Text preset="formHelper" text="example.com" style={themed($caption)} />
++      <View style={$remoteFrame}>
++        <WebView source={{ uri: "https://example.com" }} style={$web} />
++      </View>
++    </Screen>
++  )
++}
++
++const $container: ViewStyle = { flex: 1 }
++const $labFrame: ViewStyle = { flex: 3 }
++const $remoteFrame: ViewStyle = { flex: 2 }
++const $web: ViewStyle = { flex: 1 }
++const $title: ThemedStyle<TextStyle> = ({ spacing }) => ({
++  paddingHorizontal: spacing.lg,
++  paddingVertical: spacing.sm,
++})
++const $caption: ThemedStyle<TextStyle> = ({ spacing }) => ({
++  paddingHorizontal: spacing.lg,
++  paddingVertical: spacing.xs,
++})
 diff --git a/plugins/sessionReplay/SessionReplayTelemetry.swift b/plugins/sessionReplay/SessionReplayTelemetry.swift
 new file mode 100644
-index 0000000..5689fba
+index 0000000..393e868
 --- /dev/null
 +++ b/plugins/sessionReplay/SessionReplayTelemetry.swift
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,75 @@
 +import Foundation
 +import OpenTelemetryApi
 +import OpenTelemetryProtocolExporterHttp
@@ -53,15 +175,17 @@ index 0000000..5689fba
 +  }()
 +
 +  /// `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs` or `none`),
-+  /// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or
-+  /// `off`). Replay is on, with the instrumentation's privacy defaults, unless they say otherwise.
++  /// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`), `SESSION_REPLAY_TOUCHES` (`on` or
++  /// `off`) and `SESSION_REPLAY_WEB_VIEWS` (`on` or `off`). Replay is on, with the instrumentation's privacy defaults, unless they say otherwise.
 +  static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
 +
 +  static var replayConfig: SessionReplayConfig {
 +    let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
 +    let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
 +    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
-+    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    let webViews = setting("SESSION_REPLAY_WEB_VIEWS") == "on"
++    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches,
++                               capturesWebViews: webViews)
 +  }
 +
 +  nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
