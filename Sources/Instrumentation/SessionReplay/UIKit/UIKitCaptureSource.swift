@@ -263,7 +263,7 @@
                  background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
         } else if let radius = Self.glassCornerRadius(of: modelLayer, frame: frame) {
           append(.shape, for: modelLayer, slot: 0, frame: frame, clip: clip, opacity: opacity,
-                 background: ReplayColor(red: 120, green: 120, blue: 128, alpha: 51), cornerRadius: radius)
+                 background: ReplayColor(red: 200, green: 200, blue: 205, alpha: 60), cornerRadius: radius)
         } else {
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
