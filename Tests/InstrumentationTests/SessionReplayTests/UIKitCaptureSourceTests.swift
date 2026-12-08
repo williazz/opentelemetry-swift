@@ -150,5 +150,31 @@
       XCTAssertEqual(overlay.gradient?.colors.count, 2)
       XCTAssertNil(overlay.background)
     }
+
+    @MainActor
+    func testAGradientIsReadAgainOnlyWhenItChanges() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let layer = CAGradientLayer()
+      layer.frame = CGRect(x: 20, y: 100, width: 200, height: 80)
+      layer.colors = [UIColor.red.cgColor, UIColor.blue.cgColor]
+      window.layer.addSublayer(layer)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+      func gradient() -> ReplayGradient? {
+        source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe).first { $0.frame.y == 100 }?.gradient
+      }
+
+      let first = gradient()
+      let unchanged = gradient()
+      layer.colors = [UIColor.green.cgColor, UIColor.blue.cgColor]
+      let recoloured = gradient()
+      layer.endPoint = CGPoint(x: 1, y: 1)
+      let turned = gradient()
+
+      XCTAssertEqual(unchanged, first)
+      XCTAssertEqual(recoloured?.colors.first, ReplayColor(red: 0, green: 255, blue: 0))
+      XCTAssertEqual(turned?.endY, 1)
+    }
   }
 #endif
