@@ -207,6 +207,52 @@
     }
 
     @MainActor
+    func testTextWhoseLayerIsGoneIsNotCaptured() throws {
+      let host = UIHostingController(rootView: VStack(spacing: 40) {
+        Text("Shown").font(.title)
+        Text("Gone").font(.title)
+      })
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let runs = read(host, budgetPerCall: 1, until: 2).texts
+      let goneFrame = try XCTUnwrap(runs.first { $0.text?.string == "Gone" }).frame(in: host.view)
+      let drawingLayers = Self.layers(in: host.view.layer).filter { NSStringFromClass(type(of: $0)).hasSuffix("CGDrawingLayer") }
+      let gone = try XCTUnwrap(drawingLayers.first { host.view.layer.convert($0.bounds, from: $0).intersects(goneFrame) })
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      gone.isHidden = true
+      CATransaction.commit()
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none)), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let texts = capture.wireframes.compactMap { $0.wireframe.text?.value }
+      XCTAssertEqual(texts, ["Shown"])
+    }
+
+    @MainActor
+    func testTextRecordsTheColourOfALinkInIt() throws {
+      var value = AttributedString("Learn more about our privacy policy")
+      let link = try XCTUnwrap(value.range(of: "privacy policy"))
+      value[link].foregroundColor = Color(red: 0, green: 0, blue: 1)
+      let host = UIHostingController(rootView: Text(value).foregroundStyle(Color.black))
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 1)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none)), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let text = try XCTUnwrap(capture.wireframes.compactMap(\.wireframe.text).first { $0.value?.hasPrefix("Learn") == true })
+      XCTAssertEqual(text.color?.hex, "000000")
+      XCTAssertEqual(text.colorRuns, [ReplayText.ColorRun(start: 21, length: 14, color: ReplayColor(red: 0, green: 0, blue: 255))])
+    }
+
+    @MainActor
     func testATemplateImageInAScrollViewIsCapturedBesideAnImageOutsideIt() throws {
       let host = UIHostingController(rootView: VStack {
         ScrollView {

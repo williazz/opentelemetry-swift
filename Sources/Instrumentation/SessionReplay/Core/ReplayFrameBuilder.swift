@@ -105,6 +105,7 @@ enum ReplayFrameBuilder {
     }
     guard masked else { return }
     text.value = nil
+    text.colorRuns = []
     text.maskedLength = role == .secure ? secureMaskedLength : value.count
     wireframe.text = text
   }
