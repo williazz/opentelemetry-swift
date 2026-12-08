@@ -126,7 +126,7 @@ function install() {
           headMetaAuthorship: true,
         },
         maskAllInputs: true,
-        maskInputFn: (text, element) => (config.maskInputs || isSensitive(element) ? mask(text) : text),
+        maskInputFn: (text, element) => (isSensitive(element) ? "***" : config.maskInputs ? mask(text) : text),
         maskTextSelector: config.maskText ? "*" : null,
         blockSelector: config.blockImages ? IMAGES : null,
       }) || null;
