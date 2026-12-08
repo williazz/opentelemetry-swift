@@ -1,0 +1,177 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. Strings come from LocalSend at the pinned commit (app/assets/i18n/en.json). The device name is random per install, so it is never an anchor. screen_names is empty: the SDK reports FlutterViewController for every screen.",
+ "screens": {
+  "receive": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Receive via link",
+     3
+    ]
+   ]
+  },
+  "receive_info": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Device name",
+     2
+    ],
+    [
+     "Port",
+     1
+    ],
+    [
+     "IP",
+     1
+    ],
+    [
+     "Receive via link",
+     1
+    ]
+   ]
+  },
+  "history": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "History",
+     1
+    ],
+    [
+     "The history is empty",
+     3
+    ],
+    [
+     "Open folder",
+     2
+    ],
+    [
+     "Delete history",
+     2
+    ]
+   ]
+  },
+  "send": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Selection",
+     2
+    ],
+    [
+     "Nearby devices",
+     3
+    ],
+    [
+     "Troubleshoot",
+     2
+    ],
+    [
+     "Media",
+     1
+    ],
+    [
+     "Paste",
+     1
+    ],
+    [
+     "Folder",
+     1
+    ],
+    [
+     "same Wi-Fi network",
+     2
+    ]
+   ]
+  },
+  "settings_general": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "General",
+     1
+    ],
+    [
+     "Theme",
+     2
+    ],
+    [
+     "Color",
+     1
+    ],
+    [
+     "Language",
+     2
+    ],
+    [
+     "Animations",
+     2
+    ],
+    [
+     "Quick Save",
+     2
+    ],
+    [
+     "Require PIN",
+     2
+    ],
+    [
+     "Save media to gallery",
+     2
+    ]
+   ]
+  },
+  "settings_other": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Network",
+     2
+    ],
+    [
+     "About LocalSend",
+     2
+    ],
+    [
+     "Support LocalSend",
+     2
+    ],
+    [
+     "Privacy Policy",
+     2
+    ],
+    [
+     "Terms of Use",
+     2
+    ],
+    [
+     "Advanced settings",
+     2
+    ],
+    [
+     "Changelog",
+     2
+    ],
+    [
+     "Version",
+     1
+    ]
+   ]
+  }
+ }
+}

@@ -24,6 +24,7 @@
       let runs = read(host, budgetPerCall: 1)
 
       XCTAssertEqual(runs.texts.compactMap(\.text?.string), ["Replay title", "Second line of body text"])
+      XCTAssertEqual(runs.unfinishedCalls, 0)
       let title = try XCTUnwrap(runs.texts.first)
       XCTAssertGreaterThan(title.frame.width, 50)
       XCTAssertLessThan(title.frame.width, 390)
@@ -44,6 +45,7 @@
 
       XCTAssertEqual(runs.texts.compactMap(\.text?.string), (0 ..< 12).map { "Row \($0)" })
       XCTAssertGreaterThan(runs.calls, 2)
+      XCTAssertGreaterThanOrEqual(runs.unfinishedCalls, runs.calls - 1, "every call that leaves the read unfinished says so")
     }
 
     @MainActor
@@ -75,7 +77,9 @@
     @MainActor
     func testReturnsNilForPlainUIKitView() {
       var budget: TimeInterval = 1
-      XCTAssertNil(SwiftUIDisplayList.runs(in: UIView(), budget: &budget))
+      var unfinished = false
+      XCTAssertNil(SwiftUIDisplayList.runs(in: UIView(), budget: &budget, unfinished: &unfinished))
+      XCTAssertFalse(unfinished)
     }
 
     @MainActor
@@ -346,9 +350,10 @@
     }
 
     @MainActor
-    private func read(_ host: UIViewController, budgetPerCall: TimeInterval, until count: Int = 2) -> (texts: [SwiftUIDisplayList.Run], calls: Int) {
+    private func read(_ host: UIViewController, budgetPerCall: TimeInterval, until count: Int = 2) -> (texts: [SwiftUIDisplayList.Run], calls: Int, unfinishedCalls: Int) {
       var runs: [SwiftUIDisplayList.Run] = []
       var calls = 0
+      var unfinishedCalls = 0
       let deadline = Date().addingTimeInterval(5)
       while runs.count < count, Date() < deadline {
         host.view.setNeedsLayout()
@@ -356,10 +361,12 @@
         CATransaction.flush()
         RunLoop.main.run(until: Date().addingTimeInterval(0.01))
         var budget = budgetPerCall
-        runs = SwiftUIDisplayList.runs(in: host.view, budget: &budget) ?? []
+        var unfinished = false
+        runs = SwiftUIDisplayList.runs(in: host.view, budget: &budget, unfinished: &unfinished) ?? []
         calls += 1
+        if unfinished { unfinishedCalls += 1 }
       }
-      return (runs, calls)
+      return (runs, calls, unfinishedCalls)
     }
   }
 #endif

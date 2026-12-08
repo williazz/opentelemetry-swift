@@ -16,6 +16,8 @@ public enum ReplayConstants {
   public static let mutationEvent = "session.replay.mutation"
   /// An image, sent once per session and referenced from wireframes by its identifier.
   public static let resourceEvent = "session.replay.resource"
+  /// rrweb events from the page in one web view, which the web view's placeholder wireframe names.
+  public static let webEvent = "session.replay.web"
 
   /// The body format, `wireframe`.
   public static let formatAttribute = "session.replay.format"
@@ -25,6 +27,8 @@ public enum ReplayConstants {
   public static let sequenceAttribute = "session.replay.sequence"
 
   public static let format = "wireframe"
+  /// The body format of `session.replay.web` records.
+  public static let webFormat = "rrweb"
 
   /// A tap anywhere in the app, as the client-side semantic conventions define it.
   public static let screenClickEvent = "app.screen.click"

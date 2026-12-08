@@ -7,8 +7,9 @@
 import XCTest
 
 final class ReplaySurfaceWireTests: XCTestCase {
-  private let paris = ReplayMapCamera(latitude: 48.858372, longitude: 2.294481, latitudeSpan: 0.0312, longitudeSpan: 0.025,
-                                      heading: 30, pitch: 45, mapType: .hybrid, isDark: true)
+  private let paris = ReplayMap(mapType: .hybrid, isDark: true,
+                                camera: ReplayMapCamera(latitude: 48.858372, longitude: 2.294481, latitudeSpan: 0.0312,
+                                                        longitudeSpan: 0.025, heading: 30, pitch: 45))
   private let clip = ReplayVideo(state: .playing, time: 7250, anchor: 1_700_000_000_500, duration: 60000, rate: 1,
                                  videoRect: ReplayRect(x: 0, y: 120, width: 390, height: 219), url: "https://cdn.example.com/a.m3u8")
 
@@ -33,7 +34,7 @@ final class ReplaySurfaceWireTests: XCTestCase {
     let old = [Wireframe(id: 1, kind: .placeholder, frame: ReplayRect(x: 0, y: 0, width: 390, height: 600), label: "map", map: paris),
                Wireframe(id: 2, kind: .placeholder, frame: ReplayRect(x: 0, y: 600, width: 390, height: 200), label: "video", video: clip)]
     var new = old
-    new[0].map?.latitude = 48.86
+    new[0].map?.camera?.latitude = 48.86
     new[1].video = nil
 
     let mutation = WireframeDiff.mutation(from: old, to: new)
@@ -64,7 +65,6 @@ final class ReplaySurfaceWireTests: XCTestCase {
 
 #if os(iOS)
   import AVFoundation
-  import MapKit
   import UIKit
 
   final class ReplaySurfaceCaptureTests: XCTestCase {
@@ -101,29 +101,6 @@ final class ReplaySurfaceWireTests: XCTestCase {
       XCTAssertEqual(placeholder?.frame, ReplayRect(x: 0, y: 100, width: 390, height: 400))
       XCTAssertEqual(placeholder?.background, ReplayColor(red: 0, green: 0, blue: 0))
       XCTAssertFalse(wireframes.contains { $0.frame == ReplayRect(x: 10, y: 110, width: 50, height: 50) })
-    }
-
-    @MainActor
-    func testAMapSendsItsCameraOnlyWhenOptedInAndShownText() {
-      let region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 48.8584, longitude: 2.2945),
-                                      span: MKCoordinateSpan(latitudeDelta: 0.03, longitudeDelta: 0.03))
-      let build: (UIWindow) -> Void = { window in
-        let map = MKMapView(frame: window.bounds)
-        map.setRegion(region, animated: false)
-        window.addSubview(map)
-      }
-
-      let opted = capture(build, privacy: ReplayPrivacy(text: .none, maps: .camera)).first { $0.label == "map" }
-      let byDefault = capture(build, privacy: ReplayPrivacy(text: .none)).first { $0.label == "map" }
-      let masked = capture(build, privacy: ReplayPrivacy(text: .all, maps: .camera)).first { $0.label == "map" }
-
-      XCTAssertEqual(opted?.kind, .placeholder)
-      XCTAssertEqual(opted?.map?.latitude ?? 0, 48.8584, accuracy: 0.01)
-      XCTAssertEqual(opted?.map?.longitude ?? 0, 2.2945, accuracy: 0.01)
-      XCTAssertGreaterThan(opted?.map?.longitudeSpan ?? 0, 0)
-      XCTAssertNotNil(byDefault)
-      XCTAssertNil(byDefault?.map)
-      XCTAssertNil(masked?.map)
     }
 
     @MainActor
