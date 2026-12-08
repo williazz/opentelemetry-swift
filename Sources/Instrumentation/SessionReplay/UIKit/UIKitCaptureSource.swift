@@ -25,14 +25,8 @@
 
     struct DrawnImage {
       weak var contents: AnyObject?
-      let size: CGSize
       let image: UIImage
     }
-    private static let maximumDrawnRendersPerWalk = 2
-    private var drawnRendersThisWalk = 0
-    /// Media time after which a walk renders no more drawn bitmaps beyond its first: half the walk's share of
-    /// the main-thread budget at the fastest walk interval.
-    private var drawnRenderDeadline: CFTimeInterval = 0
     private var visited = Set<ObjectIdentifier>()
     /// Frames of SwiftUI text read from enclosing hosts' display lists, so the bitmap layers that
     /// draw the same text don't also become text bars.
@@ -196,8 +190,6 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
-      drawnRendersThisWalk = 0
-      drawnRenderDeadline = CACurrentMediaTime() + config.mainThreadBudget * config.minimumInterval / 2
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
@@ -515,7 +507,10 @@
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
-        if Self.drawsOwnContent(view) { appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity) }
+        if Self.drawsOwnContent(view) {
+          appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity,
+                      background: view.backgroundColor.flatMap { Self.color($0.cgColor) })
+        }
       }
     }
 
@@ -549,42 +544,27 @@
       return result
     }
 
-    /// Sends what a layer's `contents` shows as an image wireframe labelled `drawn`: a placeholder unless
-    /// images are captured. A captured bitmap is re-rendered only when its contents object or size changes,
-    /// at most `maximumDrawnRendersPerWalk` times a walk, and after the walk's first render only while the walk
-    /// is inside `drawnRenderDeadline`. A bitmap skipped this walk stays a placeholder and renders on a later walk.
-    private func appendDrawn(_ layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
-      guard let index = append(.image, for: owner, slot: 4, frame: frame, clip: clip, opacity: opacity, label: "drawn") else { return }
+    private func appendDrawn(_ layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double,
+                             background: ReplayColor?) {
+      guard let index = append(.image, for: owner, slot: 4, frame: frame, clip: clip, opacity: opacity,
+                               background: background.flatMap { $0.isVisible ? $0 : nil }, label: "drawn") else { return }
       let forcesMask = privacyScopes.last?.override == .mask || privacyScopes.last?.override == .hide
-      guard config.privacy.images == .content, !forcesMask, let contents = layer.contents else { return }
+      guard config.privacy.images == .content, !forcesMask, let contents = layer.contents,
+            CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return }
       let key = ObjectIdentifier(layer)
-      let size = layer.bounds.size
-      if let cached = drawnImages[key], cached.contents === (contents as AnyObject), cached.size == size {
+      if let cached = drawnImages[key], cached.contents === (contents as AnyObject) {
         images[index] = cached.image
         return
       }
-      guard drawnRendersThisWalk < Self.maximumDrawnRendersPerWalk, size.width > 0, size.height > 0 else { return }
-      guard drawnRendersThisWalk == 0 || CACurrentMediaTime() < drawnRenderDeadline else { return }
-      drawnRendersThisWalk += 1
-      let scale = min(layer.contentsScale, CGFloat(config.maximumImageDimension) / max(size.width, size.height))
-      let format = UIGraphicsImageRendererFormat()
-      format.scale = max(scale, 0.01)
-      format.opaque = false
-      let copy = CALayer()
-      copy.bounds = CGRect(origin: .zero, size: size)
-      copy.contents = contents
-      copy.contentsGravity = layer.contentsGravity
-      copy.contentsRect = layer.contentsRect
-      copy.contentsCenter = layer.contentsCenter
-      copy.contentsScale = layer.contentsScale
-      let image = UIGraphicsImageRenderer(size: size, format: format).image { context in copy.render(in: context.cgContext) }
-      drawnImages[key] = DrawnImage(contents: contents as AnyObject, size: size, image: image)
+      let image = UIImage(cgImage: contents as! CGImage, scale: layer.contentsScale, orientation: .up)
+      drawnImages[key] = DrawnImage(contents: contents as AnyObject, image: image)
       images[index] = image
     }
 
     private func drawContent(of layer: CALayer, owner: CALayer, frame: CGRect, clip: CGRect, opacity: Double) {
       if Self.showsAppImage(layer) {
-        appendDrawn(layer, owner: owner, frame: frame, clip: clip, opacity: opacity)
+        appendDrawn(layer, owner: owner, frame: frame, clip: clip, opacity: opacity,
+                    background: layer.backgroundColor.flatMap { Self.color($0) })
         return
       }
       if layer.contents != nil, Self.isSwiftUIDrawing(layer) {
