@@ -244,6 +244,7 @@ enum ReplayEncoder {
     if text.alignment != .left { json.key("a"); json.string(text.alignment.rawValue) }
     if text.isTopAligned { json.key("top"); json.int(1) }
     if text.maximumLines != 1 { json.key("ln"); json.int(text.maximumLines) }
+    if let family = text.family { json.key("ff"); json.string(family.rawValue) }
     json.close()
   }
 }

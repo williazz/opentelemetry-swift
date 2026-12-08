@@ -106,7 +106,8 @@ enum WireDecoder {
       text = ReplayText(value: t["v"] as? String, maskedLength: (t["m"] as? NSNumber)?.intValue ?? 0, color: color(t["c"]),
                         fontSize: (t["s"] as? NSNumber)?.doubleValue ?? 0, isBold: t["b"] != nil,
                         alignment: ReplayText.Alignment(rawValue: t["a"] as? String ?? "l") ?? .left, isTopAligned: t["top"] != nil,
-                        maximumLines: (t["ln"] as? NSNumber)?.intValue ?? 1)
+                        maximumLines: (t["ln"] as? NSNumber)?.intValue ?? 1,
+                        family: (t["ff"] as? String).flatMap(ReplayText.Family.init(rawValue:)))
     }
     return Wireframe(id: (json["id"] as! NSNumber).int64Value, kind: Wireframe.Kind(rawValue: json["k"] as! String)!,
                      frame: rect(json["f"])!, clip: rect(json["cl"]), background: color(json["bg"]),
