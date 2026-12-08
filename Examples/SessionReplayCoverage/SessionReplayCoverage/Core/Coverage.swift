@@ -92,6 +92,8 @@ enum Coverage {
   private static let probedScreens: Set<String> = [
     "uikit.presentation.alert", "uikit.graphics.blur", "swiftui.presentation.alert", "uikit.graphics.layer",
     "swiftui.graphics.shadow-blur-mask", "swiftui.collections.layering", "swiftui.styles.glass", "uikit.images.contentmode",
+    "swiftui.presentation.confirmation-dialog", "swiftui.navigation.toolbar", "uikit.presentation.popover", "uikit.controls.button-glass",
+    "uikit.graphics.glass",
   ]
 
   private static func emitLayers(screen: String, state: String) {
@@ -156,6 +158,11 @@ enum Coverage {
     if let bg = layer.backgroundColor { line += " bg=" + hex(bg) }
     if layer.cornerRadius > 0 { line += String(format: " cr=%.1f", layer.cornerRadius) }
     if layer.opacity < 1 { line += String(format: " op=%.2f", layer.opacity) }
+    if layer.zPosition != 0 { line += String(format: " z=%.1f", layer.zPosition) }
+    if let portal = layer as? NSObject, NSStringFromClass(type(of: layer)).contains("Portal"),
+       let source = portal.value(forKey: "sourceLayer") as? CALayer {
+      line += " portal=\(NSStringFromClass(type(of: source)))<\((source.delegate as? UIView).map { NSStringFromClass(type(of: $0)) } ?? "")>" + rect(source.convert(source.bounds, to: root))
+    }
     if layer.isHidden { line += " hidden" }
     if layer.masksToBounds { line += " clips" }
     if layer.borderWidth > 0 { line += String(format: " border=%.1f/", layer.borderWidth) + hex(layer.borderColor) }
