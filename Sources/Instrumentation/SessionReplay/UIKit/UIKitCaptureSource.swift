@@ -477,16 +477,36 @@
     }
 
     /// The frame an animating image view shows: views such as SDWebImage's `SDAnimatedImageView` set each
-    /// frame as their layer's contents and leave `image` at the first frame.
+    /// frame as their layer's contents and leave `image` at the first frame. Each view sends a new
+    /// frame at most once per `shownFrameInterval`, which bounds the images an animation adds.
     private func shownFrame(of imageView: UIImageView, image: UIImage) -> UIImage? {
       guard image.renderingMode != .alwaysTemplate, let contents = imageView.layer.contents,
             CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return nil }
       let bitmap = contents as! CGImage
       guard bitmap !== image.cgImage else { return nil }
-      if let box = swiftUIImages.object(forKey: bitmap), box.tint == nil { return box.image }
-      let shown = UIImage(cgImage: bitmap, scale: image.scale, orientation: image.imageOrientation)
-      swiftUIImages.setObject(SwiftUIImageBox(tint: nil, image: shown), forKey: bitmap)
+      let now = CACurrentMediaTime()
+      if let held = shownFrames.object(forKey: imageView), now - held.time < Self.shownFrameInterval { return held.image }
+      let shown: UIImage
+      if let box = swiftUIImages.object(forKey: bitmap), box.tint == nil {
+        shown = box.image
+      } else {
+        shown = UIImage(cgImage: bitmap, scale: image.scale, orientation: image.imageOrientation)
+        swiftUIImages.setObject(SwiftUIImageBox(tint: nil, image: shown), forKey: bitmap)
+      }
+      shownFrames.setObject(ShownFrame(time: now, image: shown), forKey: imageView)
       return shown
+    }
+
+    private static let shownFrameInterval: CFTimeInterval = 1
+    private let shownFrames = NSMapTable<UIImageView, ShownFrame>.weakToStrongObjects()
+
+    final class ShownFrame {
+      let time: CFTimeInterval
+      let image: UIImage
+      init(time: CFTimeInterval, image: UIImage) {
+        self.time = time
+        self.image = image
+      }
     }
 
     /// One `UIImage` per bitmap and tint, so the encoder's cache recognises an image it already sent.
