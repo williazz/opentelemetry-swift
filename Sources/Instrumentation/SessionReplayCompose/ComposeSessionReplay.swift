@@ -42,8 +42,9 @@
       let center = NotificationCenter.default
       observers.append(center.addObserver(forName: frameNotification, object: nil, queue: nil) { note in
         let data = note.userInfo?["data"] as? Data
-        let reply = note.userInfo?["reply"] as? NSMutableDictionary
-        let container = note.object as? UIView
+        // Posted and delivered synchronously on the main thread, so both stay on it.
+        nonisolated(unsafe) let reply = note.userInfo?["reply"] as? NSMutableDictionary
+        nonisolated(unsafe) let container = note.object as? UIView
         MainActor.assumeIsolated {
           reply?["status"] = NSNumber(value: receive(data, in: container))
         }
