@@ -1,0 +1,28 @@
+{
+  "name": "swiftfin-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, connect prompt", "action": "wait", "screen": "connect-start", "wait": 3},
+    {"name": "open connect sheet", "action": "tap", "x": 220, "y": 571, "screen": "connect", "wait": 1.5},
+    {"name": "type demo server url", "action": "type", "x": 220, "y": 202, "text": "https://demo.jellyfin.org/stable", "screen": "connect", "wait": 1},
+    {"name": "connect, user picker over poster wall", "action": "tap", "x": 220, "y": 289, "screen": "select-user", "wait": 3},
+    {"name": "add user, sign-in sheet", "action": "tap", "x": 220, "y": 500, "screen": "sign-in", "wait": 1.5},
+    {"name": "type username demo", "action": "type", "x": 220, "y": 202, "text": "demo", "screen": "sign-in", "wait": 1},
+    {"name": "sign in, home rows", "action": "tap", "x": 220, "y": 341, "screen": "home", "wait": 6},
+    {"name": "scroll continue row", "action": "swipe", "x": 330, "y": 230, "direction": "left", "duration": 400, "screen": "home", "wait": 1.5},
+    {"name": "scroll recently added row", "action": "swipe", "x": 330, "y": 490, "direction": "left", "duration": 400, "screen": "home", "wait": 1.5},
+    {"name": "open sahara from latest movies", "action": "tap", "x": 268, "y": 715, "screen": "item", "wait": 5},
+    {"name": "scroll item detail down", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "item", "wait": 1.5},
+    {"name": "scroll item detail back to top", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "item", "wait": 1.5},
+    {"name": "play about 10 s", "action": "tap", "x": 220, "y": 427, "screen": "player", "wait": 11},
+    {"name": "show player controls", "action": "tap", "x": 220, "y": 200, "screen": "player", "wait": 1},
+    {"name": "close player", "action": "tap", "x": 38, "y": 87, "screen": "item", "wait": 1.5},
+    {"name": "back to home, or close player if the first tap only showed controls", "action": "tap", "x": 38, "y": 87, "screen": "home", "wait": 2},
+    {"name": "media tab", "action": "tap", "x": 220, "y": 912, "screen": "media", "wait": 5},
+    {"name": "open movies library grid", "action": "tap", "x": 327, "y": 184, "screen": "movies", "wait": 3},
+    {"name": "scroll library grid", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "movies", "wait": 2},
+    {"name": "search tab", "action": "tap", "x": 306, "y": 912, "screen": "search", "wait": 2},
+    {"name": "search dracula", "action": "type", "x": 220, "y": 138, "text": "dracula", "screen": "search", "wait": 3},
+    {"name": "open dracula result", "action": "tap", "x": 73, "y": 270, "screen": "item", "wait": 3}
+  ]
+}

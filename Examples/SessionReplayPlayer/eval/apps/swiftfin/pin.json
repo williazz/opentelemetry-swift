@@ -1,0 +1,10 @@
+{
+  "repo": "https://github.com/jellyfin/Swiftfin",
+  "tag": "1.7.1",
+  "commit": "e1f78c656c0284f11a7d35a14bd8bbf3072cd718",
+  "architecture": "SwiftUI, CollectionHStack/CollectionVGrid poster rows and grids, Nuke images, MPV player",
+  "app_store_url": "https://apps.apple.com/us/app/swiftfin/id1604098728",
+  "license": "MPL-2.0 https://github.com/jellyfin/Swiftfin/blob/e1f78c656c0284f11a7d35a14bd8bbf3072cd718/LICENSE.md",
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}

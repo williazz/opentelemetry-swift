@@ -1,0 +1,27 @@
+# Build profile for .revyl/config.yaml in the Swiftfin checkout made by apply.sh (.revyl/ is never
+# committed). Fill in project.id and app_id from your own
+# `revyl app create --name otel-replay-swiftfin --platform ios`, then:
+#   revyl build --build-profile replay --platform ios --json
+# Swiftfin 1.7.1 builds with Xcode 27.1 upstream (.github/workflows/ci.yml). Its iOS target runs
+# SwiftFormat and SwiftLint build phases and echoes "error:" when SwiftFormat is missing, so setup
+# installs both from the app's Brewfile, as upstream CI does. The build passes only -destination, not
+# -sdk iphonesimulator: -sdk also retargets the app's local macro plugins (SwiftfinMacros,
+# StatefulMacro) to the simulator, and the host compiler then can't load them. The app is signed to
+# run locally (CODE_SIGN_IDENTITY=-), not left unsigned: Swiftfin keeps the access token in the
+# keychain, which an unsigned simulator app can't write, so every request after sign-in gets a 401.
+project:
+  id: <revyl-project-id>
+build:
+  framework: ios
+  profiles:
+    replay:
+      ios:
+        app_id: <otel-replay-swiftfin-app-id>
+        image: ios-macos-26-xcode-27.1
+        timeout_seconds: 3600
+        setup_commands:
+          - brew bundle --file Brewfile
+        build_commands:
+          - xcodebuild -project Swiftfin.xcodeproj -scheme Swiftfin -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+          - cat Swiftfin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+        output_path: build/Build/Products/Release-iphonesimulator/Swiftfin.app
