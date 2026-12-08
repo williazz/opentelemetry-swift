@@ -315,7 +315,6 @@
         drawSwiftUIRuns(swiftUIRuns, of: view, origin: frame.origin, clip: childClip, opacity: opacity,
                         layers: swiftUIRunLayers[layerMark...])
       }
-      if swiftUIRunLayers.count > layerMark, view.map(Self.isSwiftUIHost) == true { swiftUIRunLayers.removeSubrange(layerMark...) }
     }
 
     /// Opens a privacy scope for a view that sets an override or holds input text; returns whether
