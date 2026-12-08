@@ -23,7 +23,7 @@ jobs:
       run: |
         ./Scripts/bench/capture-walk-bench.sh . "$RUNNER_TEMP/bench" \
           Tests/InstrumentationTests/SessionReplayTests/CaptureWalkBenchmarkTests.swift 10 \
-          rn-svg:34aca253888cf19fec857399b10855b911cf84f4:d3a4e837ba2ad6497f25f502c0b9e42cdfdc6272
+          rn-svg:34aca253888cf19fec857399b10855b911cf84f4:34a07540f867e3d3aad89256bb790e0ff4644cce
     - name: Compare
       if: always()
       run: python3 Scripts/bench/capture_walk_compare.py "$RUNNER_TEMP/bench/bench-results.txt" || true
