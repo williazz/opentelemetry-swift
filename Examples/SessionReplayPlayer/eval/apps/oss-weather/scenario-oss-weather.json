@@ -1,0 +1,25 @@
+{
+  "name": "ossweather-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch", "action": "wait", "screen": "choose", "wait": 10},
+    {"name": "set location", "action": "location", "lat": 48.8566, "lon": 2.3522, "screen": "choose", "wait": 2},
+    {"name": "open search", "action": "tap", "x": 220, "y": 611, "screen": "search", "wait": 3},
+    {"name": "type city", "action": "type", "x": 220, "y": 152, "text": "Paris", "screen": "search", "wait": 3},
+    {"name": "close search", "action": "tap", "x": 25, "y": 92, "screen": "choose", "wait": 3},
+    {"name": "my location", "action": "tap", "x": 220, "y": 557, "screen": "choose", "wait": 2},
+    {"name": "allow location", "action": "tap", "x": 220, "y": 549, "screen": "weather", "wait": 6},
+    {"name": "scroll forecast", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "weather", "wait": 2},
+    {"name": "open day", "action": "tap", "x": 150, "y": 580, "screen": "day", "wait": 3},
+    {"name": "chart tab", "action": "tap", "x": 317, "y": 293, "screen": "day", "wait": 3},
+    {"name": "windy tab", "action": "tap", "x": 377, "y": 293, "screen": "day", "wait": 3},
+    {"name": "back to forecast", "action": "tap", "x": 25, "y": 92, "screen": "weather", "wait": 3},
+    {"name": "open menu", "action": "tap", "x": 414, "y": 92, "screen": "menu", "wait": 2},
+    {"name": "preferences", "action": "tap", "x": 198, "y": 487, "screen": "settings", "wait": 3},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "units", "action": "tap", "x": 100, "y": 300, "screen": "units", "wait": 3},
+    {"name": "decimal switch", "action": "tap", "x": 378, "y": 225, "screen": "units", "wait": 2},
+    {"name": "back to settings", "action": "tap", "x": 25, "y": 92, "screen": "settings", "wait": 2},
+    {"name": "back to forecast", "action": "tap", "x": 25, "y": 92, "screen": "weather", "wait": 3}
+  ]
+}

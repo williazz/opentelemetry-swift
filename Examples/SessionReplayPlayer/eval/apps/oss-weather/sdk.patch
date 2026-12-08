@@ -1,0 +1,183 @@
+diff --git a/App_Resources/iOS/src/ReplayBoot.m b/App_Resources/iOS/src/ReplayBoot.m
+new file mode 100644
+index 00000000..2812aea2
+--- /dev/null
++++ b/App_Resources/iOS/src/ReplayBoot.m
+@@ -0,0 +1,22 @@
++#import <UIKit/UIKit.h>
++
++@interface OTelReplayBoot : NSObject
++@end
++
++@implementation OTelReplayBoot
++
++// NativeScript's app delegate lives in JavaScript; start replay from the launch notification its
++// application:didFinishLaunchingWithOptions: posts, before the first frame is committed.
+++ (void)load {
++  [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidFinishLaunchingNotification
++                                                    object:nil
++                                                     queue:nil
++                                                usingBlock:^(NSNotification *note) {
++    Class telemetry = NSClassFromString(@"ReplayTelemetry");
++    if ([telemetry respondsToSelector:@selector(start)]) {
++      [telemetry performSelector:@selector(start)];
++    }
++  }];
++}
++
++@end
+diff --git a/App_Resources/iOS/src/ReplayTelemetry.swift b/App_Resources/iOS/src/ReplayTelemetry.swift
+new file mode 100644
+index 00000000..d8dd9056
+--- /dev/null
++++ b/App_Resources/iOS/src/ReplayTelemetry.swift
+@@ -0,0 +1,115 @@
++#if canImport(SessionReplay)
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++import UIKit
++
++/// Session replay for the eval. Reads OTEL_EXPORTER_OTLP_ENDPOINT, SESSION_REPLAY,
++/// SESSION_REPLAY_TEXT_MASKING, SESSION_REPLAY_IMAGES and SESSION_REPLAY_TOUCHES from the
++/// environment, then from launch-argument UserDefaults, as HackerNewsDemo's Telemetry.swift does.
++/// SESSION_REPLAY_CLASS_HISTOGRAM=on also logs the view and layer classes on screen a few times.
++@objc(ReplayTelemetry)
++final class ReplayTelemetry: NSObject {
++    nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++    static func setting(_ name: String) -> String? {
++        if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++            return value
++        }
++        guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++            return nil
++        }
++        return value
++    }
++
++    static var collectorBaseURL: URL {
++        if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++            return url
++        }
++        return URL(string: "http://localhost:4318")!
++    }
++
++    static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++    static var replayConfig: SessionReplayConfig {
++        let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++        let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    }
++
++    @objc static func start() {
++        let resource = Resource().merging(other: Resource(attributes: [
++            SemanticConventions.Service.name.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "OSS Weather"),
++            SemanticConventions.Service.version.rawValue: .string(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
++        ]))
++
++        SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++        let logExporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++                                              envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")))
++        OpenTelemetry.registerLoggerProvider(loggerProvider:
++            LoggerProviderBuilder()
++                .with(resource: resource)
++                .with(processors: [
++                    SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++                ])
++                .build()
++        )
++
++        SessionEventInstrumentation.install()
++
++        if replayEnabled {
++            MainActor.assumeIsolated {
++                let replay = SessionReplayInstrumentation(config: replayConfig)
++                replay.start()
++                sessionReplay = replay
++            }
++        }
++        if setting("SESSION_REPLAY_CLASS_HISTOGRAM") == "on" {
++            for delay in [15.0, 30.0, 45.0, 60.0, 75.0] {
++                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { logClassHistogram(after: delay) }
++            }
++        }
++    }
++
++    /// Counts the classes of every visible view and layer in the app's windows and logs them as one
++    /// `session.replay.eval.class_histogram` record, so a replay gap can be traced to the classes
++    /// the walk does not read.
++    private static func logClassHistogram(after delay: Double) {
++        var views: [String: Int] = [:]
++        var layers: [String: Int] = [:]
++        var drawsOwnContent: [String: Int] = [:]
++        func visitLayer(_ layer: CALayer) {
++            layers[NSStringFromClass(type(of: layer)), default: 0] += 1
++            layer.sublayers?.forEach(visitLayer)
++        }
++        func visit(_ view: UIView) {
++            guard !view.isHidden, view.alpha > 0.01 else { return }
++            let name = NSStringFromClass(type(of: view))
++            views[name, default: 0] += 1
++            if type(of: view).instanceMethod(for: #selector(UIView.draw(_:))) != UIView.instanceMethod(for: #selector(UIView.draw(_:))) {
++                drawsOwnContent[name, default: 0] += 1
++            }
++            for sublayer in view.layer.sublayers ?? [] where sublayer.delegate == nil {
++                visitLayer(sublayer)
++            }
++            view.subviews.forEach(visit)
++        }
++        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
++        windows.forEach(visit)
++        let body: [String: Any] = ["after_s": delay, "views": views, "unowned_layers": layers, "overrides_draw": drawsOwnContent]
++        guard let data = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys]),
++              let json = String(data: data, encoding: .utf8) else { return }
++        OpenTelemetry.instance.loggerProvider.get(instrumentationScopeName: "session.replay.eval")
++            .logRecordBuilder()
++            .setEventName("session.replay.eval.class_histogram")
++            .setBody(.string(json))
++            .emit()
++    }
++}
++#endif
+diff --git a/nativescript.config.js b/nativescript.config.js
+index 51da5b02..520e6358 100644
+--- a/nativescript.config.js
++++ b/nativescript.config.js
+@@ -19,7 +19,15 @@ module.exports = {
+     },
+     ios: {
+         // runtimePackageName: '@akylas/nativescript-ios-runtime',
+-        ignoredNativeDependencies: ['plugin-widgets']
++        ignoredNativeDependencies: ['plugin-widgets'],
++        SPMPackages: [
++            {
++                name: 'opentelemetry-swift',
++                libs: ['OpenTelemetryApi', 'OpenTelemetrySdk', 'OpenTelemetryProtocolExporterHTTP', 'Sessions', 'SessionReplay'],
++                repositoryURL: 'https://github.com/williazz/opentelemetry-swift.git',
++                version: '#6d1f1fa0633eaef43f3028fb21e7f82ddab6d9cc'
++            }
++        ]
+         // SPMPackages: [
+         //     {
+         //         name: 'IQKeyboardManagerSwift',
+diff --git a/package.json b/package.json
+index 494d65a7..a880ba95 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+     "scripts": {
+         "createBase64Key": "openssl base64 < $KEYSTORE_PATH | tr -d '\n' | tee base64.txt",
+-        "postinstall": "npm run setup",
++        "postinstall": "test -d .git && npm run setup || true",
+         "prepare": "ts-patch install -s",
+         "prepare.ios": "PLAY_STORE_BUILD=1 ns prepare ios --release --env.adhoc",
+         "prepare.ios.sentry": "NS_SENTRY=1 PLAY_STORE_BUILD=1 ns prepare ios --release --env.adhoc_sentry",

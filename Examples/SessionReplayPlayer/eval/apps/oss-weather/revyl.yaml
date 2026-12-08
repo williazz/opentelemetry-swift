@@ -1,0 +1,31 @@
+# Build profile for .revyl/config.yaml in the OSS Weather checkout made by apply.sh (.revyl/ is never
+# committed there). Set app_id to your Revyl app ("otel-replay-ossweather"), then:
+#   revyl build --build-profile replay --platform ios --json
+# project.id is any UUID of your own (revyl init generates one).
+# revyl build uploads only tracked and unignored files, so node_modules, the webpack bundle and the
+# Xcode project (platforms/ios, made by `ns prepare`) are made on the runner, as the app's
+# release workflow (ossappscollective/app-tools release_ios.yml) does: Akylas's NativeScript CLI,
+# yarn 4 and `ns prepare ios`. The SDK comes in as a Swift package from nativescript.config.js's
+# ios.SPMPackages, which ns prepare adds to the generated project. .env.ci (APP_ID, the bundle id) is
+# loaded as the release workflow does; without it the app has no CFBundleIdentifier.
+project:
+    id: <revyl-project-id>
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - node --version; xcodebuild -version; (pod --version || echo no-cocoapods); python3 --version; uname -m
+                    - (COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack enable || npm install -g corepack) && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 yarn --version
+                    - gem install --user-install --no-document cocoapods:1.17.0 cocoapods-acknowledgements:1.3.0 && PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH" pod --version
+                    - npm install -g --prefix "$HOME/.nscli" @akylas/nativescript-cli@9.2.4 --ignore-scripts --legacy-peer-deps
+                    - export PATH="$HOME/.nscli/bin:$PATH" && ns usage-reporting disable && ns error-reporting disable && ns package-manager set yarn2
+                    - COREPACK_ENABLE_DOWNLOAD_PROMPT=0 YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install
+                    - export PATH="$(ruby -e 'print Gem.user_dir')/bin:$HOME/.nscli/bin:$PATH" && set -a && . ./.env.ci && set +a && ns prepare ios --release --env.adhoc --env.playStoreBuild=0
+                build_commands:
+                    - ws=$(ls -d platforms/ios/*.xcworkspace | head -1) && scheme=$(basename "$ws" .xcworkspace) && echo "$scheme" && xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build/dd -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build && rm -rf build/app && mkdir -p build/app && cp -R "build/dd/Build/Products/Release-iphonesimulator/$scheme.app" build/app/OSSWeather.app
+                output_path: build/app/OSSWeather.app

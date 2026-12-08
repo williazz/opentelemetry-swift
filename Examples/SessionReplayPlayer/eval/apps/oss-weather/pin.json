@@ -1,0 +1,11 @@
+{
+ "repo": "https://github.com/ossappscollective/oss-weather.git",
+ "tag": "ios/alpha/3.03.0/171",
+ "commit": "06be90895b9730cc0e2fe05e7b1fbb437b08fb44",
+ "app_store_version": "3.03.0",
+ "architecture": "NativeScript 9 (@akylas/nativescript core, iOS runtime 9.1) with Svelte 5 (svelte-native); UI from NativeScript core views and nativescript-community plugins (ui-collectionview, ui-canvas/CanvasLabel, ui-drawer, ui-pager, Material components)",
+ "app_store_url": "https://apps.apple.com/us/app/oss-weather/id1499117252",
+ "license": {"spdx": "MIT", "url": "https://github.com/ossappscollective/oss-weather/blob/06be90895b9730cc0e2fe05e7b1fbb437b08fb44/LICENSE"},
+ "sdk_revision": "6d1f1fa0633eaef43f3028fb21e7f82ddab6d9cc",
+ "sdk_base": "750fb13b"
+}

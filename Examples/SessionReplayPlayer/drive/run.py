@@ -7,7 +7,8 @@ device performance, stops the session, and downloads the Revyl recording and act
 
     python3 run.py --build-version-id <id> --endpoint https://<tunnel> --arm replay --run-id r01 --out runs/
 
-A scenario may list app-specific launch settings as "launch_env": ["KEY=VALUE", ...], such as a
+A "location" step sets the simulator's GPS position ("lat", "lon"), for apps that show content only
+for a location. A scenario may list app-specific launch settings as "launch_env": ["KEY=VALUE", ...], such as a
 flag that keeps a seasonal modal from covering the scripted taps; they go before --launch-env.
 
 Outputs in runs/<run-id>/: logs.jsonl and requests.jsonl (from the receiver), run.json (steps with
@@ -90,6 +91,8 @@ def main():
             elif action == "type":
                 revyl("device", "type", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]),
                       "--text", step["text"], "--json")
+            elif action == "location":
+                revyl("device", "set-location", "--session-id", sid, "--lat", str(step["lat"]), "--lon", str(step["lon"]), "--json")
             elif action == "wait":
                 pass
             else:

@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are OSS Weather 3.03.0's English UI text on an iPhone 18 Pro Max. The forecast is live Open-Meteo data for the simulator's location, so the weather and day screens are anchored on their fixed labels, not on values. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "choose": {"priority": 2, "min_score": 3, "screen_names": ["UILayoutViewController"],
+   "anchors": [["Choose a location", 3], ["haven't chosen a location", 2], ["Search or use your GPS position", 2], ["My location", 1], ["Search location", 1], ["Select location on map", 1]]},
+  "search": {"priority": 1, "min_score": 2, "screen_names": ["UILayoutViewController"],
+   "anchors": [["Search", 2], ["Paris", 1]]},
+  "weather": {"priority": 1, "min_score": 3, "screen_names": ["UILayoutViewController"],
+   "anchors": [["Powered by Open-Meteo", 3], ["Updated", 2], ["Now", 1]]},
+  "day": {"priority": 2, "min_score": 3, "screen_names": ["UILayoutViewController"],
+   "anchors": [["Hourly", 2], ["Classic", 2], ["Chart", 1], ["Windy", 2], ["Next 24 hours", 2], ["Sun and moon", 2]]},
+  "menu": {"priority": 3, "min_score": 3, "screen_names": ["UILayoutViewController"],
+   "anchors": [["Refresh", 1], ["Compare models", 2], ["Marine provider", 2], ["METAR station", 2], ["Find GPS location", 2], ["Preferences", 2]]},
+  "settings": {"priority": 2, "min_score": 3, "screen_names": ["UILayoutViewController"],
+   "anchors": [["Settings", 1], ["consider making a small donation", 3], ["Language & locales", 2], ["Providers", 1], ["Weather data", 2], ["Third-party libraries", 2], ["Export settings", 2], ["Import settings", 2]]},
+  "units": {"priority": 3, "min_score": 3, "screen_names": ["UILayoutViewController"],
+   "anchors": [["Units", 1], ["Imperial units", 2], ["Use decimal for temperature", 3], ["Custom units", 2], ["Precipitation", 1], ["Pressure", 1]]}
+ }
+}
