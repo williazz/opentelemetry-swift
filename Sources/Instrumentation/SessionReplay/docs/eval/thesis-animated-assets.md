@@ -56,3 +56,33 @@ This amendment governs a new batch with arms, builds and renderer as above: seed
 - **Primary:** mean per-run pixel diff over privacy-labelled motion samples from 1 s after the run's first privacy sample, until the screen changes. The rule is unchanged: the median difference CI upper bound must be below 0. The original whole-screen mean is reported alongside it.
 - **Host-speed exclusion, blind to arm:** a run whose mean main-thread milliseconds per walk over the session (from each record's `st`) exceeds 1.5 × the batch median is excluded from every gate. If an arm keeps fewer than 10 runs, the round fails. Exclusions are listed with their values.
 - Gates 2 to 6 are unchanged. They are evaluated on the runs that remain.
+
+## Result of amendment 1 (batch `waj`, seed 51601, 14 runs per arm)
+
+The host-speed rule excluded one run: `waj24` (`a0`) at 8.67 ms per walk, where the cut is 8.34 ms, 1.5 × the batch median of 5.56. That leaves 13 `a0` runs and 14 `a1` runs.
+
+| Gate | Result | Rule | Verdict |
+|---|---|---|---|
+| 1. Settled privacy-screen pixel diff | 4.10 → 2.98 %, −1.13 pp [−1.23, −1.01] | upper < 0 | pass |
+| 2. Bytes/min | ×0.997 | ≤ +5 % | pass |
+| 3. Benchmark (from round `wai`) | mean ×0.938 [0.834, 1.033] | not > +10 % with CI excluding 1 | pass |
+| 4. Other screens' pixel diff | −0.16 pp [−0.70, +0.71] | upper < +0.5 pp | **fail** |
+| 5. Lag p50 | +0.75 ms [−51.50, +34.00] | upper < +100 ms | pass |
+| 6. Title loss | 0/14 against 0/13 | p ≥ 0.1 | pass |
+
+Reported only:
+- Whole privacy-screen mean: −3.32 pp [−6.39, +0.40].
+- `b_ms` p50: 386 → 391 ms.
+- Per screen:
+
+| Screen | Effect |
+|---|---|
+| languages (`onboarding_language.gif`) | −0.67 pp [−0.72, −0.53] |
+| topics (`onboarding_puzzle.gif`) | −0.32 pp [−0.39, −0.21] |
+| welcome | +1.15 [−0.33, +1.80] |
+| explore | +0.26 [−0.99, +1.30] |
+| search | +0.21 [−0.10, +0.66] |
+| results | +0.01 [−0.19, +0.44] |
+| article | −0.78 [−1.29, +0.53] |
+
+The primary passes and so does every guard except gate 4. That one misses on width: its point estimate is −0.16 pp, and its upper bound is +0.71 against a +0.5 pp bar. Without the exclusion the results are the same, with gate 4 at −0.10 [−0.66, +0.57]. The round, as preregistered, does not merge without a ruling.
