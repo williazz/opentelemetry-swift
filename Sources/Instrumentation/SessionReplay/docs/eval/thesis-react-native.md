@@ -390,3 +390,52 @@ The per-screen differences are:
 | `article` | −0.07 |
 
 The icon batch's primary and other guards stand, so after5's change is adopted.
+
+## Seventh amendment: react-native-svg paths, before any of their runs
+
+react-native-svg draws its icons, charts and logos in `RNSVG*` views whose shapes the capture
+doesn't read, so the player shows nothing where they are. Probe runs at c458c051 found svg shapes
+in Leather, Pixy and NMF.earth, and none in BlueWallet or Joplin. The change (06d40bbc and
+d4268b60, merged with `dev/session-replay` as d3a4e837) sends each svg node's cached path,
+transformed to the screen, as a `shape` wireframe with a `ReplayPath`. Paint missing from a node
+is taken from its groups, and `currentColor` resolves through the nearest `color`. The wire is
+unchanged: shapes and paths already exist. When images are masked, the path is dropped.
+
+**Arms.** **before7** is `dev/session-replay` 34aca253 and **after7** is d3a4e837, each with the
+scheduler trace commit on top (9695d582 and 5d0405f4). The harness defaults are unchanged (no
+text masking, images captured), as are `score_run.py` and `motion_score.py`. Both arms are scored
+with viewer 1acf9728 (`dev/session-replay-viewer`, label `v2path`), because 38f92a96 doesn't draw
+paths.
+
+**Probe.** Before the measured runs, one after7 run per app is viewed to check that svg shapes
+render. Its scores aren't read, and it isn't part of the batch.
+
+**Apps and runs.** Leather (prefix `sgl`), Pixy (`sgp`) and NMF.earth (`sgn`) are the measured
+apps, 10 runs per arm with seed 49960. Wikipedia (`sgw`) is the native guard, 20 runs per arm with
+seed 49961. No earlier run is reused. Every step of each scenario is kept.
+
+**Primary: pooled per-screen pixel diff.** As in the fifth amendment, over the screens of all
+three apps: the median of the per-screen differences (after7 − before7) of arm medians, with a 95 %
+percentile bootstrap of runs within each app and arm (seed 49701, 10,000 resamples). **It passes
+if the upper bound is below 0.**
+
+**Exclusions.** The fifth amendment's rule applies.
+
+**Guards.**
+1. Text recall must not drop: on each measured app, the `agg.py` effect's lower bound is at least
+   −0.02.
+2. Wikipedia's per-screen pixel diff, in the sixth amendment's form, has an upper bound of at most
+   +0.5 pp.
+3. Same-Mac capture benchmark: `CaptureWalkBenchmarkTests` (from 81596156) alternates 34aca253 and
+   d3a4e837 ten times on one Revyl Mac. It fails if the after/before ratio of median walk time is
+   above 1.10 and its 95 % CI excludes 1, as `capture_walk_compare.py` computes.
+
+Main-thread share, lag and wire bytes per minute are reported per app, not gated.
+
+Adopt after7 and merge it onto `dev/session-replay` if the primary and every guard pass. Otherwise
+report the result and don't merge.
+
+**Expected answer.** Leather and Pixy draw most of their icons with svg, and NMF.earth draws a few
+charts, so their svg screens should improve by about −0.2 to −1 pp and the pooled median by about
+−0.1 pp. Screens without svg should differ by about 0. Paths add bytes, so bytes per minute should
+rise on the measured apps. The benchmark's fixture has no svg views, so its ratio should be about 1.
