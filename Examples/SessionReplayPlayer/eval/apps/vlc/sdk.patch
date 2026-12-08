@@ -1,0 +1,262 @@
+diff --git a/Sources/App/iOS/ReplayTelemetry.swift b/Sources/App/iOS/ReplayTelemetry.swift
+new file mode 100644
+index 000000000..d5396c7c1
+--- /dev/null
++++ b/Sources/App/iOS/ReplayTelemetry.swift
+@@ -0,0 +1,94 @@
++/*****************************************************************************
++ * ReplayTelemetry.swift
++ * VLC for iOS
++ *****************************************************************************
++ * OpenTelemetry session replay for the replay-fidelity eval of
++ * williazz/opentelemetry-swift. Not part of upstream VLC for iOS.
++ *
++ * Refer to the COPYING file of the official project for license.
++ *****************************************************************************/
++
++import Foundation
++#if canImport(SessionReplay)
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++#endif
++
++/// Starts replay from the Objective-C app delegate.
++@objc(VLCReplayTelemetry)
++final class ReplayTelemetryBridge: NSObject {
++    @objc static func start() {
++        #if canImport(SessionReplay)
++        ReplayTelemetry.start()
++        #endif
++    }
++}
++
++#if canImport(SessionReplay)
++/// OpenTelemetry session replay for the replay-fidelity eval, configured like the SDK's
++/// HackerNewsDemo `Telemetry.swift`: each setting is read from the environment, then from
++/// launch-argument `UserDefaults`.
++enum ReplayTelemetry {
++    nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++    static func setting(_ name: String) -> String? {
++        if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++            return value
++        }
++        guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++            return nil
++        }
++        return value
++    }
++
++    static var collectorBaseURL: URL {
++        if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++            return url
++        }
++        return URL(string: "http://localhost:4318")!
++    }
++
++    static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++    static var replayConfig: SessionReplayConfig {
++        let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++        let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    }
++
++    static func start() {
++        let resource = Resource().merging(other: Resource(attributes: [
++            SemanticConventions.Service.name.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "VLC"),
++            SemanticConventions.Service.version.rawValue: .string(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
++        ]))
++
++        SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++        let logExporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++                                              envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")))
++        OpenTelemetry.registerLoggerProvider(loggerProvider:
++            LoggerProviderBuilder()
++                .with(resource: resource)
++                .with(processors: [
++                    SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++                ])
++                .build()
++        )
++
++        SessionEventInstrumentation.install()
++
++        if replayEnabled {
++            MainActor.assumeIsolated {
++                let replay = SessionReplayInstrumentation(config: replayConfig)
++                replay.start()
++                sessionReplay = replay
++            }
++        }
++    }
++}
++#endif
+diff --git a/Sources/App/iOS/VLCAppDelegate.m b/Sources/App/iOS/VLCAppDelegate.m
+index 9f52cbb48..82c450776 100644
+--- a/Sources/App/iOS/VLCAppDelegate.m
++++ b/Sources/App/iOS/VLCAppDelegate.m
+@@ -143,6 +143,8 @@
+ 
+ - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+ {
++    [VLCReplayTelemetry start];
++
+     if (@available(iOS 13.0, *)) {
+         APLog(@"Using Scene flow");
+     } else {
+diff --git a/VLC.xcodeproj/project.pbxproj b/VLC.xcodeproj/project.pbxproj
+index bbeadd81d..95e2da309 100644
+--- a/VLC.xcodeproj/project.pbxproj
++++ b/VLC.xcodeproj/project.pbxproj
+@@ -7,6 +7,12 @@
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
++		0E7E15A00000000000000200 /* OpenTelemetryApi in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000100 /* OpenTelemetryApi */; };
++		0E7E15A00000000000000201 /* OpenTelemetrySdk in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000101 /* OpenTelemetrySdk */; };
++		0E7E15A00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000102 /* OpenTelemetryProtocolExporterHTTP */; };
++		0E7E15A00000000000000203 /* Sessions in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000103 /* Sessions */; };
++		0E7E15A00000000000000204 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E15A00000000000000104 /* SessionReplay */; };
++		0E7E15A00000000000000300 /* ReplayTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E7E15A00000000000000301 /* ReplayTelemetry.swift */; };
+ 		0F007EB12C2B46440042A95F /* VLCMLMedia+isWatched.m in Sources */ = {isa = PBXBuildFile; fileRef = 0F007EB02C2B46440042A95F /* VLCMLMedia+isWatched.m */; };
+ 		0F47AB962C1C42FF004B630F /* LongPressPlaybackSpeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F47AB942C1C42FF004B630F /* LongPressPlaybackSpeedView.swift */; };
+ 		13925DC647EC27EEB2818FD2 /* libPods-VLC-tvOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B0E3BE184ED7B95399C04EB6 /* libPods-VLC-tvOS.a */; };
+@@ -519,6 +525,7 @@
+ /* End PBXContainerItemProxy section */
+ 
+ /* Begin PBXFileReference section */
++		0E7E15A00000000000000301 /* ReplayTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayTelemetry.swift; sourceTree = "<group>"; };
+ 		027E1E187A0A43CF5CFAECEC /* Pods-VLC-iOS.distribution.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-VLC-iOS.distribution.xcconfig"; path = "Target Support Files/Pods-VLC-iOS/Pods-VLC-iOS.distribution.xcconfig"; sourceTree = "<group>"; };
+ 		0F007EAF2C2B46440042A95F /* VLCMLMedia+isWatched.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "VLCMLMedia+isWatched.h"; sourceTree = "<group>"; };
+ 		0F007EB02C2B46440042A95F /* VLCMLMedia+isWatched.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "VLCMLMedia+isWatched.m"; sourceTree = "<group>"; };
+@@ -1330,6 +1337,11 @@
+ 			isa = PBXFrameworksBuildPhase;
+ 			buildActionMask = 2147483647;
+ 			files = (
++				0E7E15A00000000000000200 /* OpenTelemetryApi in Frameworks */,
++				0E7E15A00000000000000201 /* OpenTelemetrySdk in Frameworks */,
++				0E7E15A00000000000000202 /* OpenTelemetryProtocolExporterHTTP in Frameworks */,
++				0E7E15A00000000000000203 /* Sessions in Frameworks */,
++				0E7E15A00000000000000204 /* SessionReplay in Frameworks */,
+ 				7D43A29E28FB40B3002C41B1 /* CarPlay.framework in Frameworks */,
+ 				7D8968711BD3058800F4EAAD /* LocalAuthentication.framework in Frameworks */,
+ 				7D2DF7C31B67777D00FB78AB /* libc++.tbd in Frameworks */,
+@@ -2662,6 +2674,7 @@
+ 				7D0C208028C898A900CCFFEF /* main.m */,
+ 				7DBBF180183AB3B80009A339 /* VLCAppDelegate.h */,
+ 				7DBBF181183AB3B80009A339 /* VLCAppDelegate.m */,
++				0E7E15A00000000000000301 /* ReplayTelemetry.swift */,
+ 				7D37196228F1F0B800C5A9F2 /* VLCAppSceneDelegate.h */,
+ 				7D37196328F1F0B800C5A9F2 /* VLCAppSceneDelegate.m */,
+ 				7D8A030D2913D45400789583 /* VLCAppCoordinator.h */,
+@@ -3053,6 +3066,13 @@
+ 			);
+ 			name = "VLC-iOS";
+ 			productName = AspenProject;
++			packageProductDependencies = (
++				0E7E15A00000000000000100 /* OpenTelemetryApi */,
++				0E7E15A00000000000000101 /* OpenTelemetrySdk */,
++				0E7E15A00000000000000102 /* OpenTelemetryProtocolExporterHTTP */,
++				0E7E15A00000000000000103 /* Sessions */,
++				0E7E15A00000000000000104 /* SessionReplay */,
++			);
+ 			productReference = 7D94FCDB16DE7D1000F2623B /* VLC for iOS.app */;
+ 			productType = "com.apple.product-type.application";
+ 		};
+@@ -3179,6 +3199,9 @@
+ 				eu,
+ 			);
+ 			mainGroup = 7D94FCD216DE7D1000F2623B;
++			packageReferences = (
++				0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */,
++			);
+ 			productRefGroup = 7D94FCDC16DE7D1000F2623B /* Products */;
+ 			projectDirPath = "";
+ 			projectRoot = "";
+@@ -3667,6 +3690,7 @@
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+ 			files = (
++				0E7E15A00000000000000300 /* ReplayTelemetry.swift in Sources */,
+ 				7D55A8532A03BE610009E90E /* VLCNonInteractiveWindowSceneDelegate.m in Sources */,
+ 				7D04E1CC2AB0B5FB003AD39F /* VLCDonationViewController.m in Sources */,
+ 				7DC7BABD28C8959F00109F28 /* URL+isExcludedFromBackup.swift in Sources */,
+@@ -4808,7 +4832,7 @@
+ 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+ 				GCC_PREFIX_HEADER = "Sources/Headers/VLC-iOS-Prefix-Header.pch";
+ 				INFOPLIST_FILE = "$(SRCROOT)/Resources/iOS/Info.plist";
+-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
++				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -4856,7 +4880,7 @@
+ 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+ 				GCC_PREFIX_HEADER = "Sources/Headers/VLC-iOS-Prefix-Header.pch";
+ 				INFOPLIST_FILE = "$(SRCROOT)/Resources/iOS/Info.plist";
+-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
++				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -4953,7 +4977,7 @@
+ 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+ 				GCC_PREFIX_HEADER = "Sources/Headers/VLC-iOS-Prefix-Header.pch";
+ 				INFOPLIST_FILE = "$(SRCROOT)/Resources/iOS/Info.plist";
+-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
++				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+@@ -5042,6 +5066,44 @@
+ 			defaultConfigurationName = Release;
+ 		};
+ /* End XCConfigurationList section */
++/* Begin XCRemoteSwiftPackageReference section */
++		0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */ = {
++			isa = XCRemoteSwiftPackageReference;
++			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
++			requirement = {
++				kind = revision;
++				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++			};
++		};
++/* End XCRemoteSwiftPackageReference section */
++
++/* Begin XCSwiftPackageProductDependency section */
++		0E7E15A00000000000000100 /* OpenTelemetryApi */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryApi;
++		};
++		0E7E15A00000000000000101 /* OpenTelemetrySdk */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetrySdk;
++		};
++		0E7E15A00000000000000102 /* OpenTelemetryProtocolExporterHTTP */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryProtocolExporterHTTP;
++		};
++		0E7E15A00000000000000103 /* Sessions */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = Sessions;
++		};
++		0E7E15A00000000000000104 /* SessionReplay */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E15A00000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = SessionReplay;
++		};
++/* End XCSwiftPackageProductDependency section */
+ 	};
+ 	rootObject = 7D94FCD316DE7D1000F2623B /* Project object */;
+ }

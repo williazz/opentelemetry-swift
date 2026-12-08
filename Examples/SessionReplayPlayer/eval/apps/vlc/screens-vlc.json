@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Strings are the English UI text of VLC for iOS at pin.json's commit (Resources/en.lproj/Localizable.strings and the settings plist), read from the screen on an iPhone 18 Pro Max. The tab bar labels (Video, Audio, Playlists, Browse, Settings) show on most screens and are not anchors. Onboarding anchors avoid the words of the empty-library message (upload, cloud, media). Onboarding page 2's illustration is a screenshot of the Browse list, so onboarding outranks browse. The Video and Audio tabs both show the empty-library message; Audio adds its segment titles. The player shows only the stream's file name (master.m3u8) as text, and with its controls hidden only the video, which replay draws without content, so those frames classify as unknown. File Servers lists local SFTP hosts, which differ by device and are not anchors. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "onboarding": {
+   "priority": 4, "min_score": 3,
+   "screen_names": ["VLCFirstStepsViewController"],
+   "anchors": [["Sync With Your Computer", 3], ["File Sync", 2], ["Share via Wi-Fi", 3], ["generated URL", 2], ["transfer files", 2], ["Google Drive or Dropbox", 2], ["remotely download or stream", 2]]
+  },
+  "video": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["VideoViewController"],
+   "anchors": [["Empty Media Library", 2], ["synchronize media", 1], ["Learn More", 1]]
+  },
+  "audio": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["AudioViewController"],
+   "anchors": [["Artists", 1.5], ["Albums", 1.5], ["Songs", 1], ["Genres", 1.5], ["Empty Media Library", 0.5]]
+  },
+  "browse": {
+   "priority": 2, "min_score": 4,
+   "screen_names": ["VLCServerListViewController"],
+   "anchors": [["Local files", 2], ["Cloud Services", 2], ["Play streams directly", 1.5], ["Download files directly", 1.5], ["See your favorite folders", 1.5], ["File Servers", 2], ["Inactive Server", 1]]
+  },
+  "stream": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["VLCOpenNetworkStreamViewController"],
+   "anchors": [["Enter any HTTP", 3], ["RTSP RTMP MMS FTP", 2], ["open the stream directly", 2], ["Private Playback", 2], ["Scan for Subtitles", 2]]
+  },
+  "player": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["VideoPlayerViewController"],
+   "anchors": [["master m3u8", 3]]
+  },
+  "options": {
+   "priority": 4, "min_score": 3,
+   "screen_names": ["MediaMoreOptionsActionSheet"],
+   "anchors": [["Video Options", 3], ["Video Filters", 1.5], ["Playback speed", 1.5], ["Sleep Timer", 1.5], ["Equalizer", 1], ["Bookmarks", 1], ["Lock interface", 1], ["Shuffle off", 1]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["SettingsController"],
+   "anchors": [["Documentation", 1.5], ["Make a Donation to VideoLAN", 1.5], ["Default playback speed", 1.5], ["Continue audio playback", 1.5], ["Play video in fullscreen", 1.5], ["Playback Controls", 1.5], ["Swipe up/down for volume", 1.5], ["Pinch to close", 1], ["Skip Duration", 1], ["Deblocking filter", 1], ["Hardware decoding", 1], ["Appearance", 1], ["Generic", 1]]
+  }
+ }
+}

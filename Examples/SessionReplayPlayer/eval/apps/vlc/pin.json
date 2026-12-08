@@ -1,0 +1,13 @@
+{
+ "repo": "https://github.com/videolan/vlc-ios.git",
+ "tag": "3.7.4",
+ "commit": "45fe7aaf70f9c00734148e41089874f7c742de1e",
+ "architecture": "UIKit, Objective-C and Swift, CocoaPods with MobileVLCKit 3.7.4 (libvlc video output view)",
+ "app_store_url": "https://apps.apple.com/us/app/vlc-media-player/id650377962",
+ "license": {
+  "spdx": "GPL-2.0-or-later OR MPL-2.0",
+  "url": "https://github.com/videolan/vlc-ios/blob/45fe7aaf70f9c00734148e41089874f7c742de1e/COPYING"
+ },
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}

@@ -1,0 +1,28 @@
+{
+  "name": "vlc-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "onboarding loads", "action": "wait", "screen": "onboarding", "wait": 7},
+    {"name": "onboarding page 2", "action": "swipe", "x": 300, "y": 700, "direction": "left", "duration": 400, "screen": "onboarding", "wait": 2},
+    {"name": "onboarding page 3", "action": "swipe", "x": 300, "y": 700, "direction": "left", "duration": 400, "screen": "onboarding", "wait": 2},
+    {"name": "done onboarding", "action": "tap", "x": 383, "y": 104, "screen": "video", "wait": 2},
+    {"name": "audio tab", "action": "tap", "x": 143, "y": 905, "screen": "audio", "wait": 2},
+    {"name": "albums segment", "action": "tap", "x": 164, "y": 138, "screen": "audio", "wait": 2},
+    {"name": "browse tab", "action": "tap", "x": 296, "y": 905, "screen": "browse", "wait": 2},
+    {"name": "open network stream row", "action": "tap", "x": 200, "y": 270, "screen": "stream", "wait": 2},
+    {"name": "type stream url", "action": "type", "x": 220, "y": 188, "text": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8", "screen": "stream", "wait": 1},
+    {"name": "play stream", "action": "tap", "x": 220, "y": 245, "screen": "player", "wait": 10},
+    {"name": "show controls", "action": "tap", "x": 220, "y": 700, "screen": "player", "wait": 0.5},
+    {"name": "open video options", "action": "tap", "x": 409, "y": 894, "screen": "options", "wait": 2.5},
+    {"name": "close video options", "action": "tap", "x": 220, "y": 200, "screen": "player", "wait": 0.5},
+    {"name": "drag scrubber", "action": "swipe", "x": 20, "y": 843, "direction": "right", "duration": 600, "screen": "player", "wait": 6},
+    {"name": "swipe to skip forward", "action": "swipe", "x": 120, "y": 480, "direction": "right", "duration": 500, "screen": "player", "wait": 5},
+    {"name": "show controls again", "action": "tap", "x": 220, "y": 700, "screen": "player", "wait": 0.5},
+    {"name": "close player", "action": "tap", "x": 22, "y": 100, "screen": "stream", "wait": 2},
+    {"name": "settings tab", "action": "tap", "x": 372, "y": 905, "screen": "settings", "wait": 2},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "scroll settings more", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "scroll settings back", "action": "swipe", "x": 220, "y": 300, "direction": "down", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "video tab", "action": "tap", "x": 66, "y": 905, "screen": "video", "wait": 2}
+  ]
+}
