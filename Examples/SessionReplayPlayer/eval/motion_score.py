@@ -34,12 +34,14 @@ from skimage.metrics import structural_similarity
 
 import fidelity as fx
 import pixel_diff
-from score_run import (CHANGE_PIXEL_DELTA, CHANGE_PIXEL_SHARE, PLAYER_DIR, Geometry, edge_map, read_video_samples,
-                       run_node, to_points_gray)
+from score_run import (CHANGE_PIXEL_DELTA, CHANGE_PIXEL_SHARE, OCR_MIN_CONFIDENCE, PLAYER_DIR, Geometry, edge_map,
+                       read_video_samples, run_node, to_points_gray)
 
 MOTION_WINDOW_MS: float = 100.0
 BACKGROUND_SHARE: float = 0.5
-PIXEL_METRICS: tuple[str, ...] = ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes")
+PIXEL_METRICS: tuple[str, ...] = ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes", "pixel_diff_nontext", "text_share")
+TEXT_PAD_PT: float = 3.0
+TEXT_NEIGHBOURS: int = 1
 SHIFT_SEARCH_PT: float = 60.0
 
 
@@ -84,6 +86,58 @@ def box_regions(run_dir: Path, session_id: str, times: list[float], geo: Geometr
                 region[y0:int(np.ceil(vis[1] + vis[3])), x0:int(np.ceil(vis[0] + vis[2]))] = True
         regions.append(region[geo.top_px_1x:])
     return regions
+
+
+class TextMasks:
+    """The recording's text, from score_run.py's OCR of its own video samples, as a mask per motion sample.
+
+    score_run.py reads words only at its sampling rate (4 fps), so each motion sample takes the words of the
+    nearest OCR samples (TEXT_NEIGHBOURS on each side), each moved by the translation that maps that
+    sample's frame onto this one, and padded by TEXT_PAD_PT. A scroll or push therefore carries its text
+    with it; text that appears, fades or changes between OCR samples is covered only by the nearer sample.
+    """
+
+    def __init__(self, run_dir: Path, summary: dict[str, Any], samples: list[Any], geo: Geometry, top: int) -> None:
+        cache = run_dir / "eval" / "cache"
+        ocr = sorted(cache.glob("ocr-*.json"), key=lambda p: p.stat().st_mtime)
+        if not ocr:
+            raise SystemExit(f"{run_dir}: no score_run.py OCR cache in {cache}; rerun score_run.py")
+        self.step_ms = 1000.0 / summary["alignment"]["image"]["sample_fps"]
+        self.words = json.loads(ocr[-1].read_text())
+        self.samples, self.pts = samples, [s.pts_ms for s in samples]
+        self.geo, self.top = geo, top
+        self.edges: dict[int, np.ndarray] = {}
+
+    def _edges(self, k: int) -> np.ndarray:
+        """Edges of this run's video sample nearest OCR sample k, which is at most half a motion frame off."""
+        if k not in self.edges:
+            at = k * self.step_ms
+            i = min(max(0, bisect.bisect_left(self.pts, at) - 1), len(self.pts) - 1)
+            j = min((i, min(i + 1, len(self.pts) - 1)), key=lambda n: abs(self.pts[n] - at))
+            self.edges[k] = edge_map(to_points_gray(cv2.imread(self.samples[j].path), self.geo)[self.top:], 1.5)
+        return self.edges[k]
+
+    def mask(self, pts_ms: float, video_edges: np.ndarray) -> np.ndarray:
+        h, w = video_edges.shape
+        mask = np.zeros((h, w), dtype=bool)
+        centre = int(round(pts_ms / self.step_ms))
+        for k in range(centre - TEXT_NEIGHBOURS, centre + TEXT_NEIGHBOURS + 1):
+            if not 0 <= k < len(self.words) or not self.words[k]:
+                continue
+            dx = dy = 0.0
+            if k * self.step_ms != pts_ms:
+                (dx, dy), response = cv2.phaseCorrelate(self._edges(k).astype(np.float64), video_edges.astype(np.float64))
+                if response < 0.05:
+                    dx = dy = 0.0
+            for _, conf, (x, y, bw, bh) in self.words[k]:
+                if conf < OCR_MIN_CONFIDENCE:
+                    continue
+                x0 = int(np.floor(x + dx - TEXT_PAD_PT))
+                y0 = int(np.floor(y - self.top + dy - TEXT_PAD_PT))
+                x1 = int(np.ceil(x + dx + bw + TEXT_PAD_PT))
+                y1 = int(np.ceil(y - self.top + dy + bh + TEXT_PAD_PT))
+                mask[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = True
+        return mask
 
 
 def p50(values: list[float]) -> float | None:
@@ -140,6 +194,7 @@ def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None
 
     top = geo.top_px_1x
     regions = box_regions(run_dir, summary["session_id"], times, geo, run_dir / "eval" / "cache")
+    text_masks = TextMasks(run_dir, summary, samples, geo, top)
     rows: dict[str, list[dict[str, Any]]] = {v: [] for v in viewers}
     last_change_ms = {v: -1e18 for v in viewers}
     previous_video: dict[str, np.ndarray | None] = {v: None for v in viewers}
@@ -151,13 +206,14 @@ def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None
         video = to_points_gray(video_bgr, geo)
         video_rgb = to_points_rgb(video_bgr, geo)[top:]
         video_edges = edge_map(video[top:], 1.5)
+        text = text_masks.mask(sample.pts_ms, video_edges)
         for v in viewers:
             replay_path = paths[v][i]
             if replay_path is None:
                 continue
             replay_bgr = cv2.imread(replay_path)
             replay = to_points_gray(replay_bgr, geo)
-            pixels = pixel_diff.scores(video_rgb, to_points_rgb(replay_bgr, geo)[top:], region)
+            pixels = pixel_diff.scores(video_rgb, to_points_rgb(replay_bgr, geo)[top:], region, text=text)
             before = previous_video[v]
             video_changed = before is not None and changed(video[top:], before[top:])
             if video_changed:

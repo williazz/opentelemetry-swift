@@ -98,6 +98,13 @@ For each app, every metric is the median over its runs, with the run range [min,
   a replay that is blank for half the run scores well on them. Read coverage first.
 - **Pixel diff, motion and still** (`motion-v1.json`): the primary metric. The share of pixels
   pixelmatch counts as different between the recording and the V1 viewer's frame; lower is better.
+- **Non-text pixel diff, motion and still** (`motion-v1.json` `pixel_diff_nontext_*`): the same
+  pixel diff with the recording's text masked out of both frames. The mask is every word
+  `score_run.py`'s OCR reads at 50 % confidence or more, padded by 3 pt. OCR runs at 4 fps, so a
+  motion sample takes the words of the nearest OCR samples, moved by the translation from that
+  sample's frame to this one. Text regions are scored by text recall instead: replay text that
+  differs from the recording by a pixel or two scores worse in raw pixel diff than no text at all,
+  so a text-capture change can't pass raw pixel diff. Raw pixel diff stays in every report.
 - **Text recall** (`summary.json` `per_screen.all.text_recall.p50`) and **screen agreement**
   (`per_screen.all.screen_agreement.rate`). Read them beside pixel diff, because pixel diff
   rewards blank replays on white screens.
@@ -153,6 +160,7 @@ divided by the threshold, and the table is ranked by it.
 | --- | --- |
 | replay coverage | 0.05 |
 | pixel diff motion, still | 0.01 (1 pp) |
+| non-text pixel diff motion, still | 0.01 (1 pp) |
 | text recall, screen agreement | 0.05 |
 | SDK holes | any new hole |
 | max SDK gap | 200 ms |
