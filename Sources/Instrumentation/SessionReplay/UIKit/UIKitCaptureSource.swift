@@ -98,6 +98,8 @@
     /// Seconds left in this walk for reading SwiftUI text; a read that runs out resumes next walk.
     private var swiftUITextBudget: TimeInterval = 0
     private static let swiftUITextBudgetPerWalk: TimeInterval = 0.006
+    /// Whether this walk left a SwiftUI read unfinished for want of budget.
+    private var swiftUIReadsUnfinished = false
     /// The privacy in force at each level of the walk: the nearest view override, and the least
     /// role text gets inside a text input, so a field's own labels can't reveal what it holds.
     private var privacyScopes: [(override: ReplayPrivacyOverride?, minimumRole: CapturedWireframe.TextRole)] = []
@@ -260,6 +262,7 @@
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       reactNativeSvg.beginCapture()
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
+      swiftUIReadsUnfinished = false
       swiftUIRunLayers.removeAll(keepingCapacity: true)
       embeddedScreens.removeAll(keepingCapacity: true)
       embeddedMicros = 0
@@ -284,6 +287,7 @@
       var capture = ReplayCapture(viewport: viewport, screen: embeddedScreen ?? top.map { String(describing: type(of: $0)) },
                                   wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
       capture.additionalMainThreadMicros = embeddedMicros
+      capture.readsPending = swiftUIReadsUnfinished
       scrollSamples.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty {
         let images = images
@@ -406,7 +410,7 @@
         groupStack.append(groups.count - 1)
         pushedGroups += 1
       }
-      let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget) : nil } ?? []
+      let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget, unfinished: &swiftUIReadsUnfinished) : nil } ?? []
       let mark = swiftUITextFrames.count
       let layerMark = swiftUIRunLayers.count
       let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
@@ -637,6 +641,13 @@
         let ids = lineIdentifiers(of: view, count: lines.count)
         for (line, id) in zip(lines, ids) {
           let lineFrame = line.frame.offsetBy(dx: origin.x, dy: origin.y)
+          if ReactNativeText.isIconGlyphs(line.text.string) {
+            let index = append(.image, id: id, frame: lineFrame, clip: clip, opacity: opacity, label: "icon")
+            if config.privacy.images == .content, let index {
+              images[index] = reactNativeText.image(of: line, in: view)
+            }
+            continue
+          }
           var text = Self.replayText(line.text, in: view, frame: lineFrame, wraps: false)
           text.fitsFrameWidth = true
           append(.text, id: id, frame: lineFrame, clip: clip, opacity: opacity, text: text, role: .display)

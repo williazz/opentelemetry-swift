@@ -259,3 +259,134 @@ Neue raised it to +0.706 pp. Near-miss text costs pixels in any font.
 Joplin and Pixy, three runs per arm, decide nothing. Text recall (median) went from 0 to 1.0 on
 Joplin and from 0 to 0.878 on Pixy. Screen agreement went from 0.08 to 0.648 on Joplin and from
 0.073 to 0.808 on Pixy.
+
+## Fifth amendment: icon-font glyphs, before any of their runs
+
+Icon fonts (Font Awesome, Ionicons, Material Icons) put their symbols in Unicode's private use
+areas. BlueWallet and Joplin send them as `t` lines that no player font draws: a sampled
+after3 run sent 114 such lines in BlueWallet (settings chevrons about 7 pt wide, 20 pt icons)
+and 103 in Joplin (24–30 pt toolbar and list icons). The change (5e4d03ad, merged as 3ea22172)
+sends a React Native line made only of such glyphs as an `image` labelled `icon`, drawn as React
+Native draws it. It has an image resource when images are captured, which the harness does by
+default. The wire is unchanged.
+
+**Arms.** **before5** is `dev/session-replay` 0e20e811 and **after5** is this branch, each with
+the scheduler trace commit (87253c51's change) on top. The fixed points are the same as in the
+fourth batch: the harness defaults (no text masking, images captured), viewer 38f92a96 (`fit`)
+and `score_run.py` plus `motion_score.py`.
+
+**Apps and runs.** BlueWallet (prefix `ige`), Joplin (`igj`) and NMF.earth (`ign`) are the
+measured apps. Wikipedia (`igw`) is the native guard. Every app runs 10 per arm with seed 49950.
+
+**Primary: pooled per-screen pixel diff.**
+- For each app, compute per-screen pixel diffs as in the third amendment. A run's screen pixel
+  diff is the mean `pixel_diff` over the `motion-v1fit.csv` frames of that screen's steps. The
+  screens are the screen labels of the app's scenario. BlueWallet drops its add-wallet steps.
+- A screen's arm median uses the runs that have frames on that screen. Runs missing a screen are
+  reported.
+- The effect is the median, across all three apps' screens, of the per-screen differences
+  (after5 − before5) of arm medians.
+- The CI is a 95 % percentile bootstrap that resamples runs with replacement within each app
+  and arm, using seed 49701 and 10,000 resamples.
+- **It passes if the upper bound is below 0.**
+
+**Exclusions.** A run is excluded from both arms if its recording never leaves the launch screen.
+That means no frame in `eval/frames.csv` has a `video_label` other than the first step's screen
+or `unknown`. Exclusions are counted per app and arm.
+
+**Guards.** Each is an `agg.py` effect with its 95 % CI, using the same seed and resamples.
+1. Text recall must not drop. On each measured app, the effect's lower bound is at least −0.02.
+2. Wikipedia's whole-run pixel diff effect has an upper bound of at most +0.5 pp.
+3. On each measured app, the main-thread share effect has an upper bound of at most +0.5 pp.
+
+Adopt after5 and merge it onto `dev/session-replay` if the primary and every guard pass.
+Otherwise report the result and don't merge.
+
+**Expected answer.** Icons cover a few hundred square points on a screen of 440 × 956 pt, so
+the per-screen differences on icon screens should be small and negative, about −0.05 to −0.3 pp.
+Screens without icons should differ by about 0. The pooled median may then sit near 0 with a CI
+that straddles it, which would fail the primary. NMF.earth's icon use isn't known yet. No other
+metric should move.
+
+## Icon glyph batch result
+
+All 80 runs finished. Two of them, `ign10` and `igw08`, failed on a device tap and were retried
+as `ign10r` and `igw08r`. No run met the exclusion rule, and no run is missing a screen. The
+builds were:
+
+| App | before5 | after5 |
+| --- | --- | --- |
+| BlueWallet | 85546c37 | 030e1500 |
+| Joplin | 5f212fba | acde59ee |
+| NMF.earth | e94f6fdc | fc7b9d1a |
+| Wikipedia | 8cbdb2f5 | aa6de361 |
+
+before5 is SDK e3697dd9 and after5 is SDK 9ea322b8. On the wire, the after5 runs carry no
+private-use text, and their icons arrive as images.
+
+| Rule | Effect (after5 − before5) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| Pooled per-screen pixel diff, 31 screens | −0.118 pp | [−0.209, −0.106] | upper < 0 | pass |
+| Text recall, BlueWallet / Joplin / NMF.earth | 0 / 0 / 0 | [0, 0] each | lower ≥ −0.02 | pass |
+| Main-thread share, BlueWallet | −0.024 pp | [−0.090, +0.052] | upper ≤ +0.5 | pass |
+| Main-thread share, Joplin | +0.001 pp | [−0.046, +0.067] | upper ≤ +0.5 | pass |
+| Main-thread share, NMF.earth | +0.033 pp | [−0.038, +0.088] | upper ≤ +0.5 | pass |
+| Wikipedia whole-run pixel diff | −0.654 pp | [−1.328, +0.750] | upper ≤ +0.5 | **fail** |
+
+The per-screen differences fall on icon screens:
+- BlueWallet: `network` −0.28, `settings` −0.27, `about` −0.26.
+- Joplin: `config` −0.54, `fab-menu` −0.35, `notes-list` and `drawer` −0.30.
+- NMF.earth: `add_category` −0.76, `meal_types` −0.41, `transport_types` −0.34.
+
+Whole-run pixel diff moved by −0.100, −0.105 and −0.104 pp on the three apps.
+
+The Wikipedia guard fails on its upper bound. Wikipedia is a native UIKit app, and the change runs
+only inside the React Native line loop. Its point estimate is an improvement, and the interval is
+wide because the guard runs only 10 runs per arm. The rule says don't merge, so after5 isn't
+merged.
+
+## Sixth amendment: the Wikipedia guard round, before any of its runs
+
+The Captain ruled that the icon batch's result stands as reported. Its Wikipedia guard (10 runs
+per arm, whole-run statistic) is replaced by the crew-standard form, run fresh.
+
+- **Builds.** The same before5 (8cbdb2f5) and after5 (aa6de361) Wikipedia builds, with the same
+  harness defaults and viewer 38f92a96.
+- **Runs.** Prefix `igx`, 20 runs per arm, seed 49951. No earlier Wikipedia run is reused.
+- **Statistic.** The per-screen pixel diff of the third amendment, over the screen labels of
+  Wikipedia's scenario, with every step kept:
+  - A screen's arm median uses the runs with frames on that screen.
+  - The effect is the median over screens of (after5 − before5).
+  - The CI is a 95 % percentile bootstrap of runs within each arm (seed 49701, 10,000
+    resamples).
+- **Exclusions.** The exclusion rule of the fifth amendment applies.
+- **Rule.** The guard passes if the upper bound is at most +0.5 pp. If it passes, and the fifth
+  amendment's primary and other guards stand, after5's change is merged onto
+  `dev/session-replay`.
+
+**Expected answer.** The change doesn't run in Wikipedia, so the effect should be about 0, with
+an upper bound under +0.5.
+
+## Wikipedia guard round result
+
+All 40 runs finished, and none was excluded. `igx23` (before5) has frames only on `welcome` and
+`privacy`, so six before5 screen medians use 19 runs.
+
+| Rule | Effect (after5 − before5) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| Wikipedia per-screen pixel diff | −0.013 pp | [−0.162, +0.128] | upper ≤ +0.5 | pass |
+
+The per-screen differences are:
+
+| Screen | Difference (pp) |
+| --- | --- |
+| `welcome` | +0.12 |
+| `privacy` | −0.04 |
+| `languages` | −0.01 |
+| `topics` | −0.02 |
+| `explore` | −0.45 |
+| `search` | +0.58 |
+| `results` | +0.22 |
+| `article` | −0.07 |
+
+The icon batch's primary and other guards stand, so after5's change is adopted.

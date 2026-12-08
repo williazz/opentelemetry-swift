@@ -12,9 +12,12 @@ final class SessionReplayInstrumentationTests: XCTestCase {
   @MainActor
   private final class ScriptedSource: ReplayCaptureSource {
     var frames: [[CapturedWireframe]] = []
+    var readsPending = false
     func capture() -> ReplayCapture? {
       guard !frames.isEmpty else { return nil }
-      return ReplayCapture(viewport: phone, screen: "Home", wireframes: frames.removeFirst())
+      var capture = ReplayCapture(viewport: phone, screen: "Home", wireframes: frames.removeFirst())
+      capture.readsPending = readsPending
+      return capture
     }
   }
 
@@ -106,6 +109,33 @@ final class SessionReplayInstrumentationTests: XCTestCase {
 
       XCTAssertGreaterThan(ticks.delays.count, ticksBeforeWaiting, "a finished capture resumes the waiting walk")
       XCTAssertEqual(logs.eventNames, [ReplayConstants.snapshotEvent] + Array(repeating: ReplayConstants.mutationEvent, count: 15))
+    }
+  }
+
+  func testAWalkThatLeavesReadingUnfinishedSchedulesTheNextWalkSoon() throws {
+    try MainActor.assumeIsolated {
+      let logs = RecordedLogs()
+      let manager = try SessionManager(persistence: MemoryPersistence())
+      _ = manager.getSession()
+      let source = ScriptedSource()
+      source.frames = [[CapturedWireframe(shape(1, 0, 0, 390, 844))], [CapturedWireframe(shape(1, 0, 0, 390, 844))]]
+      let clock = Clock()
+      let ticks = Ticks()
+      let config = SessionReplayConfig()
+      let pipeline = ReplayPipeline(config: config, source: source, logger: logs.logger,
+                                    currentSession: { SessionReplayInstrumentation.replaySession(of: manager.peekSession()) },
+                                    uptime: { clock.now }, scheduleOnMain: { delay, _ in ticks.delays.append(delay) })
+      pipeline.start()
+
+      pipeline.walk()
+      pipeline.captureQueue.sync {}
+      XCTAssertEqual(try XCTUnwrap(ticks.delays.last), config.minimumInterval, accuracy: 1e-9)
+
+      clock.now = config.minimumInterval
+      source.readsPending = true
+      pipeline.walk()
+      XCTAssertEqual(try XCTUnwrap(ticks.delays.last), ReplayScheduler.readFollowUp, accuracy: 1e-9)
+      pipeline.captureQueue.sync {}
     }
   }
 
