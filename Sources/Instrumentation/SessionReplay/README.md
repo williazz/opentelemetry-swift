@@ -44,6 +44,10 @@
   - : Whether a scroll view's offset is sampled every display frame while it moves (`ss`), up to 600 samples per scroll. Default `false`.
 - `recordsTouches`
   - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `false`. See [Privacy](#privacy).
+- `capturesWebViews`
+  - : Whether the pages inside `WKWebView`s are recorded with rrweb and sent as `session.replay.web` records. Default `false`. See [Web views](#web-views).
+- `webViewBytesPerMinute`
+  - : The most bytes of page events each web view sends per minute, at least `10000`. Default `1_000_000`. See [Web views](#web-views).
 
 ## Methods
 
@@ -62,7 +66,7 @@
 
 ## Events
 
-Each record is an OpenTelemetry log record with an event name, emitted under the instrumentation scope `io.opentelemetry.sessionreplay`. Every record carries `session.id` from the `Sessions` module, `session.replay.format` = `"wireframe"`, `session.replay.version` = `1` and `session.replay.sequence`, a counter per process. Snapshots and mutations also carry `app.screen.name` when the `Screen` instrumentation is installed: replay listens for its screen-change notification by name, without depending on the module, and stamps the screen that was current when the frame was walked. `app.screen.id` is never set, because the `Screen` instrumentation doesn't announce one. Processors add resource and user attributes as for any other log.
+Each record is an OpenTelemetry log record with an event name, emitted under the instrumentation scope `io.opentelemetry.sessionreplay`. Every record carries `session.id` from the `Sessions` module, `session.replay.format`, `session.replay.version` = `1` and `session.replay.sequence`. The format is `"wireframe"` for snapshots, mutations and resources and `"rrweb"` for web records. The sequence counts per format, per process: wireframe records and resources share one counter and web records have their own, so a viewer that reads only wireframes sees no gaps. Snapshots and mutations also carry `app.screen.name` when the `Screen` instrumentation is installed: replay listens for its screen-change notification by name, without depending on the module, and stamps the screen that was current when the frame was walked. `app.screen.id` is never set, because the `Screen` instrumentation doesn't announce one. Processors add resource and user attributes as for any other log.
 
 - `session.replay.snapshot`
   - : A full frame. Body keys: `v` (format version), `ts` (epoch ms), `vp` (`[width, height, scale]` in points), `scr` (top view controller), `wf` (wireframes in paint order), `tch` (touch samples, `[epoch ms, phase, x, y]` with phase 0 down, 1 move, 2 up, for drawing gestures) `an`, `sc` and `ss` (see below) and `st` (`[walks, cumulative walk µs, longest walk µs since the previous record]`).
@@ -70,6 +74,8 @@ Each record is an OpenTelemetry log record with an event name, emitted under the
   - : A diff against the previous frame: `add` (`[previousId, wireframe]` pairs), `rm` (ids) and `up` (id plus changed keys), plus animations not sent before (`an`), the whole `sc` list when an offset changed, and new scroll samples (`ss`). Sent instead of a snapshot whenever it is smaller.
 - `session.replay.resource`
   - : One image, only when `privacy.images` is `.content`: `id` (content hash), `mt`, `w`, `h` and `d` (base64). Each image is sent once per session; wireframes reference it by `im`.
+- `session.replay.web`
+  - : Page events from one web view, only when `capturesWebViews` is on: `v` (format version), `ts` (epoch ms of the first event), `wv` (the id of the web view's placeholder wireframe), `in` (`[top, left, bottom, right]` content insets in points) and `ev`, a JSON string holding an array of [rrweb](https://github.com/rrweb-io/rrweb/blob/ef26d1eefe2dc8a8def4cc29de861da2ecfa716f/packages/types/src/index.ts) 2.4.0 events. A batch over 128 KB is split into chunks that carry `ck` (`[index, count]`) and `ep`, a piece of the same string; joining the pieces in index order gives `ev`. `dr` (`[batches, bytes]`) reports what the SDK dropped for this view since its last record. No `app.screen.name`.
 - `app.screen.click`
   - : A completed tap, a touch that ends within 10 points of where it began, with no body. Attributes: `session.id`, `app.screen.coordinate.x` and `app.screen.coordinate.y` in absolute screen pixels, and `app.screen.name` when known. Emitted only while touches are recorded and the session is replayed.
 - `app.widget.click`
@@ -106,10 +112,35 @@ With all three on, cost stayed within about a point of the default:
 
 Walking at the 0.05 s interval floor as well added 2.75 points of app CPU [1.85, 3.10] and 1.5× the motion bytes on HackerNewsDemo, without a measurable fidelity gain. A tweening viewer on default records recovered most of the gain at no device cost.
 
+### Web views
+
+With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by class, so web views the app doesn't own count too. It adds a user script to the view's `configuration.userContentController` that starts rrweb's recorder at document start in every frame, plus a script message handler, and runs the script in the page already loaded. The page batches events for up to a second and posts them; the SDK stamps them with the placeholder's id and content insets and emits them through the same pipeline. A viewer draws the page over the placeholder, at its frame, clip and opacity. The page restores itself from a full snapshot after the app returns to the foreground, after a back-forward cache restore, and every `fullSnapshotInterval`.
+
+| Surface | Replay |
+| --- | --- |
+| `WKWebView` in a native app | The page |
+| Capacitor, Ionic and Cordova apps, whose UI is one `WKWebView` | The page |
+| `react-native-webview`, whose native view hosts a `WKWebView` | The page |
+| `webview_flutter`, a platform view hosting a `WKWebView` | The page |
+| In-app browsers built on `WKWebView`, such as Firefox | The page |
+| `SFSafariViewController` | A placeholder labelled `safari`, with the host of the URL it opened as display text |
+| `ASWebAuthenticationSession` | A placeholder labelled `sign-in`, with the host of its URL as display text |
+
+`SFSafariViewController` and the sign-in sheet render in another process and take no script. Neither exposes its URL, so with `capturesWebViews` on the SDK wraps their initializers to keep the host.
+
+**Byte cap.** Each web view has a bucket of `webViewBytesPerMinute` bytes that refills continuously. A batch the bucket can't pay for is dropped, along with the rest until the bucket can pay for a full snapshot; then the page sends an `otel.replay.dropped` custom event with the events and bytes lost and a full snapshot, so the replay resumes whole. The SDK enforces a second bucket of twice the cap on what pages post.
+
+**Limits:**
+
+- Fonts, images and style sheets the page loaded by URL are stored as URLs; a viewer fetches them again, or misses them when they need the app's cookies.
+- Canvas content, video frames and pinch zoom aren't recorded.
+- A cross-origin frame that loaded before the web view was attached is recorded only after it navigates.
+- A privacy override set on a web view or its ancestors after the view was attached applies from its next page.
+
 ### What replay can't see
 
 - SwiftUI's display list is private. When its shape differs from what the reader expects, as it may in a future iOS, SwiftUI text falls back to sized bars labelled `lb: "drawn"`, as do SwiftUI drawings that aren't text, such as `Canvas` and chevrons. Glyph names the reader doesn't know become `?`.
-- The software keyboard, `WKWebView` and other remote views render out of process. Replay draws their frames as placeholders.
+- The software keyboard, `SFSafariViewController` and other remote views render out of process. Replay draws their frames as placeholders. So does `WKWebView` unless `capturesWebViews` is on.
 - Custom `draw(_:)` content, Liquid Glass and other materials, shadows and attributed-string styling are approximated or absent.
 
 ### Privacy
@@ -123,7 +154,10 @@ Masking happens on the device, on the capture queue, before a record is emitted.
 - Secure text is masked at a fixed length of 3, so it doesn't reveal its length. Secure means `isSecureTextEntry`, or a `textContentType` of `.password`, `.newPassword`, `.oneTimeCode`, `.creditCardNumber` or, on iOS 17 and later, any other credit-card type. SwiftUI `SecureField` is secure, and a `TextField` with one of these content types is too.
 - Everything inside an input, such as its placeholder label, takes the input's role, so `.inputs` masks it and a secure field masks it at fixed length.
 - `.mask` masks all text and images in a subtree. `.hide` draws the subtree as one placeholder labelled `hidden`, captures nothing inside it and drops touches on it. `.unmask` shows the subtree's text and, when `privacy.images` is `.content`, its images, but never secure text.
+- In web views, password fields and fields whose `autocomplete` is `one-time-code`, `current-password`, `new-password`, `cc-number`, `cc-csc` or `cc-exp` are always masked at a fixed length of 3, as native secure text is.
 - With `recordsTouches` on, touches are dropped while a secure field edits. The system keyboard renders out of process, so its key taps never reach the app's recognizer: in the privacy eval, three key taps typed `qwe` into the email field and replay recorded no touch sample or click for them, and a tap beside a one-time-code field while it edited was dropped ([privacy check](../../../Examples/SessionReplayPlayer/eval/README.md#privacy-check)).
+
+**Web views** follow the same settings: page text is masked under `.all`; inputs are masked under `.all` and `.inputs`; images are blocked, drawn as empty boxes of their size, under `.placeholder`. A web view's override applies to its page: `.mask` masks all text, inputs and images; `.unmask` shows text and, when `privacy.images` is `.content`, images, but keeps inputs masked; `.hide` keeps the placeholder and attaches nothing, so no page event is recorded.
 
 **Limits:**
 
@@ -172,6 +206,13 @@ cardView.sessionReplayPrivacy = .hide
 Text(account.number).sessionReplayPrivacy(.hide)
 ```
 
+### Record web views
+
+```swift
+let replay = SessionReplayInstrumentation(config: SessionReplayConfig(capturesWebViews: true))
+checkoutWebView.sessionReplayPrivacy = .hide
+```
+
 ### Show text and images while testing
 
 ```swift
@@ -198,6 +239,7 @@ node render.js logs.jsonl frames/ --every 500
 | `session.replay.*` names | Not standardized; a proposal to the client-side SIG. See [Design chosen](docs/research.md#design-chosen-for-sessionreplay). |
 | `app.screen.click`, `app.widget.click`, `app.screen.*`, `app.widget.id` | [Semantic conventions, moved to the client-side registry](https://github.com/open-telemetry/semantic-conventions/blob/c5d086c70a51511cc290d562e1fb884a4cad9696/model/app/deprecated/events-deprecated.yaml#L55-L114) |
 | Wireframe body | This module, format version `1`, modelled on rrweb and PostHog mobile wireframes ([research](docs/research.md)) |
+| `session.replay.web` events | [rrweb event types](https://github.com/rrweb-io/rrweb/blob/ef26d1eefe2dc8a8def4cc29de861da2ecfa716f/packages/types/src/index.ts), `@rrweb/record` 2.4.0 (MIT; bundled licenses in [`WebKit/script/THIRD_PARTY_NOTICES.md`](WebKit/script/THIRD_PARTY_NOTICES.md)) |
 
 ## Compatibility
 
