@@ -1,7 +1,7 @@
 import type { Animator } from "./animation.js";
 import { touchesNear } from "./timeline.js";
 import { playbackStateAt, type PlaybackState } from "./tween.js";
-import type { Timeline, Touch, Wireframe, WireframeGradient, WireframeText } from "./types.js";
+import type { Timeline, Touch, Wireframe, WireframeGradient, WireframePath, WireframeText } from "./types.js";
 
 /** The subset of `CanvasRenderingContext2D` the renderer draws with, so Node canvases work too. */
 export type Canvas2D = Pick<
@@ -9,7 +9,7 @@ export type Canvas2D = Pick<
   | "save" | "restore" | "scale" | "translate" | "rotate" | "beginPath" | "closePath" | "moveTo" | "lineTo" | "arc" | "arcTo"
   | "rect" | "clip" | "fill" | "stroke" | "fillRect" | "strokeRect" | "clearRect" | "fillText" | "measureText" | "drawImage"
   | "fillStyle" | "strokeStyle" | "lineWidth" | "globalAlpha" | "font" | "textAlign" | "textBaseline"
-  | "createLinearGradient" | "createRadialGradient" | "createConicGradient"
+  | "createLinearGradient" | "createRadialGradient" | "createConicGradient" | "bezierCurveTo" | "quadraticCurveTo" | "setLineDash"
 >;
 
 export interface RenderOptions {
@@ -101,6 +101,44 @@ function fillGradient(ctx: Canvas2D, g: WireframeGradient, x: number, y: number,
     ctx.fillStyle = add(ctx.createLinearGradient(sx, sy, ex, ey));
   }
   ctx.fill();
+}
+
+/** Traces SVG path data made of absolute `M`, `L`, `Q`, `C` and `Z` commands, offset to (`x`, `y`). */
+function tracePath(ctx: Canvas2D, d: string, x: number, y: number): boolean {
+  const tokens = d.match(/[MLQCZ]|-?\d*\.?\d+(?:e-?\d+)?/gi);
+  if (!tokens) return false;
+  ctx.beginPath();
+  let i = 0;
+  const n = () => Number(tokens[i++]);
+  while (i < tokens.length) {
+    const command = tokens[i++]!.toUpperCase();
+    if (command === "M") ctx.moveTo(x + n(), y + n());
+    else if (command === "L") ctx.lineTo(x + n(), y + n());
+    else if (command === "Q") {
+      const cx = x + n(), cy = y + n();
+      ctx.quadraticCurveTo(cx, cy, x + n(), y + n());
+    } else if (command === "C") {
+      const c1x = x + n(), c1y = y + n(), c2x = x + n(), c2y = y + n();
+      ctx.bezierCurveTo(c1x, c1y, c2x, c2y, x + n(), y + n());
+    } else if (command === "Z") ctx.closePath();
+    else return false;
+  }
+  return true;
+}
+
+function drawPath(ctx: Canvas2D, p: WireframePath, x: number, y: number): void {
+  if (!p.d || !tracePath(ctx, p.d, x, y)) return;
+  if (p.fc) {
+    ctx.fillStyle = cssColor(p.fc);
+    (ctx.fill as (rule?: CanvasFillRule) => void).call(ctx, p.eo ? "evenodd" : "nonzero");
+  }
+  if (p.sc) {
+    ctx.strokeStyle = cssColor(p.sc);
+    ctx.lineWidth = p.lw ?? 1;
+    ctx.setLineDash(p.dp ?? []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 }
 
 function wrap(ctx: Canvas2D, text: string, width: number): string[] {
@@ -312,7 +350,9 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
     ctx.translate(-(x + w / 2), -(y + h / 2));
   }
   ctx.globalAlpha = opacity;
-  if (wf.k === "s") {
+  if (wf.k === "s" && wf.pa?.d) {
+    drawPath(ctx, wf.pa, x, y);
+  } else if (wf.k === "s") {
     if (wf.bg && !(wf.gr && opaqueGradient(wf.gr))) {
       ctx.fillStyle = cssColor(wf.bg);
       roundRect(ctx, x, y, w, h, wf.cr);
