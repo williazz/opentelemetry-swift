@@ -75,7 +75,7 @@ Each record is an OpenTelemetry log record with an event name, emitted under the
 - `session.replay.resource`
   - : One image, only when `privacy.images` is `.content`: `id` (content hash), `mt`, `w`, `h` and `d` (base64). Each image is sent once per session; wireframes reference it by `im`.
 - `session.replay.web`
-  - : Page events from one web view, only when `capturesWebViews` is on: `v` (format version), `ts` (epoch ms of the first event), `wv` (the id of the web view's placeholder wireframe), `in` (`[top, left, bottom, right]` content insets in points) and `ev`, a JSON string holding an array of [rrweb](https://github.com/rrweb-io/rrweb/blob/ef26d1eefe2dc8a8def4cc29de861da2ecfa716f/packages/types/src/index.ts) 2.4.0 events. A batch over 128 KB is split into chunks that carry `ck` (`[index, count]`) and `ep`, a piece of the same string; joining the pieces in index order gives `ev`. `dr` (`[batches, bytes]`) reports what the SDK dropped for this view since its last record. No `app.screen.name`.
+  - : Page events from one web view, only when `capturesWebViews` is on: `v` (format version), `ts` (epoch ms of the first event), `wv` (the id of the web view's placeholder wireframe), `in` (`[top, left, bottom, right]` content insets in points) and `ev`, a JSON string holding an array of [rrweb](https://github.com/rrweb-io/rrweb/blob/f992c038f96f9321c03ba6ae1b256a8a6cd238ee/packages/types/src/index.ts) 2.4.0 events. A batch over 128 KB is split into chunks that carry `ck` (`[index, count]`) and `ep`, a piece of the same string; joining the pieces in index order gives `ev`. `dr` (`[batches, bytes]`) reports what the SDK dropped for this view since its last record. No `app.screen.name`.
 - `app.screen.click`
   - : A completed tap, a touch that ends within 10 points of where it began, with no body. Attributes: `session.id`, `app.screen.coordinate.x` and `app.screen.coordinate.y` in absolute screen pixels, and `app.screen.name` when known. Emitted only while touches are recorded and the session is replayed.
 - `app.widget.click`
@@ -239,7 +239,7 @@ node render.js logs.jsonl frames/ --every 500
 | `session.replay.*` names | Not standardized; a proposal to the client-side SIG. See [Design chosen](docs/research.md#design-chosen-for-sessionreplay). |
 | `app.screen.click`, `app.widget.click`, `app.screen.*`, `app.widget.id` | [Semantic conventions, moved to the client-side registry](https://github.com/open-telemetry/semantic-conventions/blob/c5d086c70a51511cc290d562e1fb884a4cad9696/model/app/deprecated/events-deprecated.yaml#L55-L114) |
 | Wireframe body | This module, format version `1`, modelled on rrweb and PostHog mobile wireframes ([research](docs/research.md)) |
-| `session.replay.web` events | [rrweb event types](https://github.com/rrweb-io/rrweb/blob/ef26d1eefe2dc8a8def4cc29de861da2ecfa716f/packages/types/src/index.ts), `@rrweb/record` 2.4.0 (MIT; bundled licenses in [`WebKit/script/THIRD_PARTY_NOTICES.md`](WebKit/script/THIRD_PARTY_NOTICES.md)) |
+| `session.replay.web` events | [rrweb event types](https://github.com/rrweb-io/rrweb/blob/f992c038f96f9321c03ba6ae1b256a8a6cd238ee/packages/types/src/index.ts), `@rrweb/record` 2.4.0 (MIT; bundled licenses in [`WebKit/script/THIRD_PARTY_NOTICES.md`](WebKit/script/THIRD_PARTY_NOTICES.md)) |
 
 ## Compatibility
 
