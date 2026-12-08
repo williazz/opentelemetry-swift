@@ -10,6 +10,15 @@ default `surfaceSnapshotInterval` became 1 s (2b6ac1f5), the first fixture batch
 cancelled with four runs unfinished, and the bytes guard dropped its "≤ 2× A" part, which any
 image-bearing opt-in fails on a screen that is all surface; the 400 KB/min ceiling stays.
 
+**Amended 07:25Z, after the batches ran and before any arm comparison.** Some runs never reached
+their surface screen for reasons outside the SDK: Jellyfin's demo server returned 503 for the first
+11 of Swiftfin's 40 runs (06:50–07:12Z, arms A ×3, B ×3, C ×3, D ×2), and in some VLC runs the
+"play stream" tap left the app on the stream screen. Such a run is invalid, decided blind to arm
+and to pixel diff: a run is valid when, for each of its scenario's surface screens, the recording
+carries that screen's `video_label` (`score_run.py` `frames.csv`, OCR anchors) on at least 2 s of
+samples. Invalid runs are replaced by top-up batches with seeds 49750 onward until every arm has
+10 valid runs, and every run, valid or not, is listed in the results.
+
 ## Question
 
 Does replay get closer to the recording when it draws GPU surfaces (maps, video, Metal, OpenGL ES,
