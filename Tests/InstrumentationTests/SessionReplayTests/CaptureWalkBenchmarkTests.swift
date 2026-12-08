@@ -5,6 +5,7 @@
 
 #if os(iOS)
   @testable import SessionReplay
+  import Sessions
   import SwiftUI
   import UIKit
   import XCTest
@@ -132,13 +133,13 @@
       XCTAssertGreaterThan(wireframes.count, 0)
     }
 
-    private struct Screen {
+    struct Screen {
       let window: UIWindow
       let host: UIViewController
     }
 
     @MainActor
-    private static func makeScreen() -> Screen {
+    static func makeScreen() -> Screen {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 1800))
       let root = UIViewController()
       root.view.backgroundColor = .systemBackground
@@ -334,6 +335,109 @@
           count += 1
         }
       }
+    }
+  }
+
+  private final class BenchPersistence: SessionPersistence, @unchecked Sendable {
+    private var data: Data?
+    func read() -> Data? { data }
+    func write(_ data: Data) -> Bool { self.data = data; return true }
+    func clear() -> Bool { data = nil; return true }
+  }
+
+  @MainActor
+  private final class FixtureSource: ReplayCaptureSource {
+    let inner: UIKitCaptureSource
+    let window: UIWindow
+    var walkMilliseconds: [Double] = []
+
+    init(inner: UIKitCaptureSource, window: UIWindow) {
+      self.inner = inner
+      self.window = window
+    }
+
+    func capture() -> ReplayCapture? {
+      let start = DispatchTime.now().uptimeNanoseconds
+      let capture = inner.capture(windows: [window], bounds: window.bounds, scale: 3)
+      walkMilliseconds.append(Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
+      return capture
+    }
+  }
+
+  /// Sums the main-thread work items session replay runs before a deadline.
+  private final class MainThreadMeter: @unchecked Sendable {
+    var deadline = UInt64.max
+    var nanoseconds: UInt64 = 0
+    var items = 0
+
+    func time<T>(_ body: () throws -> T) rethrows -> T {
+      let start = DispatchTime.now().uptimeNanoseconds
+      defer {
+        if start < deadline {
+          nanoseconds += DispatchTime.now().uptimeNanoseconds - start
+          items += 1
+        }
+      }
+      return try body()
+    }
+  }
+
+  private func mainThreadCPUMicroseconds() -> Int {
+    let thread = pthread_mach_thread_np(pthread_self())
+    var info = thread_basic_info()
+    var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<integer_t>.size)
+    let result = withUnsafeMutablePointer(to: &info) {
+      $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { thread_info(thread, thread_flavor_t(THREAD_BASIC_INFO), $0, &count) }
+    }
+    guard result == KERN_SUCCESS else { return 0 }
+    return Int(info.user_time.seconds + info.system_time.seconds) * 1_000_000
+      + Int(info.user_time.microseconds + info.system_time.microseconds)
+  }
+
+  /// Runs before `CaptureWalkBenchmarkTests` in the same process (XCTest orders classes by name),
+  /// so its source, view tree and the SDK's per-process caches are cold.
+  final class CaptureLaunchBenchmarkTests: XCTestCase {
+    private static let launchWindowSeconds = 2.0
+
+    @MainActor
+    func testColdLaunch() throws {
+      let screen = CaptureWalkBenchmarkTests.makeScreen()
+      defer { screen.window.isHidden = true }
+      let manager = try SessionManager(persistence: BenchPersistence())
+      let logs = RecordedLogs()
+      let meter = MainThreadMeter()
+      let config = SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content))
+
+      let cpuStart = mainThreadCPUMicroseconds()
+      let launchStart = DispatchTime.now().uptimeNanoseconds
+      meter.deadline = launchStart + UInt64(Self.launchWindowSeconds * 1_000_000_000)
+      let (source, pipeline) = meter.time { () -> (FixtureSource, ReplayPipeline) in
+        let inner = UIKitCaptureSource(config: config, touches: { _ in }, clicks: { _ in })
+        let source = FixtureSource(inner: inner, window: screen.window)
+        let pipeline = ReplayPipeline(config: config, source: source, logger: logs.logger,
+                                  currentSession: { SessionReplayInstrumentation.replaySession(of: manager.peekSession()) },
+                                  scheduleOnMain: { delay, work in
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                                      MainActor.assumeIsolated { meter.time { work() } }
+                                    }
+                                  })
+        inner.onChange = { [weak pipeline] in meter.time { pipeline?.changed() } }
+        pipeline.captureQueue.async { _ = manager.getSession() }
+        pipeline.start()
+        return (source, pipeline)
+      }
+      while DispatchTime.now().uptimeNanoseconds < meter.deadline {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
+      }
+      let cpuMicros = mainThreadCPUMicroseconds() - cpuStart
+      pipeline.stop()
+      pipeline.captureQueue.sync {}
+
+      let firstWalk = try XCTUnwrap(source.walkMilliseconds.first)
+      print(String(format: "LAUNCH first_walk_ms=%.4f launch_main_ms=%.4f launch_main_cpu_ms=%.3f launch_walks=%d launch_items=%d launch_records=%d",
+                   firstWalk, Double(meter.nanoseconds) / 1_000_000, Double(cpuMicros) / 1000, source.walkMilliseconds.count,
+                   meter.items, logs.records.count))
+      XCTAssertGreaterThan(logs.records.count, 0)
     }
   }
 #endif

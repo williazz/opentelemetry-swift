@@ -12,7 +12,9 @@ shift 4
 PAIRS=("$@")
 
 CONFIGURATION=${BENCH_CONFIGURATION:-Release}
-TEST_ID=SessionReplayTests/CaptureWalkBenchmarkTests/testCaptureWalkTime
+TESTS=${BENCH_TESTS:-SessionReplayTests/CaptureWalkBenchmarkTests/testCaptureWalkTime}
+ONLY_TESTING=()
+for test in $TESTS; do ONLY_TESTING+=("-only-testing:$test"); done
 RESULTS=$WORK/bench-results.txt
 
 UDID=${BENCH_SIMULATOR_UDID:-$("$REPO/Scripts/ci/resolve-simulator.sh" iOS)}
@@ -27,7 +29,7 @@ xcodebuild_for() {
     -workspace . -scheme opentelemetry-swift-Package -configuration "$CONFIGURATION" \
     -destination "$DESTINATION" -derivedDataPath "$WORK/dd-$sha" \
     -clonedSourcePackagesDirPath "$WORK/spm" \
-    -only-testing:"$TEST_ID" ENABLE_TESTABILITY=YES)
+    "${ONLY_TESTING[@]}" ENABLE_TESTABILITY=YES)
 }
 
 SHAS=()
@@ -56,8 +58,8 @@ for pair in "${PAIRS[@]}"; do
       if [ "$arm" = base ]; then sha=$base; else sha=$fix; fi
       log="$WORK/logs/$name-$iteration-$arm.log"
       xcodebuild_for "$sha" test-without-building >"$log" 2>&1 || { tail -40 "$log"; exit 1; }
-      line=$(grep -o 'BENCH .*' "$log" | head -1)
-      [ -n "$line" ] || { echo "no BENCH line in $log"; exit 1; }
+      line=$(grep -ho 'LAUNCH .*\|BENCH .*' "$log" | awk '!seen[$1]++' | paste -sd' ' -)
+      [ -n "$line" ] || { echo "no result line in $log"; exit 1; }
       echo "pair=$name arm=$arm iteration=$iteration sha=$sha $line" | tee -a "$RESULTS"
     done
   done

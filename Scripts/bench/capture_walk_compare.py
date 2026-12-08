@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarises capture-walk-bench results: per pair, the median of the per-session medians per arm,
+"""Summarises capture-walk-bench results for one metric (default walk_ms_median): per pair, the median of the per-session medians per arm,
 their ratio fix/base and a 95 % percentile bootstrap CI of the ratio (resampling sessions per arm)."""
 import random
 import re
@@ -10,20 +10,22 @@ RESAMPLES = 10_000
 THRESHOLD = 1.10
 
 
-def load(path):
+def load(path, metric):
     pairs = {}
     for line in open(path):
         fields = dict(re.findall(r"(\w+)=(\S+)", line))
-        if "pair" not in fields:
+        if "pair" not in fields or metric not in fields:
             continue
         arms = pairs.setdefault(fields["pair"], {"base": [], "fix": [], "sha": {}})
-        arms[fields["arm"]].append(float(fields["walk_ms_median"]))
+        arms[fields["arm"]].append(float(fields[metric]))
         arms["sha"][fields["arm"]] = fields["sha"][:8]
     return pairs
 
 
 def main():
-    pairs = load(sys.argv[1])
+    metric = sys.argv[2] if len(sys.argv) > 2 else "walk_ms_median"
+    pairs = load(sys.argv[1], metric)
+    print(f"{metric}")
     rng = random.Random(7480)
     print("| pair | base → fix | n | base ms | fix ms | ratio | 95 % CI | verdict |")
     print("|---|---|---|---|---|---|---|---|")
