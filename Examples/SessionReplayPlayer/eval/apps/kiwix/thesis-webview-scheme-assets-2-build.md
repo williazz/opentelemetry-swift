@@ -21,9 +21,11 @@ unchanged).
 
 Diagnosis: in round 1 the download always completed, but in 7 of 14 runs the ZIM was never added to
 the library: the catalog page reverts to "Download" and the Library says "No ZIM files found",
-and revisiting the Library does not recover it (`kwa2p2`). Every failure finished its download after
-the prompt was declined, while the app was returning to the foreground. With `kiwix-v2`, 4 of 4
-probes (`kwa2p5`..`kwa2p8`) showed "Open Main Page" before the decline and a populated Library.
+and revisiting the Library does not recover it (`kwa2p2`). In `kiwix-v1` the download always
+finishes a few seconds after the prompt is declined, as the app returns to the foreground; about
+half those registrations are lost (the mechanism inside Kiwix is not established). With `kiwix-v2`
+the download finishes while the prompt is up: 4 of 4 probes (`kwa2p5`..`kwa2p8`) showed "Open Main
+Page" before the decline and a populated Library.
 
 Probe `kwa2p5` checks: `otel.asset` events carry `{o, a}` (4 events), 145 hashed URLs with no URL
 reported twice, all 145 hashes in the store, and the store-backed replay shows the main page grid
