@@ -62,10 +62,13 @@
       return view.isKind(of: canvasClass)
     }
 
-    /// The shapes a canvas draws, in paint order.
+    /// The shapes a canvas draws, in paint order, with dynamic colours resolved for the canvas's traits
+    /// as react-native-svg resolves them while drawing.
     func shapes(in canvas: UIView) -> [Shape] {
       var shapes: [Shape] = []
-      collect(canvas.subviews, opacity: 1, inherited: [:], currentColor: Self.value(canvas, "color") as? UIColor, into: &shapes)
+      canvas.traitCollection.performAsCurrent {
+        collect(canvas.subviews, opacity: 1, inherited: [:], currentColor: Self.value(canvas, "color") as? UIColor, into: &shapes)
+      }
       return shapes
     }
 

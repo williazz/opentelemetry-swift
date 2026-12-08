@@ -154,6 +154,27 @@
     }
 
     @MainActor
+    func testAnSvgShapeResolvesDynamicColorsForItsCanvasTraits() throws {
+      let canvas = SvgCanvas(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+      canvas.overrideUserInterfaceStyle = .light
+      let ink = UIColor { $0.userInterfaceStyle == .dark ? .white : .black }
+      canvas.color = ink
+      let icon = SvgPath(frame: canvas.bounds)
+      icon.path = CGPath(rect: CGRect(x: 10, y: 10, width: 20, height: 20), transform: nil)
+      icon.stroke = SvgCurrentColor()
+      icon.fill = SvgBrush(ink)
+      canvas.addSubview(icon)
+
+      var wireframes: [Wireframe] = []
+      UITraitCollection(userInterfaceStyle: .dark).performAsCurrent { wireframes = capture(canvas) }
+
+      let shape = try XCTUnwrap(wireframes.first { $0.path != nil })
+
+      XCTAssertEqual(shape.path?.stroke, ReplayColor(red: 0, green: 0, blue: 0))
+      XCTAssertEqual(shape.path?.fill, ReplayColor(red: 0, green: 0, blue: 0))
+    }
+
+    @MainActor
     func testHiddenAndUnpaintedSvgNodesSendNothing() {
       let canvas = SvgCanvas(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
       let hiddenGroup = SvgGroup(frame: canvas.bounds)
