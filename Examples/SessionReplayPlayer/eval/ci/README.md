@@ -106,9 +106,21 @@ For each app, every metric is the median over its runs, with the run range [min,
 ### Event offset on real apps
 
 On the sync fixture, event offset measures only the player: the bar there is p95 ≤ 100 ms
-(`eval/README.md`). On a real app, a replay record's change is matched to the nearest change in
-the recording. The offset then also includes the SDK's capture latency: the time from a change on
-screen to the walk that records it.
+(`eval/README.md`). On a real app the runner computes it from live-sync's samples
+(`sync-<browser>.samples.json`): each onset of a visible change in the recording (mean grey change
+over 4 after a quiet frame) is paired with the first unused replay change from 250 ms before it to
+1500 ms after it. The offset is the time between the two, so it includes the SDK's capture latency,
+the time from a change on screen to the walk that records it. Onsets with no replay change in that
+window are left out; missing changes are counted by `missing in replay`.
+
+Playback schedules records by their app timestamps, so export batching (about 2.6 s p50 and 5.1 s
+p95 from record to receiver on real apps) and tunnel transit don't enter the offset.
+
+live-sync's own `eventOffsetMs` pairs each replay change with its nearest onset instead. That
+suits the fixture, where every change is a visible step, but on real apps it counts the later walks
+of one sustained motion from the motion's start, and replay changes too small to cross the video
+threshold at up to 1500 ms. On Kiwix, Bitwarden Authenticator, .NET Conf and Pixy those two cases
+were every value over 1000 ms. The runner doesn't use it.
 
 The SDK walks within a frame or two of a touch or layer change. When nothing signals, its idle
 backoff stretches walks to the 0.8 s `maximumInterval`. A change that lands just after an idle walk

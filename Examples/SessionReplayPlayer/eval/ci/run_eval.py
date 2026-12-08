@@ -271,6 +271,49 @@ def score_run(slug: str, run_dir: Path, v1_bin: Path) -> None:
     log(f"scored {run_dir.name}")
 
 
+ONSET_VIDEO_CHANGE: float = 4.0
+ONSET_LOOK_BACK_MS: float = 250.0
+ONSET_LOOK_AHEAD_MS: float = 1500.0
+DISRUPTION_SETTLE_MS: float = 500.0
+
+
+def onset_offsets_ms(raw: dict[str, Any]) -> list[float]:
+    """Replay latency per visual change: each video onset paired with the first unused replay change near it.
+
+    live-sync.mjs pairs every replay change with its nearest video onset instead, so the later walks of one
+    sustained motion count their distance from the motion's start, and replay changes too small to cross the
+    video threshold count up to 1500 ms. Neither is replay latency.
+    """
+    marks = raw["marks"]
+    def disrupted(wall: float) -> bool:
+        return any(m["wall"] <= wall < m["endWall"] + DISRUPTION_SETTLE_MS for m in marks)
+    playing = [s for s in raw["samples"] if not s["paused"]]
+    onsets = [s["wall"] for i, s in enumerate(playing)
+              if s.get("videoChange", 0) > ONSET_VIDEO_CHANGE and not (i and playing[i - 1].get("videoChange", 0) > ONSET_VIDEO_CHANGE)
+              and not disrupted(s["wall"])]
+    changes = []
+    for before, after in zip(playing, playing[1:]):
+        a, b = before.get("replayRange"), after.get("replayRange")
+        if a and b and a[1] < b[0] <= a[1] + 3 and not disrupted(after["wall"]):
+            changes.append((after["wall"], after["rate"]))
+    offsets, used = [], set()
+    for onset in onsets:
+        change = next(((wall, rate) for wall, rate in changes
+                       if onset - ONSET_LOOK_BACK_MS <= wall <= onset + ONSET_LOOK_AHEAD_MS and wall not in used), None)
+        if change is not None:
+            used.add(change[0])
+            offsets.append(abs(change[0] - onset) * change[1])
+    return offsets
+
+
+def load_sync(out: Path) -> dict[str, Any]:
+    result = json.loads(out.read_text())
+    offsets = onset_offsets_ms(json.loads(out.with_name(out.stem + ".samples.json").read_text()))
+    q = lambda p: round(statistics.quantiles(offsets, n=100, method="inclusive")[p - 1], 1) if len(offsets) > 1 else (round(offsets[0], 1) if offsets else None)
+    result["eventOffsetOnsetMs"] = {"n": len(offsets), "p50": q(50), "p95": q(95)}
+    return result
+
+
 def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path) -> dict[tuple[str, str, str], dict[str, Any]]:
     """Time sync on live playback: one h2h entry per run (that run as the C0 cell), in Chromium and WebKit."""
     rows, specs = [], []
@@ -297,7 +340,7 @@ def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path) -
             if not out.exists():
                 run(["node", "e2e/live-sync.mjs", "--root", str(site), "--page", f"h2h.html?app={slug}~{run_id}", "--kind", "h2h",
                      "--browser", browser, "--decode", "match", "--out", str(out)], cwd=PLAYER_DIR, timeout=1200)
-            results[(slug, run_id, browser)] = json.loads(out.read_text())
+            results[(slug, run_id, browser)] = load_sync(out)
     return results
 
 
@@ -316,8 +359,8 @@ def run_metrics(run_dir: Path, sync: dict[str, dict[str, Any]]) -> dict[str, flo
         "text_recall": (every.get("text_recall") or {}).get("p50"), "screen_agreement": (every.get("screen_agreement") or {}).get("rate"),
         "sdk_holes": holes.get("sdk_holes"), "sdk_gap_ms_max": holes.get("sdk_gap_ms_max"),
         "main_thread_gaps_over_1s": holes.get("main_thread_gaps_over_1s"),
-        "drift_p95_ms": worst("driftReportedMs", "p95"), "event_offset_p50_ms": worst("eventOffsetMs", "p50"),
-        "event_offset_p95_ms": worst("eventOffsetMs", "p95"), "recovery_max_ms": worst("recoveryMs", "max"),
+        "drift_p95_ms": worst("driftReportedMs", "p95"), "event_offset_p50_ms": worst("eventOffsetOnsetMs", "p50"),
+        "event_offset_p95_ms": worst("eventOffsetOnsetMs", "p95"), "recovery_max_ms": worst("recoveryMs", "max"),
         "touches_matched": summary["alignment"].get("touches", {}).get("matched"),
     }
 
