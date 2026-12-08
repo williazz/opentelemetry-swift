@@ -34,7 +34,7 @@
     }
     /// Seconds left in this walk for reading SwiftUI text; a read that runs out resumes next walk.
     private var swiftUITextBudget: TimeInterval = 0
-    private static let swiftUITextBudgetPerWalk: TimeInterval = 0.006
+    private static let swiftUITextBudgetPerWalk: TimeInterval = ReplayTrace.swiftUIBudget ?? 0.006
     /// The privacy in force at each level of the walk: the nearest view override, and the least
     /// role text gets inside a text input, so a field's own labels can't reveal what it holds.
     private var privacyScopes: [(override: ReplayPrivacyOverride?, minimumRole: CapturedWireframe.TextRole)] = []

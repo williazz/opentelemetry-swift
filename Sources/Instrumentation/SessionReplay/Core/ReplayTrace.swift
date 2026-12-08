@@ -18,7 +18,15 @@ final class ReplayTrace: @unchecked Sendable {
   /// The app's state, set by the UIKit layer: "active", "inactive" or "background".
   nonisolated(unsafe) static var appState: @Sendable () -> String = { "" }
 
+  /// Eval probe: SESSION_REPLAY_SWIFTUI_BUDGET_MS overrides the per-walk SwiftUI read budget.
+  static let swiftUIBudget: TimeInterval? = {
+    let env = ProcessInfo.processInfo.environment["SESSION_REPLAY_SWIFTUI_BUDGET_MS"] ?? UserDefaults.standard.string(forKey: "SESSION_REPLAY_SWIFTUI_BUDGET_MS")
+    return env.flatMap { Double($0) }.map { $0 / 1000 }
+  }()
+
   private let lock = NSLock()
+  private var frames = 0
+  private var dropped = 0
   private var events: [[Any]] = []
   private var walks = 0
   private var layerChanges = 0
@@ -40,6 +48,11 @@ final class ReplayTrace: @unchecked Sendable {
     }
   }
 
+  /// Counts one display-link frame and the frames missed before it.
+  func frame(missed: Int) {
+    lock.withLock { frames += 1; dropped += missed }
+  }
+
   func layerChanged() {
     lock.withLock { layerChanges += 1 }
   }
@@ -51,7 +64,7 @@ final class ReplayTrace: @unchecked Sendable {
     let body: [String: Any] = lock.withLock {
       defer { events.removeAll(); layerChanges = 0; walks += 1 }
       return ["w": walks, "t": Int(start * 1000), "ms": Self.ms(ms), "mode": mode, "app": state,
-              "layers": layerChanges, "ev": events, "wall": Int(Date().timeIntervalSince1970 * 1000)]
+              "layers": layerChanges, "ev": events, "fr": frames, "dr": dropped, "wall": Int(Date().timeIntervalSince1970 * 1000)]
     }
     guard let data = try? JSONSerialization.data(withJSONObject: body), let text = String(data: data, encoding: .utf8) else { return }
     logger.logRecordBuilder().setEventName("session.replay.trace").setBody(.string(text)).emit()
