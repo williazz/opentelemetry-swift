@@ -22,6 +22,17 @@ The Macs build with Xcode 26.6 because branches other than main run the upstream
 
 Rerun it or `select-xcode.sh` only while the runner is idle: remove the runner's `revyl-mac` and `macos-latest` labels, wait until GitHub reports it not busy, run the script, then add the labels back.
 
+## Disk
+
+Each Mac has a 204 GB data volume, and Xcode, the runtimes and the system take most of it. On 2026-12-08 a benchmark job left 21 GB in `_work/_temp` and 14 GB of DerivedData on `otel-ci-mac-9` and filled its disk. The next job there failed with ENOSPC.
+
+Three guards keep the disk free:
+- **Job hooks.** `install-guard.sh` installs `disk-guard.sh` as the runner's job-started and job-completed hooks (`ACTIONS_RUNNER_HOOK_JOB_STARTED`/`_COMPLETED` in `~/actions-runner/.env`). After every job it empties `_work/_temp`. Before and after every job, if the disk has under 20 GB free (`CLEAN_BELOW_GB`), it deletes DerivedData and the `.build`/`.derivedData` directories under `_work`. If the disk is still under 10 GB free (`FAIL_BELOW_GB`), the job fails before it runs, with an error naming the runner, instead of failing midway with ENOSPC.
+- **Keep-alive.** Each hourly run reads every Mac's free space. An idle Mac under 20 GB loses its labels while `disk-guard.sh clean` runs, then gets them back.
+- **Runtimes.** `prune-runtimes.sh 26.5` deletes the simulator runtimes the jobs don't use, which frees about 45 GB. It keeps 26.5, and each platform's newest released runtime for going back to Xcode 27.2.
+
+To clear a Mac by hand, drain it (see below), then run `~/actions-runner/disk-guard.sh clean` on it.
+
 ## Routing
 
 Each runner has the labels `self-hosted`, `macOS`, `ARM64`, `revyl-mac` and `macos-latest`. Two things send jobs to them:
@@ -52,6 +63,8 @@ ID=$(revyl computer list --persistent --label purpose=otel-swift-fork-ci --json 
 # 2. Register the runner and install it as a service. Rerunning replaces the old registration.
 revyl computer upload "$ID" Scripts/fork/runner/setup-mac.sh setup-mac.sh
 revyl computer upload "$ID" Scripts/fork/runner/pin-simulators.sh pin-simulators.sh
+revyl computer upload "$ID" Scripts/fork/runner/install-guard.sh install-guard.sh
+revyl computer upload "$ID" Scripts/fork/runner/disk-guard.sh disk-guard.sh
 export RUNNER_TOKEN=$(gh api -X POST repos/williazz/opentelemetry-swift/actions/runners/registration-token --jq .token)
 revyl computer exec "$ID" --timeout 20m --env RUNNER_TOKEN --env RUNNER_NAME=otel-ci-mac-N -- bash ./setup-mac.sh
 
@@ -61,6 +74,8 @@ revyl computer upload "$ID" xcode-url xcode-url && rm xcode-url
 revyl computer upload "$ID" Scripts/fork/runner/install-xcode.sh install-xcode.sh
 revyl computer upload "$ID" Scripts/fork/runner/select-xcode.sh select-xcode.sh
 revyl computer exec "$ID" --timeout 40m -- bash -c 'bash ./install-xcode.sh 26.6 ./xcode-url && bash ./select-xcode.sh 26.6'
+revyl computer upload "$ID" Scripts/fork/runner/prune-runtimes.sh prune-runtimes.sh
+revyl computer exec "$ID" --timeout 15m -- bash ./prune-runtimes.sh 26.5
 
 # 4. Check that it's online
 gh api repos/williazz/opentelemetry-swift/actions/runners --jq '.runners[] | [.name, .status, .busy] | @tsv'

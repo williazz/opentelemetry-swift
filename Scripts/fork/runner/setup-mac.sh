@@ -34,5 +34,5 @@ fi
 ./config.sh --unattended --replace --url "$REPO_URL" --token "$RUNNER_TOKEN" \
   --name "$RUNNER_NAME" --labels "$LABELS" --work _work
 ./svc.sh install
-./svc.sh start
+bash "$(dirname "$0")/install-guard.sh"
 ./svc.sh status | tail -3
