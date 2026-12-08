@@ -1,4 +1,4 @@
-import type { WebViewLayer, WebViewStream } from "@otel-session-replay/core";
+import { withSafeAreaInsets, type WebViewLayer, type WebViewStream } from "@otel-session-replay/core";
 import { Replayer } from "@rrweb/replay";
 
 /** What the viewer shows at one moment: the web views on screen and how it draws them. */
@@ -91,7 +91,7 @@ export class WebViewOverlay {
     box.append(page);
     this.#host.append(box);
     const first = stream.events.findIndex((e) => e.type === META);
-    const events = first > 0 ? stream.events.slice(first) : stream.events;
+    const events = withSafeAreaInsets(first > 0 ? stream.events.slice(first) : stream.events);
     view = {
       stream,
       box,

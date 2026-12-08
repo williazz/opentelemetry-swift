@@ -1,4 +1,4 @@
-import type { Timeline, WebViewStream, Wireframe } from "./types.js";
+import type { Timeline, WebEvent, WebViewStream, Wireframe } from "./types.js";
 
 /** rrweb event types this package reads. */
 const META = 4;
@@ -48,4 +48,40 @@ export function webViewInsetsAt(stream: WebViewStream, timeMs: number): [number,
     found = entry;
   }
   return found ? [found[1], found[2], found[3], found[4]] : [0, 0, 0, 0];
+}
+
+const CUSTOM = 5;
+const SAFE_AREA_TAG = "otel.safe-area";
+const SAFE_AREA_ENV = /env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,(?:[^()]|\([^()]*\))*)?\)/g;
+
+interface SafeArea {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/**
+ * Returns `events` with each `env(safe-area-inset-*)` in their style text replaced by the page's safe area, which the
+ * recorder reports as `otel.safe-area` custom events. A replayed page has no safe area, so without this, a page
+ * padded by it draws too high. Events before the first report take that first report's values.
+ */
+export function withSafeAreaInsets(events: readonly WebEvent[]): WebEvent[] {
+  let area = events.map(safeAreaOf).find((found) => found !== undefined);
+  if (!area) return [...events];
+  return events.map((event) => {
+    area = safeAreaOf(event) ?? area!;
+    const json = JSON.stringify(event);
+    if (!json.includes("safe-area-inset-")) return event;
+    const inset = area;
+    return JSON.parse(json.replace(SAFE_AREA_ENV, (_, side: keyof SafeArea) => `${inset[side]}px`)) as WebEvent;
+  });
+}
+
+function safeAreaOf(event: WebEvent): SafeArea | undefined {
+  if (event.type !== CUSTOM) return undefined;
+  const data = event.data as { tag?: unknown; payload?: Partial<Record<keyof SafeArea, unknown>> } | undefined;
+  if (data?.tag !== SAFE_AREA_TAG || !data.payload) return undefined;
+  const side = (key: keyof SafeArea) => (typeof data.payload![key] === "number" ? (data.payload![key] as number) : 0);
+  return { top: side("top"), right: side("right"), bottom: side("bottom"), left: side("left") };
 }

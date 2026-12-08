@@ -4,7 +4,7 @@ import { fromSessionFile, toSessionFile } from "../src/session-file.js";
 import { buildTimeline } from "../src/timeline.js";
 import type { OtlpLogRecord } from "../src/otlp.js";
 import type { ReplayRecord } from "../src/types.js";
-import { webViewInsetsAt, webViewLayers } from "../src/web.js";
+import { webViewInsetsAt, webViewLayers, withSafeAreaInsets } from "../src/web.js";
 
 const T0 = 1_700_000_000_000;
 const SESSION = "s-1";
@@ -105,5 +105,41 @@ describe("session.replay.web", () => {
     expect(file.web).toHaveLength(1);
     const back = buildTimeline(fromSessionFile(JSON.parse(JSON.stringify(file))));
     expect(back.webViews?.get(83)?.events).toHaveLength(2);
+  });
+});
+
+describe("withSafeAreaInsets", () => {
+  const style = (css: string, timestamp: number) => ({
+    type: 2,
+    timestamp,
+    data: { node: { type: 2, tagName: "style", attributes: { _cssText: css }, childNodes: [] } },
+  });
+  const safeArea = (top: number, bottom: number, timestamp: number) => ({
+    type: 5,
+    timestamp,
+    data: { tag: "otel.safe-area", payload: { top, right: 0, bottom, left: 0 } },
+  });
+  const cssOf = (event: { data?: unknown }) =>
+    (event.data as { node: { attributes: { _cssText: string } } }).node.attributes._cssText;
+
+  it("replaces safe-area env() with the first reported insets in events before the report", () => {
+    const out = withSafeAreaInsets([
+      style("body{padding-top:env(safe-area-inset-top);padding-bottom:env( safe-area-inset-bottom , 8px)}", 1),
+      safeArea(62, 34, 2),
+    ]);
+
+    expect(cssOf(out[0]!)).toBe("body{padding-top:62px;padding-bottom:34px}");
+  });
+
+  it("uses the latest report for later events", () => {
+    const out = withSafeAreaInsets([safeArea(62, 34, 1), safeArea(0, 21, 2), style("a{margin-top:env(safe-area-inset-top, calc(1px + 2px))}", 3)]);
+
+    expect(cssOf(out[2]!)).toBe("a{margin-top:0px}");
+  });
+
+  it("leaves events unchanged when the page reported no safe area", () => {
+    const events = [style("body{padding-top:env(safe-area-inset-top)}", 1)];
+
+    expect(withSafeAreaInsets(events)).toEqual(events);
   });
 });
