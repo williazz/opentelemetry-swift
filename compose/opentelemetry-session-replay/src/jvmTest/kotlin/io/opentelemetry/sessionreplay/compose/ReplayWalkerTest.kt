@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicText
@@ -38,6 +39,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -100,7 +102,7 @@ class ReplayWalkerTest {
     fun drawsTextWithItsStyleAndColourProducer() {
         val wireframes = walk {
             BasicText(
-                "Opening Keynote",
+                "Keynote",
                 Modifier.padding(start = 20.dp, top = 30.dp),
                 style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                 color = { Color(0xFF112233) },
@@ -114,12 +116,22 @@ class ReplayWalkerTest {
         assertEquals(20f, text.frame.left)
         assertEquals(30f, text.frame.top)
         val style = assertNotNull(text.text)
-        assertEquals("Opening Keynote", style.value)
+        assertEquals("Keynote", style.value)
         assertEquals(22f, style.fontSize)
         assertEquals(0x112233FF, style.color)
         assertTrue(style.isBold)
         assertEquals(ReplayTextAlignment.Center, style.alignment)
-        assertEquals(2, style.maximumLines)
+        assertFalse(style.isTopAligned)
+        assertEquals(1, style.maximumLines)
+    }
+
+    @Test
+    fun reportsTheLinesTextWrapsToAsItsLineLimit() {
+        val wireframes = walk {
+            BasicText("Opening Keynote of the conference", Modifier.width(60.dp), style = TextStyle(fontSize = 16.sp), maxLines = 2)
+        }
+
+        assertEquals(2, assertNotNull(wireframes.single().text).maximumLines)
     }
 
     @Test
