@@ -1,0 +1,32 @@
+# Build profile for .revyl/config.yaml in the Pixy checkout made by apply.sh (.revyl/ is never
+# committed there). Set app_id to your Revyl app ("otel-replay-pixy") and project.id to any UUID of
+# your own, then:
+#   revyl build --build-profile replay --platform ios --json
+# ios/ is ignored by the app, so the runner generates it with expo prebuild (which runs the
+# sessionReplay config plugin) and installs the pods. EXPO_PUBLIC_APP_VARIANT=preview selects the
+# app's preview variant (Pixy Preview, the author's release build with developer tools); app.config.ts
+# refuses to run without a variant, and the Release xcodebuild bundles the JavaScript with it, so
+# every command sets it. bun is the version package.json pins (packageManager bun@1.3.5). Every
+# command runs in a fresh zsh, so each one puts bun on PATH.
+project:
+    id: <revyl-project-id>
+build:
+    framework: expo
+    profiles:
+        replay:
+            ios:
+                app_id: <revyl-app-id>
+                # AppDelegate has no scene delegate: Xcode 27 images need the UIScene lifecycle.
+                image: ios-macos-26-xcode-26.6
+                timeout_seconds: 5400
+                setup_commands:
+                    - test "$("$HOME/.bun/bin/bun" --version 2>/dev/null)" = 1.3.5 || curl -fsSL https://bun.sh/install | bash -s bun-v1.3.5
+                    - export PATH="$HOME/.bun/bin:$PATH" && node --version && bun --version && bun install --frozen-lockfile
+                    - export PATH="$HOME/.bun/bin:$PATH" && EXPO_PUBLIC_APP_VARIANT=preview CI=1 bunx expo prebuild --platform ios --no-install
+                    - cd ios && pod install
+                build_commands:
+                    # Ad hoc signing (CODE_SIGN_IDENTITY=-) keeps the keychain and the widget
+                    # extension's app group usable; CODE_SIGNING_ALLOWED=NO would drop entitlements.
+                    - export PATH="$HOME/.bun/bin:$PATH" && cd ios && EXPO_PUBLIC_APP_VARIANT=preview SENTRY_DISABLE_AUTO_UPLOAD=true xcodebuild -workspace PixyPreview.xcworkspace -scheme PixyPreview -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+                    - find ios -path '*swiftpm/Package.resolved' -exec cat {} +
+                output_path: ios/build/Build/Products/Release-iphonesimulator/PixyPreview.app

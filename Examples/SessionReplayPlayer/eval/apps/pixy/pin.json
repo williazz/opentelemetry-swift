@@ -1,0 +1,10 @@
+{
+ "repo": "https://github.com/mrzmyr/pixy-mood-tracker-app.git",
+ "tag": "v1.110.0",
+ "commit": "e96eaa6cdb099c6c9cc011bc91f9c86383ced926",
+ "architecture": "Expo SDK 57 continuous native generation (expo prebuild, ios/ not committed), React Native 0.86 New Architecture, expo-router, Reanimated 4, @expo/ui (SwiftUI), expo-widgets extension, local Expo modules; Swift ExpoAppDelegate without a scene delegate; built as the app's preview variant (EXPO_PUBLIC_APP_VARIANT=preview)",
+ "app_store_url": "https://apps.apple.com/us/app/id1605327124",
+ "license": {"spdx": "MIT", "url": "https://github.com/mrzmyr/pixy-mood-tracker-app/blob/e96eaa6cdb099c6c9cc011bc91f9c86383ced926/LICENSE.md"},
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
