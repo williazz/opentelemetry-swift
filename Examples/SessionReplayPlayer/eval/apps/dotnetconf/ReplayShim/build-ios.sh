@@ -7,7 +7,6 @@
 # DOTNET_SANDBOX_APPLICATION_GROUP_ID moves them under ~/Library/Group Containers.
 set -euo pipefail
 
-echo "TMPDIR=${TMPDIR:-unset}"; ls -ld /tmp /private/tmp 2>&1 || true
 export TMPDIR="$HOME/.revyl-build-tmp/" DOTNET_SANDBOX_APPLICATION_GROUP_ID=dotnetconf-replay-build
 mkdir -p "$TMPDIR" "$HOME/Library/Group Containers/$DOTNET_SANDBOX_APPLICATION_GROUP_ID"
 export DOTNET_ROOT="$HOME/.dotnet" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
