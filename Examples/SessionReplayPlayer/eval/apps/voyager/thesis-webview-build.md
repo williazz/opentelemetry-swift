@@ -53,3 +53,20 @@ Addendum to `Sources/Instrumentation/SessionReplay/docs/eval/thesis-webview-safe
 Batch: same arms and scenario, `--seed 49801 --workers 2 --prefix sav-`. `on` runs are scored by
 `score_two_viewers.sh` with embeds from `1acf9728` (before) and `624d8424` (after); `off` runs with
 the `after` embed.
+
+## Safe-area rerun (REV-7523)
+
+Addendum to `Sources/Instrumentation/SessionReplay/docs/eval/thesis-webview-safe-area-rerun.md`
+(`dev/session-replay-webview` at `b69e97f6`), committed before the first measured run (`sav2-*`).
+The `sav` results above stand.
+
+| Field | Value |
+| --- | --- |
+| Build version id | `bb01f0a6-d7f9-4c5b-be93-fe5f861f4ce9` |
+| Build job id | `d7a53199-f8ac-4110-a6fa-7cfb77fa35f9` |
+| SDK revision | `b69e97f652c42f2077120d1de0aebc9155d940bb` |
+| Probe run | `savp2` (excluded): `otel.safe-area` t0/b0 on `about:blank`, then top 62, bottom 34 |
+
+Batch: same arms and scenario, `--seed 49811 --workers 1 --prefix sav2-` (crew cap: one Revyl
+session at a time). `on` runs are scored by `score_two_viewers.sh` with embeds from `1acf9728`
+(before) and `f020f81b` (after); `off` runs with the `after` embed.
