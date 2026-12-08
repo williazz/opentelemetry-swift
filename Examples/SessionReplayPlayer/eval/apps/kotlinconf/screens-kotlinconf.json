@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Strings are the English UI text of KotlinConf at pin.json's commit (app/shared/src/commonMain/composeResources/values/strings.xml) and the 2026 conference content the production backend serves (fixed since the conference ended in May 2026), read from the screen on an iPhone 18 Pro Max. The bottom bar is icons only. Settings repeats the notification toggles' titles, so notifications anchors use its intro and button. Schedule cards repeat a session's title, tags and speaker, so session anchors use its abstract and the recording link at priority 3. The speaker page outranks the speaker list, whose title fuzzily matches 'Speaker'. Info and the map both show 'How to find the venue', which is not an anchor. screen_names is empty: the SDK reports the same UIHostingController for every screen, because Compose Multiplatform draws the whole UI into one Metal view.",
+ "screens": {
+  "privacy": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Privacy notice", 2], ["consent to access and use your device", 2], ["collect and track your feedback", 2], ["privacy@jetbrains.com", 1], ["Read the app privacy notice", 2], ["Reject", 1], ["Accept", 1]]
+  },
+  "notifications": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Customize your preferences", 3], ["avoiding unnecessary disruptions", 2], ["get started", 2]]
+  },
+  "schedule": {
+   "priority": 1, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Schedule", 1], ["May 20", 1], ["May 21", 1], ["May 22", 1], ["Workshop Day", 2], ["Conference Day", 2], ["Registration", 1], ["Coffee Break", 1.5], ["How was the talk", 1], ["Regular session", 0.5]]
+  },
+  "session": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Watch the recording", 3], ["elegant and extensible declarative build language", 3], ["dynamic Groovy DSL", 2], ["trade-offs between flexibility", 2], ["Gradle Build Tool Principal Software Engineer", 2], ["Room 13a", 0.5]]
+  },
+  "speakers": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Speakers", 1], ["Adele Carpenter", 1], ["Akniyet Arysbayev", 1], ["Alejandro Serrano Mena", 1], ["Aleksei Zinovev", 1], ["Alessio Della Motta", 1], ["Anna Kozlova", 1], ["Arnaud Giuliani", 1], ["Artem Kobzar", 1], ["Aurimas Liutikas", 1], ["Baruch Sadogursky", 1], ["Anton Arhipov", 0.5]]
+  },
+  "speaker": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Java Champion since 2014", 2], ["Kotlin YouTube channel", 2], ["server-side development", 2], ["AI-driven developer tools", 2], ["Spec-Driven Development with AI Agents", 2], ["Developer Advocate", 0.5]]
+  },
+  "kodee": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Community Awards", 2], ["Creativity", 2], ["Online Presence", 2], ["Winner", 1], ["Finalist", 1], ["Nicole Terc", 1], ["Chris Horner", 1], ["Jaewoong Eum", 1], ["Ivan Canet", 1]]
+  },
+  "map": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Ground floor", 2], ["First floor", 2], ["Map", 0.5], ["Keynote Room", 1], ["Lounge", 1], ["Expo", 1], ["Main Entrance", 1], ["Lightning talks", 1]]
+  },
+  "info": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["KotlinConf 2026", 2], ["by JetBrains", 1], ["About the conference", 2], ["About the app", 1.5], ["Our partners", 1.5], ["Code of conduct", 1.5]]
+  },
+  "settings": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Color theme", 3], ["System", 0.5], ["Dark", 0.5], ["Light", 0.5], ["Session reminders", 0.5], ["Schedule updates", 0.5]]
+  }
+ }
+}
