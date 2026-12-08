@@ -1,0 +1,20 @@
+# Build profile for the BlueWallet checkout's .revyl/config.yaml (made by `revyl init -y`; .revyl/ is
+# never committed). Replace that file's `build:` block with this one and set app_id to the Revyl
+# app ("otel-replay-bluewallet"), then:
+#   revyl build --build-profile replay --platform ios --json
+# npm ci runs the app's postinstall (patch-package); pod install needs node_modules. Release bundles
+# the JS into the app, so the build runs without Metro.
+build:
+    framework: react_native
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 5400
+                setup_commands:
+                    - npm ci
+                    - cd ios && pod install
+                build_commands:
+                    - cd ios && xcodebuild -workspace BlueWallet.xcworkspace -scheme BlueWallet -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation build
+                output_path: ios/build/Build/Products/Release-iphonesimulator/BlueWallet.app
