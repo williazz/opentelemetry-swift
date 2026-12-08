@@ -1,0 +1,24 @@
+# Build profile for .revyl/config.yaml in the Pocket Casts checkout made by apply.sh (.revyl/ is
+# never committed). Set project.id (`revyl init -y` writes one) and app_id to your Revyl app
+# ("otel-replay-pocketcasts"), then:
+#   revyl build --build-profile replay --platform ios --json
+# The pinned tag needs Xcode 27.2 (.xcode-version). CI=1 skips the app's SwiftLint build phase.
+# No -sdk flag: it would force the embedded watch app onto the iphonesimulator SDK, where it fails.
+# The setup command repeats apply.sh's credentials stub, which is git-ignored and may not upload.
+project:
+    id: <revyl-project-id>
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.2
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - sed -E 's/%\{[^}]*\}//' podcasts/Credentials/ApiCredentials.tpl > podcasts/Credentials/LocalApiCredentials.swift
+                build_commands:
+                    - CI=1 xcodebuild -project podcasts.xcodeproj -scheme pocketcasts -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath "$HOME/pc-derived-data" -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
+                    - rm -rf dist && mkdir -p dist && cp -R "$HOME/pc-derived-data/Build/Products/Release-iphonesimulator/podcasts.app" dist/
+                    - cat podcasts.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved || true
+                output_path: dist/podcasts.app

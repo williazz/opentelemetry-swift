@@ -1,0 +1,30 @@
+{
+  "name": "pocketcasts-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, splash then onboarding quotes", "action": "wait", "screen": "welcome", "wait": 10},
+    {"name": "get started", "action": "tap", "x": 220, "y": 848, "screen": "topics", "wait": 3},
+    {"name": "skip topics", "action": "tap", "x": 370, "y": 84, "screen": "suggestions", "wait": 3},
+    {"name": "continue without following", "action": "tap", "x": 220, "y": 884, "screen": "create-account", "wait": 3},
+    {"name": "skip account creation", "action": "tap", "x": 370, "y": 84, "screen": "notifications", "wait": 3},
+    {"name": "untick notifications", "action": "tap", "x": 32, "y": 564, "screen": "notifications", "wait": 1},
+    {"name": "save preferences", "action": "tap", "x": 220, "y": 884, "screen": "discover", "wait": 4},
+    {"name": "scroll discover", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "discover", "wait": 2},
+    {"name": "page a podcast row", "action": "swipe", "x": 300, "y": 440, "direction": "left", "duration": 400, "screen": "discover", "wait": 2},
+    {"name": "scroll discover back", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "discover", "wait": 2},
+    {"name": "scroll discover to top", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "discover", "wait": 3},
+    {"name": "open first trending podcast", "action": "tap", "x": 150, "y": 523, "screen": "podcast", "wait": 4},
+    {"name": "scroll to episodes", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "podcast", "wait": 2},
+    {"name": "play first episode", "action": "tap", "x": 409, "y": 267, "screen": "podcast", "wait": 4},
+    {"name": "expand mini player", "action": "tap", "x": 150, "y": 841, "screen": "player", "wait": 3},
+    {"name": "player details tab", "action": "tap", "x": 210, "y": 90, "screen": "player", "wait": 3},
+    {"name": "now playing tab", "action": "tap", "x": 117, "y": 90, "screen": "player", "wait": 2},
+    {"name": "swipe player down", "action": "swipe", "x": 220, "y": 300, "direction": "down", "duration": 400, "screen": "podcast", "wait": 3},
+    {"name": "back to discover", "action": "tap", "x": 41, "y": 84, "screen": "discover", "wait": 2},
+    {"name": "podcasts tab", "action": "tap", "x": 67, "y": 905, "screen": "podcasts", "wait": 3},
+    {"name": "profile tab", "action": "tap", "x": 372, "y": 905, "screen": "profile", "wait": 3},
+    {"name": "open settings", "action": "tap", "x": 397, "y": 84, "screen": "settings", "wait": 3},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "back to profile", "action": "tap", "x": 41, "y": 84, "screen": "profile", "wait": 2}
+  ]
+}

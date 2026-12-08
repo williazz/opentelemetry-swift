@@ -1,0 +1,115 @@
+diff --git a/Modules/Package.swift b/Modules/Package.swift
+index 40a4fd78b..1845642a7 100644
+--- a/Modules/Package.swift
++++ b/Modules/Package.swift
+@@ -49,6 +49,7 @@ let package = Package(
+         .package(url: "https://github.com/Automattic/pocket-casts-ios-fingerprint", branch: "trunk"),
+         .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.7.0"),
+         .package(url: "https://github.com/Automattic/pocket-casts-client-dependencies", .upToNextMinor(from: "0.4.5")),
++        .package(url: "https://github.com/williazz/opentelemetry-swift.git", revision: "c614f6f2b480cf03f61834266440bb8ad2de5332"),
+     ],
+     targets: XcodeSupport.targets + [
+         .target(
+@@ -226,6 +227,11 @@ enum XcodeSupport {
+                     "MNAVChapters",
+                     "SJUtils",
+                     "VoiceBoostN",
++                    .product(name: "OpenTelemetryApi", package: "opentelemetry-swift"),
++                    .product(name: "OpenTelemetrySdk", package: "opentelemetry-swift"),
++                    .product(name: "OpenTelemetryProtocolExporterHTTP", package: "opentelemetry-swift"),
++                    .product(name: "Sessions", package: "opentelemetry-swift"),
++                    .product(name: "SessionReplay", package: "opentelemetry-swift"),
+                 ]
+             ),
+             .xcodeTarget(
+diff --git a/podcasts/AppDelegate.swift b/podcasts/AppDelegate.swift
+index 227c8c0ff..28c04ce6c 100644
+--- a/podcasts/AppDelegate.swift
++++ b/podcasts/AppDelegate.swift
+@@ -32,6 +32,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
+     // MARK: - App Lifecycle
+ 
+     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
++        SessionReplayTelemetry.start()
++
+         ImageManager.readDisplayScale()
+         ImageManager.setUpMemoryStorage()
+ 
+diff --git a/podcasts/Main/SessionReplayTelemetry.swift b/podcasts/Main/SessionReplayTelemetry.swift
+new file mode 100644
+index 000000000..49c404e9f
+--- /dev/null
++++ b/podcasts/Main/SessionReplayTelemetry.swift
+@@ -0,0 +1,72 @@
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++
++/// OpenTelemetry session replay for the replay-fidelity eval, configured like the SDK's HackerNewsDemo:
++/// each setting comes from the environment first, then from a `-NAME value` launch argument, which iOS
++/// registers in `UserDefaults`. Reads `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`,
++/// `OTEL_SERVICE_NAME`, `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs`
++/// or `none`), `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or `off`).
++enum SessionReplayTelemetry {
++    nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++    static func setting(_ name: String) -> String? {
++        if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++            return value
++        }
++        guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++            return nil
++        }
++        return value
++    }
++
++    static var collectorBaseURL: URL {
++        if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++            return url
++        }
++        return URL(string: "http://localhost:4318")!
++    }
++
++    static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++    static var replayConfig: SessionReplayConfig {
++        let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++        let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    }
++
++    static func start() {
++        let resource = Resource().merging(other: Resource(attributes: [
++            SemanticConventions.Service.name.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "PocketCasts"),
++            SemanticConventions.Service.version.rawValue: .string(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
++        ]))
++
++        SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++        let logExporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++                                              envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")))
++        OpenTelemetry.registerLoggerProvider(loggerProvider:
++            LoggerProviderBuilder()
++                .with(resource: resource)
++                .with(processors: [
++                    SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++                ])
++                .build()
++        )
++
++        SessionEventInstrumentation.install()
++
++        if replayEnabled {
++            MainActor.assumeIsolated {
++                let replay = SessionReplayInstrumentation(config: replayConfig)
++                replay.start()
++                sessionReplay = replay
++            }
++        }
++    }
++}

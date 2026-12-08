@@ -1,0 +1,10 @@
+{
+ "repo": "https://github.com/Automattic/pocket-casts-ios.git",
+ "tag": "8.26",
+ "commit": "d7b795ba0f3d42809eaeb79b41a23928ae8a5065",
+ "architecture": "UIKit and SwiftUI hybrid (XIBs, storyboards, SwiftUI screens), Swift app delegate, local Modules Swift package",
+ "app_store_url": "https://apps.apple.com/us/app/pocket-casts-podcast-player/id414834813",
+ "license": {"spdx": "MPL-2.0", "url": "https://github.com/Automattic/pocket-casts-ios/blob/d7b795ba0f3d42809eaeb79b41a23928ae8a5065/LICENSE.md"},
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
