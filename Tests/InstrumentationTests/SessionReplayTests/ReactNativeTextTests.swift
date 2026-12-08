@@ -120,6 +120,7 @@
       XCTAssertEqual(lines.compactMap(\.text?.value).joined(separator: " "), "one two three four five six seven eight")
       XCTAssertEqual(lines.map(\.frame.y), (0 ..< lines.count).map { 100 + Double($0) * 30 })
       XCTAssertTrue(lines.allSatisfy { $0.text?.maximumLines == 1 && $0.frame.width <= 120 })
+      XCTAssertTrue(lines.allSatisfy { $0.text?.fitsFrameWidth == true })
       XCTAssertEqual(Set(lines.map(\.id)).count, lines.count)
       XCTAssertEqual(again.map(\.id), lines.map(\.id))
     }

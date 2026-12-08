@@ -406,8 +406,9 @@
         let ids = lineIdentifiers(of: view, count: lines.count)
         for (line, id) in zip(lines, ids) {
           let lineFrame = line.frame.offsetBy(dx: origin.x, dy: origin.y)
-          append(.text, id: id, frame: lineFrame, clip: clip, opacity: opacity,
-                 text: Self.replayText(line.text, in: view, frame: lineFrame, wraps: false), role: .display)
+          var text = Self.replayText(line.text, in: view, frame: lineFrame, wraps: false)
+          text.fitsFrameWidth = true
+          append(.text, id: id, frame: lineFrame, clip: clip, opacity: opacity, text: text, role: .display)
         }
       }
     }
