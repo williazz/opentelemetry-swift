@@ -101,6 +101,14 @@ final class ReplayWebTests: XCTestCase {
     XCTAssertEqual(try logs.body(2)["dr"] as? [Int], [1, event.utf8.count])
   }
 
+  func testTheBudgetRefillsWithinTheMinute() {
+    var budget = ReplayWebBudget(bytesPerMinute: 120)
+    XCTAssertTrue(budget.admit(viewId: 1, bytes: 120, at: start))
+    XCTAssertFalse(budget.admit(viewId: 1, bytes: 60, at: start.addingTimeInterval(10)))
+    XCTAssertTrue(budget.admit(viewId: 1, bytes: 60, at: start.addingTimeInterval(30)))
+    XCTAssertEqual(budget.takeDropped(viewId: 1)?.bytes, 60)
+  }
+
   func testOtherWebViewsKeepTheirOwnBudget() {
     var budget = ReplayWebBudget(bytesPerMinute: 100)
     XCTAssertTrue(budget.admit(viewId: 1, bytes: 500, at: start))

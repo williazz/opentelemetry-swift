@@ -16,9 +16,11 @@ function install() {
 
   let buffer = [];
   let flushTimer = null;
-  let windowStart = 0;
-  let windowBytes = 0;
+  let tokens = config.bytesPerMinute;
+  let refilledAt = Date.now();
+  let snapshotBytes = 0;
   let dropped = null;
+  let resumeTimer = null;
   let stopRecording = null;
 
   const isSensitive = (element) =>
@@ -33,35 +35,52 @@ function install() {
     return bytes;
   };
 
-  function admit(bytes, now) {
-    if (now - windowStart >= 60000) {
-      windowStart = now;
-      windowBytes = 0;
+  function refill(now) {
+    tokens = Math.min(config.bytesPerMinute, tokens + ((now - refilledAt) * config.bytesPerMinute) / 60000);
+    refilledAt = now;
+  }
+
+  function scheduleResume() {
+    if (resumeTimer !== null) return;
+    const needed = Math.min(config.bytesPerMinute, snapshotBytes * 1.25);
+    const waitMs = Math.max(250, ((needed - tokens) * 60000) / config.bytesPerMinute);
+    resumeTimer = setTimeout(resume, waitMs);
+  }
+
+  function resume() {
+    resumeTimer = null;
+    if (!dropped || !stopRecording) return;
+    const now = Date.now();
+    refill(now);
+    if (tokens < Math.min(config.bytesPerMinute, snapshotBytes * 1.25)) {
+      scheduleResume();
+      return;
     }
-    if (windowBytes > 0 && windowBytes + bytes > config.bytesPerMinute) return false;
-    windowBytes += bytes;
-    return true;
+    const lost = dropped;
+    dropped = null;
+    const notice = JSON.stringify([{ type: 5, timestamp: now, data: { tag: "otel.replay.dropped", payload: lost } }]);
+    tokens = Math.max(0, tokens - utf8Bytes(notice));
+    handler.postMessage({ t: now, e: notice });
+    if (flushTimer !== null) clearTimeout(flushTimer);
+    flushTimer = null;
+    buffer = [];
+    record.takeFullSnapshot(true);
   }
 
   function post(events) {
     const now = Date.now();
-    if (dropped && now - windowStart >= 60000) {
-      const lost = dropped;
-      dropped = null;
-      const notice = JSON.stringify([{ type: 5, timestamp: now, data: { tag: "otel.replay.dropped", payload: lost } }]);
-      admit(utf8Bytes(notice), now);
-      handler.postMessage({ t: now, e: notice });
-      record.takeFullSnapshot(true);
-      return;
-    }
+    refill(now);
     const json = JSON.stringify(events);
     const bytes = utf8Bytes(json);
-    if (dropped || !admit(bytes, now)) {
+    if (events.some((event) => event.type === 2)) snapshotBytes = bytes;
+    if (dropped || (tokens < bytes && tokens < config.bytesPerMinute)) {
       dropped = dropped || { events: 0, bytes: 0, since: events[0].timestamp };
       dropped.events += events.length;
       dropped.bytes += bytes;
+      scheduleResume();
       return;
     }
+    tokens = Math.max(0, tokens - bytes);
     handler.postMessage({ t: events[0].timestamp, e: json });
   }
 
@@ -122,6 +141,8 @@ function install() {
       if (stopRecording) stopRecording();
       stopRecording = null;
       buffer = [];
+      if (resumeTimer !== null) clearTimeout(resumeTimer);
+      resumeTimer = null;
     },
   };
   start();

@@ -81,11 +81,13 @@ enum ReplayWebEncoder {
   }
 }
 
-/// Caps the bytes each web view sends per minute. A batch that opens a minute is always admitted,
-/// so one large full snapshot still gets through; past the cap, batches are dropped and counted.
+/// Caps the bytes each web view sends, as a bucket of `bytesPerMinute` bytes that refills
+/// continuously over a minute. A batch is admitted when the bucket holds its bytes, or when the
+/// bucket is full, so one large full snapshot still gets through and empties it; otherwise it is
+/// dropped and counted.
 struct ReplayWebBudget {
   private let bytesPerMinute: Int
-  private var windows: [Int64: (start: Date, bytes: Int)] = [:]
+  private var buckets: [Int64: (bytes: Double, at: Date)] = [:]
   private var dropped: [Int64: (batches: Int, bytes: Int)] = [:]
 
   init(bytesPerMinute: Int) {
@@ -94,16 +96,16 @@ struct ReplayWebBudget {
 
   /// Returns whether to send `bytes` for `viewId` at `now`.
   mutating func admit(viewId: Int64, bytes: Int, at now: Date) -> Bool {
-    var window = windows[viewId] ?? (start: now, bytes: 0)
-    if now.timeIntervalSince(window.start) >= 60 || now < window.start { window = (start: now, bytes: 0) }
-    guard window.bytes == 0 || window.bytes + bytes <= bytesPerMinute else {
+    let capacity = Double(bytesPerMinute)
+    let bucket = buckets[viewId] ?? (bytes: capacity, at: now)
+    let refilled = min(capacity, bucket.bytes + max(0, now.timeIntervalSince(bucket.at)) * capacity / 60)
+    guard refilled >= Double(bytes) || refilled >= capacity else {
+      buckets[viewId] = (bytes: refilled, at: now)
       let count = dropped[viewId] ?? (batches: 0, bytes: 0)
       dropped[viewId] = (batches: count.batches + 1, bytes: count.bytes + bytes)
-      windows[viewId] = window
       return false
     }
-    window.bytes += bytes
-    windows[viewId] = window
+    buckets[viewId] = (bytes: max(0, refilled - Double(bytes)), at: now)
     return true
   }
 
@@ -113,7 +115,7 @@ struct ReplayWebBudget {
   }
 
   mutating func reset() {
-    windows.removeAll()
+    buckets.removeAll()
     dropped.removeAll()
   }
 }
