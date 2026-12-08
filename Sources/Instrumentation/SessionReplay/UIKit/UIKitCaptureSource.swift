@@ -450,7 +450,8 @@
           guard SwiftUIDisplayList.isHairline(frame),
                 !wireframes[wireframeMark ..< layersDrawn].contains(where: { $0.wireframe.kind == .shape && Self.isClose($0.wireframe.frame, rect) })
           else { continue }
-          append(.shape, id: id, frame: frame, clip: clip, opacity: opacity * run.opacity,
+          let onePointThick = frame.insetBy(dx: min(0, (frame.width - 1) / 2), dy: min(0, (frame.height - 1) / 2))
+          append(.shape, id: id, frame: onePointThick, clip: clip, opacity: opacity * run.opacity,
                  background: Self.color(color.resolvedColor(with: host.traitCollection).cgColor))
           continue
         }
