@@ -84,6 +84,41 @@
       return lines
     }
 
+    /// Whether a line is only icon-font glyphs: characters in Unicode's private use areas, where
+    /// icon fonts such as Font Awesome and Ionicons put their symbols. A player has none of these
+    /// fonts, so such a line is sent as an image instead of text.
+    static func isIconGlyphs(_ string: String) -> Bool {
+      var sawGlyph = false
+      for scalar in string.unicodeScalars where !scalar.properties.isWhitespace {
+        guard scalar.properties.generalCategory == .privateUse else { return false }
+        sawGlyph = true
+      }
+      return sawGlyph
+    }
+
+    /// The line drawn as React Native draws it, at the screen's scale. Kept per glyph, font, colour
+    /// and size, so an icon that recurs is one image and its resource is sent once.
+    func image(of line: Line, in view: UIView) -> UIImage {
+      let key = Self.imageKey(of: line, in: view)
+      if let cached = iconImages.object(forKey: key) { return cached }
+      let format = UIGraphicsImageRendererFormat(for: view.traitCollection)
+      format.opaque = false
+      let image = UIGraphicsImageRenderer(size: line.frame.size, format: format).image { _ in
+        line.text.draw(with: CGRect(origin: .zero, size: line.frame.size), options: [.usesLineFragmentOrigin], context: nil)
+      }
+      iconImages.setObject(image, forKey: key)
+      return image
+    }
+
+    private let iconImages = NSCache<NSString, UIImage>()
+
+    private static func imageKey(of line: Line, in view: UIView) -> NSString {
+      let attributes = line.text.attributes(at: 0, effectiveRange: nil)
+      let font = attributes[.font] as? UIFont
+      let color = (attributes[.foregroundColor] as? UIColor)?.resolvedColor(with: view.traitCollection)
+      return "\(line.text.string)|\(font?.fontName ?? "")|\(font?.pointSize ?? 0)|\(color?.description ?? "")|\(line.frame.width)x\(line.frame.height)" as NSString
+    }
+
     private final class LineLayout {
       let text: NSAttributedString
       let size: CGSize
