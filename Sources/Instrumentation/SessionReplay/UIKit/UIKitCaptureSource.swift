@@ -239,7 +239,7 @@
       frame = frame.offsetBy(dx: origin.x, dy: origin.y)
       let opacity = opacity * Double(layer.opacity)
       let clipsChildren = modelLayer.masksToBounds
-      let visible = frame.intersection(clip)
+      let visible = Self.drawnFrame(of: layer, frame: frame).intersection(clip)
 
       var pushedGroups = 0
       defer { groupStack.removeLast(pushedGroups) }
@@ -383,6 +383,12 @@
         append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: shapeFill,
                cornerRadius: Double(layer.cornerRadius))
       }
+    }
+
+    /// Where a layer draws: its frame, or for a shape layer with no size, its path's box.
+    static func drawnFrame(of layer: CALayer, frame: CGRect) -> CGRect {
+      guard frame.isEmpty, let shape = layer as? CAShapeLayer, let path = path(of: shape, frame: frame) else { return frame }
+      return path.frame
     }
 
     /// The path a shape layer draws, in points from the returned frame's origin: the layer's frame, or
