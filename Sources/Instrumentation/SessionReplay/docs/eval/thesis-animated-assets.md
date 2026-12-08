@@ -86,3 +86,13 @@ Reported only:
 | article | −0.78 [−1.29, +0.53] |
 
 The primary passes and so does every guard except gate 4. That one misses on width: its point estimate is −0.16 pp, and its upper bound is +0.71 against a +0.5 pp bar. Without the exclusion the results are the same, with gate 4 at −0.10 [−0.66, +0.57]. The round, as preregistered, does not merge without a ruling.
+
+## Amendment 2 (Captain ruling after the `waj` data, preregistered 2026-12-08 before batch `wak`)
+
+The Captain ruled after seeing `waj` that its other-screens guard is calibrated by the A/A rule CREW.md added the same day. This ruling was made after the data, and it is labelled that way here.
+
+- **A/A batch `wak`:** two arms, `x0` and `x1`, both on control build 272ce05c (`dev/session-replay` 34aca253). Seed 51602, 14 runs per arm, interleaved, `--workers 2`. Scored with the same renderer (`v1ai`, same store) and the same host-speed exclusion (more than 1.5 × the batch median main-thread ms per walk).
+- **Statistic:** the same other-screens statistic as gate 4. It is the per-run mean pixel diff over motion samples labelled welcome, languages, explore, topics, search, results or article, as the median difference `x1` − `x0` with a 95 % bootstrap CI, seed 49101.
+- **Verdict:**
+  - If the A/A CI upper bound is above +0.5 pp, gate 4 can't be resolved at this n. It becomes reported only, and `waj` merges under CREW.md.
+  - If it is at most +0.5 pp, gate 4 stands and `waj` fails. The welcome screen's +1.15 pp shift then gets investigated.
