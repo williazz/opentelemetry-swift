@@ -123,9 +123,14 @@ public struct ReplayText: Equatable, Sendable {
     case head = "h", middle = "m", tail = "t", clip = "c"
   }
 
+  /// Whether the frame is exactly the text's own width in the app's font, so a player can scale
+  /// its font's line to that width and draw each glyph where the app did.
+  public var fitsFrameWidth: Bool
+
   public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
               isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
-              family: Family? = nil, colorRuns: [ColorRun] = [], minimumScaleFactor: Double? = nil, truncation: Truncation? = nil) {
+              family: Family? = nil, colorRuns: [ColorRun] = [], minimumScaleFactor: Double? = nil, truncation: Truncation? = nil,
+              fitsFrameWidth: Bool = false) {
     self.value = value
     self.maskedLength = maskedLength
     self.color = color
@@ -138,6 +143,7 @@ public struct ReplayText: Equatable, Sendable {
     self.colorRuns = colorRuns
     self.minimumScaleFactor = minimumScaleFactor.flatMap { $0 > 0 && $0 < 1 ? $0 : nil }
     self.truncation = truncation == .tail ? nil : truncation
+    self.fitsFrameWidth = fitsFrameWidth
   }
 }
 

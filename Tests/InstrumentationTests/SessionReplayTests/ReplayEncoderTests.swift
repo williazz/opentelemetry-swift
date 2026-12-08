@@ -150,6 +150,15 @@ final class ReplayEncoderTests: XCTestCase {
     let json = ReplayEncoder.snapshot(frame([shrinks, tail]), stats: ReplayCaptureStats())
 
     XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"ms":0.4,"tr":"m"}"#))
+  }
+
+  func testFitIsSentOnlyForTextWhoseFrameIsItsOwnWidth() {
+    var line = label(1, "a")
+    line.text?.fitsFrameWidth = true
+
+    let json = ReplayEncoder.snapshot(frame([line, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"fit":1}"#))
     XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
   }
 

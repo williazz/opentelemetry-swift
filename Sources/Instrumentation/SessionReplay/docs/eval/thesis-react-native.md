@@ -1,0 +1,259 @@
+# Thesis: React Native text and layer order
+
+Written before the measured runs.
+
+## Question
+
+React Native's New Architecture (Fabric) draws `<Text>` in `RCTParagraphComponentView`, which the
+walker doesn't read, so replay of a React Native app has no text. A probe of the Ignite demo on
+83bc52c0 (rnp01) also shows cards drawn over their own content: when React Native can't draw a
+view's borders with Core Animation (a border on a view that doesn't clip), it puts the background
+in a sublayer at `zPosition` -1024, after the children in the sublayer array. The walker paints in
+array order, so the card's background covers its thumbnails, buttons and icons. Does reading the
+paragraph's `attributedText` (and the legacy `RCTTextView`'s `_textStorage`), and walking
+sublayers in Core Animation's order, bring React Native replays closer to the recording, without
+moving a UIKit app, the timing or the main-thread cost?
+
+## Arms
+
+iPhone 18 Pro Max iOS 27.0 simulators on Revyl, images `content`, text unmasked,
+`SESSION_REPLAY_TRACE=on` in every arm (the trace builds keep the first export, REV-7389).
+**before**: SDK c614f6f2 (83bc52c0 plus the env-gated scheduler trace). **after**: SDK d493991c
+(c614f6f2 plus 2e634491, this change). Interleaved by `drive/batch.py`, 10 runs per arm and app:
+
+| App | Architecture | Scenario | Seed | Prefix |
+| --- | --- | --- | --- | --- |
+| Ignite demo (`eval/apps/ignite`) | React Native 0.83, Fabric, Expo 55 | `scenario-ignite.json` | 49700 | `rni` |
+| BlueWallet (`eval/apps/bluewallet`, REVL-49673) | React Native 0.88, Fabric, bridgeless | `scenario-bluewallet.json` | 49710 | `rnb` |
+| Wikipedia (`eval/apps/wikipedia`) | UIKit and SwiftUI | `scenario-wikipedia.json` | 49720 | `rnw` |
+
+Wikipedia is the guard: it has no React Native views, so only the layer order can move it.
+
+## Metrics
+
+- Primary, per run: the mean `pixel_diff` of `motion_score.py` samples at 30 fps over the whole
+  session, rendered by the v1 viewer at 9df897b5 (`dev/session-replay-viewer`), label `v1hd`.
+- Text recall, screen agreement and lag p50 from `score_run.py` with the app's screens file.
+- Main-thread share: the sum of the records' `st` main-thread microseconds over the session's
+  duration, and microseconds per walk.
+
+## Decision rule
+
+Medians over runs with 95 % bootstrap CIs (seed 49701, 10,000 resamples), after minus before.
+Adopt the change if all of these hold:
+
+1. On Ignite and on BlueWallet, the pixel diff effect's CI upper bound is below 0.
+2. On Ignite and on BlueWallet, after-arm text recall has a median above 0.5.
+3. On Wikipedia, the pixel diff effect's CI upper bound is at most +0.5 pp.
+4. On every app, the lag p50 effect's CI upper bound is at most +100 ms.
+5. On every app, the main-thread share effect's CI upper bound is at most +0.5 pp.
+
+## Expected answer
+
+- Ignite: text recall from 0 to about 0.85; pixel diff falls by 1.5 to 3 pp, half from text and
+  half from the cards, buttons and icons the layer order uncovers. Screen agreement rises from 0,
+  since the replay side gains text anchors.
+- BlueWallet: text recall from 0 to about 0.7 (its balances and addresses are long, small text);
+  pixel diff falls by 1 to 2 pp.
+- Wikipedia: pixel diff moves by less than 0.1 pp either way; few of its layers set `zPosition`.
+- Lag: unchanged. Main thread: each visible paragraph converts its C++ attributed string once per
+  walk, about 10 to 30 µs, so React Native share rises by 0.1 to 0.3 pp; Wikipedia's is unchanged.
+- The worst after run on each React Native app stays within 1 pp of the arm median.
+
+## Amendment, before the second batch and before any first-batch fidelity score
+
+The first batch's main-thread cost had been read from its records; none of its fidelity scores had.
+
+A probe of the first `after` build (rnp02) showed the replay with React Native text, but its line
+breaks and line heights differ from the app's: React Native sets each paragraph's line height and
+the player wraps in its own font, so lines drift down a paragraph. Commit e9ab3ed8 sends one text
+wireframe per line, laid out with TextKit as React Native lays it out, and sends template images
+(React Native images with a `tintColor`) in their tint. Commit c17e310c adds
+`UIView.sessionReplayPrivacyValue`, which the optional package
+(`react-native/session-replay`, d83750b4) sets from its `<ReplayPrivacy>` component.
+
+Second batch, same metrics and rule 1–5, **after2** in place of **after**: SDK 07ad1924
+(trace branch: d493991c plus e9ab3ed8 and c17e310c).
+
+| App | before | after2 | Seed | Prefix |
+| --- | --- | --- | --- | --- |
+| Ignite demo | 8703289b | bb0ef01d | 49800 | `rnj` |
+| BlueWallet | 5523989b | 40cc56a2 | 49810 | `rnc` |
+| Wikipedia | d0b73054 | 7f2e9de5 | 49820 | `rnx` |
+
+Ignite adds a third arm, **package** (Revyl build 7c06604b): after2 plus the package through
+`apply-rn-package.sh`, which names screens with `trackNavigation` and wraps the welcome screen's
+subheading in `<ReplayPrivacy mode="hide">` and its postscript in `mode="mask"`. 10 runs per arm.
+The package passes if, in every package run:
+
+6. Every snapshot and mutation after the first one that carries `app.screen.name` names a route of
+   the app, and the run's names include `Login`, `Welcome`, `DemoShowroom`, `DemoCommunity`,
+   `DemoPodcastList` and `DemoDebug`.
+7. No wireframe sends the postscript's text, and the subheading arrives only as a `hidden`
+   placeholder, with text masking `none`.
+
+Expected answer: per-line text lowers Ignite's pixel diff below the first batch's `after` arm on
+text-heavy screens (login, community), but the player's font still differs from Space Grotesk, so
+the whole-session effect against `before` is small, −1 to +0.5 pp, and its CI may cross 0. Rules 6
+and 7 hold in every run. BlueWallet and Wikipedia as before.
+
+## Second amendment: the third batch, before any of its runs
+
+The second batch failed rule 1 on BlueWallet: +0.539 pp [−0.257, +1.264]. The frames show React
+Native lines in the right place and at the right width, but drawn in the player's font. Pixel
+diff counts every stroke that doesn't overlap the app's, so it scores correct text in another
+font worse than no text at all. An offline re-score of the second batch's runs had shown this:
+stretching each line to its frame (`fit`, commit 68fc9343, with viewer commit 38f92a96) moved
+BlueWallet to +0.238 [−0.554, +0.970] and Ignite to −0.686 [−0.767, −0.500]. Drawing regular text
+at 500 and bold at 700 made BlueWallet worse (3.062 → 3.106 on rnc20). BlueWallet's runs are
+bimodal, with before runs at 2.7–2.8 and 3.6–3.7 pp, which widens its CI to about ±0.75 pp at
+n = 10.
+
+Pixel diff can't judge a text-capture fix, so for this defect the primary metrics are text
+recall and screen agreement, and pixel diff becomes a guard. The rule below replaces rules 1–5.
+
+Third batch: **before3** is `dev/session-replay` 750fb13b, and **after3** is 68fc9343 (the
+first and second batch's commits rebased onto 750fb13b, plus `fit: 1` on every React Native
+line). Both carry the env-gated trace commit: before3 is 7a126093 and after3 is 87253c51. Scoring
+uses `motion_score.py` with the V1 viewer at 38f92a96 (`dev/session-replay-viewer` 2f430817
+plus `fit`) for both arms. Seed 49701, 10,000 resamples, after minus before.
+
+| App | Runs per arm | Seed | Prefix |
+| --- | --- | --- | --- |
+| Ignite demo | 10 | 49900 | `rnk` |
+| BlueWallet | 10 | 49910 | `rnd` |
+| Wikipedia | 20 | 49920 | `rny` |
+
+Adopt after3 if all of these hold:
+
+1. On Ignite and on BlueWallet, the text recall effect's CI lower bound is above 0.
+2. On Ignite and on BlueWallet, the screen agreement effect's CI lower bound is above 0.
+3. On Ignite, the pixel diff effect's CI upper bound is below 0. On BlueWallet, it is at most
+   +1.0 pp. This bound is wide because BlueWallet's runs are bimodal.
+4. On Wikipedia, the pixel diff effect's CI upper bound is at most +0.5 pp, and the lag p50
+   effect's CI upper bound is at most +100 ms.
+5. On every app, the main-thread share effect's CI upper bound is at most +0.5 pp.
+
+Expected answer: text recall goes from 0 to about 0.98 on Ignite and from 0.1 to about 1.0 on
+BlueWallet. Screen agreement goes from 0 to about 0.97 on both. Pixel diff is about −0.7 pp on
+Ignite and +0.2 pp on BlueWallet, and Wikipedia's is within ±0.3 pp, since `fit` only touches
+React Native lines. Lag and main thread are unchanged against the second batch.
+
+## Third batch result
+
+All 80 runs completed. Effects are after3 minus before3, as medians with 95 % CIs.
+
+| App | Text recall | Screen agreement | Pixel diff (pp) | Lag p50 (ms) | Main-thread share (pp) |
+| --- | --- | --- | --- | --- | --- |
+| Ignite | +0.984 [0.984, 1.0] | +0.967 [0.961, 0.972] | −0.652 [−0.806, −0.561] | n/a | +0.144 [0.032, 0.283] |
+| BlueWallet | +0.902 [0.892, 0.909] | +0.922 [0.916, 0.957] | +0.991 [+0.332, +1.173] | n/a | +0.076 [−0.018, +0.182] |
+| Wikipedia | 0.0 [0.0, 0.013] | +0.008 [−0.005, 0.021] | −0.474 [−0.857, −0.041] | +5.75 [−74, +85] | +0.04 [−0.016, +0.11] |
+
+Rules 1, 2, 4 and 5 hold. Rule 3 fails on BlueWallet: its pixel diff upper bound is +1.173 pp,
+above +1.0. **Not adopted.**
+
+BlueWallet's runs fell into two modes decided by the add-wallet steps: "type wallet name" scores
+about 3 % in one and 12–13 % in the other, and both arms score alike there. before3 drew 8 runs
+in the low mode and 2 in the high, after3 4 and 6, so the median difference is mostly that
+imbalance. Within each mode after3 costs about +0.3 to +0.35 pp (2.82 → 3.16 low, 3.60 → about
+3.95 high), all of it on text screens (license, currency, about). That matches the second batch
+and the offline re-score. This is a post-hoc reading and changes no verdict.
+
+## Third amendment: the fourth batch, before any of its runs
+
+The third batch's verdict stands. The Captain ruled that BlueWallet is rerun under a design that
+takes its two modes out of the comparison. The Ignite and Wikipedia results of the third batch
+carry over unchanged, and neither app is rerun. This design was chosen before any fourth-batch
+run.
+
+Fourth batch, BlueWallet only, using the same builds as the third: **before3** cc8dd97b (SDK
+7a126093) and **after3** fbda3447 (SDK 87253c51), 20 runs per arm, seed 49930, prefix `rne`.
+Scoring is `score_run.py` plus `motion_score.py` with viewer 38f92a96, as in the third batch.
+
+**Mode handling: the add-wallet steps are dropped.** Frames in the steps `open add wallet`, `type
+wallet name` and `close add wallet` are left out of the pixel comparison. These steps decide the
+mode, and both arms score alike on them. Every other step is kept.
+
+**Exclusions.** A run is excluded from both arms if its recording never leaves the launch screen.
+That means no frame in `eval/frames.csv` has a `video_label` other than `wallets` or `unknown`.
+The count of excluded runs is reported per arm.
+
+**Statistic.**
+
+- For each run, a step's frames are the `motion-v1fit.csv` rows whose `app_ms` falls in
+  [step start, next step start).
+- For each run and each screen label of the kept steps, the run's screen pixel diff is the mean
+  `pixel_diff` over those frames. The screen labels are `wallets`, `settings`, `currency`,
+  `language`, `network`, `about` and `license`.
+- For each arm and screen, take the median over runs. The effect is the median over screens of
+  (after3 − before3), in pp.
+- The CI is a 95 % percentile bootstrap that resamples runs with replacement within each arm,
+  with seed 49701 and 10,000 resamples, recomputing the whole statistic each time.
+
+Adopt after3, together with the third batch's passing Ignite and Wikipedia results, if:
+
+1. On BlueWallet, the text recall and screen agreement effects keep a CI lower bound above 0, as
+   in the third batch's rules 1 and 2.
+2. On BlueWallet, the per-screen pixel diff effect's CI upper bound is at most +1.0 pp.
+3. On BlueWallet, the main-thread share effect's CI upper bound is at most +0.5 pp.
+
+**Non-gating evidence.** Joplin (Expo 54, RN 0.81) and Pixy (Expo 57, RN 0.86), both from
+REVL-49673's app set, run 3 times per arm on before3 and after3 SDKs. Each arm reports its median
+text recall and screen agreement. They decide nothing.
+
+Expected answer: text recall and screen agreement as in the third batch. The per-screen pixel
+effect is about +0.3 pp, carried by `license`, `currency` and `about`, with a CI upper bound under
++1.0. On Joplin and Pixy, text recall goes from about 0 to above 0.8.
+
+## Fourth amendment: the pooled gate, before any fourth-batch score was read
+
+On Billy's word, the React Native text fix merges as infrastructure that later fidelity work
+builds on. The fourth batch is now a post-merge check. Its runs had finished, but none had been
+scored, when this was written. The Captain's gate for it:
+
+1. **Pooled pixel diff.** Pool Ignite's third-batch runs with BlueWallet's fourth-batch runs.
+   - For each app, compute per-screen pixel diffs as in the third amendment. BlueWallet drops its
+     add-wallet steps; Ignite keeps every step and uses its scenario's screen labels.
+   - Take the per-screen arm medians and their differences (after3 − before3) across both apps'
+     screens. The effect is the median of those differences.
+   - The CI resamples runs with replacement within each app and arm (seed 49701, 10,000
+     resamples). It holds if the upper bound is below 0.
+2. **No app worse than its guard.** BlueWallet's per-screen effect has a CI upper bound at most
+   +1.0 pp. Wikipedia's third-batch pixel diff stays within +0.5 pp, which it does at −0.474
+   [−0.857, −0.041].
+
+If either fails, the change is fixed forward and reported. The icon-glyph change (28448fbd) isn't
+in this batch.
+
+## Fourth batch result
+
+All 40 BlueWallet runs finished, and none met the exclusion rule. Run `rne29` (before3) sent
+3 export requests instead of 17, so its replay ends 14.5 s in, during the add-wallet steps, and
+it has frames only on `wallets`. The rules don't drop it. Each screen's arm median uses the
+runs with frames on that screen, so six before3 screen medians use 19 runs. Dropping `rne29`
+leaves every point estimate below unchanged and moves CI bounds by at most 0.004 pp.
+
+| Rule | Effect (after3 − before3) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| BlueWallet text recall | +0.902 | [+0.895, +0.909] | lower > 0 | pass |
+| BlueWallet screen agreement | +0.94 | [+0.917, +0.962] | lower > 0 | pass |
+| BlueWallet per-screen pixel diff | +0.417 pp | [+0.394, +0.442] | upper ≤ +1.0 | pass |
+| BlueWallet main-thread share | +0.154 pp | [+0.118, +0.207] | upper ≤ +0.5 | pass |
+| Pooled Ignite + BlueWallet pixel diff | +0.279 pp | [+0.180, +0.334] | upper < 0 | **fail** |
+
+BlueWallet's whole-run pixel diff is +0.064 pp [−0.358, +1.105]. Its per-screen differences are
+`wallets` −0.01, `settings` +0.22, `network` +0.22, `language` +0.42, `about` +0.63, `currency`
++0.71 and `license` +2.11. Ignite's per-screen effect is +0.179 pp [−0.363, +0.224]: `podcasts`
+−2.40, `welcome` −1.71, `debug` −0.32, `showroom` +0.18, `drawer` +0.34, `login` +0.38 and
+`community` +2.09.
+
+The third amendment's rules all pass. The fourth amendment's pooled gate fails, so the change
+stays merged and is fixed forward. On `license`, after3 draws every line at its frame in the
+wire colour `#0c2550`, and before3 draws none. Text that lands near its glyphs but not on them
+mismatches more pixels than absent text. The scoring viewer renders in Linux Chrome, which lacks
+SF Pro and falls back to Inter. On one sampled `license` frame, its glyphs have about 20 % less
+ink than the device's.
+
+Joplin and Pixy, three runs per arm, decide nothing. Text recall (median) went from 0 to 1.0 on
+Joplin and from 0 to 0.878 on Pixy. Screen agreement went from 0.08 to 0.648 on Joplin and from
+0.073 to 0.808 on Pixy.

@@ -2,6 +2,7 @@
  "repo": "https://github.com/gskinnerTeam/flutter-wonderous-app",
  "commit": "30ccc36a276223ebbb85dbb290d6ff2facf001ed",
  "architecture": "flutter",
- "sdk_revision": "aba1ea75c04b3b3cfb73c526428c09ca7996d483",
- "flutter_version": "3.47.1"
+ "sdk_revision": "fb93a9aa7f50a2f148da724b12e5e27a8ba530aa",
+ "flutter_version": "3.47.1",
+ "plugin_revision": "a8083ebc5b7888f77253f63996ac04580e4db0ff"
 }

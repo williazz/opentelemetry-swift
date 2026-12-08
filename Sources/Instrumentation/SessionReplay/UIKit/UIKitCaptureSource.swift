@@ -95,6 +95,9 @@
     /// being walked. A run takes its opacity from the layer that draws it, since a transition can
     /// fade that layer through Core Animation without the display list saying so.
     private var swiftUIRunLayers: [SwiftUIRunLayer] = []
+    /// Screen names embedded content chose, by host view, and the main-thread time it took.
+    private var embeddedScreens: [ObjectIdentifier: String] = [:]
+    private var embeddedMicros = 0
 
     struct SwiftUIRunLayer {
       let frame: CGRect
@@ -141,6 +144,7 @@
       ("ARSCNView", "camera"),
     ]
     private let opaqueClasses: [(AnyClass, String)]
+    private let reactNativeText = ReactNativeText()
 
     init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
          clicks: @escaping @MainActor (ReplayClick) -> Void) {
@@ -256,6 +260,8 @@
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
+      embeddedScreens.removeAll(keepingCapacity: true)
+      embeddedMicros = 0
 
       for window in windows {
         if config.recordsTouches {
@@ -272,8 +278,11 @@
 
       let keyWindow = windows.last(where: \.isKeyWindow) ?? windows.last
       let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
-      var capture = ReplayCapture(viewport: viewport, screen: keyWindow.flatMap { Self.screenName(of: $0.rootViewController) },
+      let top = keyWindow.flatMap { Self.topController(of: $0.rootViewController) }
+      let embeddedScreen = top?.viewIfLoaded.flatMap { embeddedScreens[ObjectIdentifier($0)] }
+      var capture = ReplayCapture(viewport: viewport, screen: embeddedScreen ?? top.map { String(describing: type(of: $0)) },
                                   wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
+      capture.additionalMainThreadMicros = embeddedMicros
       scrollSamples.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty {
         let images = images
@@ -326,12 +335,15 @@
                  background: ReplayColor(red: 230, green: 230, blue: 230), label: "hidden")
           return
         }
-        if let view, let label = opaqueLabel(for: view) {
+        let content = view?.sessionReplayContent
+        if let content { embeddedMicros += content.walked(capturesImages: config.privacy.images == .content) { [weak self] in self?.onChange?() } }
+        if let view, let content, !content.wireframes.isEmpty {
+          drawEmbedded(content, in: view, frame: frame, clip: clip, opacity: opacity)
+        } else if let view, let label = opaqueLabel(for: view) {
           append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
                  background: ReplayColor(red: 230, green: 230, blue: 230), label: label)
           return
-        }
-        if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
+        } else if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
                  background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
         } else if let radius = Self.glassCornerRadius(of: modelLayer, frame: frame) {
@@ -341,7 +353,9 @@
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
         if let view {
-          if !Self.drawsTextAboveSubviews(view) { drawContent(of: view, frame: frame, clip: clip, opacity: opacity) }
+          if content == nil, !Self.drawsTextAboveSubviews(view) {
+            drawContent(of: view, frame: frame, clip: clip, opacity: opacity)
+          }
         } else {
           if Self.isSwiftUIImage(layer) {
             swiftUIRunLayers.append(SwiftUIRunLayer(frame: frame, opacity: opacity, drawsImage: true))
@@ -380,7 +394,7 @@
       let layerMark = swiftUIRunLayers.count
       let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
       swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
-      for sublayer in sublayers {
+      for sublayer in Self.paintOrder(sublayers) {
         walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
       }
       swiftUITextFrames.removeSubrange(mark...)
@@ -582,7 +596,8 @@
         let tint = image.isSymbolImage ? Self.color(imageView.tintColor.cgColor) : nil
         let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
-        if config.privacy.images == .content, let index { images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : image }
+        let tinted = image.isSymbolImage || image.renderingMode == .alwaysTemplate
+        if config.privacy.images == .content, let index { images[index] = tinted ? image.withTintColor(imageView.tintColor) : image }
       case let effect as UIVisualEffectView where effect.effect != nil:
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
@@ -593,7 +608,20 @@
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
-        if Self.drawsOwnContent(view) { appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity) }
+        guard let paragraph = reactNativeText.paragraph(of: view) else {
+          if Self.drawsOwnContent(view) { appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity) }
+          return
+        }
+        guard paragraph.text.length > 0 else { return }
+        let origin = CGPoint(x: frame.minX + paragraph.contentFrame.minX, y: frame.minY + paragraph.contentFrame.minY)
+        let lines = reactNativeText.lines(of: paragraph, in: view)
+        let ids = lineIdentifiers(of: view, count: lines.count)
+        for (line, id) in zip(lines, ids) {
+          let lineFrame = line.frame.offsetBy(dx: origin.x, dy: origin.y)
+          var text = Self.replayText(line.text, in: view, frame: lineFrame, wraps: false)
+          text.fitsFrameWidth = true
+          append(.text, id: id, frame: lineFrame, clip: clip, opacity: opacity, text: text, role: .display)
+        }
       }
     }
 
@@ -742,25 +770,40 @@
     }
 
     private func drawSwiftUIText(_ run: NSAttributedString, id: Int64, of host: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
+      append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: Self.replayText(run, in: host, frame: frame), role: .display)
+    }
+
+    /// Display text drawn from an attributed string, styled by its first character's attributes.
+    /// Unless `wraps` says, it wraps when its frame is taller than one and a half lines.
+    static func replayText(_ run: NSAttributedString, in view: UIView, frame: CGRect, wraps: Bool? = nil) -> ReplayText {
       let attributes = run.attributes(at: 0, effectiveRange: nil)
       let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
-      let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
+      let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: view.traitCollection).cgColor }
       let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
-      let wraps = frame.height > font.lineHeight * 1.5
+      let wraps = wraps ?? (frame.height > font.lineHeight * 1.5)
       let base = color.flatMap(Self.color)
       var colorRuns: [ReplayText.ColorRun] = []
       run.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: run.length)) { value, range, _ in
-        guard let runColor = (value as? UIColor).flatMap({ Self.color($0.resolvedColor(with: host.traitCollection).cgColor) }),
+        guard let runColor = (value as? UIColor).flatMap({ Self.color($0.resolvedColor(with: view.traitCollection).cgColor) }),
               runColor != base else { return }
         colorRuns.append(ReplayText.ColorRun(start: range.location, length: range.length, color: runColor))
       }
-      let text = ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
-                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
-                            alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
-                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
-                            colorRuns: colorRuns, minimumScaleFactor: wraps ? nil : Self.shrink(of: frame, lineHeight: font.lineHeight),
-                            truncation: paragraph.flatMap { Self.truncation($0.lineBreakMode) })
-      append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: text, role: .display)
+      return ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
+                        isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                        alignment: Self.alignment(paragraph?.alignment ?? .natural, in: view),
+                        isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
+                        colorRuns: colorRuns, minimumScaleFactor: wraps ? nil : Self.shrink(of: frame, lineHeight: font.lineHeight),
+                        truncation: paragraph.flatMap { Self.truncation($0.lineBreakMode) })
+    }
+
+    /// Sublayers in the order Core Animation composites them: by `zPosition`, then by index.
+    /// React Native puts a view's background in a sublayer at `zPosition` -1024 when its borders
+    /// differ, after its children in the array but behind them on screen.
+    static func paintOrder(_ sublayers: [CALayer]) -> [CALayer] {
+      guard sublayers.contains(where: { $0.zPosition != 0 }) else { return sublayers }
+      return sublayers.enumerated()
+        .sorted { ($0.element.zPosition, $0.offset) < ($1.element.zPosition, $1.offset) }
+        .map(\.element)
     }
 
     /// The scale SwiftUI drew a one-line run at, when `minimumScaleFactor` shrank it: its frame is
@@ -851,6 +894,57 @@
       }
     }
 
+    // MARK: - Embedded content
+
+    /// Identifiers of embedded wireframes: `embeddedIdBase | hostId << 32 | key`, clear of view
+    /// identifiers and of SwiftUI runs' `1 << 52` base.
+    private static let embeddedIdBase: Int64 = 1 << 51
+
+    /// Draws another renderer's wireframes for `view`, moved from the view's coordinates to the
+    /// screen, inside the walk's clip and opacity, under the privacy scope of the view.
+    private func drawEmbedded(_ content: ReplayEmbeddedContent, in view: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
+      let hostId = identifier(of: view) & 0x7_FFFF
+      if let screen = content.screen { embeddedScreens[ObjectIdentifier(view)] = screen }
+      let scope = privacyScopes.last
+      let walkClip = Self.rect(clip)
+      for (index, item) in content.wireframes.enumerated() {
+        var wireframe = item.wireframe
+        wireframe.id = Self.embeddedIdBase | hostId << 32 | (wireframe.id & 0xFFFF_FFFF)
+        wireframe.frame.x += Double(frame.minX)
+        wireframe.frame.y += Double(frame.minY)
+        if var inner = wireframe.clip {
+          inner.x += Double(frame.minX)
+          inner.y += Double(frame.minY)
+          wireframe.clip = inner.intersection(walkClip)
+        } else {
+          wireframe.clip = walkClip
+        }
+        wireframe.opacity = ((wireframe.opacity * opacity) * 100).rounded() / 100
+        let drawn = CGRect(x: wireframe.frame.x, y: wireframe.frame.y, width: wireframe.frame.width, height: wireframe.frame.height)
+        guard !wireframe.frame.isEmpty, Self.isDrawable(drawn), !(wireframe.clip?.isEmpty ?? false) else { continue }
+        let role = wireframe.text == nil ? item.textRole : max(item.textRole, scope?.minimumRole ?? .none)
+        wireframes.append(CapturedWireframe(wireframe, textRole: role,
+                                            privacyOverride: Self.stricter(item.privacyOverride, scope?.override),
+                                            groups: groupStack))
+        if config.privacy.images == .content, wireframe.kind == .image, let image = content.images[index] {
+          images[wireframes.count - 1] = image
+        }
+      }
+    }
+
+    /// Embedded content may tighten its host's privacy scope but never loosen it.
+    private static func stricter(_ item: ReplayPrivacyOverride?, _ scope: ReplayPrivacyOverride?) -> ReplayPrivacyOverride? {
+      func strictness(_ override: ReplayPrivacyOverride?) -> Int {
+        switch override {
+        case nil: 0
+        case .unmask: 1
+        case .mask: 2
+        case .hide: 3
+        }
+      }
+      return strictness(item) >= strictness(scope) ? item : scope
+    }
+
     // MARK: - Wireframes
 
     private func appendText(_ value: String, role: CapturedWireframe.TextRole, for view: UIView, frame: CGRect, clip: CGRect,
@@ -891,6 +985,22 @@
     }
 
     private nonisolated(unsafe) static var identifierKey: UInt8 = 0
+    private nonisolated(unsafe) static var lineIdentifiersKey: UInt8 = 0
+
+    /// Stable ids for the lines of the text a view draws: its own text slot for the first line, and
+    /// ids kept on the view for the rest.
+    private func lineIdentifiers(of view: UIView, count: Int) -> [Int64] {
+      var ids = [identifier(of: view) * 8 + 1]
+      guard count > 1 else { return ids }
+      let kept = (objc_getAssociatedObject(view, &Self.lineIdentifiersKey) as? NSMutableArray) ?? NSMutableArray()
+      while kept.count < count - 1 {
+        nextId += 1
+        kept.add(NSNumber(value: nextId * 8 + 1))
+      }
+      objc_setAssociatedObject(view, &Self.lineIdentifiersKey, kept, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+      ids += (0 ..< count - 1).map { (kept[$0] as! NSNumber).int64Value }
+      return ids
+    }
 
     private func identifier(of owner: AnyObject) -> Int64 {
       if let number = objc_getAssociatedObject(owner, &Self.identifierKey) as? NSNumber { return number.int64Value }
@@ -939,6 +1049,10 @@
     /// The type name of the view controller on top: presented, then the selected tab, then the top of
     /// a navigation stack.
     static func screenName(of root: UIViewController?) -> String? {
+      topController(of: root).map { String(describing: type(of: $0)) }
+    }
+
+    static func topController(of root: UIViewController?) -> UIViewController? {
       var current = root
       var depth = 0
       while let controller = current, depth < 32 {
@@ -953,7 +1067,7 @@
           break
         }
       }
-      return current.map { String(describing: type(of: $0)) }
+      return current
     }
   }
   final class Weak<Object: AnyObject> {
