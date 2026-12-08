@@ -127,8 +127,6 @@
     private static var reads: [ObjectIdentifier: Read] = [:]
     private static var rendererPathIndex: [ObjectIdentifier: Int] = [:]
     private static var stringPaths: [ObjectIdentifier: [String]] = [:]
-    private nonisolated(unsafe) static var unreadKinds = Set<String>()
-
     private static let knownStringPaths = [["text", "storage"], ["text", "string"]]
 
     /// The text and image runs of the host's last display list in paint order, or `nil` when it can't be read.
@@ -237,9 +235,6 @@
                   let color = resolvedColor(in: paint) {
           run = .fill(color)
         } else {
-          if unreadKinds.insert(kind.label ?? "?").inserted {
-            ReplayTrace.shared?.note("dlKind", frame.width, frame.height, kind.label ?? "?")
-          }
           return
         }
         read.runs.append(Run(frame: placed, content: run, opacity: list.opacity, key: read.key(for: identity),
