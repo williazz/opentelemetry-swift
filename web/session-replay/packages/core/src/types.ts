@@ -91,7 +91,43 @@ export interface ClickBody {
   widget?: string;
 }
 
-export type ReplayRecordKind = "snapshot" | "mutation" | "resource" | "click";
+/**
+ * A `session.replay.web` body: rrweb events from the page in the web view whose placeholder wireframe is `wv`.
+ * A large batch arrives as consecutive chunks, `ck: [index, count]`, whose `ep` strings join into the `ev` array.
+ */
+export interface WebBody {
+  v: number;
+  ts: number;
+  wv: number;
+  /** The web view's content insets in points: top, left, bottom, right. */
+  in?: [top: number, left: number, bottom: number, right: number];
+  ev?: WebEvent[];
+  ck?: [index: number, count: number];
+  ep?: string;
+  /** Batches and bytes the app dropped for this web view since its previous record. */
+  dr?: [batches: number, bytes: number];
+}
+
+/** An rrweb `eventWithTime`, opaque to this package apart from its type and epoch-millisecond timestamp. */
+export interface WebEvent {
+  type: number;
+  timestamp: number;
+  data?: unknown;
+}
+
+/** One web view's page, as the rrweb events recorded in it and the insets it was shown with. */
+export interface WebViewStream {
+  /** The placeholder wireframe id, `wv`. */
+  id: number;
+  /** Events by timestamp. */
+  events: WebEvent[];
+  /** `[ms, top, left, bottom, right]` by time. */
+  insets: [ms: number, top: number, left: number, bottom: number, right: number][];
+  /** Lost web records, as sequence gaps in the session's rrweb counter. */
+  gaps: [after: number, before: number][];
+}
+
+export type ReplayRecordKind = "snapshot" | "mutation" | "resource" | "click" | "web";
 
 interface RecordBase {
   /** Epoch milliseconds. */
@@ -106,9 +142,10 @@ export type SnapshotRecord = RecordBase & { kind: "snapshot"; body: SnapshotBody
 export type MutationRecord = RecordBase & { kind: "mutation"; body: MutationBody };
 export type ResourceRecord = RecordBase & { kind: "resource"; body: ResourceBody };
 export type ClickRecord = RecordBase & { kind: "click"; body: ClickBody };
+export type WebRecord = RecordBase & { kind: "web"; body: WebBody };
 
 /** One replay log record, normalized from either event-name generation. */
-export type ReplayRecord = SnapshotRecord | MutationRecord | ResourceRecord | ClickRecord;
+export type ReplayRecord = SnapshotRecord | MutationRecord | ResourceRecord | ClickRecord | WebRecord;
 
 export interface Viewport {
   width: number;
@@ -168,6 +205,8 @@ export interface Timeline {
   gaps: [after: number, before: number][];
   /** When each wireframe id first appears, in epoch milliseconds. */
   firstSeenMs?: Map<number, number>;
+  /** Pages recorded in web views, by placeholder wireframe id. */
+  webViews?: Map<number, WebViewStream>;
 }
 
 export interface SessionSummary {

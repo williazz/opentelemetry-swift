@@ -25,6 +25,12 @@ export interface RenderOptions {
   outlines?: boolean;
   /** Colour of the touch marks. Default Okabe–Ito blue, `#0072B2`. */
   touchColor?: string;
+  /**
+   * Draws only the wireframes from index `from` up to `to` in paint order, for a layer that sits between web views.
+   * A layer that doesn't start at 0 leaves the canvas transparent instead of white, and only the topmost layer,
+   * the one reaching the last wireframe, draws touches.
+   */
+  range?: [from: number, to: number];
 }
 
 export const DEFAULT_TOUCH_MS = 700;
@@ -261,20 +267,24 @@ export function drawTouches(ctx: Canvas2D, touches: readonly Touch[], nowMs: num
 export function renderState(ctx: Canvas2D, state: Pick<PlaybackState, "viewport" | "wireframes">, options: RenderOptions = {}): void {
   const scale = options.scale ?? 1;
   const vp = state.viewport;
+  const [from, to] = options.range ?? [0, state.wireframes.length];
+  const wireframes = options.range ? state.wireframes.slice(from, to) : state.wireframes;
   ctx.save();
   ctx.scale(scale, scale);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, vp.width, vp.height);
+  if (from <= 0) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, vp.width, vp.height);
+  }
   ctx.beginPath();
   ctx.rect(0, 0, vp.width, vp.height);
   ctx.clip();
-  for (const wf of state.wireframes) drawWireframe(ctx, wf, options.images);
+  for (const wf of wireframes) drawWireframe(ctx, wf, options.images);
   if (options.outlines) {
     ctx.strokeStyle = "rgba(213,94,0,0.6)";
     ctx.lineWidth = 0.5;
-    for (const wf of state.wireframes) ctx.strokeRect(wf.f[0], wf.f[1], wf.f[2], wf.f[3]);
+    for (const wf of wireframes) ctx.strokeRect(wf.f[0], wf.f[1], wf.f[2], wf.f[3]);
   }
-  if (options.touches?.length && options.nowMs !== undefined) {
+  if (options.touches?.length && options.nowMs !== undefined && to >= state.wireframes.length) {
     drawTouches(ctx, options.touches, options.nowMs, options.touchMs, options.touchColor);
   }
   ctx.restore();

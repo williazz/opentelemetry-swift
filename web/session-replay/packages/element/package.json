@@ -34,6 +34,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@otel-session-replay/core": "workspace:*"
+    "@otel-session-replay/core": "workspace:*",
+    "@otel-session-replay/web": "workspace:*"
   }
 }

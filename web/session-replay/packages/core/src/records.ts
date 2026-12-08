@@ -4,6 +4,9 @@ import type { ReplayRecord, ReplayRecordKind, SessionSummary } from "./types.js"
 /** The wireframe body version this package reads. */
 export const WIREFRAME_VERSION = 1;
 
+/** The `session.replay.web` body version this package reads, format `rrweb`. */
+export const WEB_VERSION = 1;
+
 /** Event-name prefixes, newest first. `app.replay.*` is the first generation, before the rename to `session.replay.*`. */
 export const REPLAY_NAMESPACES = ["session.replay", "app.replay"] as const;
 
@@ -16,6 +19,7 @@ for (const ns of REPLAY_NAMESPACES) {
   KINDS[`${ns}.mutation`] = "mutation";
   KINDS[`${ns}.resource`] = "resource";
 }
+KINDS["session.replay.web"] = "web";
 for (const name of CLICK_EVENTS) KINDS[name] = "click";
 
 /** Returns the replay record kind of an event name, or `undefined` when it isn't a replay event. */
@@ -76,9 +80,9 @@ export function toReplayRecords(logs: Iterable<OtlpLogRecord>): ReplayRecord[] {
       continue;
     }
     const format = attribute(log.attributes, "format");
-    if (format !== undefined && format !== "wireframe") continue;
+    if (kind === "web" ? format !== "rrweb" : format !== undefined && format !== "wireframe") continue;
     const body = bodyObject(log.body);
-    if (!body || body.v !== WIREFRAME_VERSION) continue;
+    if (!body || body.v !== (kind === "web" ? WEB_VERSION : WIREFRAME_VERSION)) continue;
     const seq = attribute(log.attributes, "sequence");
     out.push({
       kind,

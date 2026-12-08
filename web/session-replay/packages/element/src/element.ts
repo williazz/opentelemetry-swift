@@ -6,13 +6,16 @@ import {
   listSessions,
   playbackStateAt,
   readReplaySource,
+  touchesNear,
+  webViewLayers,
   type PlaybackState,
   type ReplayRecord,
   type ReplaySource,
   type SessionSummary,
   type Timeline,
 } from "@otel-session-replay/core";
-import { renderAt, type RenderAtOptions } from "@otel-session-replay/core/render";
+import { DEFAULT_TOUCH_MS, renderAt, renderState, type RenderAtOptions } from "@otel-session-replay/core/render";
+import type { WebViewOverlay } from "@otel-session-replay/web";
 
 export const TAG_NAME = "otel-session-replay";
 
@@ -71,6 +74,9 @@ const STYLE = `
 .stage { position: absolute; inset: 12px; display: flex; align-items: center; justify-content: center; gap: var(--otel-replay-beside-gap); }
 ::slotted([slot=beside]) { flex: none; display: block; box-sizing: border-box; height: var(--otel-replay-view-height); max-width: calc(50% - var(--otel-replay-beside-gap) / 2);
   object-fit: contain; border-radius: var(--otel-replay-device-radius); box-shadow: 0 0 0 1px var(--otel-replay-device-border); }
+.view-stack { position: relative; flex: none; }
+.web-layers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: var(--otel-replay-device-radius); }
+.web-layers canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 canvas.view { display: block; border-radius: var(--otel-replay-device-radius); box-shadow: 0 0 0 1px var(--otel-replay-device-border); background: #fff; }
 .message { position: absolute; inset: 0; display: grid; place-items: center; color: #c7c7cc; text-align: center; padding: 16px; }
 .message[hidden] { display: none; }
@@ -214,12 +220,16 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   #pointerOverControls = false;
   #previewRequest = 0;
   #renderer: ReplayRenderer | null = null;
+  #webOverlay: WebViewOverlay | null = null;
+  #webOverlayLoading = false;
+  #upperCanvases: HTMLCanvasElement[] = [];
   #ui: {
     root: ShadowRoot;
     frame: HTMLDivElement;
     stage: HTMLDivElement;
     beside: HTMLSlotElement;
     canvas: HTMLCanvasElement;
+    webLayers: HTMLDivElement;
     message: HTMLDivElement;
     big: HTMLButtonElement;
     controls: HTMLDivElement;
@@ -560,7 +570,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     const root = this.shadowRoot ?? this.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${STYLE}</style>
 <div class="root" part="root">
-  <div class="stage" part="stage"><slot name="beside"></slot><canvas class="view" part="canvas" role="img" aria-label="Session replay"></canvas><div class="message" part="message"></div></div>
+  <div class="stage" part="stage"><slot name="beside"></slot><div class="view-stack"><canvas class="view" part="canvas" role="img" aria-label="Session replay"></canvas><div class="web-layers" part="web-layers"></div></div><div class="message" part="message"></div></div>
   <button class="big" part="big-play-button" type="button" aria-label="Play">${ICONS.play}</button>
   <div class="controls" part="controls">
     <div class="scrub" part="scrubber" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 of 0:00">
@@ -591,6 +601,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       stage: $(".stage"),
       beside: $("slot[name=beside]"),
       canvas: $("canvas.view"),
+      webLayers: $(".web-layers"),
       message: $(".message"),
       big: $(".big"),
       controls: $(".controls"),
@@ -874,6 +885,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     this.#timeline = null;
     this.#clock = null;
     this.#images.clear();
+    this.#webOverlay?.clear();
     this.#lastScreen = undefined;
     this.#lastTimeUpdate = -Infinity;
     this.#markers = [];
@@ -943,6 +955,10 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     ui.stage.style.setProperty("--otel-replay-view-height", `${cssH}px`);
     ui.canvas.width = Math.round(cssW * this.#dpr);
     ui.canvas.height = Math.round(cssH * this.#dpr);
+    for (const upper of this.#upperCanvases) {
+      upper.width = ui.canvas.width;
+      upper.height = ui.canvas.height;
+    }
     this.#draw();
   }
 
@@ -991,7 +1007,9 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
       const options = { scale: this.#fitScale * this.#dpr, images: this.#loadedImages(), tweenMs: this.tweenMs };
-      if (this.#renderer) {
+      const layered = this.#renderer ? null : this.#drawWebViews(ctx, timeline, now, options, playing);
+      if (layered !== null) state = layered;
+      else if (this.#renderer) {
         this.#renderer(ctx, timeline, now, options);
         state = playbackStateAt(timeline, now, { maxTweenMs: this.tweenMs });
       } else state = renderAt(ctx, timeline, now, options);
@@ -1019,6 +1037,76 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       this.#lastTimeUpdate = wall;
       this.#emit("timeupdate");
     }
+  }
+
+  /**
+   * Draws a frame with recorded web view pages in it: the wireframes up to each web view's placeholder on the canvas
+   * below it, the page over it, and the rest on a canvas above, so native views drawn after a web view stay on top.
+   * Returns the state drawn, or `null` when no recorded page is on screen and the plain path should draw.
+   */
+  #drawWebViews(
+    ctx: CanvasRenderingContext2D,
+    timeline: Timeline,
+    now: number,
+    options: { scale: number; images: ReadonlyMap<string, CanvasImageSource>; tweenMs: number },
+    playing: boolean,
+  ): PlaybackState | null {
+    const ui = this.#ui!;
+    if (!timeline.webViews?.size) {
+      this.#hideWebViews();
+      return null;
+    }
+    if (!this.#webOverlay) {
+      this.#loadWebOverlay();
+      return null;
+    }
+    const state = playbackStateAt(timeline, now, { maxTweenMs: options.tweenMs });
+    const layers = state ? webViewLayers(timeline, state.wireframes, now) : [];
+    if (!state || !layers.length) {
+      this.#hideWebViews();
+      return null;
+    }
+    const touches = touchesNear(timeline, now, DEFAULT_TOUCH_MS);
+    const draw = (target: CanvasRenderingContext2D, from: number, to: number) =>
+      renderState(target, state, { scale: options.scale, images: options.images, range: [from, to], touches, nowMs: now });
+    draw(ctx, 0, layers[0]!.index + 1);
+    while (this.#upperCanvases.length < layers.length) {
+      const upper = document.createElement("canvas");
+      upper.width = ui.canvas.width;
+      upper.height = ui.canvas.height;
+      ui.webLayers.append(upper);
+      this.#upperCanvases.push(upper);
+    }
+    this.#upperCanvases.forEach((upper, i) => {
+      upper.hidden = i >= layers.length;
+      if (upper.hidden) return;
+      upper.style.zIndex = String(2 * i + 2);
+      const upperCtx = upper.getContext("2d");
+      if (!upperCtx) return;
+      upperCtx.setTransform(1, 0, 0, 1, 0, 0);
+      upperCtx.clearRect(0, 0, upper.width, upper.height);
+      draw(upperCtx, layers[i]!.index + 1, layers[i + 1] ? layers[i + 1]!.index + 1 : state.wireframes.length);
+    });
+    this.#webOverlay.render({ timeMs: now, scale: this.#fitScale, layers, playing, speed: this.#rate, zIndex: (i) => 2 * i + 1 });
+    return state;
+  }
+
+  #hideWebViews(): void {
+    for (const upper of this.#upperCanvases) upper.hidden = true;
+    this.#webOverlay?.render({ timeMs: 0, scale: this.#fitScale, layers: [], playing: false, speed: this.#rate });
+  }
+
+  #loadWebOverlay(): void {
+    if (this.#webOverlayLoading || typeof document === "undefined") return;
+    this.#webOverlayLoading = true;
+    import("@otel-session-replay/web").then(
+      ({ WebViewOverlay }) => {
+        if (!this.#ui) return;
+        this.#webOverlay = new WebViewOverlay(this.#ui.webLayers);
+        this.#draw();
+      },
+      (error: unknown) => this.dispatchEvent(new CustomEvent<ReplayErrorDetail>("error", { detail: { error: error instanceof Error ? error : new Error(String(error)) } })),
+    );
   }
 
   #bufferedFraction(): number {

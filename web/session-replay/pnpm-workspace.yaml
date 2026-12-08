@@ -6,3 +6,10 @@ allowBuilds:
   '@parcel/watcher': false
   lmdb: false
   msgpackr-extract: false
+minimumReleaseAgeExclude:
+  - '@rrweb/replay@2.4.0'
+  - '@rrweb/types@2.4.0'
+  - '@rrweb/utils@2.4.0'
+  - rrdom@2.4.0
+  - rrweb-snapshot@2.4.0
+  - rrweb@2.4.0

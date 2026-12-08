@@ -1,0 +1,28 @@
+{
+  "name": "@otel-session-replay/web",
+  "version": "0.1.0",
+  "description": "Plays the pages recorded in iOS web views (session.replay.web, rrweb events) inside the session replay viewer, on its clock and at its scale.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@otel-session-replay/core": "workspace:*",
+    "@rrweb/replay": "2.4.0"
+  }
+}

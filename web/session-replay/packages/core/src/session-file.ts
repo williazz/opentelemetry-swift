@@ -5,8 +5,9 @@ export const SESSION_FILE_FORMAT = "otel-session-replay";
 export const SESSION_FILE_VERSION = 1;
 
 type KindCode = "s" | "m" | "r" | "c";
-const CODE: Record<ReplayRecord["kind"], KindCode> = { snapshot: "s", mutation: "m", resource: "r", click: "c" };
-const KIND: Record<KindCode, ReplayRecord["kind"]> = { s: "snapshot", m: "mutation", r: "resource", c: "click" };
+type WireframeKind = Exclude<ReplayRecord["kind"], "web">;
+const CODE: Record<WireframeKind, KindCode> = { snapshot: "s", mutation: "m", resource: "r", click: "c" };
+const KIND: Record<KindCode, WireframeKind> = { s: "snapshot", m: "mutation", r: "resource", c: "click" };
 
 /** One record: milliseconds after `session.startMs`, kind, body as captured, then sequence and screen when known. */
 export type SessionFileRecord = [offsetMs: number, kind: KindCode, body: unknown, sequence?: number | null, screen?: string];
@@ -22,7 +23,14 @@ export interface SessionFile {
   /** The allowlisted resource attributes of the app that recorded it, such as `service.name`. */
   resource?: Record<string, string | number | boolean>;
   records: SessionFileRecord[];
+  /**
+   * `session.replay.web` records: milliseconds after `session.startMs`, body, then sequence when known. They sit
+   * apart from `records` so viewers that predate them, which reject unknown kind codes there, still play the file.
+   */
+  web?: SessionFileWebRecord[];
 }
+
+export type SessionFileWebRecord = [offsetMs: number, body: unknown, sequence?: number | null];
 
 /** Resource attributes a session file keeps; everything else, such as user or host identifiers, is dropped. */
 export const SESSION_FILE_RESOURCE_KEYS = [
@@ -58,16 +66,21 @@ export function toSessionFile(
     if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") kept[key] = v;
   }
   const sorted = own.slice().sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0) || a.timeMs - b.timeMs);
+  const web = sorted.filter((r) => r.kind === "web");
   return {
     format: SESSION_FILE_FORMAT,
     version: SESSION_FILE_VERSION,
     session: { id: sessionId, startMs, endMs },
     ...(Object.keys(kept).length ? { resource: kept } : {}),
-    records: sorted.map((r) => {
+    ...(web.length
+      ? { web: web.map((r): SessionFileWebRecord => (r.sequence === undefined ? [Math.round(r.timeMs - startMs), r.body] : [Math.round(r.timeMs - startMs), r.body, r.sequence])) }
+      : {}),
+    records: sorted.flatMap((r) => {
+      if (r.kind === "web") return [];
       const row: SessionFileRecord = [Math.round(r.timeMs - startMs), CODE[r.kind], r.body];
       if (r.sequence !== undefined || r.screen !== undefined) row.push(r.sequence ?? null);
       if (r.screen !== undefined) row.push(r.screen);
-      return row;
+      return [row];
     }),
   };
 }
@@ -76,10 +89,14 @@ export function toSessionFile(
 export function fromSessionFile(file: SessionFile): ReplayRecord[] {
   if (file.version !== SESSION_FILE_VERSION) throw new Error(`unsupported session file version ${file.version}`);
   const { id, startMs } = file.session;
-  return file.records.map(([offset, code, body, sequence, screen]) => {
+  const records = file.records.map(([offset, code, body, sequence, screen]) => {
     const kind = KIND[code];
     if (!kind) throw new Error(`unknown record kind ${code}`);
     const timeMs = startMs + offset;
     return { kind, timeMs, sessionId: id, sequence: sequence ?? undefined, screen, body } as ReplayRecord;
   });
+  for (const [offset, body, sequence] of file.web ?? []) {
+    records.push({ kind: "web", timeMs: startMs + offset, sessionId: id, sequence: sequence ?? undefined, body } as ReplayRecord);
+  }
+  return records;
 }

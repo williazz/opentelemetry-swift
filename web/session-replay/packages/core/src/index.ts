@@ -1,6 +1,7 @@
 export type * from "./types.js";
 export { parseOtlpJson, parseOtlpProtobuf, type OtlpLogRecord } from "./otlp.js";
-export { CLICK_EVENTS, REPLAY_NAMESPACES, WIREFRAME_VERSION, listSessions, replayKind, toReplayRecords } from "./records.js";
+export { CLICK_EVENTS, REPLAY_NAMESPACES, WEB_VERSION, WIREFRAME_VERSION, listSessions, replayKind, toReplayRecords } from "./records.js";
+export { webViewInsetsAt, webViewLayers, webViewStartMs, type WebViewLayer } from "./web.js";
 export { applyMutation, buildTimeline, frameIndexAt, touchesNear } from "./timeline.js";
 export {
   DEFAULT_MAX_TWEEN_MS,
@@ -21,6 +22,7 @@ export {
   toSessionFile,
   type SessionFile,
   type SessionFileRecord,
+  type SessionFileWebRecord,
 } from "./session-file.js";
 export {
   fetchReplayData,

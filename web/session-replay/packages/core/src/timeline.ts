@@ -12,6 +12,8 @@ import type {
   Touch,
   Viewport,
   ViewportTuple,
+  WebRecord,
+  WebViewStream,
   Wireframe,
 } from "./types.js";
 
@@ -72,7 +74,7 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
   const all = [...records];
   const id = sessionId ?? all.find((r) => r.kind !== "resource")?.sessionId ?? all[0]?.sessionId ?? "";
   const own = all
-    .filter((r): r is Exclude<ReplayRecord, ClickRecord> => r.sessionId === id && r.kind !== "click")
+    .filter((r): r is Exclude<ReplayRecord, ClickRecord | WebRecord> => r.sessionId === id && r.kind !== "click" && r.kind !== "web")
     .sort(bySequenceThenTime);
   const clicks = all.filter((r): r is ClickRecord => r.sessionId === id && r.kind === "click");
   const frames: Frame[] = [];
@@ -128,7 +130,75 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
   const startMs = frames.length ? frames[0]!.timeMs : 0;
   const lastTouch = touches.length ? touches[touches.length - 1]!.timeMs : -Infinity;
   const endMs = frames.length ? Math.max(frames[frames.length - 1]!.timeMs, lastTouch) : 0;
-  return { sessionId: id, startMs, endMs, frames, touches, resources, gaps, animations, scrollOffsets, firstSeenMs };
+  const webViews = webViewStreams(all.filter((r): r is WebRecord => r.sessionId === id && r.kind === "web"));
+  return {
+    sessionId: id,
+    startMs,
+    endMs,
+    frames,
+    touches,
+    resources,
+    gaps,
+    animations,
+    scrollOffsets,
+    firstSeenMs,
+    ...(webViews.size ? { webViews } : {}),
+  };
+}
+
+/**
+ * Joins `session.replay.web` records into one event stream per web view. Records count in their own sequence, so
+ * chunks join in sequence order; a chunk run broken by a lost record is dropped whole.
+ */
+function webViewStreams(records: WebRecord[]): Map<number, WebViewStream> {
+  const streams = new Map<number, WebViewStream>();
+  const pending = new Map<number, { parts: string[]; count: number; sequence: number | undefined }>();
+  let lastSequence: number | undefined;
+  const gaps: [number, number][] = [];
+  for (const record of records.slice().sort(bySequenceThenTime)) {
+    if (record.sequence !== undefined) {
+      if (lastSequence !== undefined && record.sequence > lastSequence + 1) gaps.push([lastSequence, record.sequence]);
+      lastSequence = record.sequence;
+    }
+    const b = record.body;
+    if (typeof b.wv !== "number") continue;
+    let stream = streams.get(b.wv);
+    if (!stream) streams.set(b.wv, (stream = { id: b.wv, events: [], insets: [], gaps: [] }));
+    if (Array.isArray(b.in) && b.in.length === 4) stream.insets.push([record.timeMs, b.in[0], b.in[1], b.in[2], b.in[3]]);
+    let events: unknown = b.ev;
+    if (b.ck) {
+      const [index, count] = b.ck;
+      const run = pending.get(b.wv);
+      const follows = run && index === run.parts.length && count === run.count &&
+        (record.sequence === undefined || run.sequence === undefined || record.sequence === run.sequence + 1);
+      if (index === 0) pending.set(b.wv, { parts: [b.ep ?? ""], count, sequence: record.sequence });
+      else if (follows) {
+        run.parts.push(b.ep ?? "");
+        run.sequence = record.sequence;
+      } else {
+        pending.delete(b.wv);
+        continue;
+      }
+      const current = pending.get(b.wv)!;
+      if (current.parts.length < count) continue;
+      pending.delete(b.wv);
+      try {
+        events = JSON.parse(current.parts.join(""));
+      } catch {
+        continue;
+      }
+    }
+    if (!Array.isArray(events)) continue;
+    for (const event of events) {
+      if (event && typeof event === "object" && typeof event.type === "number" && typeof event.timestamp === "number") stream.events.push(event);
+    }
+  }
+  for (const stream of streams.values()) {
+    stream.events.sort((a, b) => a.timestamp - b.timestamp);
+    stream.insets.sort((a, b) => a[0] - b[0]);
+    stream.gaps = gaps;
+  }
+  return streams;
 }
 
 const CLICK_MATCH_MS = 150;
