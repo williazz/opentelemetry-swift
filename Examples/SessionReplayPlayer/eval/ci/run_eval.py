@@ -453,7 +453,7 @@ def main() -> None:
     p.add_argument("--n", type=int, default=2, help="runs per app (2 keeps all apps inside a 6 h nightly on 8 CPUs)")
     p.add_argument("--baseline", type=Path, default=CI_DIR / "baseline.json")
     p.add_argument("--write-baseline", type=Path)
-    p.add_argument("--sessions", type=int, default=6, help="Revyl simulator sessions at once (3 per app)")
+    p.add_argument("--sessions", type=int, default=6, help="Revyl simulator sessions at once (up to 3 per app)")
     p.add_argument("--builds", type=int, default=8, help="cloud builds at once")
     p.add_argument("--score-workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     p.add_argument("--v1-bin", type=Path, default=Path(os.environ.get("V1_BIN", "")))
@@ -487,7 +487,7 @@ def main() -> None:
 
     runs_root = out / "runs"
     with Receiver(out / "receiver") as receiver:
-        tours = parallel(lambda slug: tour_app(slug, builds[slug], a.n, receiver, runs_root, stamp, state), built, max(1, a.sessions // 3))
+        tours = parallel(lambda slug: tour_app(slug, builds[slug], a.n, receiver, runs_root, stamp, state), built, max(1, a.sessions // min(a.n, 3)))
     for slug, result in tours.items():
         if isinstance(result, Exception) or not result:
             failed[slug] = f"tour: {result or 'no usable run'}"

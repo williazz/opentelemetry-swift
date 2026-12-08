@@ -45,7 +45,8 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
     range. On 8 CPUs, every app at n = 2 takes about 4 h, mostly scoring (about 20 CPU-minutes per run);
     n = 3 takes about 5 h.
 - `--sessions`, `--builds`, `--score-workers` Optional
-  - : Revyl simulator sessions at once (6, which is 3 per app), cloud builds at once (8), and runs
+  - : Revyl simulator sessions at once (6: an app tours up to 3 runs at once, so 3 apps tour together
+    at n = 2), cloud builds at once (8), and runs
     scored at once (half the CPUs). Each run’s scoring takes about 20 CPU-minutes and about 1 GB of
     cache, which is deleted afterwards.
 - `--write-baseline` Optional
