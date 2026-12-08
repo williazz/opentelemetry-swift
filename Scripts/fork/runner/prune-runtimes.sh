@@ -12,6 +12,10 @@ xcrun simctl runtime list -j | jq -r --arg pin "$pin" '
   | [.identifier, .platformIdentifier, .version, .build] | @tsv' |
 while IFS=$'\t' read -r id platform version build; do
   echo "deleting ${platform##*.} $version ($build)"
-  xcrun simctl runtime delete "$id"
+  # A runtime installed as a MobileAsset can fail with "did not reclaim its MobileAsset";
+  # Apple's fix is to re-register it and delete it again.
+  xcrun simctl runtime delete "$id" 2>/dev/null ||
+    { xcrun simctl runtime scan-and-mount >/dev/null 2>&1; xcrun simctl runtime delete "$id"; } ||
+    echo "could not delete ${platform##*.} $version ($build)"
 done
 df -g /System/Volumes/Data | awk 'NR == 2 { print $4 " GB free" }'
