@@ -109,7 +109,7 @@ def zim_files(zim: Path) -> Iterator[tuple[str, bytes, str]]:
 
 
 def download(url: str, into: Path) -> Path:
-    target = into / Path(url.split("?")[0]).name
+    target = into / (Path(url.split("?")[0]).name or "archive.zim")
     request = urllib.request.Request(url, headers={"User-Agent": "otel-session-replay-eval"})
     with urllib.request.urlopen(request, timeout=600) as response, target.open("wb") as out:
         shutil.copyfileobj(response, out)
