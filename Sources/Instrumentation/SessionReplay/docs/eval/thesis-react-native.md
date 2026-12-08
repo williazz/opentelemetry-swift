@@ -439,3 +439,13 @@ report the result and don't merge.
 charts, so their svg screens should improve by about −0.2 to −1 pp and the pooled median by about
 −0.1 pp. Screens without svg should differ by about 0. Paths add bytes, so bytes per minute should
 rise on the measured apps. The benchmark's fixture has no svg views, so its ratio should be about 1.
+
+**Amendment to the arms, before any measured run.** The probe showed Leather's svg icons sent in
+their dark-mode colour (`f9f9f8`) on a light screen: react-native-svg resolves dynamic colours with
+the canvas's traits while drawing, and the capture read them with the current traits. 34a07540
+resolves them inside the canvas's trait collection. **after7** is therefore 34a07540 with the trace
+commit (ae79bddb), and the benchmark guard alternates 34aca253 and 34a07540. The benchmark run
+against d3a4e837 is superseded and not read. Leather's QR code is one path of more than
+`ReplayPath.maximumElements` elements, so it is still not sent; that limit is unchanged. A new
+probe of the after7 builds is viewed under the same rule.
+
