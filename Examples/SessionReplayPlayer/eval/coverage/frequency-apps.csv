@@ -1,7 +1,7 @@
 app,repo,sha,swift_files,objc_files,files_importing_uikit,files_importing_swiftui,uikit_capable,swiftui_capable,architecture
 NetNewsWire,Ranchero-Software/NetNewsWire,3fb693a3c18a79b68443fbf1c26434513b708276,510,21,82,43,1,1,UIKit app; macOS target excluded
-Firefox,mozilla-mobile/firefox-ios,cd02c3085eba9160fa1e3257e43fa293d3170141,1803,11,511,141,1,1,"UIKit app with SwiftUI islands; Focus, sample apps and Rust bindings excluded"
-Swiftfin,jellyfin/Swiftfin,0436e4204adf6b4a8fe16cf8b8f248d223f3815f,844,0,45,477,1,1,SwiftUI app; tvOS target excluded
+Firefox,mozilla-mobile/firefox-ios,a8ffdb57fd2b24e74cd878e18036bed7b5c59914,1803,11,511,141,1,1,"UIKit app with SwiftUI islands; Focus, sample apps and Rust bindings excluded"
+Swiftfin,jellyfin/Swiftfin,4325eb5ed0a105c260dfce61f71ac7cb7210c4d2,844,0,45,477,1,1,SwiftUI app; tvOS target excluded
 OrganicMaps,organicmaps/organicmaps,389c466cf6c90d229cf2256b011a822fe6f36cee,375,417,55,8,1,0,UIKit + Objective-C++ over a C++ core; iphone/ only
 PocketCasts,Automattic/pocket-casts-ios,6f48b35aa3df2dbc91dfddd1a3fb253faa510f4b,1428,10,525,470,1,1,UIKit app migrating to SwiftUI; TV and Watch apps excluded
 BlueWallet,BlueWallet/BlueWallet,eb327668973502a4ea62ba3a46536701d63b202c,50,7,6,14,0,1,"React Native; ios/ native code only (widgets, extensions)"
@@ -9,4 +9,5 @@ Voyager,aeharding/voyager,b929b36cbe8b8a5c5d009a1167ae8b66674cc8bb,4,0,3,0,0,0,C
 Kickstarter,kickstarter/ios-oss,e5011d65d646e820a4993b898bfed9337c3a69df,1059,0,414,92,1,1,UIKit app with SwiftUI screens; Apollo codegen excluded
 Wikipedia,wikimedia/wikipedia-ios,1fd831baac9761c49a4466c2ba562b654512f97c,1324,244,358,269,1,1,UIKit + Objective-C app with SwiftUI components
 IceCubes,Dimillian/IceCubesApp,98098b9c4b5928f89f338203193c2bf40ab7f38c,395,0,22,266,1,1,SwiftUI app
-HackerNewsDemo,williazz/opentelemetry-swift,42997340b6a64b3971eb7a8b285103448a6ba5ef,10,0,5,6,0,0,replay eval demo app in this fork
+VLC,videolan/vlc-ios,d188ed705fdfdae9727196eaec29bde228047d1e,248,421,187,37,1,1,UIKit app in Objective-C and Swift; REVL-49673 eval app replacing Kickstarter
+HackerNewsDemo,williazz/opentelemetry-swift,6e12f71041b1083e62bc173a208f32e9383083e0,10,0,5,6,0,0,replay eval demo app in this fork

@@ -74,6 +74,8 @@ APPS: tuple[App, ...] = (
     App("Wikipedia", "wikimedia/wikipedia-ios", "wikipedia-ios", exclude=("Third Party Code", "Third Party", "Command Line Tools"),
         note="UIKit + Objective-C app with SwiftUI components"),
     App("IceCubes", "Dimillian/IceCubesApp", "IceCubesApp", note="SwiftUI app"),
+    App("VLC", "videolan/vlc-ios", "vlc-ios", roots=("Sources", "SharedSources", "VLC-iOS-Siri"),
+        note="UIKit app in Objective-C and Swift; REVL-49673 eval app replacing Kickstarter"),
     App("HackerNewsDemo", "williazz/opentelemetry-swift", "<fork>/Examples/HackerNewsDemo",
         note="replay eval demo app in this fork"),
 )
