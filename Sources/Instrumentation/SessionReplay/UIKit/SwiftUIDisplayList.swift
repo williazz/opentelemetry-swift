@@ -192,7 +192,22 @@
         if progressed, CACurrentMediaTime() >= deadline { return false }
         read.lists[read.lists.count - 1].next += 1
         read.remainingItems -= 1
-        visit(list.items[list.next], in: list, read: read)
+        let itemStart = CACurrentMediaTime()
+        let item = list.items[list.next]
+        visit(item, in: list, read: read)
+        let itemMs = (CACurrentMediaTime() - itemStart) * 1000
+        if itemMs > 2, let trace = ReplayTrace.shared {
+          let payload = child(item, "value").flatMap { Mirror(reflecting: $0).children.first }
+          var detail = payload?.label ?? "?"
+          if let payload, payload.label == "content", let content = child(payload.value, "value"),
+             let kind = Mirror(reflecting: content).children.first {
+            detail += "/\(kind.label ?? "?")/\(String(describing: type(of: Mirror(reflecting: kind.value).children.first?.value ?? 0)).prefix(60))"
+          } else if let payload, payload.label == "effect", let effect = Mirror(reflecting: payload.value).children.first,
+                    let kind = Mirror(reflecting: effect.value).children.first {
+            detail += "/\(kind.label ?? "?")"
+          }
+          trace.note("dlSlow", itemMs, 0, detail)
+        }
         progressed = true
       }
       return true
