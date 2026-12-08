@@ -23,6 +23,8 @@ the same times with the v1 viewer's renderAt, and scores each region:
   grey difference over 3 levels), for animated components.
 - text_recall (--ocr): share of recording OCR words (3+ characters, confidence 50+) the replay
   crop also shows, fuzzy-matched at 0.8, on the middle sample.
+- invalid: replay records in the state that are not valid JSON (a non-finite frame written as
+  `inf`); every viewer drops them.
 - plaintext, masked, images: replay text wireframes in the region carrying plain text `t.v`,
   masked text `t.m`, and image wireframes with content, for the masking check.
 
@@ -59,7 +61,7 @@ BACKGROUND_FACTOR = 4.0
 COLUMNS = ["run_id", "arm", "masking", "images", "screen", "family", "state", "si", "region", "component", "n",
            "x", "y", "w", "h", "pixel_diff", "present", "placeholder_share", "wf_kinds", "ink_ratio", "pos_err_pt",
            "size_ratio", "fg_iou", "color_de", "ssim", "motion_rec", "motion_replay", "text_recall", "rec_words",
-           "replay_words", "plaintext", "masked", "images"]
+           "replay_words", "plaintext", "masked", "images", "invalid"]
 
 
 def otlp_records(path: Path):
@@ -73,6 +75,7 @@ def otlp_records(path: Path):
                     attrs = {a["key"]: next(iter(a.get("value", {}).values()), None) for a in rec.get("attributes", [])}
                     name = rec.get("eventName") or attrs.get("event.name")
                     body = rec.get("body", {}).get("stringValue")
+                    attrs["_time_ms"] = int(rec.get("timeUnixNano", 0)) // 1_000_000
                     yield name, attrs, body
 
 
@@ -212,12 +215,17 @@ def score(run_dir: Path, v1_bin: Path, ocr: bool) -> dict[str, Any]:
     cache = out / "cache"
     (cache / "video").mkdir(parents=True, exist_ok=True)
     (cache / "ocr").mkdir(parents=True, exist_ok=True)
-    events, touches, session_id, vp = [], [], None, None
+    events, touches, session_id, vp, invalid = [], [], None, None, []
     for name, attrs, body in otlp_records(run_dir / "logs.jsonl"):
         if name == "coverage.component" and body:
             events.append(json.loads(body))
         elif name in ("session.replay.snapshot", "session.replay.mutation") and body:
-            payload = json.loads(body)
+            try:
+                payload = json.loads(body)
+            except json.JSONDecodeError:
+                at = body.find("inf")
+                invalid.append({"event": name, "time_ms": attrs["_time_ms"], "near": body[max(0, at - 80):at + 40]})
+                continue
             session_id = attrs.get("session.id") or session_id
             touches += [t[0] for t in payload.get("tch", []) if t[1] == 0]
             if payload.get("vp"):
@@ -263,6 +271,12 @@ def score(run_dir: Path, v1_bin: Path, ocr: bool) -> dict[str, Any]:
     wf_at = {round(f["atMs"]): f for f in json.loads(wf_path.read_text())["frames"]}
     video = read_frames_at(run_dir / "recording.mp4", [t - base + lag for t in all_times], (vp_w, vp_h))
     video_at = dict(zip(all_times, video))
+
+    def invalid_in(e):
+        later = [x["ts"] for x in enters if x["ts"] > e["ts"]]
+        start = max([x["ts"] for x in enters if x["ts"] <= e["ts"]], default=e["ts"])
+        end = later[0] if later else float("inf")
+        return sum(1 for r in invalid if start <= r["time_ms"] < end)
 
     rows = []
     for e, times in states:
@@ -324,6 +338,7 @@ def score(run_dir: Path, v1_bin: Path, ocr: bool) -> dict[str, Any]:
                    "present": wf["present"], "placeholder_share": wf["placeholder_share"], "wf_kinds": wf["wf_kinds"]}
             row["plaintext"], row["masked"] = wf["plaintext"], wf["masked"]
             row["images"] = wf["images"]
+            row["invalid"] = invalid_in(e)
             if ocr:
                 k = len(rec_crops) // 2
                 rw = ocr_words(rec_crops[k], cache / "ocr")
@@ -338,7 +353,8 @@ def score(run_dir: Path, v1_bin: Path, ocr: bool) -> dict[str, Any]:
             w.writerow({k: row.get(k) for k in COLUMNS})
     summary = {"run_id": run.get("run_id"), "session_id": session_id, "touches": len(downs),
                "touch_matched": touch.matched, "actions": touch.actions,
-               "video_start_epoch_ms": base, "latency_ms": lag, "states": len(states), "rows": len(rows)}
+               "video_start_epoch_ms": base, "latency_ms": lag, "states": len(states), "rows": len(rows),
+               "invalid_records": invalid}
     (out / "coverage-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     return summary
 

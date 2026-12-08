@@ -18,3 +18,5 @@ DeviceActivityReport,needs-account-or-hardware,Family Controls entitlement and S
 DevicePicker,needs-account-or-hardware,DeviceDiscoveryUI needs its entitlement and a nearby networked device
 FamilyActivityPicker,needs-account-or-hardware,Family Controls entitlement and authorization
 SubscriptionView,structural,subscribes a view to a Combine publisher; draws nothing
+Chart3D,simulator-crash,Crashes the iOS 27.2 simulator (SimMetalHost segfault); the screen is compiled for devices only and not scored on Revyl simulators
+SurfacePlot,simulator-crash,Chart3D content; same simulator crash
