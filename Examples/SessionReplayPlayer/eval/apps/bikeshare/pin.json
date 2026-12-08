@@ -1,0 +1,10 @@
+{
+ "repo": "https://github.com/joreilly/BikeShare.git",
+ "tag": null,
+ "commit": "4d3dc57b573944a38efb2200a6033f0b7283b64a",
+ "architecture": "Kotlin Multiplatform with native UI: shared Kotlin (Ktor, Room, kotlin-inject) compiled by Kotlin/Native and exposed to Swift by Swift Export (module Common); the iOS UI is SwiftUI (NavigationStack, LazyVStack, TabView, MapKit Map) in a UIHostingController from a UIKit scene delegate",
+ "app_store_url": "https://apps.apple.com/us/app/bikesharelive/id1620668764",
+ "license": {"spdx": "Apache-2.0", "url": "https://github.com/joreilly/BikeShare/blob/4d3dc57b573944a38efb2200a6033f0b7283b64a/LICENSE"},
+ "sdk_revision": "6d1f1fa0633eaef43f3028fb21e7f82ddab6d9cc",
+ "sdk_base": "750fb13b8eafa603757dd5ded6641862f3623dd0"
+}

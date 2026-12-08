@@ -1,0 +1,166 @@
+{
+  "name": "bikeshare-v1",
+  "flush_wait": 8,
+  "description": "BikeShareLive tour on an iPhone 18 Pro Max (440 x 956 pt), about 85 s: scroll the country list and back to the top, search Ireland, open Dublin's dublinbikes stations, scroll them, the Map tab and back, Cork's stations, then back out to the search.",
+  "steps": [
+    {
+      "name": "launch",
+      "action": "wait",
+      "screen": "countries",
+      "wait": 12
+    },
+    {
+      "name": "scroll countries",
+      "action": "swipe",
+      "x": 220,
+      "y": 650,
+      "direction": "up",
+      "duration": 500,
+      "screen": "countries",
+      "wait": 2
+    },
+    {
+      "name": "scroll countries more",
+      "action": "swipe",
+      "x": 220,
+      "y": 650,
+      "direction": "up",
+      "duration": 500,
+      "screen": "countries",
+      "wait": 2
+    },
+    {
+      "name": "scroll countries back",
+      "action": "swipe",
+      "x": 220,
+      "y": 300,
+      "direction": "down",
+      "duration": 400,
+      "screen": "countries",
+      "wait": 1
+    },
+    {
+      "name": "scroll countries to top",
+      "action": "swipe",
+      "x": 220,
+      "y": 300,
+      "direction": "down",
+      "duration": 400,
+      "screen": "countries",
+      "wait": 1
+    },
+    {
+      "name": "scroll countries to top again",
+      "action": "swipe",
+      "x": 220,
+      "y": 300,
+      "direction": "down",
+      "duration": 400,
+      "screen": "countries",
+      "wait": 2
+    },
+    {
+      "name": "search Ireland",
+      "action": "type",
+      "x": 220,
+      "y": 903,
+      "text": "Ireland",
+      "screen": "search",
+      "wait": 3
+    },
+    {
+      "name": "open Ireland",
+      "action": "tap",
+      "x": 200,
+      "y": 102,
+      "screen": "networks",
+      "wait": 3
+    },
+    {
+      "name": "open Dublin",
+      "action": "tap",
+      "x": 200,
+      "y": 243,
+      "screen": "stations",
+      "wait": 3
+    },
+    {
+      "name": "scroll stations",
+      "action": "swipe",
+      "x": 220,
+      "y": 650,
+      "direction": "up",
+      "duration": 500,
+      "screen": "stations",
+      "wait": 2
+    },
+    {
+      "name": "scroll stations more",
+      "action": "swipe",
+      "x": 220,
+      "y": 650,
+      "direction": "up",
+      "duration": 500,
+      "screen": "stations",
+      "wait": 2
+    },
+    {
+      "name": "map tab",
+      "action": "tap",
+      "x": 262,
+      "y": 903,
+      "screen": "map",
+      "wait": 5
+    },
+    {
+      "name": "list tab",
+      "action": "tap",
+      "x": 177,
+      "y": 903,
+      "screen": "stations",
+      "wait": 3
+    },
+    {
+      "name": "back to networks",
+      "action": "tap",
+      "x": 42,
+      "y": 84,
+      "screen": "networks",
+      "wait": 3
+    },
+    {
+      "name": "open Cork",
+      "action": "tap",
+      "x": 200,
+      "y": 161,
+      "screen": "cork",
+      "wait": 3
+    },
+    {
+      "name": "scroll Cork",
+      "action": "swipe",
+      "x": 220,
+      "y": 650,
+      "direction": "up",
+      "duration": 500,
+      "screen": "cork",
+      "wait": 2
+    },
+    {
+      "name": "back to networks again",
+      "action": "tap",
+      "x": 42,
+      "y": 84,
+      "screen": "networks",
+      "wait": 3
+    },
+    {
+      "name": "back to search",
+      "action": "tap",
+      "x": 42,
+      "y": 84,
+      "screen": "search",
+      "wait": 3
+    }
+  ]
+}

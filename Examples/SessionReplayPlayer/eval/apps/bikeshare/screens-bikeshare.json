@@ -1,0 +1,377 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are BikeShareLive's SwiftUI text (ios/BikeShare/BikeShare/ContentView.swift at 4d3dc57b) and CityBikes data read from the screen on an iPhone 18 Pro Max: the country list (live, but country names and their order are stable), Ireland's five networks, and the station names of dublinbikes and Cork's TFI Bikes, which are sorted by name and stable; the bike and slot counts are live and are not anchors. The map screen is anchored on Apple Maps tile labels and the Maps/Legal attribution, which the replay cannot draw. The search screen shows only the Ireland row over the keyboard. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "countries": {
+   "priority": 2,
+   "min_score": 4,
+   "screen_names": [
+    "UIHostingController<ContentView>"
+   ],
+   "anchors": [
+    [
+     "BikeShareLive",
+     3
+    ],
+    [
+     "Argentina",
+     1
+    ],
+    [
+     "Austria",
+     1
+    ],
+    [
+     "Belgium",
+     1
+    ],
+    [
+     "Bosnia",
+     1
+    ],
+    [
+     "Herzegovina",
+     1
+    ],
+    [
+     "Brazil",
+     1
+    ],
+    [
+     "Canada",
+     1
+    ],
+    [
+     "Chile",
+     1
+    ],
+    [
+     "China mainland",
+     1
+    ],
+    [
+     "Colombia",
+     1
+    ],
+    [
+     "Costa Rica",
+     1
+    ],
+    [
+     "Croatia",
+     1
+    ],
+    [
+     "Cyprus",
+     1
+    ],
+    [
+     "Czechia",
+     1
+    ],
+    [
+     "Ecuador",
+     1
+    ],
+    [
+     "Finland",
+     1
+    ],
+    [
+     "France",
+     1
+    ],
+    [
+     "Georgia",
+     1
+    ],
+    [
+     "Germany",
+     1
+    ],
+    [
+     "Greece",
+     1
+    ],
+    [
+     "Hungary",
+     1
+    ],
+    [
+     "India",
+     1
+    ],
+    [
+     "Israel",
+     1
+    ],
+    [
+     "Italy",
+     1
+    ],
+    [
+     "Japan",
+     1
+    ],
+    [
+     "Kazakhstan",
+     1
+    ],
+    [
+     "Kosovo",
+     1
+    ],
+    [
+     "Latvia",
+     1
+    ]
+   ]
+  },
+  "search": {
+   "priority": 1,
+   "min_score": 2,
+   "screen_names": [
+    "UIHostingController<ContentView>"
+   ],
+   "anchors": [
+    [
+     "Ireland",
+     2
+    ]
+   ]
+  },
+  "networks": {
+   "priority": 3,
+   "min_score": 4,
+   "screen_names": [
+    "UIHostingController<ContentView>"
+   ],
+   "anchors": [
+    [
+     "Cork",
+     1
+    ],
+    [
+     "Dublin",
+     1
+    ],
+    [
+     "Galway",
+     2
+    ],
+    [
+     "Limerick",
+     2
+    ],
+    [
+     "Waterford",
+     2
+    ],
+    [
+     "TFI Bikes",
+     2
+    ]
+   ]
+  },
+  "stations": {
+   "priority": 3,
+   "min_score": 4,
+   "screen_names": [
+    "UIHostingController<ContentView>"
+   ],
+   "anchors": [
+    [
+     "dublinbikes",
+     2
+    ],
+    [
+     "Available Bikes",
+     1
+    ],
+    [
+     "Empty Slots",
+     1
+    ],
+    [
+     "AVONDALE ROAD",
+     1
+    ],
+    [
+     "BARROW STREET",
+     1
+    ],
+    [
+     "BENSON STREET",
+     1
+    ],
+    [
+     "BLACKHALL PLACE",
+     1
+    ],
+    [
+     "BLESSINGTON STREET",
+     1
+    ],
+    [
+     "BOLTON STREET",
+     1
+    ],
+    [
+     "BROADSTONE",
+     1
+    ],
+    [
+     "BROOKFIELD ROAD",
+     1
+    ],
+    [
+     "BUCKINGHAM STREET LOWER",
+     1
+    ],
+    [
+     "CATHAL BRUGHA STREET",
+     1
+    ],
+    [
+     "CHARLEMONT PLACE",
+     1
+    ],
+    [
+     "CHARLEVILLE ROAD",
+     1
+    ],
+    [
+     "CHRISTCHURCH PLACE",
+     1
+    ],
+    [
+     "CITY QUAY",
+     1
+    ],
+    [
+     "CLARENDON ROW",
+     1
+    ],
+    [
+     "CLONMEL STREET",
+     1
+    ],
+    [
+     "COLLINS BARRACKS MUSEUM",
+     1
+    ],
+    [
+     "CONVENTION CENTRE",
+     1
+    ],
+    [
+     "CUSTOM HOUSE",
+     1
+    ]
+   ]
+  },
+  "cork": {
+   "priority": 3,
+   "min_score": 4,
+   "screen_names": [
+    "UIHostingController<ContentView>"
+   ],
+   "anchors": [
+    [
+     "Available Bikes",
+     1
+    ],
+    [
+     "Empty Slots",
+     1
+    ],
+    [
+     "Bandfield",
+     1
+    ],
+    [
+     "Bishop",
+     1
+    ],
+    [
+     "Brian Boru Bridge",
+     1
+    ],
+    [
+     "Bus Station",
+     1
+    ],
+    [
+     "Camden Quay",
+     1
+    ],
+    [
+     "College View",
+     1
+    ],
+    [
+     "Cork City Hall",
+     1
+    ],
+    [
+     "Cork School of Music",
+     1
+    ],
+    [
+     "Corn Market",
+     1
+    ],
+    [
+     "County Hall",
+     1
+    ]
+   ]
+  },
+  "map": {
+   "priority": 4,
+   "min_score": 4,
+   "screen_names": [
+    "UIHostingController<ContentView>"
+   ],
+   "anchors": [
+    [
+     "Drumcondra",
+     2
+    ],
+    [
+     "Croke Park",
+     2
+    ],
+    [
+     "Connolly Station",
+     2
+    ],
+    [
+     "Botanic Gardens",
+     1
+    ],
+    [
+     "Northside",
+     1
+    ],
+    [
+     "Maps",
+     1
+    ],
+    [
+     "Legal",
+     1
+    ],
+    [
+     "Trinity College",
+     1
+    ],
+    [
+     "Royal Canal",
+     1
+    ]
+   ]
+  }
+ }
+}

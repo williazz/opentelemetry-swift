@@ -1,0 +1,26 @@
+# Build profile for .revyl/config.yaml in the BikeShare checkout made by apply.sh (.revyl/ is never
+# committed there). Set app_id to your Revyl app ("otel-replay-bikeshare"), then:
+#   revyl build --build-profile replay --platform ios --json
+# project.id is any UUID of your own (revyl init generates one).
+# The app target's first build phase runs Gradle (./gradlew :ios-export:embedSwiftExportForXcode),
+# which compiles the shared Kotlin code with Kotlin/Native and Swift Export, so the runner needs a
+# JDK: setup_commands installs Temurin 17 (the app's CI uses JDK 17) into $HOME/jdk17 unless one
+# is there, and the build command exports JAVA_HOME for xcodebuild's script phase. Gradle and
+# Kotlin/Native download their toolchains and dependencies on the first build.
+project:
+    id: <revyl-project-id>
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - test -x "$HOME/jdk17/Contents/Home/bin/java" || (mkdir -p "$HOME/jdk17" && curl -fsSL --retry 5 "https://api.adoptium.net/v3/binary/latest/17/ga/mac/$(uname -m | sed 's/arm64/aarch64/;s/x86_64/x64/')/jdk/hotspot/normal/eclipse" | tar -xz -C "$HOME/jdk17" --strip-components 1)
+                    - JAVA_HOME="$HOME/jdk17/Contents/Home" "$HOME/jdk17/Contents/Home/bin/java" -version
+                build_commands:
+                    - export JAVA_HOME="$HOME/jdk17/Contents/Home" && xcodebuild -project ios/BikeShare/BikeShare.xcodeproj -scheme BikeShare -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build/dd -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
+                    - cat ios/BikeShare/BikeShare.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: build/dd/Build/Products/Release-iphonesimulator/BikeShare.app
