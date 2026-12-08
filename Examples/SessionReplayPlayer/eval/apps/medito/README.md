@@ -32,17 +32,17 @@ flowchart LR
     `OTEL_SERVICE_NAME`, `SESSION_REPLAY`, `SESSION_REPLAY_TEXT_MASKING`, `SESSION_REPLAY_IMAGES`
     and `SESSION_REPLAY_TOUCHES` from the environment, then launch-argument `UserDefaults`.
 - `build.patch`
-  - : What a build without Medito's secrets needs. It adds `ios/ReplayEval/GoogleService-Info.plist`,
-    a placeholder that setup copies to `ios/Runner/`; the app calls `FirebaseApp.configure()` natively
-    and the real file is a CI secret. It turns off Firebase and Facebook auto-collection in
+  - : What a build without Medito's secrets needs. It turns off Firebase and Facebook auto-collection in
     `Info.plist`. It drops the Apple Watch companion from the Runner build (its embed phase, its
     target dependency and `INFOPLIST_KEY_WKCompanionAppBundleIdentifier`), because with a companion
     Flutter refuses a simulator build without a booted-simulator id (`-d`), which the build runners
     lack.
 - `apply.sh <app-dir> [<sdk-revision>]`
   - : Fetches the pinned commit into `<app-dir>`, resets it, applies both patches, sets the SDK
-    revision (default `pin.json`'s), deletes `ios/Flutter/Dart-Defines.xcconfig` and copies
-    `revylignore` to `.revylignore`. Rerunning it is safe; it keeps `.revyl/`.
+    revision (default `pin.json`'s), deletes `ios/Flutter/Dart-Defines.xcconfig`, copies
+    `revylignore` to `.revylignore` and writes a placeholder `ios/ReplayEval/GoogleService-Info.plist`
+    (the app calls `FirebaseApp.configure()` natively and the real file is a CI secret), which setup
+    copies to `ios/Runner/`. Rerunning it is safe; it keeps `.revyl/`.
 - `revylignore`
   - : Store art, docs, Android, widgetbook, fastlane and Maestro flows, left out of the source upload.
 - `revyl.yaml`
