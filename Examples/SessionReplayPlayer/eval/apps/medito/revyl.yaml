@@ -5,7 +5,7 @@
 # Revyl's images ship an older Flutter in ~/flutter, so setup installs the version the app pins (.fvmrc) in
 # ~/flutter-3.50.0 and caches
 # it, then generates what the app gitignores: the pigeon and build_runner Dart sources and the
-# placeholder GoogleService-Info.plist from build.patch. Flutter builds the simulator only in debug
+# placeholder GoogleService-Info.plist from apply.sh. Flutter builds the simulator only in debug
 # mode, against the app's own mock data (.mock.json: MOCK_MODE=true, no backend, no keys). build.patch
 # drops the Watch companion from the build: with it, Flutter needs a booted-simulator id (-d) the
 # build runners lack. FLUTTER_XCODE_* become xcodebuild settings: ad hoc signing for the keychain.
