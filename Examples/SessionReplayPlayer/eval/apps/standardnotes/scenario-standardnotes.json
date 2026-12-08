@@ -1,0 +1,33 @@
+{
+ "name": "standardnotes-v1",
+ "flush_wait": 8,
+ "steps": [
+  {"name": "account sheet on first launch", "action": "wait", "screen": "account-sheet", "wait": 12},
+  {"name": "dismiss account sheet", "action": "tap", "x": 406, "y": 440, "screen": "notes-list", "wait": 2},
+  {"name": "dismiss language tip", "action": "tap", "x": 85, "y": 578, "screen": "notes-list", "wait": 2},
+  {"name": "new note", "action": "tap", "x": 385, "y": 884, "screen": "editor", "wait": 3},
+  {"name": "type grocery body", "action": "type", "x": 220, "y": 170, "text": "Grocery list: milk, eggs, bread, coffee beans and oranges.", "screen": "editor", "wait": 2},
+  {"name": "type grocery title", "action": "type", "x": 190, "y": 97, "text": "Groceries", "screen": "editor", "wait": 2},
+  {"name": "back to notes", "action": "tap", "x": 34, "y": 97, "screen": "notes-list", "wait": 2},
+  {"name": "second new note", "action": "tap", "x": 385, "y": 884, "screen": "editor", "wait": 3},
+  {"name": "type journal body", "action": "type", "x": 220, "y": 170, "text": "Day 1: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 2: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 3: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 4: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 5: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 6: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 7: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 8: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 9: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 10: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 11: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 12: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 13: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 14: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 15: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 16: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 17: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 18: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 19: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 20: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 21: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 22: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 23: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 24: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 25: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 26: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 27: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 28: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 29: walked to the harbor, read two chapters and wrote three pages of the travel journal.\nDay 30: walked to the harbor, read two chapters and wrote three pages of the travel journal.", "screen": "editor", "wait": 2},
+  {"name": "type journal title", "action": "type", "x": 190, "y": 97, "text": "Travel journal", "screen": "editor", "wait": 2},
+  {"name": "dismiss keyboard", "action": "tap", "x": 406, "y": 607, "screen": "note-journal", "wait": 2},
+  {"name": "scroll journal to top", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "note-journal", "wait": 2},
+  {"name": "scroll journal down", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "note-journal", "wait": 2},
+  {"name": "back to notes again", "action": "tap", "x": 34, "y": 97, "screen": "notes-list", "wait": 2},
+  {"name": "open navigation panel", "action": "tap", "x": 33, "y": 97, "screen": "navigation", "wait": 2},
+  {"name": "quick settings", "action": "tap", "x": 405, "y": 902, "screen": "quick-settings", "wait": 2},
+  {"name": "dark theme", "action": "tap", "x": 75, "y": 646, "screen": "quick-settings", "wait": 2},
+  {"name": "close quick settings", "action": "tap", "x": 406, "y": 461, "screen": "navigation", "wait": 2},
+  {"name": "preferences", "action": "tap", "x": 356, "y": 902, "screen": "prefs-account", "wait": 3},
+  {"name": "preference pane menu", "action": "tap", "x": 220, "y": 128, "screen": "prefs-menu", "wait": 2},
+  {"name": "appearance pane", "action": "tap", "x": 102, "y": 350, "screen": "prefs-appearance", "wait": 2},
+  {"name": "scroll appearance", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "prefs-appearance", "wait": 2},
+  {"name": "close preferences", "action": "tap", "x": 47, "y": 77, "screen": "navigation", "wait": 2},
+  {"name": "notes view", "action": "tap", "x": 64, "y": 177, "screen": "notes-list", "wait": 2},
+  {"name": "search harbor", "action": "type", "x": 200, "y": 144, "text": "harbor", "screen": "search", "wait": 2},
+  {"name": "open search result", "action": "tap", "x": 200, "y": 390, "screen": "note-journal", "wait": 3},
+  {"name": "scroll result", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "note-journal", "wait": 2}
+ ]
+}

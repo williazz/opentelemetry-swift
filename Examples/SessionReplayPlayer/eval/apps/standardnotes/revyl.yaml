@@ -1,0 +1,31 @@
+# Build profile for the Standard Notes checkout's .revyl/config.yaml (made at the repository root by
+# `revyl init -y --force`, since the app lives in packages/mobile; .revyl/ is never committed).
+# Replace that file's `build:` block with this one, keep its project.id, set app_id to the Revyl app
+# ("otel-replay-standardnotes"), then:
+#   revyl build --build-profile replay --platform ios --json
+# The notes UI is the web app (packages/web) loaded from the app bundle's Web.bundle, so the runner
+# builds it and its workspace dependencies (`build:web`) and copies its dist into
+# packages/mobile/html/Web.bundle (`bundle:web`) before `pod install`. Release bundles the React
+# Native JavaScript into the app, so no Metro is needed. The app has no SceneDelegate, so the image
+# stays on Xcode 26. React Native 0.78's fmt 11.0.2 pod fails under Xcode 26.6's clang ("call to
+# consteval function ... is not a constant expression"), so after `pod install` its consteval
+# format-string checks are turned off.
+build:
+    framework: react_native
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 5400
+                setup_commands:
+                    - node --version && xcodebuild -version && pod --version
+                    - ELECTRON_SKIP_BINARY_DOWNLOAD=1 PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 node .yarn/releases/yarn-3.2.1.cjs install --immutable
+                    - NODE_OPTIONS=--max-old-space-size=8192 node .yarn/releases/yarn-3.2.1.cjs build:web
+                    - node .yarn/releases/yarn-3.2.1.cjs workspace @standardnotes/mobile bundle:web && ls packages/mobile/html/Web.bundle/src/web-src | head
+                    - cd packages/mobile/ios && pod install
+                    - f=packages/mobile/ios/Pods/fmt/include/fmt/base.h && chmod u+w "$f" && sed -i '' 's/^#  define FMT_USE_CONSTEVAL 1$/#  define FMT_USE_CONSTEVAL 0/' "$f" && ! grep -q '^#  define FMT_USE_CONSTEVAL 1$' "$f"
+                build_commands:
+                    - cd packages/mobile/ios && xcodebuild -workspace StandardNotes.xcworkspace -scheme StandardNotes -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+                    - cat packages/mobile/ios/StandardNotes.xcworkspace/xcshareddata/swiftpm/Package.resolved || true
+                output_path: packages/mobile/ios/build/Build/Products/Release-iphonesimulator/StandardNotes.app
