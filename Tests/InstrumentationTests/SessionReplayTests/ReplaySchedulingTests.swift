@@ -144,6 +144,25 @@ final class ReplaySchedulingTests: XCTestCase {
     XCTAssertEqual(scheduler.delay(from: 0.1), 0.9, accuracy: 1e-9)
   }
 
+  func testUnfinishedReadingBringsTheNextWalkForwardAndItsResultKeepsIt() {
+    var scheduler = ReplayScheduler(config: config, now: 0)
+    scheduler.walked(at: 0, duration: 0.01)
+    scheduler.readsPending(afterWalkAt: 0)
+
+    XCTAssertEqual(scheduler.delay(from: 0.01), 0.04, accuracy: 1e-9)
+    XCTAssertFalse(scheduler.found(changed: false, inWalkAt: 0))
+    XCTAssertEqual(scheduler.delay(from: 0.01), 0.04, accuracy: 1e-9)
+  }
+
+  func testUnfinishedReadingNeverBringsTheNextWalkPastTheBudget() {
+    var scheduler = ReplayScheduler(config: config, now: 0)
+    scheduler.walked(at: 0, duration: 0.12)
+
+    scheduler.readsPending(afterWalkAt: 0)
+
+    XCTAssertEqual(scheduler.delay(from: 0), 1, accuracy: 1e-9)
+  }
+
   func testSamplingIsDeterministicPerSessionAndMatchesTheRate() {
     let ids = (0 ..< 20000).map { "session-\($0)" }
     let sampled = ids.filter { ReplaySampler.isSampled(sessionId: $0, rate: 0.25) }
