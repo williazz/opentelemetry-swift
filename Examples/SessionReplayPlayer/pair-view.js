@@ -209,8 +209,9 @@ export async function mountPairView(root, entry, sides = ["before", "after"], op
     const walk = lastAtOrBefore(runs[s].walks, timeMs), record = lastAtOrBefore(recordTimes[s], timeMs);
     const walkAge = walk == null ? null : timeMs - walk, recordAge = record == null ? null : timeMs - record;
     const hole = runs[s].holes.find((h) => h.startMs <= timeMs && timeMs < h.endMs);
-    status.textContent = (walkAge == null ? "no walk yet" : `last walk ${(walkAge / 1000).toFixed(2)} s ago`) +
-      (recordAge == null ? "" : ` · last record ${(recordAge / 1000).toFixed(2)} s ago`) +
+    const traced = runs[s].walks.length > 0;
+    status.textContent = (!traced ? "" : walkAge == null ? "no walk yet · " : `last walk ${(walkAge / 1000).toFixed(2)} s ago · `) +
+      (recordAge == null ? "no record yet" : `last record ${(recordAge / 1000).toFixed(2)} s ago`) +
       (hole ? ` · inside a ${(hole.sdkMs / 1000).toFixed(1)} s walk gap: the SDK is not looking` : "");
     status.classList.toggle("hole", Boolean(hole) || (walkAge != null && walkAge > HOLE_MS));
   }
