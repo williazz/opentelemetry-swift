@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client.xcodeproj/project.pbxproj b/firefox-ios/Client.xcodeproj/project.pbxproj
-index d2b9039..41b6fd3 100644
+index d2b903923..3f197f0d1 100644
 --- a/firefox-ios/Client.xcodeproj/project.pbxproj
 +++ b/firefox-ios/Client.xcodeproj/project.pbxproj
 @@ -24,6 +24,11 @@
@@ -55,7 +55,7 @@ index d2b9039..41b6fd3 100644
 +			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
 +			requirement = {
 +				kind = revision;
-+				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++				revision = fbc80e798ea8831fa597d2f7f6160dbdfe2a8310;
 +			};
 +		};
  /* End XCRemoteSwiftPackageReference section */
@@ -94,7 +94,7 @@ index d2b9039..41b6fd3 100644
  	};
  	rootObject = F84B21B61A090F8100AAB793 /* Project object */;
 diff --git a/firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-index e4e88a6..786b02b 100644
+index e4e88a61d..f5a1cd4ee 100644
 --- a/firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 +++ b/firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 @@ -90,6 +90,14 @@
@@ -106,7 +106,7 @@ index e4e88a6..786b02b 100644
 +      "kind" : "remoteSourceControl",
 +      "location" : "https://github.com/williazz/opentelemetry-swift.git",
 +      "state" : {
-+        "revision" : "c614f6f2b480cf03f61834266440bb8ad2de5332"
++        "revision" : "fbc80e798ea8831fa597d2f7f6160dbdfe2a8310"
 +      }
 +    },
      {
@@ -145,7 +145,7 @@ index e4e88a6..786b02b 100644
        "identity" : "swift-syntax",
        "kind" : "remoteSourceControl",
 diff --git a/firefox-ios/Client/Application/AppDelegate.swift b/firefox-ios/Client/Application/AppDelegate.swift
-index 1855c53..e2a515e 100644
+index 1855c5302..caff33c04 100644
 --- a/firefox-ios/Client/Application/AppDelegate.swift
 +++ b/firefox-ios/Client/Application/AppDelegate.swift
 @@ -14,6 +14,15 @@ import class Account.Autopush
@@ -175,7 +175,7 @@ index 1855c53..e2a515e 100644
          logger.log("didFinishLaunchingWithOptions start",
                     level: .info,
                     category: .lifecycle)
-@@ -502,3 +515,70 @@ extension AppDelegate {
+@@ -502,3 +515,71 @@ extension AppDelegate {
          return configuration
      }
  }
@@ -210,7 +210,8 @@ index 1855c53..e2a515e 100644
 +        let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
 +        let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
 +        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
-+        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches,
++                                   capturesWebViews: setting("SESSION_REPLAY_WEB_VIEWS") == "on")
 +    }
 +
 +    static func start() {

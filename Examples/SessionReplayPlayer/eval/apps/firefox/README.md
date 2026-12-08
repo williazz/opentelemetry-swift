@@ -29,7 +29,8 @@ flowchart LR
     enum in `firefox-ios/Client/Application/AppDelegate.swift` that starts replay first in
     `didFinishLaunching`, configured like `HackerNewsDemo/Telemetry.swift`:
     `OTEL_EXPORTER_OTLP_ENDPOINT`, `SESSION_REPLAY`, `SESSION_REPLAY_TEXT_MASKING`,
-    `SESSION_REPLAY_IMAGES` and `SESSION_REPLAY_TOUCHES` come from the environment, then
+    `SESSION_REPLAY_IMAGES`, `SESSION_REPLAY_TOUCHES` and `SESSION_REPLAY_WEB_VIEWS` (`on` sets
+    `capturesWebViews`) come from the environment, then
     launch-argument `UserDefaults`.
 - `apply.sh <app-dir> [<sdk-revision>]`
   - : Clones the app at the pin (or reuses `<app-dir>`), applies the patch and sets the SDK
