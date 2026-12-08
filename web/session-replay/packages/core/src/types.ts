@@ -18,6 +18,17 @@ export interface WireframeText {
   sp?: [start: number, length: number, color: string][];
 }
 
+/**
+ * A gradient a shape fills its frame with, as `CAGradientLayer` draws it: kind (axial, radial, conic), colours
+ * as `RRGGBB[AA]`, each colour's location 0...1, and start and end points in unit coordinates of the frame.
+ */
+export interface WireframeGradient {
+  ty: "a" | "r" | "c";
+  c: string[];
+  l?: number[];
+  p?: [x0: number, y0: number, x1: number, y1: number];
+}
+
 export interface Wireframe {
   id: number;
   k: WireframeKind;
@@ -31,6 +42,8 @@ export interface Wireframe {
   t?: WireframeText;
   im?: string;
   lb?: string;
+  /** A gradient drawn over `bg`, which then only stands in for players that can't draw it. */
+  gr?: WireframeGradient;
   /** Rotation in radians about the frame's centre, set by a declared `transform.rotation` animation. */
   rot?: number;
 }

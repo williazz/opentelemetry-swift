@@ -1,0 +1,50 @@
+import { createCanvas } from "@napi-rs/canvas";
+import { describe, expect, it } from "vitest";
+import { renderAt } from "../src/render.js";
+import { buildTimeline } from "../src/timeline.js";
+import type { ReplayRecord, Wireframe } from "../src/types.js";
+
+function render(wireframes: Wireframe[], width = 100, height = 40) {
+  const records: ReplayRecord[] = [
+    { kind: "snapshot", timeMs: 1000, sessionId: "s", sequence: 0, body: { v: 1, ts: 1000, vp: [width, height, 1], wf: wireframes } },
+  ];
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext("2d");
+  renderAt(ctx as never, buildTimeline(records), 1000, { touches: false });
+  const at = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data.slice(0, 4)];
+  return { at, bytes: Buffer.from(ctx.getImageData(0, 0, width, height).data) };
+}
+
+describe("shapes", () => {
+  it("draws an axial gradient between its unit points instead of its stand-in fill", () => {
+    const { at } = render([{ id: 1, k: "s", f: [0, 0, 100, 40], bg: "800080", gr: { ty: "a", c: ["ff0000", "0000ff"], l: [0, 1], p: [0, 0.5, 1, 0.5] } }]);
+    const left = at(2, 20);
+    const right = at(97, 20);
+    expect(left[0]!).toBeGreaterThan(230);
+    expect(left[2]!).toBeLessThan(25);
+    expect(right[2]!).toBeGreaterThan(230);
+    expect(right[0]!).toBeLessThan(25);
+  });
+
+  it("draws a translucent gradient over the shape's own background", () => {
+    const { at } = render([{ id: 1, k: "s", f: [0, 0, 100, 40], bg: "00ff00", gr: { ty: "a", c: ["00000000", "000000"], p: [0.5, 0, 0.5, 1] } }]);
+    expect(at(50, 1)[1]!).toBeGreaterThan(230);
+    expect(at(50, 38)[1]!).toBeLessThan(25);
+  });
+
+  it("draws radial and conic gradients from the start point", () => {
+    const radial = render([{ id: 1, k: "s", f: [0, 0, 100, 40], gr: { ty: "r", c: ["ffffff", "000000"], p: [0.5, 0.5, 1, 1] } }]);
+    expect(radial.at(50, 20)[0]!).toBeGreaterThan(230);
+    expect(radial.at(99, 39)[0]!).toBeLessThan(40);
+    const conic = render([{ id: 1, k: "s", f: [0, 0, 100, 40], gr: { ty: "c", c: ["ff0000", "0000ff"], p: [0.5, 0.5, 1, 0.5] } }]);
+    expect(conic.at(80, 22)[0]!).toBeGreaterThan(conic.at(80, 22)[2]!);
+  });
+
+  it("draws a shape without a gradient exactly as before", () => {
+    const plain: Wireframe = { id: 1, k: "s", f: [10, 5, 80, 30], bg: "336699", cr: 8, bc: "000000", bw: 2 };
+    const before = render([plain]).bytes;
+    const withEmpty = render([{ ...plain }]).bytes;
+    expect(withEmpty.equals(before)).toBe(true);
+    expect(render([plain]).at(50, 20)).toEqual([0x33, 0x66, 0x99, 255]);
+  });
+});
