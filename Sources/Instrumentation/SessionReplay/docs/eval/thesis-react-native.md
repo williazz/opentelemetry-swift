@@ -204,3 +204,23 @@ text recall and screen agreement. They decide nothing.
 Expected answer: text recall and screen agreement as in the third batch. The per-screen pixel
 effect is about +0.3 pp, carried by `license`, `currency` and `about`, with a CI upper bound under
 +1.0. On Joplin and Pixy, text recall goes from about 0 to above 0.8.
+
+## Fourth amendment: the pooled gate, before any fourth-batch score was read
+
+On Billy's word, the React Native text fix merges as infrastructure that later fidelity work
+builds on. The fourth batch is now a post-merge check. Its runs had finished, but none had been
+scored, when this was written. The Captain's gate for it:
+
+1. **Pooled pixel diff.** Pool Ignite's third-batch runs with BlueWallet's fourth-batch runs.
+   - For each app, compute per-screen pixel diffs as in the third amendment. BlueWallet drops its
+     add-wallet steps; Ignite keeps every step and uses its scenario's screen labels.
+   - Take the per-screen arm medians and their differences (after3 − before3) across both apps'
+     screens. The effect is the median of those differences.
+   - The CI resamples runs with replacement within each app and arm (seed 49701, 10,000
+     resamples). It holds if the upper bound is below 0.
+2. **No app worse than its guard.** BlueWallet's per-screen effect has a CI upper bound at most
+   +1.0 pp. Wikipedia's third-batch pixel diff stays within +0.5 pp, which it does at −0.474
+   [−0.857, −0.041].
+
+If either fails, the change is fixed forward and reported. The icon-glyph change (28448fbd) isn't
+in this batch.
