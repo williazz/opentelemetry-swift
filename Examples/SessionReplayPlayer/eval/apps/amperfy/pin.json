@@ -1,0 +1,13 @@
+{
+  "repo": "https://github.com/BLeeEZ/amperfy.git",
+  "tag": "v2.1.1",
+  "commit": "c165a7a8df7bbf4f593dd75b2e34719d74c7851f",
+  "architecture": "UIKit, storyboard and programmatic, Swift 6; collection-view album grid, table-view library lists, popup now-playing player with artwork and seek slider; SwiftUI settings",
+  "app_store_url": "https://apps.apple.com/us/app/amperfy-music/id1530145038",
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "url": "https://github.com/BLeeEZ/amperfy/blob/c165a7a8df7bbf4f593dd75b2e34719d74c7851f/LICENSE"
+  },
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
