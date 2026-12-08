@@ -1,0 +1,32 @@
+{
+ "name": "joplin-v1",
+ "flush_wait": 8,
+ "steps": [
+  {"name": "welcome notebook loads", "action": "wait", "screen": "notes-list", "wait": 12},
+  {"name": "open welcome note", "action": "tap", "x": 150, "y": 137, "screen": "note-welcome", "wait": 4},
+  {"name": "scroll welcome note", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "note-welcome", "wait": 2},
+  {"name": "scroll welcome note again", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "note-welcome", "wait": 2},
+  {"name": "back to all notes", "action": "tap", "x": 24, "y": 88, "screen": "notes-list", "wait": 2},
+  {"name": "open side drawer", "action": "tap", "x": 31, "y": 87, "screen": "drawer", "wait": 2},
+  {"name": "welcome notebook", "action": "tap", "x": 90, "y": 199, "screen": "notes-list", "wait": 2},
+  {"name": "new item menu", "action": "tap", "x": 401, "y": 884, "screen": "fab-menu", "wait": 2},
+  {"name": "new note", "action": "tap", "x": 258, "y": 810, "screen": "editor", "wait": 4},
+  {"name": "keep rendered markdown", "action": "tap", "x": 285, "y": 847, "screen": "editor", "wait": 2},
+  {"name": "type title", "action": "type", "x": 200, "y": 135, "text": "Grocery list", "screen": "editor", "wait": 3},
+  {"name": "deny location", "action": "tap", "x": 220, "y": 605, "screen": "editor", "wait": 2},
+  {"name": "type body", "action": "type", "x": 220, "y": 300, "text": "Milk, eggs and bread. Call the plumber on Friday.", "screen": "editor", "wait": 2},
+  {"name": "back to notebook", "action": "tap", "x": 24, "y": 88, "screen": "notes-list", "wait": 2},
+  {"name": "search", "action": "tap", "x": 365, "y": 87, "screen": "search", "wait": 2},
+  {"name": "type query", "action": "type", "x": 220, "y": 157, "text": "alarm", "screen": "search", "wait": 2},
+  {"name": "dismiss keyboard", "action": "tap", "x": 220, "y": 500, "screen": "search", "wait": 1},
+  {"name": "open tips", "action": "tap", "x": 120, "y": 235, "screen": "note-tips", "wait": 4},
+  {"name": "scroll tips", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "note-tips", "wait": 2},
+  {"name": "back to search", "action": "tap", "x": 24, "y": 88, "screen": "search", "wait": 2},
+  {"name": "back to notebook from search", "action": "tap", "x": 24, "y": 88, "screen": "notes-list", "wait": 2},
+  {"name": "open drawer for settings", "action": "tap", "x": 31, "y": 87, "screen": "drawer", "wait": 2},
+  {"name": "configuration", "action": "tap", "x": 100, "y": 821, "screen": "config", "wait": 3},
+  {"name": "markdown settings", "action": "tap", "x": 150, "y": 490, "screen": "config-markdown", "wait": 3},
+  {"name": "scroll markdown settings", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "config-markdown", "wait": 2},
+  {"name": "back to configuration", "action": "tap", "x": 24, "y": 88, "screen": "config", "wait": 2}
+ ]
+}

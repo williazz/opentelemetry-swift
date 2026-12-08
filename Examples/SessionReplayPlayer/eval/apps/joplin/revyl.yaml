@@ -1,0 +1,28 @@
+# Build profile for the Joplin checkout's .revyl/config.yaml (made at the repository root by
+# `revyl init -y --force`, since the app lives in packages/app-mobile; .revyl/ is never committed).
+# Replace that file's `build:` block with this one, keep its project.id, set app_id to the Revyl app
+# ("otel-replay-joplin"), then:
+#   revyl build --build-profile replay --platform ios --json
+# The root `yarn install` runs the monorepo's postinstall (`gulp build`), which compiles every
+# workspace package the mobile app imports and builds the app's injected JavaScript bundles (note
+# viewer, CodeMirror editor). Release bundles the JavaScript into the app, so no Metro is needed.
+# wasm-pack (used only by onenote-converter, which SKIP_ONENOTE_CONVERTER_BUILD skips) fails its
+# binary-download postinstall on the runner, so its build is turned off with dependenciesMeta; that
+# adds three lines to the root workspace's yarn.lock entry, hence the non-immutable install.
+build:
+    framework: react_native
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 5400
+                setup_commands:
+                    - node --version && xcodebuild -version
+                    - node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json'));p.dependenciesMeta={...p.dependenciesMeta,'wasm-pack':{built:false}};fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')"
+                    - YARN_ENABLE_IMMUTABLE_INSTALLS=false SKIP_ONENOTE_CONVERTER_BUILD=1 ELECTRON_SKIP_BINARY_DOWNLOAD=1 PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 node .yarn/releases/yarn-4.16.0.cjs install
+                    - cd packages/app-mobile/ios && pod install
+                build_commands:
+                    - cd packages/app-mobile/ios && xcodebuild -workspace Joplin.xcworkspace -scheme Joplin -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+                    - cat packages/app-mobile/ios/Joplin.xcworkspace/xcshareddata/swiftpm/Package.resolved || true
+                output_path: packages/app-mobile/ios/build/Build/Products/Release-iphonesimulator/Joplin.app

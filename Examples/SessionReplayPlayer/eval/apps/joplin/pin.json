@@ -1,0 +1,12 @@
+{
+ "repo": "https://github.com/laurent22/joplin.git",
+ "tag": null,
+ "commit": "a1ef433094509d5f88e51ca36206ed051ad8fd96",
+ "commit_note": "\"iOS 13.7.8\" version-bump commit on release-3.7 (the release has no ios-v13.7.8 tag); App Store version 13.7.8",
+ "app_subdir": "packages/app-mobile",
+ "architecture": "React Native 0.81.6 + Expo SDK 54, New Architecture (Fabric, bridgeless), Yarn 4 monorepo, CocoaPods; Swift AppDelegate (ExpoAppDelegate) + SceneDelegate; note editor and viewer are WKWebViews (CodeMirror 6, rendered Markdown)",
+ "app_store_url": "https://apps.apple.com/us/app/joplin/id1315599797",
+ "license": {"spdx": "AGPL-3.0-or-later", "url": "https://github.com/laurent22/joplin/blob/a1ef433094509d5f88e51ca36206ed051ad8fd96/LICENSE"},
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
