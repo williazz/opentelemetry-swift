@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. Strings come from Lichess at the pinned commit (lib/l10n/app_en.arb and the translation/ source strings) as shown logged out. The home greeting changes with the time of day, so home anchors skip it. screen_names is empty: the SDK reports FlutterViewController for every screen, because Flutter draws into one Metal layer. The notification permission alert over home is labelled home.",
+ "screens": {
+  "home": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["About Lichess", 3], ["Sign in", 2], ["Open tournaments", 2], ["Blog", 1], ["add more widgets", 2]]
+  },
+  "more": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Tools", 1], ["Import PGN", 2], ["Opening explorer", 2], ["Board editor", 2], ["Community", 1], ["Players", 1]]
+  },
+  "analysis": {
+   "priority": 1, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Analysis board", 2], ["CLOUD", 1]]
+  },
+  "puzzles": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Puzzle Themes", 2], ["Puzzle Streak", 2], ["Puzzle Storm", 2], ["Chess tactics trainer", 2], ["Healthy mix", 1], ["Puzzle of the day", 1]]
+  },
+  "puzzle": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Daily Puzzle", 3], ["Your turn", 2], ["Find the best move", 2], ["Best move", 2], ["Keep going", 1], ["Puzzle complete", 2]]
+  },
+  "watch": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Broadcasts", 2], ["Lichess TV", 2], ["Top games", 2], ["Broadcast calendar", 2], ["Classical", 1], ["Rapid", 1]]
+  },
+  "tv": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Bullet TV", 3]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Home widgets", 2], ["Board settings", 2], ["Chess engine", 2], ["Local database size", 2], ["Network logs", 2], ["Rate this app", 1]]
+  },
+  "theme": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Dim board in dark mode", 3], ["Piece set", 2], ["Drawn shape color", 2], ["Board coordinates", 2], ["Show border", 2], ["Advanced settings", 1]]
+  },
+  "boards": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Brown", 1], ["Wood", 1], ["Maple", 2], ["Blue", 1]]
+  }
+ }
+}

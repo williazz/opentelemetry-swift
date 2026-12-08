@@ -1,0 +1,211 @@
+diff --git a/ios/Runner.xcodeproj/project.pbxproj b/ios/Runner.xcodeproj/project.pbxproj
+index 2aa8bb5..67acf75 100644
+--- a/ios/Runner.xcodeproj/project.pbxproj
++++ b/ios/Runner.xcodeproj/project.pbxproj
+@@ -7,6 +7,12 @@
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
++		0E1A00000000000000000003 /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E1A00000000000000000002 /* Telemetry.swift */; };
++		0E1A00000000000000000020 /* OpenTelemetryApi in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000010 /* OpenTelemetryApi */; };
++		0E1A00000000000000000021 /* OpenTelemetrySdk in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000011 /* OpenTelemetrySdk */; };
++		0E1A00000000000000000022 /* OpenTelemetryProtocolExporterHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000012 /* OpenTelemetryProtocolExporterHTTP */; };
++		0E1A00000000000000000023 /* Sessions in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000013 /* Sessions */; };
++		0E1A00000000000000000024 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000014 /* SessionReplay */; };
+ 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+ 		1FFE4A4C12CAA086D6F19B18 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4DF7CC3BEB7A4192F4BEA9C /* Foundation.framework */; };
+ 		2F2A90DE2F6DF5F3008DA3C7 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2F2A90DD2F6DF5F3008DA3C7 /* WidgetKit.framework */; };
+@@ -71,6 +77,7 @@
+ /* End PBXCopyFilesBuildPhase section */
+ 
+ /* Begin PBXFileReference section */
++		0E1A00000000000000000002 /* Telemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Telemetry.swift; sourceTree = "<group>"; };
+ 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
+ 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+ 		23144F22AF9BFCA0EB65C4B6 /* SharePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharePlugin.swift; sourceTree = "<group>"; };
+@@ -160,6 +167,11 @@
+ 			buildActionMask = 2147483647;
+ 			files = (
+ 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
++				0E1A00000000000000000020 /* OpenTelemetryApi in Frameworks */,
++				0E1A00000000000000000021 /* OpenTelemetrySdk in Frameworks */,
++				0E1A00000000000000000022 /* OpenTelemetryProtocolExporterHTTP in Frameworks */,
++				0E1A00000000000000000023 /* Sessions in Frameworks */,
++				0E1A00000000000000000024 /* SessionReplay in Frameworks */,
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+@@ -213,6 +225,7 @@
+ 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
+ 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
+ 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
++				0E1A00000000000000000002 /* Telemetry.swift */,
+ 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+ 				23144F22AF9BFCA0EB65C4B6 /* SharePlugin.swift */,
+ 				2AFD1799D9076A152C22919C /* LiveActivityPlugin.swift */,
+@@ -298,6 +311,11 @@
+ 			name = Runner;
+ 			packageProductDependencies = (
+ 				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
++				0E1A00000000000000000010 /* OpenTelemetryApi */,
++				0E1A00000000000000000011 /* OpenTelemetrySdk */,
++				0E1A00000000000000000012 /* OpenTelemetryProtocolExporterHTTP */,
++				0E1A00000000000000000013 /* Sessions */,
++				0E1A00000000000000000014 /* SessionReplay */,
+ 			);
+ 			productName = Runner;
+ 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
+@@ -353,6 +371,7 @@
+ 				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */,
+ 				2F2A90F22F6DFF0F008DA3C7 /* XCRemoteSwiftPackageReference "FeedKit" */,
+ 				2FCBD8E12F8D91DF00E9C376 /* XCRemoteSwiftPackageReference "flutter-chessground" */,
++				0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */,
+ 			);
+ 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
+ 			projectDirPath = "";
+@@ -469,6 +488,7 @@
+ 			buildActionMask = 2147483647;
+ 			files = (
+ 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
++				0E1A00000000000000000003 /* Telemetry.swift in Sources */,
+ 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
+ 				8E71ED42C124B1DC264C35B5 /* SharePlugin.swift in Sources */,
+ 				17CFFE08A32FA7A2DC603D2B /* LiveActivityPlugin.swift in Sources */,
+@@ -1064,9 +1084,42 @@
+ 				kind = branch;
+ 			};
+ 		};
++		0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */ = {
++			isa = XCRemoteSwiftPackageReference;
++			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
++			requirement = {
++				kind = revision;
++				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++			};
++		};
+ /* End XCRemoteSwiftPackageReference section */
+ 
+ /* Begin XCSwiftPackageProductDependency section */
++		0E1A00000000000000000010 /* OpenTelemetryApi */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryApi;
++		};
++		0E1A00000000000000000011 /* OpenTelemetrySdk */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetrySdk;
++		};
++		0E1A00000000000000000012 /* OpenTelemetryProtocolExporterHTTP */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryProtocolExporterHTTP;
++		};
++		0E1A00000000000000000013 /* Sessions */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = Sessions;
++		};
++		0E1A00000000000000000014 /* SessionReplay */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = SessionReplay;
++		};
+ 		2F2A90F32F6DFF0F008DA3C7 /* FeedKit */ = {
+ 			isa = XCSwiftPackageProductDependency;
+ 			package = 2F2A90F22F6DFF0F008DA3C7 /* XCRemoteSwiftPackageReference "FeedKit" */;
+diff --git a/ios/Runner/AppDelegate.swift b/ios/Runner/AppDelegate.swift
+index 4cf7450..bd7450e 100644
+--- a/ios/Runner/AppDelegate.swift
++++ b/ios/Runner/AppDelegate.swift
+@@ -5,6 +5,14 @@ import flutter_local_notifications
+ 
+ @main
+ @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
++  override func application(
++    _ application: UIApplication,
++    willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
++  ) -> Bool {
++    Telemetry.start()
++    return super.application(application, willFinishLaunchingWithOptions: launchOptions)
++  }
++
+   override func application(
+     _ application: UIApplication,
+     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+diff --git a/ios/Runner/Telemetry.swift b/ios/Runner/Telemetry.swift
+new file mode 100644
+index 0000000..f188a29
+--- /dev/null
++++ b/ios/Runner/Telemetry.swift
+@@ -0,0 +1,70 @@
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++
++/// OpenTelemetry logs, sessions and session replay for the replay eval, configured like
++/// Examples/HackerNewsDemo/HackerNewsDemo/Telemetry.swift in williazz/opentelemetry-swift.
++///
++/// Settings come from the environment first, then from launch arguments, which iOS registers in
++/// `UserDefaults` as `-NAME value` pairs: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`,
++/// `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs` or `none`),
++/// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or `off`).
++enum Telemetry {
++  private static var sessionReplay: SessionReplayInstrumentation?
++
++  static func setting(_ name: String) -> String? {
++    if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++      return value
++    }
++    guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++      return nil
++    }
++    return value
++  }
++
++  static var collectorBaseURL: URL {
++    setting("OTEL_EXPORTER_OTLP_ENDPOINT").flatMap(URL.init(string:)) ?? URL(string: "http://localhost:4318")!
++  }
++
++  static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++  static var replayConfig: SessionReplayConfig {
++    let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++    let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++    let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++    return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++  }
++
++  @MainActor
++  static func start() {
++    let resource = Resource().merging(other: Resource(attributes: [
++      ResourceAttributes.serviceName.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "Lichess"),
++      ResourceAttributes.serviceVersion.rawValue: .string(
++        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
++      )
++    ]))
++
++    SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++    let logExporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"))
++    OpenTelemetry.registerLoggerProvider(loggerProvider:
++      LoggerProviderBuilder()
++        .with(resource: resource)
++        .with(processors: [
++          SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++        ])
++        .build()
++    )
++
++    SessionEventInstrumentation.install()
++
++    if replayEnabled {
++      let replay = SessionReplayInstrumentation(config: replayConfig)
++      replay.start()
++      sessionReplay = replay
++    }
++  }
++}

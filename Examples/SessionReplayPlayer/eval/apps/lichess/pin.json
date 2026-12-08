@@ -1,0 +1,12 @@
+{
+ "repo": "https://github.com/lichess-org/mobile.git",
+ "tag": "v0.31.10",
+ "commit": "d675ab834b246d1fffdb8b4e7ee770738929533d",
+ "architecture": "flutter",
+ "app_store_url": "https://apps.apple.com/us/app/lichess/id1662361230",
+ "app_store_version": "0.31.10",
+ "license": {"spdx": "GPL-3.0-or-later", "url": "https://github.com/lichess-org/mobile/blob/d675ab834b246d1fffdb8b4e7ee770738929533d/LICENSE"},
+ "flutter_version": "3.50.1",
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
