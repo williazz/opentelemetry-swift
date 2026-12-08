@@ -3,6 +3,7 @@ import { record } from "@rrweb/record";
 const config = __OTEL_SESSION_REPLAY_WEB_CONFIG__;
 const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|cc-number|cc-csc|cc-exp)\b/;
 const IMAGES = "img,picture,video,canvas,svg image,embed,object";
+const SAFE_AREA_SETTLE_MS = [250, 1000, 3000];
 
 function install() {
   const existing = window.__otelSessionReplayWeb;
@@ -91,7 +92,32 @@ function install() {
     post(events);
   }
 
+  let safeArea = null;
+  function emitSafeArea(always) {
+    if (!stopRecording) return;
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.documentElement.appendChild(probe);
+    const style = getComputedStyle(probe);
+    const insets = {
+      top: parseFloat(style.paddingTop) || 0,
+      right: parseFloat(style.paddingRight) || 0,
+      bottom: parseFloat(style.paddingBottom) || 0,
+      left: parseFloat(style.paddingLeft) || 0,
+    };
+    probe.remove();
+    const key = JSON.stringify(insets);
+    if (!always && key === safeArea) return;
+    safeArea = key;
+    record.addCustomEvent("otel.safe-area", insets);
+  }
+
   function emit(event) {
+    if (event.type === 2) {
+      setTimeout(() => emitSafeArea(true), 0);
+      for (const ms of SAFE_AREA_SETTLE_MS) setTimeout(() => emitSafeArea(false), ms);
+    }
     buffer.push(event);
     if (event.type === 2 || buffer.length >= config.maximumBatchEvents) flush();
     else if (flushTimer === null) flushTimer = setTimeout(flush, config.flushMs);
@@ -144,6 +170,7 @@ function install() {
   start();
   if (emitsHere) {
     addEventListener("pagehide", flush);
+    addEventListener("resize", () => emitSafeArea(false));
     addEventListener("pageshow", (event) => {
       if (event.persisted) window.__otelSessionReplayWeb.checkout();
     });

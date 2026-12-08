@@ -65,6 +65,17 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""v":"c","c":"000000","s":17}"#))
   }
 
+  func testAFontWeightIsSentOnlyWhenNotRegular() {
+    var bold = label(1, "a")
+    bold.text?.isBold = true
+    bold.text?.weight = 700
+
+    let json = ReplayEncoder.snapshot(frame([bold, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"b":1,"wt":700}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
   func testANumberThatOverflowsWhenRoundedIsSentAsValidJSON() throws {
     let huge = shape(1, -Double.greatestFiniteMagnitude / 2, 0, Double.greatestFiniteMagnitude, 10)
 
@@ -137,6 +148,19 @@ final class ReplayEncoderTests: XCTestCase {
     let json = ReplayEncoder.snapshot(frame([curve]), stats: ReplayCaptureStats())
 
     XCTAssertTrue(json.contains(#""pa":{"d":"M0 0Q50 40 100 0Z","fc":"ff0000","sc":"0000ff80","lw":2.5,"dp":[4,2],"eo":1}"#))
+  }
+
+  func testAShrinkFloorAndANonTailTruncationAreSentOnlyWhenTheyApply() {
+    var shrinks = label(1, "a")
+    shrinks.text?.minimumScaleFactor = 0.4
+    shrinks.text?.truncation = .middle
+    let tail = Wireframe(id: 2, kind: .text, frame: ReplayRect(x: 0, y: 0, width: 10, height: 10),
+                         text: ReplayText(value: "b", color: ReplayColor(red: 0, green: 0, blue: 0), fontSize: 17,
+                                          minimumScaleFactor: 1, truncation: .tail))
+
+    let json = ReplayEncoder.snapshot(frame([shrinks, tail]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"ms":0.4,"tr":"m"}"#))
   }
 
   func testFitIsSentOnlyForTextWhoseFrameIsItsOwnWidth() {

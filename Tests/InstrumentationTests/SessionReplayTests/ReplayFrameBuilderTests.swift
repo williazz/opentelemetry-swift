@@ -20,6 +20,16 @@ final class ReplayFrameBuilderTests: XCTestCase {
     XCTAssertEqual(result.map(\.text?.maskedLength), [5, 5])
   }
 
+  func testAMaskedLabelKeepsItsFill() {
+    var chip = label(1, "Front")
+    chip.background = ReplayColor(red: 0, green: 128, blue: 128)
+
+    let result = build([CapturedWireframe(chip, textRole: .display)])
+
+    XCTAssertNil(result.first?.text?.value)
+    XCTAssertEqual(result.first?.background, ReplayColor(red: 0, green: 128, blue: 128))
+  }
+
   func testAPathKeepsItsDataOnlyWhereImagesAreCapturedAndNothingHidesIt() {
     func drawn(_ id: Int64) -> Wireframe {
       var wireframe = shape(id, 10, Double(id) * 50, 40, 40)

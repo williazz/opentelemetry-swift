@@ -8,7 +8,106 @@
   import UIKit
   import XCTest
 
+  private final class Sketch: UIView {
+    override func draw(_ rect: CGRect) {
+      UIColor.systemPink.setFill()
+      UIBezierPath(ovalIn: bounds).fill()
+    }
+  }
+
   final class UIKitCaptureSourceTests: XCTestCase {
+    @MainActor
+    func testDrawnContentSendsOnlyAppSuppliedImagesAndOnlyWhenImagesAre() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let sketch = Sketch(frame: CGRect(x: 20, y: 100, width: 80, height: 60))
+      sketch.backgroundColor = .yellow
+      window.addSubview(sketch)
+      sketch.layer.displayIfNeeded()
+      let photo = CALayer()
+      photo.frame = CGRect(x: 20, y: 300, width: 40, height: 40)
+      photo.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
+        UIColor.red.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+      }.cgImage
+      window.layer.addSublayer(photo)
+      let backed = UIView(frame: CGRect(x: 20, y: 500, width: 40, height: 40))
+      backed.layer.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
+        UIColor.blue.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+      }.cgImage
+      window.addSubview(backed)
+
+      for images in [ReplayPrivacy.ImageCapture.content, .placeholder] {
+        let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: images)),
+                                        touches: { _ in }, clicks: { _ in })
+        let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+        var wireframes = capture.wireframes
+        let resources = capture.finish?(&wireframes) ?? []
+
+        let drawn = wireframes.map(\.wireframe).filter { $0.kind == .image && $0.label == "drawn" }
+        XCTAssertEqual(drawn.map(\.frame.y).sorted(), [100, 300, 500])
+        let painted = try XCTUnwrap(drawn.first { $0.frame.y == 100 })
+        XCTAssertNil(painted.imageId)
+        XCTAssertEqual(painted.background, ReplayColor(red: 255, green: 255, blue: 0))
+        if images == .content {
+          XCTAssertEqual(drawn.compactMap(\.imageId).count, 2)
+          XCTAssertEqual(resources.count, 2)
+        } else {
+          XCTAssertTrue(drawn.allSatisfy { $0.imageId == nil })
+          XCTAssertNil(capture.finish)
+        }
+      }
+    }
+
+    @MainActor
+    func testAViewThatPaintsItselfIsNeverRasterisedUnderAnyPrivacy() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let sketch = Sketch(frame: CGRect(x: 20, y: 100, width: 80, height: 60))
+      sketch.backgroundColor = .clear
+      window.addSubview(sketch)
+      sketch.layer.displayIfNeeded()
+      let photo = CALayer()
+      photo.frame = CGRect(x: 20, y: 300, width: 40, height: 40)
+      let pixel = UIGraphicsImageRendererFormat()
+      pixel.scale = 1
+      photo.contents = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: pixel).image { context in
+        UIColor.red.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+      }.cgImage
+      window.layer.addSublayer(photo)
+      let imaged = Sketch(frame: CGRect(x: 20, y: 500, width: 80, height: 60))
+      window.addSubview(imaged)
+      imaged.layer.contents = UIGraphicsImageRenderer(size: CGSize(width: 80, height: 60), format: pixel).image { context in
+        UIColor.green.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 80, height: 60))
+      }.cgImage
+
+      for text in [ReplayPrivacy.TextMasking.none, .all] {
+        for images in [ReplayPrivacy.ImageCapture.content, .placeholder] {
+          let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images)),
+                                          touches: { _ in }, clicks: { _ in })
+          var resources: [ReplayResource] = []
+          var wireframes: [Wireframe] = []
+          for _ in 0 ..< 3 {
+            let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+            var captured = capture.wireframes
+            resources += capture.finish?(&captured) ?? []
+            wireframes = captured.map(\.wireframe)
+          }
+
+          let painted = try XCTUnwrap(wireframes.first { $0.label == "drawn" && $0.frame.y == 100 })
+          XCTAssertNil(painted.imageId, "\(text) \(images)")
+          let paintedOverImage = try XCTUnwrap(wireframes.first { $0.label == "drawn" && $0.frame.y == 500 })
+          XCTAssertNil(paintedOverImage.imageId, "\(text) \(images)")
+          XCTAssertTrue(resources.allSatisfy { $0.width == 4 && $0.height == 4 }, "\(text) \(images)")
+        }
+      }
+    }
+
     @MainActor
     func testALayerAsLargeAsTheInfiniteRectIsSkippedButItsSublayersAreNot() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
@@ -65,6 +164,68 @@
       XCTAssertEqual(filled.frame, ReplayRect(x: 10, y: 310, width: 30, height: 20))
       XCTAssertEqual(filled.path?.d, "M0 0L30 0L30 20L0 20Z")
       XCTAssertEqual(filled.background, ReplayColor(red: 255, green: 0, blue: 0))
+    }
+
+    @MainActor
+    func testALabelThatShrinksToFitSendsItsFloorAndTruncation() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let shrinking = UILabel(frame: CGRect(x: 20, y: 100, width: 100, height: 30))
+      shrinking.text = "This sentence shrinks to fit"
+      shrinking.adjustsFontSizeToFitWidth = true
+      shrinking.minimumScaleFactor = 0.4
+      shrinking.lineBreakMode = .byTruncatingMiddle
+      let plain = UILabel(frame: CGRect(x: 20, y: 200, width: 100, height: 30))
+      plain.text = "Plain"
+      window.addSubview(shrinking)
+      window.addSubview(plain)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let texts = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.compactMap(\.wireframe.text)
+
+      let shrunk = try XCTUnwrap(texts.first { $0.value == shrinking.text })
+      XCTAssertEqual(shrunk.minimumScaleFactor ?? 0, 0.4, accuracy: 0.001)
+      XCTAssertEqual(shrunk.truncation, .middle)
+      let other = try XCTUnwrap(texts.first { $0.value == "Plain" })
+      XCTAssertNil(other.minimumScaleFactor)
+      XCTAssertNil(other.truncation)
+    }
+
+    @MainActor
+    func testARunShorterThanALineOfItsFontWasShrunk() {
+      XCTAssertNil(UIKitCaptureSource.shrink(of: CGRect(x: 0, y: 0, width: 100, height: 20), lineHeight: 20.3))
+      XCTAssertEqual(UIKitCaptureSource.shrink(of: CGRect(x: 0, y: 0, width: 100, height: 9), lineHeight: 20), 0.45)
+    }
+
+    @MainActor
+    func testALabelsBackgroundColourRidesOnItsTextUnlessTheLabelIsRounded() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let teal = UIColor(red: 0, green: 0.5, blue: 0.5, alpha: 1)
+      let chip = UILabel(frame: CGRect(x: 20, y: 100, width: 100, height: 30))
+      chip.text = "Front"
+      chip.backgroundColor = teal
+      let pill = UILabel(frame: CGRect(x: 20, y: 200, width: 100, height: 30))
+      pill.text = "Back"
+      pill.backgroundColor = teal
+      pill.layer.cornerRadius = 15
+      pill.layer.masksToBounds = true
+      window.addSubview(chip)
+      window.addSubview(pill)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let wireframes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+
+      let fill = ReplayColor(red: 0, green: 128, blue: 128)
+      let chipText = try XCTUnwrap(wireframes.first { $0.kind == .text && $0.frame.y == 100 })
+      XCTAssertEqual(chipText.background, fill)
+      XCTAssertFalse(wireframes.contains { $0.kind == .shape && $0.frame.y == 100 })
+      let pillShape = try XCTUnwrap(wireframes.first { $0.kind == .shape && $0.frame.y == 200 })
+      XCTAssertEqual(pillShape.background, fill)
+      XCTAssertEqual(pillShape.cornerRadius, 15)
+      XCTAssertNil(wireframes.first { $0.kind == .text && $0.frame.y == 200 }?.background)
     }
 
     @MainActor
@@ -162,6 +323,25 @@
       XCTAssertEqual(unchanged, first)
       XCTAssertEqual(recoloured?.colors.first, ReplayColor(red: 0, green: 255, blue: 0))
       XCTAssertEqual(turned?.endY, 1)
+    }
+
+    @MainActor
+    func testTextCarriesItsFontWeight() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      for (index, weight) in [UIFont.Weight.regular, .semibold, .bold].enumerated() {
+        let label = UILabel(frame: CGRect(x: 20, y: 100 + 40 * CGFloat(index), width: 300, height: 30))
+        label.text = "Weight \(index)"
+        label.font = .systemFont(ofSize: 17, weight: weight)
+        window.addSubview(label)
+      }
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none)), touches: { _ in }, clicks: { _ in })
+
+      let texts = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.compactMap(\.wireframe.text)
+
+      XCTAssertEqual(texts.map(\.value), ["Weight 0", "Weight 1", "Weight 2"])
+      XCTAssertEqual(texts.map(\.weight), [nil, 600, 700])
     }
   }
 #endif
