@@ -35,3 +35,10 @@ Each guard uses the median difference with a 95 % bootstrap CI and checks the CI
 - Lag p50: no more than +100 ms.
 - Main-thread walk p95: no more than +1 ms.
 - Replay bytes per minute: no more than +20 %.
+
+## Amendment, before the second batch
+
+The first batch (`wfb`) found no divider in any `fix` run. Its trace showed that the display list kinds replay
+doesn't read are `shape` and `platformView`, so SwiftUI's `Divider` is a shape item. 86fa4412 adds shape fills. The
+second batch, `wfc` (seed 50500), runs `fix2`, that build, 12 times beside 6 more `b6` runs. The f, g and h rules
+and the guards apply to `fix2` against the pooled `b6` runs (18), unchanged.
