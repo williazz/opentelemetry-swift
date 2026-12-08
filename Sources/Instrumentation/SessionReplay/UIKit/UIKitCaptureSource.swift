@@ -28,8 +28,11 @@
       let size: CGSize
       let image: UIImage
     }
-    private var drawnRendersLeft = 0
-    private static let maximumDrawnRendersPerWalk = 8
+    private static let maximumDrawnRendersPerWalk = 2
+    private var drawnRendersThisWalk = 0
+    /// Media time after which a walk renders no more drawn bitmaps beyond its first: half the walk's share of
+    /// the main-thread budget at the fastest walk interval.
+    private var drawnRenderDeadline: CFTimeInterval = 0
     private var visited = Set<ObjectIdentifier>()
     /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
     private var gradients: [ObjectIdentifier: CachedGradient] = [:]
@@ -254,7 +257,8 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
-      drawnRendersLeft = Self.maximumDrawnRendersPerWalk
+      drawnRendersThisWalk = 0
+      drawnRenderDeadline = CACurrentMediaTime() + config.mainThreadBudget * config.minimumInterval / 2
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
@@ -657,7 +661,8 @@
 
     /// Sends what a layer's `contents` shows as an image wireframe labelled `drawn`: a placeholder unless
     /// images are captured. A captured bitmap is re-rendered only when its contents object or size changes,
-    /// and at most `maximumDrawnRendersPerWalk` times a walk.
+    /// at most `maximumDrawnRendersPerWalk` times a walk, and after the walk's first render only while the walk
+    /// is inside `drawnRenderDeadline`. A bitmap skipped this walk stays a placeholder and renders on a later walk.
     private func appendDrawn(_ layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
       guard let index = append(.image, for: owner, slot: 4, frame: frame, clip: clip, opacity: opacity, label: "drawn") else { return }
       let forcesMask = privacyScopes.last?.override == .mask || privacyScopes.last?.override == .hide
@@ -668,8 +673,9 @@
         images[index] = cached.image
         return
       }
-      guard drawnRendersLeft > 0, size.width > 0, size.height > 0 else { return }
-      drawnRendersLeft -= 1
+      guard drawnRendersThisWalk < Self.maximumDrawnRendersPerWalk, size.width > 0, size.height > 0 else { return }
+      guard drawnRendersThisWalk == 0 || CACurrentMediaTime() < drawnRenderDeadline else { return }
+      drawnRendersThisWalk += 1
       let scale = min(layer.contentsScale, CGFloat(config.maximumImageDimension) / max(size.width, size.height))
       let format = UIGraphicsImageRendererFormat()
       format.scale = max(scale, 0.01)

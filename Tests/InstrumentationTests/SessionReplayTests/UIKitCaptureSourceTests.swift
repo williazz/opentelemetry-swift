@@ -42,6 +42,9 @@
       for images in [ReplayPrivacy.ImageCapture.content, .placeholder] {
         let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: images)),
                                         touches: { _ in }, clicks: { _ in })
+        let first = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+        var firstWireframes = first.wireframes
+        let firstResources = first.finish?(&firstWireframes) ?? []
         let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
         var wireframes = capture.wireframes
         let resources = capture.finish?(&wireframes) ?? []
@@ -50,11 +53,39 @@
         XCTAssertEqual(drawn.map(\.frame.y).sorted(), [100, 300, 500])
         if images == .content {
           XCTAssertEqual(drawn.compactMap(\.imageId).count, 3)
-          XCTAssertEqual(resources.count, 3)
+          XCTAssertEqual(Set((firstResources + resources).map(\.id)).count, 3)
         } else {
           XCTAssertTrue(drawn.allSatisfy { $0.imageId == nil })
           XCTAssertNil(capture.finish)
         }
+      }
+    }
+
+    @MainActor
+    func testDrawnBitmapsPastTheWalkCapRenderOnLaterWalks() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      for index in 0 ..< 3 {
+        let sketch = Sketch(frame: CGRect(x: 20, y: 100 + 200 * CGFloat(index), width: 80, height: 60))
+        sketch.backgroundColor = .clear
+        window.addSubview(sketch)
+        sketch.layer.displayIfNeeded()
+      }
+
+      for (interval, budget, rendered) in [(1.0, 1.0, [2, 3]), (0.05, 0.001, [1, 2, 3])] {
+        let config = SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content), minimumInterval: interval,
+                                         maximumInterval: interval, mainThreadBudget: budget)
+        let source = UIKitCaptureSource(config: config, touches: { _ in }, clicks: { _ in })
+        var counts: [Int] = []
+        for _ in rendered {
+          let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+          var wireframes = capture.wireframes
+          _ = capture.finish?(&wireframes)
+          counts.append(wireframes.map(\.wireframe).filter { $0.label == "drawn" && $0.imageId != nil }.count)
+        }
+
+        XCTAssertEqual(counts, rendered, "budget \(budget)")
       }
     }
 
