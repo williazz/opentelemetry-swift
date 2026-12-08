@@ -1,0 +1,24 @@
+# Build profile for .revyl/config.yaml in the My FIRE Number checkout made by apply.sh (.revyl/ is
+# never committed there). Set app_id to your Revyl app ("otel-replay-myfire"), then:
+#   revyl build --build-profile replay --platform ios --json
+# project.id is any UUID of your own (revyl init generates one).
+# The runner has Xcode but no .NET, so setup installs the .NET SDK and the iOS and MAUI workloads,
+# pinned to the workload set whose Microsoft.iOS SDK (27.2.10000) recommends this image's Xcode
+# 27.2, then builds the SessionReplayBootstrap framework the app's csproj references.
+project:
+    id: <revyl-project-id>
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.2
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - curl -sSL https://builds.dotnet.microsoft.com/dotnet/scripts/v1/dotnet-install.sh -o "${TMPDIR:-/tmp}/dotnet-install.sh" && bash "${TMPDIR:-/tmp}/dotnet-install.sh" --version 10.0.404 --install-dir "$HOME/.dotnet"
+                    - DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_ROOT="$HOME/.dotnet" "$HOME/.dotnet/dotnet" workload install ios maui-ios android maccatalyst --version 10.0.404
+                    - xcodebuild -version && PLATFORMS=simulator session-replay-bootstrap/build-xcframework.sh session-replay-bootstrap/out
+                build_commands:
+                    - DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_ROOT="$HOME/.dotnet" PATH="$HOME/.dotnet:$PATH" dotnet build app/MyFireNumber/MyFireNumber.csproj -c Release -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
+                output_path: app/MyFireNumber/bin/Release/net10.0-ios/iossimulator-arm64/MyFireNumber.app

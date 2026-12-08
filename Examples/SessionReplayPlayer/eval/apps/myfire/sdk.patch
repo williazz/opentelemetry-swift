@@ -1,0 +1,72 @@
+diff --git a/app/MyFireNumber/MyFireNumber.csproj b/app/MyFireNumber/MyFireNumber.csproj
+index 78ea8c1..db4fde0 100644
+--- a/app/MyFireNumber/MyFireNumber.csproj
++++ b/app/MyFireNumber/MyFireNumber.csproj
+@@ -13,6 +13,7 @@
+ 		     NullReferenceException and aborts the app. -->
+ 		<MauiVersion>10.0.90</MauiVersion>
+ 		<SingleProject>true</SingleProject>
++		<SessionReplayBootstrapXcframework>$(MSBuildThisFileDirectory)../../session-replay-bootstrap/out/SessionReplayBootstrap.xcframework</SessionReplayBootstrapXcframework>
+ 		<ImplicitUsings>enable</ImplicitUsings>
+ 		<Nullable>enable</Nullable>
+ 
+@@ -99,6 +100,17 @@
+ 		<ProjectReference Include="..\MyFireNumber.Storage\MyFireNumber.Storage.csproj" />
+ 	</ItemGroup>
+ 
++	<!-- OpenTelemetry session replay: SessionReplayBootstrap.xcframework, built by
++	     session-replay-bootstrap/build-xcframework.sh. Without it the app builds unchanged. -->
++	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and Exists('$(SessionReplayBootstrapXcframework)')">
++		<DefineConstants>$(DefineConstants);SESSION_REPLAY</DefineConstants>
++	</PropertyGroup>
++	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and Exists('$(SessionReplayBootstrapXcframework)')">
++		<NativeReference Include="$(SessionReplayBootstrapXcframework)">
++			<Kind>Framework</Kind>
++			<SmartLink>False</SmartLink>
++		</NativeReference>
++	</ItemGroup>
+ 	<ItemGroup Condition="'$(MauiDevFlowEnabled)' == 'true'">
+ 		<PackageReference Include="Microsoft.Maui.DevFlow.Agent" Version="0.1.0-preview.12.26368.2" />
+ 	</ItemGroup>
+diff --git a/app/MyFireNumber/Platforms/iOS/AppDelegate.cs b/app/MyFireNumber/Platforms/iOS/AppDelegate.cs
+index 207b69e..08cc21f 100644
+--- a/app/MyFireNumber/Platforms/iOS/AppDelegate.cs
++++ b/app/MyFireNumber/Platforms/iOS/AppDelegate.cs
+@@ -1,4 +1,5 @@
+ ﻿using Foundation;
++using UIKit;
+ 
+ namespace MyFireNumber;
+ 
+@@ -6,4 +7,12 @@ namespace MyFireNumber;
+ public class AppDelegate : MauiUIApplicationDelegate
+ {
+ 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
++
++	public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
++	{
++#if SESSION_REPLAY
++		SessionReplayBootstrap.Start();
++#endif
++		return base.FinishedLaunching(application, launchOptions);
++	}
+ }
+diff --git a/app/MyFireNumber/Platforms/iOS/SessionReplayBootstrap.cs b/app/MyFireNumber/Platforms/iOS/SessionReplayBootstrap.cs
+new file mode 100644
+index 0000000..cbc7b26
+--- /dev/null
++++ b/app/MyFireNumber/Platforms/iOS/SessionReplayBootstrap.cs
+@@ -0,0 +1,13 @@
++#if SESSION_REPLAY
++using System.Runtime.InteropServices;
++
++namespace MyFireNumber;
++
++// OpenTelemetry session replay from the SessionReplayBootstrap framework (NativeReference in the
++// csproj). It reads its settings from the environment, then from launch-argument NSUserDefaults.
++static class SessionReplayBootstrap
++{
++	[DllImport("__Internal", EntryPoint = "session_replay_bootstrap_start")]
++	public static extern void Start();
++}
++#endif

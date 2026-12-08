@@ -1,0 +1,31 @@
+{
+  "name": "myfire-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, welcome", "action": "wait", "screen": "welcome", "wait": 11},
+    {"name": "get started", "action": "tap", "x": 219, "y": 749, "screen": "about", "wait": 2},
+    {"name": "type name", "action": "type", "x": 220, "y": 341, "text": "Alex", "screen": "about", "wait": 1.5},
+    {"name": "close keyboard", "action": "tap", "x": 396, "y": 615, "screen": "about", "wait": 1.5},
+    {"name": "continue to timeline", "action": "tap", "x": 220, "y": 764, "screen": "timeline", "wait": 2},
+    {"name": "continue to withdrawal rate", "action": "tap", "x": 220, "y": 598, "screen": "withdrawal", "wait": 2},
+    {"name": "skip", "action": "tap", "x": 386, "y": 84, "screen": "choice", "wait": 2},
+    {"name": "explore on my own", "action": "tap", "x": 220, "y": 527, "screen": "home", "wait": 2.5},
+    {"name": "calculators tab", "action": "tap", "x": 220, "y": 905, "screen": "calculators", "wait": 2},
+    {"name": "scroll calculators", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "calculators", "wait": 2},
+    {"name": "scroll calculators back", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "calculators", "wait": 2},
+    {"name": "open standard fire", "action": "tap", "x": 220, "y": 300, "screen": "start-sheet", "wait": 2},
+    {"name": "standalone snapshot", "action": "tap", "x": 220, "y": 460, "screen": "standard-fire", "wait": 2.5},
+    {"name": "monthly amounts", "action": "tap", "x": 126, "y": 455, "screen": "standard-fire", "wait": 2},
+    {"name": "scroll to projection", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "standard-fire", "wait": 2},
+    {"name": "pin chart value", "action": "tap", "x": 220, "y": 700, "screen": "standard-fire", "wait": 2},
+    {"name": "scroll to save", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "standard-fire", "wait": 2},
+    {"name": "save to plans", "action": "tap", "x": 220, "y": 546, "screen": "calculators", "wait": 2.5},
+    {"name": "plans tab", "action": "tap", "x": 295, "y": 905, "screen": "plans", "wait": 2},
+    {"name": "profile tab", "action": "tap", "x": 370, "y": 905, "screen": "profile", "wait": 2},
+    {"name": "open settings", "action": "tap", "x": 397, "y": 84, "screen": "settings", "wait": 2},
+    {"name": "toggle reduce chart motion", "action": "tap", "x": 371, "y": 771, "screen": "settings", "wait": 2},
+    {"name": "back to profile", "action": "tap", "x": 40, "y": 84, "screen": "profile", "wait": 2},
+    {"name": "accounts tab", "action": "tap", "x": 145, "y": 905, "screen": "accounts", "wait": 2},
+    {"name": "home tab", "action": "tap", "x": 70, "y": 905, "screen": "home", "wait": 2}
+  ]
+}

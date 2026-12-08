@@ -1,0 +1,12 @@
+{
+ "repo": "https://github.com/jamesmontemagno/app-fire-calculator.git",
+ "tag": null,
+ "commit": "b6121f2c1482029b34c6e617b84daa257ffbc05d",
+ "architecture": ".NET MAUI 10 (Microsoft.Maui.Controls 10.0.90, XAML source generation, Shell tabs), LiveCharts 2 on SkiaSharp, Syncfusion .NET MAUI Toolkit, UIKit scene life cycle",
+ "app_store_url": "https://apps.apple.com/us/app/my-fire-number/id6799772608",
+ "license": {"spdx": "MIT", "url": "https://github.com/jamesmontemagno/app-fire-calculator/blob/b6121f2c1482029b34c6e617b84daa257ffbc05d/LICENSE"},
+ "sdk_revision": "6d1f1fa0633eaef43f3028fb21e7f82ddab6d9cc",
+ "dotnet_sdk": "10.0.404",
+ "workload_set": "10.0.404",
+ "xcode": "27.2"
+}

@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are My FIRE Number's English UI text at b6121f2c, read from the screen on an iPhone 18 Pro Max (iOS 27.0). The app runs offline on its own defaults, so every screen is the same in every run except the typed name. Tab bar labels (Home, Accounts, Calculators, Plans, Profile) show on every main screen and the disclaimer on most, so neither is an anchor. screen_names lists nothing: MAUI Shell pages share UIKit view controller classes.",
+ "screens": {
+  "welcome": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Welcome to My", 2], ["Fire Number", 1], ["Make your plan your own", 2], ["Get started", 2], ["stays on this device", 1]]},
+  "about": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Tell us about you", 3], ["What should we call you", 2], ["Household size", 1], ["After-tax annual income", 2], ["Current annual expenses", 2], ["Add birth date", 1]]},
+  "timeline": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["When do you want to retire", 3], ["Full retirement age", 2], ["Step back to part-time", 2], ["Many people cut back", 1], ["Your timeline", 1]]},
+  "withdrawal": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Choose your withdrawal rate", 3], ["Your comfort level", 2], ["Planned withdrawal rate", 2], ["Common starting points", 2]]},
+  "choice": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Choose your starting point", 3], ["Take the FIRE Quiz", 2], ["Start with Standard FIRE", 2], ["Explore on my own", 2]]},
+  "home": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Build your financial", 3], ["independence plan", 1], ["Suggested calculators", 2], ["Go to Accounts", 2], ["Retake quiz", 1], ["Browse all", 1], ["Welcome back", 1]]},
+  "calculators": {"priority": 2, "min_score": 4, "screen_names": [],
+   "anchors": [["All calculators", 3], ["Search calculators", 2], ["Lean FIRE", 1], ["Fat FIRE", 1], ["Barista FIRE", 1], ["Reverse FIRE", 1], ["Withdrawal Rate", 1], ["Debt Payoff", 1], ["Healthcare Gap", 1], ["Roth Conversion Strategy", 1]]},
+  "start-sheet": {"priority": 3, "min_score": 3, "screen_names": [],
+   "anchors": [["Start Standard FIRE", 2], ["Standalone snapshot", 2], ["Linked Profile", 2]]},
+  "standard-fire": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["What is Standard FIRE", 2], ["Your starting point", 2], ["Show recurring amounts as", 2], ["Quick preset", 1], ["Current savings", 1], ["Years to FIRE", 2], ["Portfolio projection", 2], ["Target-age check", 2], ["Save or export this plan", 2], ["Export to Excel", 2], ["How it is calculated", 1], ["Today's dollars", 1]]},
+  "plans": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Saved plans", 3], ["Search saved plans", 2], ["My Standard FIRE Plan", 2], ["Recently updated", 1]]},
+  "profile": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Personalize new plans", 2], ["Make your plans personal", 2], ["Household name", 2], ["Save profile", 2], ["Your timeline", 1]]},
+  "settings": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Appearance", 1], ["Currency", 1], ["Behavior & accessibility", 2], ["Restore latest calculator drafts", 2], ["Confirm before deleting plans", 2], ["Interaction haptics", 2], ["Reduce chart motion", 2]]},
+  "accounts": {"priority": 2, "min_score": 3, "screen_names": [],
+   "anchors": [["Your accounts, income, expenses", 2], ["Hide amounts", 2], ["Investment accounts", 2], ["Net worth", 2], ["Start monthly check-in", 2], ["History & trends", 2]]}
+ }
+}
