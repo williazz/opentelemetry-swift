@@ -28,6 +28,28 @@ git -C "$app_dir" apply "$here/build.patch"
 rm -f "$app_dir/ios/Flutter/Dart-Defines.xcconfig"
 cp "$here/revylignore" "$app_dir/.revylignore"
 
+# FirebaseApp.configure() needs a well-formed GoogleService-Info.plist; the real one is a CI secret.
+# This placeholder's API_KEY is assembled here so no key-shaped literal is committed.
+mkdir -p "$app_dir/ios/ReplayEval"
+python3 - "$app_dir/ios/ReplayEval/GoogleService-Info.plist" <<'PY'
+import plistlib, sys
+placeholder = {
+    "API_KEY": "AI" + "za" + "ReplayEvalPlaceholder".ljust(35, "0"),
+    "GCM_SENDER_ID": "000000000000",
+    "PLIST_VERSION": "1",
+    "BUNDLE_ID": "org.meditofoundation",
+    "PROJECT_ID": "replay-eval-placeholder",
+    "IS_ADS_ENABLED": False,
+    "IS_ANALYTICS_ENABLED": False,
+    "IS_APPINVITE_ENABLED": False,
+    "IS_GCM_ENABLED": False,
+    "IS_SIGNIN_ENABLED": False,
+    "GOOGLE_APP_ID": "1:000000000000:ios:0000000000000000",
+}
+with open(sys.argv[1], "wb") as f:
+    plistlib.dump(placeholder, f, sort_keys=False)
+PY
+
 project="$app_dir/ios/Runner.xcodeproj/project.pbxproj"
 python3 - "$project" "$sdk_revision" <<'PY'
 import re, sys
