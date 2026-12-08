@@ -296,9 +296,41 @@ function fitText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: nu
   const overflows = (layout: { lines: string[]; size: number; lineHeight: number }) =>
     layout.lines.length * layout.lineHeight > h + layout.size * 0.3 ||
     layout.lines.some((line) => ctx.measureText(line).width > w + 1);
+  const fitsToFrame = t.ms !== undefined || t.tr !== undefined;
+  const floor = t.ms !== undefined ? Math.min(MIN_FONT_SCALE, t.ms) : t.tr !== undefined ? 1 : MIN_FONT_SCALE;
   let layout = layoutText(ctx, t, size, w, h);
-  while (overflows(layout) && layout.size * 0.92 >= size * MIN_FONT_SCALE) layout = layoutText(ctx, t, layout.size * 0.92, w, h);
-  return overflows(layout) ? layoutText(ctx, t, size, w, h) : layout;
+  while (overflows(layout) && layout.size * 0.92 >= size * floor) layout = layoutText(ctx, t, layout.size * 0.92, w, h);
+  if (!overflows(layout)) return layout;
+  if (!fitsToFrame) return layoutText(ctx, t, size, w, h);
+  return truncateLayout(ctx, t, layout, w);
+}
+
+/**
+ * Cuts a layout's last line to the frame's width as the app's truncation mode does: an ellipsis at the end
+ * (default), the start or the middle, or a hard clip.
+ */
+function truncateLayout(ctx: Canvas2D, t: WireframeText, layout: { lines: string[]; size: number; lineHeight: number }, w: number) {
+  ctx.font = font(t, layout.size);
+  const fits = (line: string) => ctx.measureText(line).width <= w + 1;
+  const lines = layout.lines.slice();
+  const last = lines.length - 1;
+  const full = last === 0 ? lines[0]! : lines[last]!;
+  if (fits(full)) return layout;
+  const cut = (keep: number): string => {
+    if (t.tr === "c") return full.slice(0, keep);
+    if (t.tr === "h") return "…" + full.slice(full.length - keep);
+    if (t.tr === "m") return full.slice(0, Math.ceil(keep / 2)) + "…" + full.slice(full.length - Math.floor(keep / 2));
+    return full.slice(0, keep).trimEnd() + "…";
+  };
+  let low = 0;
+  let high = full.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(cut(mid))) low = mid;
+    else high = mid - 1;
+  }
+  lines[last] = cut(low);
+  return { ...layout, lines };
 }
 
 function drawImage(ctx: Canvas2D, image: CanvasImageSource, x: number, y: number, w: number, h: number, mode: string | undefined): void {
