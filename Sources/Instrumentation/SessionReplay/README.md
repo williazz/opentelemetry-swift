@@ -39,7 +39,7 @@
 - `maximumSurfaceDimension`
   - : The longest edge of a surface snapshot, in pixels, when `privacy.surfaces` is `.content`. Default `320`.
 - `surfaceSnapshotInterval`
-  - : The shortest time between two snapshots of one surface, in seconds. Default `0.5`, so at most 2 per second, and at most one per walk.
+  - : The shortest time between two snapshots of one surface, in seconds. Default `1`, and at most one per walk.
 - `walksOnChange`
   - : Whether a layer laying out, redrawing or gaining an animation brings the next walk forward, still no sooner than `minimumInterval` after the last walk and within `mainThreadBudget`. Default `false`.
 - `capturesAnimations`

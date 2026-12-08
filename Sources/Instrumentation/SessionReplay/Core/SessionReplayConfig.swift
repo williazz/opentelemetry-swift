@@ -144,7 +144,7 @@ public struct SessionReplayConfig: Sendable {
               capturesAnimations: Bool = false,
               samplesScrolling: Bool = false,
               maximumSurfaceDimension: Int = 320,
-              surfaceSnapshotInterval: TimeInterval = 0.5) {
+              surfaceSnapshotInterval: TimeInterval = 1) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
     self.minimumInterval = max(0.05, minimumInterval)
