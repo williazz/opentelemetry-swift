@@ -20,6 +20,8 @@ export interface WireframeText {
   ms?: number;
   /** Where text that still overflows is cut: head, middle or clip; absent for the default, an ellipsis at the end. */
   tr?: "h" | "m" | "t" | "c";
+  /** Set when the frame is the line's own width in the app's font: the line is drawn stretched to fill it. */
+  fit?: 1;
 }
 
 /**
