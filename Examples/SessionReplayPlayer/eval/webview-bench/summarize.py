@@ -38,6 +38,7 @@ def main() -> None:
     parser.add_argument("csv")
     parser.add_argument("--label", default="measured")
     parser.add_argument("--out", default=None)
+    parser.add_argument("--markdown", default=None)
     args = parser.parse_args()
     rng = random.Random(SEED)
     data: dict[tuple[str, str, str], list[float]] = defaultdict(list)
@@ -111,6 +112,42 @@ def main() -> None:
     if args.out:
         open(args.out, "w").write(text + "\n")
     print(json.dumps(rule, indent=1))
+    if args.markdown:
+        open(args.markdown, "w").write(markdown(summary, pages + ["pooled"]))
+
+
+def fmt(metric: str, value: float) -> str:
+    if metric == "fidelity":
+        return f"{value * 100:.2f}"
+    if "bytes" in metric:
+        return f"{value / 1000:.0f}"
+    return f"{value:.0f}" if abs(value) >= 10 else f"{value:.1f}"
+
+
+def cell(metric: str, triple: list[float] | None) -> str:
+    if not triple:
+        return "-"
+    return f"{fmt(metric, triple[0])} [{fmt(metric, triple[1])}, {fmt(metric, triple[2])}]"
+
+
+UNITS = {"fidelity": "% px differing", "raw_bytes_per_min": "kB/min", "gzip_bytes_per_min": "kB/min",
+         "snapshot_bytes": "kB", "recorder_ms_per_min": "ms/min", "longest_recorder_ms": "ms", "long_frames": "count"}
+
+
+def markdown(summary: dict, pages: list[str]) -> str:
+    out = []
+    for metric in METRICS:
+        out.append(f"### {metric} ({UNITS[metric]})\n")
+        out.append("| page | own | rrweb | rrweb-masked | off | rrweb − own |")
+        out.append("| --- | --- | --- | --- | --- | --- |")
+        for page in pages:
+            source = summary["pooled"] if page == "pooled" else summary["per_page"]
+            prefix = "" if page == "pooled" else f"{page}/"
+            cells = [cell(metric, source.get(f"{prefix}{arm}/{metric}")) for arm in ARMS]
+            diff = "" if page == "pooled" else cell(metric, summary["diff"].get(f"{page}/{metric}"))
+            out.append(f"| {page} | " + " | ".join(cells) + f" | {diff} |")
+        out.append("")
+    return "\n".join(out)
 
 
 if __name__ == "__main__":

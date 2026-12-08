@@ -1,0 +1,1184 @@
+{
+ "per_page": {
+  "github/own/fidelity": [
+   0.02349,
+   0.020409999999999998,
+   0.025965000000000002
+  ],
+  "github/own/raw_bytes_per_min": [
+   7045264.5,
+   6647380.5,
+   7154784.0
+  ],
+  "github/own/gzip_bytes_per_min": [
+   944136.5,
+   890334.0,
+   954461.0
+  ],
+  "github/own/snapshot_bytes": [
+   3210337.0,
+   3210286.0,
+   3219095.5
+  ],
+  "github/own/recorder_ms_per_min": [
+   313.88,
+   274.76,
+   368.7
+  ],
+  "github/own/longest_recorder_ms": [
+   92.0,
+   71.0,
+   121.5
+  ],
+  "github/own/long_frames": [
+   43.0,
+   41.0,
+   46.0
+  ],
+  "github/rrweb/fidelity": [
+   0.03853,
+   0.03415,
+   0.04546
+  ],
+  "github/rrweb/raw_bytes_per_min": [
+   7301817.0,
+   6958716.5,
+   7731466.5
+  ],
+  "github/rrweb/gzip_bytes_per_min": [
+   932866.5,
+   898725.0,
+   987602.0
+  ],
+  "github/rrweb/snapshot_bytes": [
+   3302774.0,
+   3298071.0,
+   3307313.0
+  ],
+  "github/rrweb/recorder_ms_per_min": [
+   388.77,
+   348.45500000000004,
+   484.9
+  ],
+  "github/rrweb/longest_recorder_ms": [
+   112.5,
+   104.0,
+   171.5
+  ],
+  "github/rrweb/long_frames": [
+   40.0,
+   37.5,
+   45.0
+  ],
+  "github/rrweb-masked/raw_bytes_per_min": [
+   6910408.5,
+   6852713.0,
+   7622440.0
+  ],
+  "github/rrweb-masked/gzip_bytes_per_min": [
+   878488.0,
+   871051.5,
+   943738.0
+  ],
+  "github/rrweb-masked/snapshot_bytes": [
+   3287515.0,
+   3278679.0,
+   3287516.0
+  ],
+  "github/rrweb-masked/recorder_ms_per_min": [
+   445.25,
+   366.54,
+   559.69
+  ],
+  "github/rrweb-masked/longest_recorder_ms": [
+   138.0,
+   109.0,
+   152.0
+  ],
+  "github/rrweb-masked/long_frames": [
+   40.5,
+   39.5,
+   46.0
+  ],
+  "github/off/raw_bytes_per_min": [
+   4.0,
+   4.0,
+   4.0
+  ],
+  "github/off/gzip_bytes_per_min": [
+   41.0,
+   41.0,
+   42.0
+  ],
+  "github/off/snapshot_bytes": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "github/off/recorder_ms_per_min": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "github/off/longest_recorder_ms": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "github/off/long_frames": [
+   42.0,
+   41.0,
+   46.0
+  ],
+  "hackernews/own/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "hackernews/own/raw_bytes_per_min": [
+   132391.0,
+   131794.0,
+   132744.5
+  ],
+  "hackernews/own/gzip_bytes_per_min": [
+   24295.5,
+   24158.5,
+   24379.0
+  ],
+  "hackernews/own/snapshot_bytes": [
+   65384.5,
+   64842.5,
+   65445.0
+  ],
+  "hackernews/own/recorder_ms_per_min": [
+   28.395000000000003,
+   24.46,
+   37.24
+  ],
+  "hackernews/own/longest_recorder_ms": [
+   9.5,
+   8.0,
+   11.5
+  ],
+  "hackernews/own/long_frames": [
+   13.0,
+   12.0,
+   13.0
+  ],
+  "hackernews/rrweb/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "hackernews/rrweb/raw_bytes_per_min": [
+   208382.0,
+   207348.0,
+   209783.0
+  ],
+  "hackernews/rrweb/gzip_bytes_per_min": [
+   24641.5,
+   24504.5,
+   24758.0
+  ],
+  "hackernews/rrweb/snapshot_bytes": [
+   104952.5,
+   103945.5,
+   105013.0
+  ],
+  "hackernews/rrweb/recorder_ms_per_min": [
+   77.27000000000001,
+   68.7,
+   84.27
+  ],
+  "hackernews/rrweb/longest_recorder_ms": [
+   28.5,
+   27.0,
+   32.0
+  ],
+  "hackernews/rrweb/long_frames": [
+   13.0,
+   12.5,
+   13.0
+  ],
+  "hackernews/rrweb-masked/raw_bytes_per_min": [
+   209076.0,
+   207467.0,
+   209571.0
+  ],
+  "hackernews/rrweb-masked/gzip_bytes_per_min": [
+   22274.5,
+   22177.0,
+   22309.0
+  ],
+  "hackernews/rrweb-masked/snapshot_bytes": [
+   104828.5,
+   103788.5,
+   104889.0
+  ],
+  "hackernews/rrweb-masked/recorder_ms_per_min": [
+   80.32,
+   68.59,
+   99.74
+  ],
+  "hackernews/rrweb-masked/longest_recorder_ms": [
+   28.0,
+   24.0,
+   37.5
+  ],
+  "hackernews/rrweb-masked/long_frames": [
+   13.0,
+   12.0,
+   13.0
+  ],
+  "hackernews/off/raw_bytes_per_min": [
+   4.0,
+   4.0,
+   4.0
+  ],
+  "hackernews/off/gzip_bytes_per_min": [
+   43.0,
+   43.0,
+   43.0
+  ],
+  "hackernews/off/snapshot_bytes": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "hackernews/off/recorder_ms_per_min": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "hackernews/off/longest_recorder_ms": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "hackernews/off/long_frames": [
+   13.0,
+   12.5,
+   13.0
+  ],
+  "mdn/own/fidelity": [
+   0.00071,
+   0.00071,
+   0.00071
+  ],
+  "mdn/own/raw_bytes_per_min": [
+   1047326.0,
+   1045810.0,
+   1048588.5
+  ],
+  "mdn/own/gzip_bytes_per_min": [
+   147708.5,
+   146803.0,
+   148038.0
+  ],
+  "mdn/own/snapshot_bytes": [
+   288566.0,
+   288566.0,
+   288566.0
+  ],
+  "mdn/own/recorder_ms_per_min": [
+   71.82,
+   63.07,
+   80.66
+  ],
+  "mdn/own/longest_recorder_ms": [
+   12.5,
+   11.5,
+   14.0
+  ],
+  "mdn/own/long_frames": [
+   25.5,
+   23.0,
+   27.5
+  ],
+  "mdn/rrweb/fidelity": [
+   0.00287,
+   0.00287,
+   0.00287
+  ],
+  "mdn/rrweb/raw_bytes_per_min": [
+   1852261.0,
+   1850376.5,
+   1854056.0
+  ],
+  "mdn/rrweb/gzip_bytes_per_min": [
+   213951.0,
+   213058.0,
+   214370.0
+  ],
+  "mdn/rrweb/snapshot_bytes": [
+   346246.0,
+   346224.0,
+   346246.0
+  ],
+  "mdn/rrweb/recorder_ms_per_min": [
+   94.5,
+   78.75,
+   107.105
+  ],
+  "mdn/rrweb/longest_recorder_ms": [
+   34.5,
+   28.0,
+   38.0
+  ],
+  "mdn/rrweb/long_frames": [
+   26.0,
+   23.0,
+   27.5
+  ],
+  "mdn/rrweb-masked/raw_bytes_per_min": [
+   1850785.0,
+   1846789.0,
+   1853769.5
+  ],
+  "mdn/rrweb-masked/gzip_bytes_per_min": [
+   208085.5,
+   207169.0,
+   209081.5
+  ],
+  "mdn/rrweb-masked/snapshot_bytes": [
+   346171.0,
+   346127.0,
+   346171.0
+  ],
+  "mdn/rrweb-masked/recorder_ms_per_min": [
+   112.34,
+   80.52,
+   138.63
+  ],
+  "mdn/rrweb-masked/longest_recorder_ms": [
+   36.0,
+   26.0,
+   43.5
+  ],
+  "mdn/rrweb-masked/long_frames": [
+   25.0,
+   23.0,
+   26.0
+  ],
+  "mdn/off/raw_bytes_per_min": [
+   4.0,
+   4.0,
+   4.0
+  ],
+  "mdn/off/gzip_bytes_per_min": [
+   43.0,
+   43.0,
+   43.0
+  ],
+  "mdn/off/snapshot_bytes": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "mdn/off/recorder_ms_per_min": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "mdn/off/longest_recorder_ms": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "mdn/off/long_frames": [
+   25.5,
+   22.0,
+   28.5
+  ],
+  "stress/own/fidelity": [
+   0.30427000000000004,
+   0.303885,
+   0.30558
+  ],
+  "stress/own/raw_bytes_per_min": [
+   212940.0,
+   212670.0,
+   213298.0
+  ],
+  "stress/own/gzip_bytes_per_min": [
+   29243.5,
+   29204.0,
+   29283.0
+  ],
+  "stress/own/snapshot_bytes": [
+   68877.0,
+   68877.0,
+   68877.0
+  ],
+  "stress/own/recorder_ms_per_min": [
+   78.52,
+   61.6,
+   106.435
+  ],
+  "stress/own/longest_recorder_ms": [
+   16.5,
+   7.0,
+   25.0
+  ],
+  "stress/own/long_frames": [
+   14.0,
+   13.0,
+   15.0
+  ],
+  "stress/rrweb/fidelity": [
+   0.301725,
+   0.30161,
+   0.30274
+  ],
+  "stress/rrweb/raw_bytes_per_min": [
+   394745.5,
+   394192.0,
+   395247.0
+  ],
+  "stress/rrweb/gzip_bytes_per_min": [
+   36320.0,
+   36258.0,
+   36390.0
+  ],
+  "stress/rrweb/snapshot_bytes": [
+   120123.0,
+   120123.0,
+   120123.0
+  ],
+  "stress/rrweb/recorder_ms_per_min": [
+   267.96500000000003,
+   261.7,
+   341.305
+  ],
+  "stress/rrweb/longest_recorder_ms": [
+   43.0,
+   31.0,
+   50.0
+  ],
+  "stress/rrweb/long_frames": [
+   15.0,
+   15.0,
+   15.0
+  ],
+  "stress/rrweb-masked/raw_bytes_per_min": [
+   394501.5,
+   389508.0,
+   394893.0
+  ],
+  "stress/rrweb-masked/gzip_bytes_per_min": [
+   32402.0,
+   32147.0,
+   32491.5
+  ],
+  "stress/rrweb-masked/snapshot_bytes": [
+   120104.0,
+   120104.0,
+   120104.0
+  ],
+  "stress/rrweb-masked/recorder_ms_per_min": [
+   255.82500000000002,
+   235.78,
+   288.47
+  ],
+  "stress/rrweb-masked/longest_recorder_ms": [
+   37.5,
+   33.0,
+   43.5
+  ],
+  "stress/rrweb-masked/long_frames": [
+   15.0,
+   14.5,
+   16.0
+  ],
+  "stress/off/raw_bytes_per_min": [
+   4.0,
+   4.0,
+   4.0
+  ],
+  "stress/off/gzip_bytes_per_min": [
+   44.0,
+   44.0,
+   44.0
+  ],
+  "stress/off/snapshot_bytes": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "stress/off/recorder_ms_per_min": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "stress/off/longest_recorder_ms": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "stress/off/long_frames": [
+   14.5,
+   13.5,
+   16.0
+  ],
+  "voyager/own/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "voyager/own/raw_bytes_per_min": [
+   4310050.0,
+   4004705.0,
+   5352004.0
+  ],
+  "voyager/own/gzip_bytes_per_min": [
+   418878.5,
+   398777.0,
+   486258.0
+  ],
+  "voyager/own/snapshot_bytes": [
+   188739.0,
+   188739.0,
+   188739.0
+  ],
+  "voyager/own/recorder_ms_per_min": [
+   276.88,
+   246.015,
+   326.08
+  ],
+  "voyager/own/longest_recorder_ms": [
+   18.0,
+   12.0,
+   24.0
+  ],
+  "voyager/own/long_frames": [
+   28.0,
+   27.0,
+   30.0
+  ],
+  "voyager/rrweb/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "voyager/rrweb/raw_bytes_per_min": [
+   6381393.5,
+   5882281.0,
+   7976648.5
+  ],
+  "voyager/rrweb/gzip_bytes_per_min": [
+   506939.5,
+   478449.0,
+   593644.0
+  ],
+  "voyager/rrweb/snapshot_bytes": [
+   191139.0,
+   191139.0,
+   191139.0
+  ],
+  "voyager/rrweb/recorder_ms_per_min": [
+   620.935,
+   588.405,
+   725.47
+  ],
+  "voyager/rrweb/longest_recorder_ms": [
+   35.5,
+   30.0,
+   58.0
+  ],
+  "voyager/rrweb/long_frames": [
+   28.0,
+   26.0,
+   29.0
+  ],
+  "voyager/rrweb-masked/raw_bytes_per_min": [
+   6375255.0,
+   5892992.0,
+   7938518.0
+  ],
+  "voyager/rrweb-masked/gzip_bytes_per_min": [
+   485086.0,
+   456074.0,
+   555785.5
+  ],
+  "voyager/rrweb-masked/snapshot_bytes": [
+   191139.0,
+   191139.0,
+   191139.0
+  ],
+  "voyager/rrweb-masked/recorder_ms_per_min": [
+   716.55,
+   670.29,
+   887.675
+  ],
+  "voyager/rrweb-masked/longest_recorder_ms": [
+   40.0,
+   28.5,
+   77.0
+  ],
+  "voyager/rrweb-masked/long_frames": [
+   28.5,
+   27.0,
+   30.0
+  ],
+  "voyager/off/raw_bytes_per_min": [
+   4.0,
+   4.0,
+   4.0
+  ],
+  "voyager/off/gzip_bytes_per_min": [
+   43.0,
+   43.0,
+   43.0
+  ],
+  "voyager/off/snapshot_bytes": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "voyager/off/recorder_ms_per_min": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "voyager/off/longest_recorder_ms": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "voyager/off/long_frames": [
+   27.5,
+   25.0,
+   28.0
+  ],
+  "wikipedia/own/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wikipedia/own/raw_bytes_per_min": [
+   2148731.5,
+   2141856.0,
+   2863576.0
+  ],
+  "wikipedia/own/gzip_bytes_per_min": [
+   335382.0,
+   334739.0,
+   496680.0
+  ],
+  "wikipedia/own/snapshot_bytes": [
+   986218.0,
+   943973.0,
+   1062199.0
+  ],
+  "wikipedia/own/recorder_ms_per_min": [
+   86.33,
+   78.5,
+   144.215
+  ],
+  "wikipedia/own/longest_recorder_ms": [
+   30.5,
+   23.0,
+   59.0
+  ],
+  "wikipedia/own/long_frames": [
+   27.0,
+   23.5,
+   30.0
+  ],
+  "wikipedia/rrweb/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wikipedia/rrweb/raw_bytes_per_min": [
+   2618274.0,
+   2599534.0,
+   3767599.0
+  ],
+  "wikipedia/rrweb/gzip_bytes_per_min": [
+   357533.5,
+   354690.5,
+   556060.0
+  ],
+  "wikipedia/rrweb/snapshot_bytes": [
+   1174431.0,
+   1174431.0,
+   1279686.0
+  ],
+  "wikipedia/rrweb/recorder_ms_per_min": [
+   177.70499999999998,
+   136.89,
+   264.72
+  ],
+  "wikipedia/rrweb/longest_recorder_ms": [
+   55.0,
+   50.0,
+   79.0
+  ],
+  "wikipedia/rrweb/long_frames": [
+   26.0,
+   25.0,
+   31.0
+  ],
+  "wikipedia/rrweb-masked/raw_bytes_per_min": [
+   2567648.0,
+   2553790.0,
+   3060584.0
+  ],
+  "wikipedia/rrweb-masked/gzip_bytes_per_min": [
+   320311.0,
+   318708.0,
+   398599.0
+  ],
+  "wikipedia/rrweb-masked/snapshot_bytes": [
+   1264121.0,
+   1211135.5,
+   1290025.0
+  ],
+  "wikipedia/rrweb-masked/recorder_ms_per_min": [
+   197.085,
+   151.555,
+   608.6
+  ],
+  "wikipedia/rrweb-masked/longest_recorder_ms": [
+   84.5,
+   57.0,
+   212.0
+  ],
+  "wikipedia/rrweb-masked/long_frames": [
+   27.0,
+   26.0,
+   30.5
+  ],
+  "wikipedia/off/raw_bytes_per_min": [
+   4.0,
+   4.0,
+   4.0
+  ],
+  "wikipedia/off/gzip_bytes_per_min": [
+   43.0,
+   43.0,
+   43.0
+  ],
+  "wikipedia/off/snapshot_bytes": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wikipedia/off/recorder_ms_per_min": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wikipedia/off/longest_recorder_ms": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wikipedia/off/long_frames": [
+   25.0,
+   23.5,
+   29.0
+  ]
+ },
+ "pooled": {
+  "own/fidelity": [
+   0.000355,
+   0.000355,
+   0.000355
+  ],
+  "own/raw_bytes_per_min": [
+   1586453.5,
+   1585080.0,
+   1598238.5
+  ],
+  "own/gzip_bytes_per_min": [
+   239938.5,
+   239852.0,
+   241638.5
+  ],
+  "own/snapshot_bytes": [
+   238630.5,
+   238630.5,
+   238652.5
+  ],
+  "own/recorder_ms_per_min": [
+   84.04499999999999,
+   79.41,
+   107.375
+  ],
+  "own/longest_recorder_ms": [
+   17.0,
+   16.0,
+   21.5
+  ],
+  "own/long_frames": [
+   26.5,
+   24.0,
+   27.0
+  ],
+  "rrweb/fidelity": [
+   0.001435,
+   0.001435,
+   0.001435
+  ],
+  "rrweb/raw_bytes_per_min": [
+   2222422.5,
+   2221229.0,
+   2229933.0
+  ],
+  "rrweb/gzip_bytes_per_min": [
+   283675.5,
+   283617.0,
+   285042.0
+  ],
+  "rrweb/snapshot_bytes": [
+   268670.5,
+   268670.5,
+   268692.5
+  ],
+  "rrweb/recorder_ms_per_min": [
+   264.775,
+   226.0,
+   277.17
+  ],
+  "rrweb/longest_recorder_ms": [
+   41.0,
+   36.0,
+   47.5
+  ],
+  "rrweb/long_frames": [
+   26.0,
+   24.5,
+   26.0
+  ],
+  "rrweb-masked/raw_bytes_per_min": [
+   2210929.0,
+   2185306.5,
+   2234296.5
+  ],
+  "rrweb-masked/gzip_bytes_per_min": [
+   262330.0,
+   261579.0,
+   264986.0
+  ],
+  "rrweb-masked/snapshot_bytes": [
+   268633.0,
+   268633.0,
+   268633.0
+  ],
+  "rrweb-masked/recorder_ms_per_min": [
+   251.91500000000002,
+   211.2,
+   290.16499999999996
+  ],
+  "rrweb-masked/longest_recorder_ms": [
+   41.0,
+   38.0,
+   51.5
+  ],
+  "rrweb-masked/long_frames": [
+   26.0,
+   25.0,
+   26.5
+  ],
+  "off/raw_bytes_per_min": [
+   4.0,
+   4.0,
+   4.0
+  ],
+  "off/gzip_bytes_per_min": [
+   43.0,
+   43.0,
+   43.0
+  ],
+  "off/snapshot_bytes": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "off/recorder_ms_per_min": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "off/longest_recorder_ms": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "off/long_frames": [
+   25.0,
+   23.0,
+   25.5
+  ]
+ },
+ "diff": {
+  "github/fidelity": [
+   0.015040000000000001,
+   0.009649999999999999,
+   0.02302
+  ],
+  "github/raw_bytes_per_min": [
+   256552.5,
+   -139972.0,
+   1021974.0
+  ],
+  "github/gzip_bytes_per_min": [
+   -11270.0,
+   -50853.0,
+   85166.0
+  ],
+  "github/snapshot_bytes": [
+   92437.0,
+   79144.0,
+   96981.0
+  ],
+  "github/recorder_ms_per_min": [
+   74.88999999999999,
+   16.40500000000003,
+   167.77499999999998
+  ],
+  "github/longest_recorder_ms": [
+   20.5,
+   -3.0,
+   75.0
+  ],
+  "github/long_frames": [
+   -3.0,
+   -7.5,
+   2.0
+  ],
+  "hackernews/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "hackernews/raw_bytes_per_min": [
+   75991.0,
+   74757.5,
+   77894.5
+  ],
+  "hackernews/gzip_bytes_per_min": [
+   346.0,
+   186.5,
+   561.0
+  ],
+  "hackernews/snapshot_bytes": [
+   39568.0,
+   38550.0,
+   40120.5
+  ],
+  "hackernews/recorder_ms_per_min": [
+   48.87500000000001,
+   36.255,
+   56.79
+  ],
+  "hackernews/longest_recorder_ms": [
+   19.0,
+   16.5,
+   23.5
+  ],
+  "hackernews/long_frames": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "mdn/fidelity": [
+   0.00216,
+   0.00216,
+   0.00216
+  ],
+  "mdn/raw_bytes_per_min": [
+   804935.0,
+   802770.0,
+   807486.0
+  ],
+  "mdn/gzip_bytes_per_min": [
+   66242.5,
+   65335.0,
+   67243.5
+  ],
+  "mdn/snapshot_bytes": [
+   57680.0,
+   57658.0,
+   57680.0
+  ],
+  "mdn/recorder_ms_per_min": [
+   22.680000000000007,
+   4.030000000000001,
+   40.19
+  ],
+  "mdn/longest_recorder_ms": [
+   22.0,
+   14.0,
+   26.0
+  ],
+  "mdn/long_frames": [
+   0.5,
+   -3.5,
+   3.0
+  ],
+  "stress/fidelity": [
+   -0.0025450000000000195,
+   -0.00386000000000003,
+   -0.0016100000000000003
+  ],
+  "stress/raw_bytes_per_min": [
+   181805.5,
+   181234.0,
+   182433.0
+  ],
+  "stress/gzip_bytes_per_min": [
+   7076.5,
+   7002.5,
+   7172.5
+  ],
+  "stress/snapshot_bytes": [
+   51246.0,
+   51246.0,
+   51246.0
+  ],
+  "stress/recorder_ms_per_min": [
+   189.44500000000005,
+   169.055,
+   254.19000000000003
+  ],
+  "stress/longest_recorder_ms": [
+   26.5,
+   13.0,
+   37.5
+  ],
+  "stress/long_frames": [
+   1.0,
+   0.0,
+   2.0
+  ],
+  "voyager/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "voyager/raw_bytes_per_min": [
+   2071343.5,
+   770176.0,
+   3783858.0
+  ],
+  "voyager/gzip_bytes_per_min": [
+   88061.0,
+   6410.5,
+   182350.5
+  ],
+  "voyager/snapshot_bytes": [
+   2400.0,
+   2400.0,
+   2400.0
+  ],
+  "voyager/recorder_ms_per_min": [
+   344.05499999999995,
+   281.4100000000001,
+   459.19000000000005
+  ],
+  "voyager/longest_recorder_ms": [
+   17.5,
+   9.0,
+   41.0
+  ],
+  "voyager/long_frames": [
+   0.0,
+   -2.5,
+   1.0
+  ],
+  "wikipedia/fidelity": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wikipedia/raw_bytes_per_min": [
+   469542.5,
+   -246918.0,
+   1618867.5
+  ],
+  "wikipedia/gzip_bytes_per_min": [
+   22151.5,
+   -139166.0,
+   220687.0
+  ],
+  "wikipedia/snapshot_bytes": [
+   188213.0,
+   124382.0,
+   325368.0
+  ],
+  "wikipedia/recorder_ms_per_min": [
+   91.37499999999999,
+   7.914999999999992,
+   180.945
+  ],
+  "wikipedia/longest_recorder_ms": [
+   24.5,
+   -5.0,
+   49.0
+  ],
+  "wikipedia/long_frames": [
+   -1.0,
+   -4.0,
+   4.5
+  ]
+ },
+ "n": {
+  "github/own": 10,
+  "github/rrweb": 10,
+  "github/rrweb-masked": 10,
+  "github/off": 10,
+  "hackernews/own": 10,
+  "hackernews/rrweb": 10,
+  "hackernews/rrweb-masked": 10,
+  "hackernews/off": 10,
+  "mdn/own": 10,
+  "mdn/rrweb": 10,
+  "mdn/rrweb-masked": 10,
+  "mdn/off": 10,
+  "stress/own": 10,
+  "stress/rrweb": 10,
+  "stress/rrweb-masked": 10,
+  "stress/off": 10,
+  "voyager/own": 10,
+  "voyager/rrweb": 10,
+  "voyager/rrweb-masked": 10,
+  "voyager/off": 10,
+  "wikipedia/own": 10,
+  "wikipedia/rrweb": 10,
+  "wikipedia/rrweb-masked": 10,
+  "wikipedia/off": 10
+ },
+ "rule": {
+  "fidelity_delta_pp": [
+   0.24424999999999972,
+   0.1514999999999998,
+   0.3759166666666668
+  ],
+  "gzip_ratio_own_over_rrweb": [
+   0.8687615719732837,
+   0.8097576585491011,
+   0.9405699415991172
+  ],
+  "cost_ratio_own_over_rrweb": [
+   0.49274345951761456,
+   0.4395737578787055,
+   0.5642525341060983
+  ],
+  "pages": [
+   "github",
+   "hackernews",
+   "mdn",
+   "stress",
+   "voyager",
+   "wikipedia"
+  ],
+  "fidelity_win": false,
+  "bytes_ok": true,
+  "cost_ok": true,
+  "own_wins_every_page": false,
+  "verdict": "rrweb"
+ }
+}
