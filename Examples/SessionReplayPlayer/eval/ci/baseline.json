@@ -3,6 +3,85 @@
  "sdk_ref": "dev/session-replay-eval-trace",
  "n": 3,
  "apps": {
+  "mlem": {
+   "pixel_diff_motion": {
+    "median": 0.1343,
+    "min": 0.1343,
+    "max": 0.1384,
+    "n": 3
+   },
+   "pixel_diff_still": {
+    "median": 0.0388,
+    "min": 0.0385,
+    "max": 0.0432,
+    "n": 3
+   },
+   "text_recall": {
+    "median": 0.9487,
+    "min": 0.9487,
+    "max": 0.9565,
+    "n": 3
+   },
+   "screen_agreement": {
+    "median": 0.5484,
+    "min": 0.5148,
+    "max": 0.5621,
+    "n": 3
+   },
+   "sdk_holes": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "sdk_gap_ms_max": {
+    "median": 875.0,
+    "min": 841.0,
+    "max": 879.0,
+    "n": 3
+   },
+   "main_thread_gaps_over_1s": {
+    "median": 1,
+    "min": 1,
+    "max": 1,
+    "n": 3
+   },
+   "drift_p95_ms": {
+    "median": 1021.5,
+    "min": 921,
+    "max": 1620.2,
+    "n": 3
+   },
+   "event_offset_p50_ms": {
+    "median": 269,
+    "min": 218.2,
+    "max": 303.4,
+    "n": 3
+   },
+   "event_offset_p95_ms": {
+    "median": 528.2,
+    "min": 444.6,
+    "max": 1211.6,
+    "n": 3
+   },
+   "recovery_max_ms": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "touches_matched": {
+    "median": 9,
+    "min": 9,
+    "max": 9,
+    "n": 3
+   },
+   "runs": [
+    "mlm01",
+    "mlm02",
+    "mlm03"
+   ]
+  },
   "firefox": {
    "pixel_diff_motion": {
     "median": 0.1402,
@@ -557,5 +636,5 @@
    ]
   }
  },
- "note": "Wave-1 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). Wave-0 apps get a baseline from the first full run (--write-baseline)."
+ "note": "Wave-1 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline)."
 }
