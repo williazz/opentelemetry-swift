@@ -18,6 +18,9 @@ final class ReplayTrace: @unchecked Sendable {
   /// The app's state, set by the UIKit layer: "active", "inactive" or "background".
   nonisolated(unsafe) static var appState: @Sendable () -> String = { "" }
 
+  /// The visible react-native-svg canvases, counted by the UIKit layer; -1 where it can't count.
+  nonisolated(unsafe) static var svgCanvases: @Sendable () -> Int = { -1 }
+
   private let lock = NSLock()
   private var events: [[Any]] = []
   private var walks = 0
@@ -48,10 +51,11 @@ final class ReplayTrace: @unchecked Sendable {
   /// run-loop mode it ran in, the app state and the layer changes counted since the last walk.
   func walked(startedAt start: TimeInterval, ms: Double, mode: String) {
     let state = Self.appState()
+    let svg = Self.svgCanvases()
     let body: [String: Any] = lock.withLock {
       defer { events.removeAll(); layerChanges = 0; walks += 1 }
       return ["w": walks, "t": Int(start * 1000), "ms": Self.ms(ms), "mode": mode, "app": state,
-              "layers": layerChanges, "ev": events, "wall": Int(Date().timeIntervalSince1970 * 1000)]
+              "layers": layerChanges, "svg": svg, "ev": events, "wall": Int(Date().timeIntervalSince1970 * 1000)]
     }
     guard let data = try? JSONSerialization.data(withJSONObject: body), let text = String(data: data, encoding: .utf8) else { return }
     logger.logRecordBuilder().setEventName("session.replay.trace").setBody(.string(text)).emit()
