@@ -250,6 +250,9 @@
         if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
                  background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
+        } else if let radius = Self.glassCornerRadius(of: modelLayer, frame: frame) {
+          append(.shape, for: modelLayer, slot: 0, frame: frame, clip: clip, opacity: opacity,
+                 background: ReplayColor(red: 120, green: 120, blue: 128, alpha: 51), cornerRadius: radius)
         } else {
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
@@ -283,16 +286,16 @@
         groupStack.append(groups.count - 1)
         pushedGroups += 1
       }
-      let swiftUIText = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.textRuns(in: $0, budget: &swiftUITextBudget) : nil } ?? []
+      let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget) : nil } ?? []
       let mark = swiftUITextFrames.count
-      let swiftUITextInHost = view.map { host in swiftUIText.map { $0.frame(in: host) } } ?? []
+      let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
       swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in sublayers {
         walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
       }
       swiftUITextFrames.removeSubrange(mark...)
-      if let view, !swiftUIText.isEmpty {
-        drawSwiftUIText(swiftUIText, of: view, origin: frame.origin, clip: childClip, opacity: opacity)
+      if let view, !swiftUIRuns.isEmpty {
+        drawSwiftUIRuns(swiftUIRuns, of: view, origin: frame.origin, clip: childClip, opacity: opacity)
       }
     }
 
@@ -402,28 +405,64 @@
              text: ReplayText(value: value, color: color, fontSize: Double(textLayer.fontSize)), role: .display)
     }
 
-    /// Text runs from a SwiftUI host's display list, painted above the host's layers.
-    private func drawSwiftUIText(_ runs: [SwiftUIDisplayList.TextRun], of host: UIView, origin: CGPoint, clip: CGRect,
+    /// Text and image runs from a SwiftUI host's display list, painted above the host's layers.
+    private func drawSwiftUIRuns(_ runs: [SwiftUIDisplayList.Run], of host: UIView, origin: CGPoint, clip: CGRect,
                                  opacity: Double) {
       let hostId = identifier(of: host)
+      var used = Set<Int64>()
       for (index, run) in runs.enumerated() {
-        let attributes = run.text.attributes(at: 0, effectiveRange: nil)
-        let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
-        let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
-        let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
+        var id = Self.swiftUIRunIdBase | hostId << 32 | (run.key & 0xFFFF_FFFF)
+        if !used.insert(id).inserted {
+          id = Self.swiftUIRunIdBase | hostId << 32 | 1 << 31 | Int64(index & 0x7FFF_FFFF)
+          used.insert(id)
+        }
         let frame = run.frame(in: host).offsetBy(dx: origin.x, dy: origin.y)
-        let wraps = frame.height > font.lineHeight * 1.5
-        let text = ReplayText(value: run.text.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
-                              isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
-                              alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
-                              isTopAligned: wraps, maximumLines: wraps ? 0 : 1)
-        append(.text, id: Self.swiftUITextIdBase | hostId << 24 | Int64(index & 0xFFFFFF), frame: frame, clip: clip,
-               opacity: opacity, text: text, role: .display)
+        switch run.content {
+        case let .text(text):
+          drawSwiftUIText(text, id: id, of: host, frame: frame, clip: clip, opacity: opacity * run.opacity)
+        case let .image(image, tint):
+          let index = append(.image, id: id, frame: frame, clip: clip, opacity: opacity * run.opacity)
+          if config.privacy.images == .content, let index { images[index] = swiftUIImage(image, tint: tint) }
+        }
       }
     }
 
-    /// SwiftUI text wireframes take ids above every view's, from the host's id and the run's paint order.
-    private static let swiftUITextIdBase: Int64 = 1 << 50
+    /// One `UIImage` per bitmap and tint, so the encoder's cache recognises an image it already sent.
+    private let swiftUIImages = NSMapTable<AnyObject, SwiftUIImageBox>.weakToStrongObjects()
+
+    final class SwiftUIImageBox {
+      let tint: UIColor?
+      let image: UIImage
+      init(tint: UIColor?, image: UIImage) {
+        self.tint = tint
+        self.image = image
+      }
+    }
+
+    private func swiftUIImage(_ bitmap: CGImage, tint: UIColor?) -> UIImage {
+      if let box = swiftUIImages.object(forKey: bitmap), box.tint == tint { return box.image }
+      let plain = UIImage(cgImage: bitmap)
+      let image = tint.map { plain.withRenderingMode(.alwaysTemplate).withTintColor($0) } ?? plain
+      swiftUIImages.setObject(SwiftUIImageBox(tint: tint, image: image), forKey: bitmap)
+      return image
+    }
+
+    private func drawSwiftUIText(_ run: NSAttributedString, id: Int64, of host: UIView, frame: CGRect, clip: CGRect, opacity: Double) {
+      let attributes = run.attributes(at: 0, effectiveRange: nil)
+      let font = (attributes[.font] as? UIFont) ?? .systemFont(ofSize: 17)
+      let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
+      let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
+      let wraps = frame.height > font.lineHeight * 1.5
+      let text = ReplayText(value: run.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
+                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                            alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
+                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1)
+      append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: text, role: .display)
+    }
+
+    /// SwiftUI run wireframes take ids above every view's, from the host's id and the run's display
+    /// list key, within the 53 bits a JSON number holds exactly.
+    private static let swiftUIRunIdBase: Int64 = 1 << 52
 
     /// The share of `rect`'s area that `other` covers.
     private static func overlap(of rect: CGRect, with other: CGRect) -> Double {
@@ -431,6 +470,21 @@
       guard area > 0 else { return 0 }
       let shared = rect.intersection(other)
       return shared.isNull ? 0 : Double(shared.width * shared.height / area)
+    }
+
+    /// A Liquid Glass backdrop: its shape's corner radius, from the SDF element layer under it.
+    /// Glass draws through backdrop filters whose colours mean nothing alone, so replay paints a
+    /// translucent grey that reads on light and dark content alike.
+    private static func glassCornerRadius(of layer: CALayer, frame: CGRect) -> Double? {
+      guard NSStringFromClass(type(of: layer)) == "CABackdropLayer",
+            layer.filters?.contains(where: { String(describing: $0).contains("glass") }) == true else { return nil }
+      var pending = layer.sublayers ?? []
+      for _ in 0 ..< 16 where !pending.isEmpty {
+        let next = pending.removeFirst()
+        if next.cornerRadius > 0 { return Double(next.cornerRadius) }
+        pending.append(contentsOf: next.sublayers ?? [])
+      }
+      return Double(min(frame.width, frame.height) / 2)
     }
 
     private static func isSwiftUIDrawing(_ layer: CALayer) -> Bool {
