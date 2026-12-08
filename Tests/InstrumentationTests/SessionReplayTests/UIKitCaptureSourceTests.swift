@@ -163,5 +163,24 @@
       XCTAssertEqual(recoloured?.colors.first, ReplayColor(red: 0, green: 255, blue: 0))
       XCTAssertEqual(turned?.endY, 1)
     }
+
+    @MainActor
+    func testTextCarriesItsFontWeight() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      for (index, weight) in [UIFont.Weight.regular, .semibold, .bold].enumerated() {
+        let label = UILabel(frame: CGRect(x: 20, y: 100 + 40 * CGFloat(index), width: 300, height: 30))
+        label.text = "Weight \(index)"
+        label.font = .systemFont(ofSize: 17, weight: weight)
+        window.addSubview(label)
+      }
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none)), touches: { _ in }, clicks: { _ in })
+
+      let texts = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.compactMap(\.wireframe.text)
+
+      XCTAssertEqual(texts.map(\.value), ["Weight 0", "Weight 1", "Weight 2"])
+      XCTAssertEqual(texts.map(\.weight), [nil, 600, 700])
+    }
   }
 #endif

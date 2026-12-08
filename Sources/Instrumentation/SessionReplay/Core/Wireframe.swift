@@ -105,6 +105,8 @@ public struct ReplayText: Equatable, Sendable {
   public var color: ReplayColor?
   public var fontSize: Double
   public var isBold: Bool
+  /// The font's CSS weight, 100 to 900; `nil` when regular or unknown, where `isBold` alone applies.
+  public var weight: Int?
   public var alignment: Alignment
   /// Whether the text starts at the top of the frame, as in a text view, instead of being centred.
   public var isTopAligned: Bool
@@ -119,8 +121,8 @@ public struct ReplayText: Equatable, Sendable {
   public var fitsFrameWidth: Bool
 
   public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
-              isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
-              family: Family? = nil, colorRuns: [ColorRun] = [], fitsFrameWidth: Bool = false) {
+              isBold: Bool = false, weight: Int? = nil, alignment: Alignment = .left, isTopAligned: Bool = false,
+              maximumLines: Int = 1, family: Family? = nil, colorRuns: [ColorRun] = [], fitsFrameWidth: Bool = false) {
     self.value = value
     self.maskedLength = maskedLength
     self.color = color
@@ -132,6 +134,7 @@ public struct ReplayText: Equatable, Sendable {
     self.family = family
     self.colorRuns = colorRuns
     self.fitsFrameWidth = fitsFrameWidth
+    self.weight = weight
   }
 }
 

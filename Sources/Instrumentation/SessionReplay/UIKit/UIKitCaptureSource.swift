@@ -761,7 +761,7 @@
         colorRuns.append(ReplayText.ColorRun(start: range.location, length: range.length, color: runColor))
       }
       return ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
-                        isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                        isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold), weight: Self.weight(of: font),
                         alignment: Self.alignment(paragraph?.alignment ?? .natural, in: view),
                         isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
                         colorRuns: colorRuns)
@@ -802,6 +802,32 @@
         pending.append(contentsOf: next.sublayers ?? [])
       }
       return Double(min(frame.width, frame.height) / 2)
+    }
+
+    /// The font's CSS weight from its weight trait, `nil` when regular or when the font has none.
+    static func weight(of font: UIFont) -> Int? {
+      let css: Int
+      if let known = fontWeights[font] {
+        css = known
+      } else {
+        css = cssWeight(of: font)
+        if fontWeights.count >= maximumCachedFontWeights { fontWeights.removeAll() }
+        fontWeights[font] = css
+      }
+      return css == 400 ? nil : css
+    }
+
+    private static var fontWeights: [UIFont: Int] = [:]
+    private static let maximumCachedFontWeights = 256
+    private static let cssWeights: [(weight: UIFont.Weight, css: Int)] = [
+      (.ultraLight, 100), (.thin, 200), (.light, 300), (.regular, 400), (.medium, 500), (.semibold, 600), (.bold, 700),
+      (.heavy, 800), (.black, 900),
+    ]
+
+    private static func cssWeight(of font: UIFont) -> Int {
+      guard let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any],
+            let value = (traits[.weight] as? NSNumber)?.doubleValue else { return 400 }
+      return cssWeights.min { abs(Double($0.weight.rawValue) - value) < abs(Double($1.weight.rawValue) - value) }!.css
     }
 
     /// The generic family of a font, from its stylistic class and traits. The font's name is read on
@@ -907,7 +933,7 @@
                             lines: Int = 1) {
       let resolved = color?.resolvedColor(with: view.traitCollection)
       let text = ReplayText(value: value, color: resolved.flatMap { Self.color($0.cgColor) }, fontSize: Double(font.pointSize),
-                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold), weight: Self.weight(of: font),
                             alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines,
                             family: Self.family(of: font))
       append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, text: text, role: role)
