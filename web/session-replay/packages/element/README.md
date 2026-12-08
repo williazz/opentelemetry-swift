@@ -38,6 +38,8 @@ flowchart LR
   - : Hides the built-in controls: the centre button and the control bar. Clicks on the replay then no longer play or pause; the keyboard still does.
 - `tween-ms` Optional
   - : The longest tween between two captured frames, in milliseconds. `0` steps from frame to frame. Default `450`.
+- `map-tiles` Optional
+  - : A raster tile URL template, such as `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, for drawing maps whose camera the app recorded. Without it no tile is fetched, so playing a replay never tells a tile server where its map looked; maps then draw as a land-coloured grid that moves with the camera. The server must allow cross-origin image loads.
 
 ## Properties
 
@@ -113,6 +115,8 @@ The SDK walks the view tree every 0.25 to 2 seconds, so captured frames are samp
 Scored against Revyl screen recordings of five apps, the tween lowers pixel diff in motion on three of them and draws still frames as stepping does, within rounding: its largest still-frame difference, on HackerNewsDemo with default capture, is +0.01 pp of pixels (95 % CI +0.01 to +0.01), one 0.01 pp storage unit, about 40 of 397,000 pixels per frame. `tween-ms` 450 stays the default; `tween-ms="0"` steps.
 
 After tweening, *animators* may change what is drawn. The default one adds the motion the app declared since the frame on screen, Core Animation animations (`an`, with cubic Bézier timing and springs) and scroll offsets sampled at display rate (`sc`, `ss`), so it runs at the display's refresh rate; see [declared motion](../core/README.md#declared-motion).
+
+GPU-drawn surfaces (Metal, OpenGL, SceneKit, SpriteKit, RealityKit, video, camera, maps) arrive as placeholders labelled in `lb`, or as images when the app snapshotted them. A map with a recorded camera (`mp`) draws from `map-tiles`, its centre, span and heading tweened between frames. A video draws its background, black by default, with its recorded state and a time that runs at the recorded rate (`vd`). Any other surface fills with its recorded background, or the grey labelled placeholder when it has none.
 
 Drawing happens in `requestAnimationFrame` while playing and on demand while paused. Touches show as rings that grow and fade for 700 ms. The frame keeps the device's aspect ratio and fits the element's content box, at the device pixel ratio, as the element resizes. When the tab is hidden, playback pauses, and resumes when it is visible again.
 

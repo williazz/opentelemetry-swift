@@ -1,4 +1,5 @@
 import type { Animator } from "./animation.js";
+import { drawMap, drawVideo, type MapTileSource } from "./surfaces.js";
 import { touchesNear } from "./timeline.js";
 import { playbackStateAt, type PlaybackState } from "./tween.js";
 import type { Timeline, Touch, Wireframe, WireframeText } from "./types.js";
@@ -25,7 +26,19 @@ export interface RenderOptions {
   outlines?: boolean;
   /** Colour of the touch marks. Default Okabe–Ito blue, `#0072B2`. */
   touchColor?: string;
+  /** Map tiles for `map` placeholders that carry a camera; without them a camera-aligned grid is drawn. */
+  mapTiles?: MapTileSource;
 }
+
+/** What drawing a wireframe may need beyond the wireframe itself. */
+export interface DrawContext {
+  /** Epoch milliseconds being drawn, which advances a playing video's time. */
+  nowMs?: number;
+  mapTiles?: MapTileSource;
+}
+
+/** Labels of GPU-drawn content; a placeholder for one fills with its recorded background when it has one. */
+const SURFACE_LABELS = new Set(["metal", "opengl", "video", "scene", "sprite", "reality", "camera", "map"]);
 
 export const DEFAULT_TOUCH_MS = 700;
 
@@ -224,7 +237,7 @@ function placeholder(ctx: Canvas2D, x: number, y: number, w: number, h: number, 
 }
 
 /** Draws one wireframe in screen points. */
-export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap<string, CanvasImageSource>): void {
+export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap<string, CanvasImageSource>, context: DrawContext = {}): void {
   const [x, y, w, h] = wf.f;
   if (!(w > 0 && h > 0)) return;
   const opacity = wf.op ?? 1;
@@ -264,7 +277,10 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
       ctx.fill();
     } else placeholder(ctx, x, y, w, h, "#e5e5ea", null, true);
   } else if (wf.k === "p") {
-    placeholder(ctx, x, y, w, h, "#e5e5ea", wf.lb || "hidden", true);
+    if (wf.mp) drawMap(ctx, wf, context.mapTiles);
+    else if (wf.vd || wf.lb === "video") drawVideo(ctx, wf, cssColor(wf.bg, "#000000"), context.nowMs, FONT);
+    else if (wf.bg && wf.lb && SURFACE_LABELS.has(wf.lb)) placeholder(ctx, x, y, w, h, cssColor(wf.bg), wf.lb, false);
+    else placeholder(ctx, x, y, w, h, "#e5e5ea", wf.lb || "hidden", true);
   } else if (wf.k === "k") {
     placeholder(ctx, x, y, w, h, cssColor(wf.bg, "#d1d4db"), "keyboard", false);
   }
@@ -303,7 +319,8 @@ export function renderState(ctx: Canvas2D, state: Pick<PlaybackState, "viewport"
   ctx.beginPath();
   ctx.rect(0, 0, vp.width, vp.height);
   ctx.clip();
-  for (const wf of state.wireframes) drawWireframe(ctx, wf, options.images);
+  const context: DrawContext = { nowMs: options.nowMs, mapTiles: options.mapTiles };
+  for (const wf of state.wireframes) drawWireframe(ctx, wf, options.images, context);
   if (options.outlines) {
     ctx.strokeStyle = "rgba(213,94,0,0.6)";
     ctx.lineWidth = 0.5;
@@ -320,6 +337,8 @@ export interface RenderAtOptions {
   scale?: number;
   /** Decoded images by resource id. */
   images?: ReadonlyMap<string, CanvasImageSource>;
+  /** Map tiles for `map` placeholders that carry a camera. */
+  mapTiles?: MapTileSource;
   /** Longest tween between frames, in milliseconds; `0` steps. Default `DEFAULT_MAX_TWEEN_MS` (450). */
   tweenMs?: number;
   /** Animators run after tweening. Default `[declaredAnimator]`. */
@@ -341,6 +360,7 @@ export function renderAt(ctx: Canvas2D, timeline: Timeline, timeMs: number, opti
   renderState(ctx, state, {
     scale: options.scale,
     images: options.images,
+    mapTiles: options.mapTiles,
     touches: options.touches === false ? [] : touchesNear(timeline, timeMs, DEFAULT_TOUCH_MS),
     nowMs: timeMs,
     outlines: options.outlines,

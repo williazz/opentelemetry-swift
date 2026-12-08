@@ -33,6 +33,31 @@ export interface Wireframe {
   lb?: string;
   /** Rotation in radians about the frame's centre, set by a declared `transform.rotation` animation. */
   rot?: number;
+  /** The camera of a `map` placeholder. */
+  mp?: MapCamera;
+  /** The playback of a `video` placeholder. */
+  vd?: VideoPlayback;
+}
+
+/** Where a map view looks: centre and visible span in degrees, heading and pitch in degrees. */
+export interface MapCamera {
+  c: [latitude: number, longitude: number];
+  span: [latitudeDelta: number, longitudeDelta: number];
+  hd?: number;
+  pt?: number;
+  ty?: "standard" | "satellite" | "hybrid" | "muted";
+  dk?: 1;
+}
+
+/** A video layer's playback: `t` milliseconds of media at epoch milliseconds `at`, advancing at `r`. */
+export interface VideoPlayback {
+  st: "play" | "pause" | "wait";
+  t?: number;
+  at?: number;
+  d?: number;
+  r?: number;
+  vr?: Rect;
+  u?: string;
 }
 
 export type WireframeUpdate = { id: number } & { [K in Exclude<keyof Wireframe, "id">]?: Wireframe[K] | null };
