@@ -42,6 +42,22 @@ describe("map placeholders", () => {
     expect(draw({ id: 1, k: "p", f: [0, 0, 100, 100], lb: "map", bg: "#ffffff" })(5, 50)).toEqual([242, 239, 233]);
   });
 
+  it("fill a map without a camera by its type, satellite and hybrid with imagery's tone", () => {
+    const map = (mp: MapCamera): Wireframe => ({ id: 1, k: "p", f: [0, 0, 100, 100], lb: "map", mp });
+    expect(draw(map({ ty: "satellite" }))(50, 50)).toEqual([115, 107, 92]);
+    expect(draw(map({ ty: "hybrid", dk: 1 }))(50, 50)).toEqual([115, 107, 92]);
+    expect(draw(map({ ty: "standard" }))(50, 50)).toEqual([242, 239, 233]);
+    expect(draw(map({ ty: "standard", dk: 1 }))(50, 50)).toEqual([44, 44, 46]);
+    expect(tilesFor(map({ ty: "satellite" }))).toEqual([]);
+  });
+
+  it("tween to and from a map without a camera without throwing", () => {
+    const a: MapCamera = { c: [0, 0], span: [1, 1] };
+    const b: MapCamera = { ty: "satellite" };
+    expect(tweenMapCamera(a, b, 0.25)).toBe(a);
+    expect(tweenMapCamera(a, b, 0.75)).toBe(b);
+  });
+
   it("leave other GPU surfaces without a background transparent, so what is behind them shows", () => {
     const canvas = createCanvas(100, 100);
     const ctx = canvas.getContext("2d");

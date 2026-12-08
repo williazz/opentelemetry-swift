@@ -34,6 +34,7 @@ interface MapView {
 }
 
 function mapView(camera: MapCamera, width: number): MapView | null {
+  if (!camera.c || !camera.span) return null;
   const [lat, lon] = camera.c;
   const lonSpan = camera.span[1];
   if (!(lonSpan > 0) || !Number.isFinite(lat) || !Number.isFinite(lon) || !(width > 0)) return null;
@@ -69,15 +70,18 @@ export function tilesFor(wf: Wireframe): TileKey[] {
 
 const LAND = "#f2efe9";
 const LAND_DARK = "#2c2c2e";
+const IMAGERY = "#736b5c";
 const GRID = "rgba(0,0,0,0.06)";
 
 /**
- * Draws a map at the recorded camera: tiles where `tiles` has them, over a plain land colour with a grid
- * that moves with the camera, so pans and zooms show without tiles. Pitch is drawn flat.
+ * Draws a map at the recorded camera: tiles where `tiles` has them, over a plain colour for its type with a
+ * grid that moves with the camera, so pans and zooms show without tiles. Pitch is drawn flat. Without a
+ * camera it draws only the colour: satellite imagery's average tone for `satellite` and `hybrid`, land otherwise.
  */
 export function drawMap(ctx: Canvas2D, wf: Wireframe, tiles: MapTileSource | undefined): void {
   const [x, y, w, h] = wf.f;
-  ctx.fillStyle = wf.mp?.dk ? LAND_DARK : LAND;
+  const imagery = wf.mp?.ty === "satellite" || wf.mp?.ty === "hybrid";
+  ctx.fillStyle = imagery ? IMAGERY : wf.mp?.dk ? LAND_DARK : LAND;
   ctx.fillRect(x, y, w, h);
   const view = wf.mp && mapView(wf.mp, w);
   if (!view) return;
@@ -152,6 +156,7 @@ export function drawVideo(ctx: Canvas2D, wf: Wireframe, background: string, nowM
 
 /** Blends two map cameras: the centre linearly, the span geometrically, the heading the short way round. */
 export function tweenMapCamera(a: MapCamera, b: MapCamera, p: number): MapCamera {
+  if (!a.c || !a.span || !b.c || !b.span) return p < 0.5 ? a : b;
   const lerp = (u: number, v: number) => u + (v - u) * p;
   const geo = (u: number, v: number) => (u > 0 && v > 0 ? Math.exp(lerp(Math.log(u), Math.log(v))) : lerp(u, v));
   let dh = (b.hd ?? 0) - (a.hd ?? 0);

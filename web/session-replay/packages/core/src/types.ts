@@ -33,16 +33,19 @@ export interface Wireframe {
   lb?: string;
   /** Rotation in radians about the frame's centre, set by a declared `transform.rotation` animation. */
   rot?: number;
-  /** The camera of a `map` placeholder. */
+  /** The map a `map` placeholder stands for: its type, and its camera when that was recorded. */
   mp?: MapCamera;
   /** The playback of a `video` placeholder. */
   vd?: VideoPlayback;
 }
 
-/** Where a map view looks: centre and visible span in degrees, heading and pitch in degrees. */
+/**
+ * What a map view shows: its type, and where it looks (centre and visible span in degrees, heading and
+ * pitch in degrees) when the camera was recorded. Without `c` only the type is known.
+ */
 export interface MapCamera {
-  c: [latitude: number, longitude: number];
-  span: [latitudeDelta: number, longitudeDelta: number];
+  c?: [latitude: number, longitude: number];
+  span?: [latitudeDelta: number, longitudeDelta: number];
   hd?: number;
   pt?: number;
   ty?: "standard" | "satellite" | "hybrid" | "muted";
