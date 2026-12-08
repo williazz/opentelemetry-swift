@@ -4,7 +4,7 @@ Revyl, score the runs, and compare them with a stored baseline.
 
     eval/ci/run_eval.py --sdk-ref dev/session-replay --out ~/eval-runs/2026-12-08 \
         [--apps all|wikipedia,vlc] [--n 3] [--baseline eval/ci/baseline.json] [--write-baseline FILE]
-        [--sessions 6] [--score-workers 3] [--fail-on-regression]
+        [--sessions 3] [--builds 3] [--score-workers 3] [--fail-on-regression]
 
 Each phase records what it finished in <out>/state.json, so rerunning the same command resumes.
 See eval/ci/README.md for prerequisites, metrics and the comparison rule.
@@ -458,8 +458,8 @@ def main() -> None:
     p.add_argument("--n", type=int, default=2, help="runs per app (2 keeps all apps inside a 6 h nightly on 8 CPUs)")
     p.add_argument("--baseline", type=Path, default=CI_DIR / "baseline.json")
     p.add_argument("--write-baseline", type=Path)
-    p.add_argument("--sessions", type=int, default=6, help="Revyl simulator sessions at once (up to 3 per app)")
-    p.add_argument("--builds", type=int, default=8, help="cloud builds at once")
+    p.add_argument("--sessions", type=int, default=3, help="Revyl simulator sessions at once (up to 3 per app)")
+    p.add_argument("--builds", type=int, default=3, help="cloud builds at once")
     p.add_argument("--score-workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     p.add_argument("--v1-bin", type=Path, default=Path(os.environ.get("V1_BIN", "")))
     p.add_argument("--fail-on-regression", action="store_true")
@@ -491,16 +491,27 @@ def main() -> None:
     built = [slug for slug in apps if slug not in failed]
 
     runs_root = out / "runs"
-    with Receiver(out / "receiver") as receiver:
-        tours = parallel(lambda slug: tour_app(slug, builds[slug], a.n, receiver, runs_root, stamp, state), built, max(1, a.sessions // min(a.n, 3)))
+    scoring: dict[tuple[str, str, Path], cf.Future[None]] = {}
+    with cf.ThreadPoolExecutor(max(1, a.score_workers)) as scorer:
+        def tour_then_score(slug: str) -> list[str]:
+            runs = tour_app(slug, builds[slug], a.n, receiver, runs_root, stamp, state)
+            for run_id in runs:
+                entry = (slug, run_id, runs_root / slug / run_id)
+                scoring[entry] = scorer.submit(score_run, slug, entry[2], a.v1_bin)
+            return runs
+
+        with Receiver(out / "receiver") as receiver:
+            tours = parallel(tour_then_score, built, max(1, a.sessions // min(a.n, 3)))
     for slug, result in tours.items():
         if isinstance(result, Exception) or not result:
             failed[slug] = f"tour: {result or 'no usable run'}"
     toured = [slug for slug in built if slug not in failed]
 
-    entries = [(slug, run_id, runs_root / slug / run_id) for slug in toured for run_id in tours[slug]]
-    scored = parallel(lambda e: score_run(e[0], e[2], a.v1_bin), entries, a.score_workers)
-    entries = [e for e in entries if not isinstance(scored.get(e), Exception)]
+    entries = [e for e in scoring if e[0] in toured]
+    for entry in entries:
+        if scoring[entry].exception():
+            log(f"{entry}: {scoring[entry].exception()}")
+    entries = [e for e in entries if not scoring[e].exception()]
     v1_dist = a.v1_bin.resolve().parent.parent / "dist"
     sync = sync_runs(entries, out / "sync-site", v1_dist) if entries else {}
 
