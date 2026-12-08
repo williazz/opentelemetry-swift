@@ -182,6 +182,37 @@ describe("renderAt", () => {
     expect(Math.min(...blue)).toBeGreaterThan(linkStartX - 15);
   });
 
+  it("stretches a line marked fit to its frame's width, within bounds, and leaves other text at its natural width", () => {
+    const inkRight = (width: number, fit: boolean) => {
+      const records: ReplayRecord[] = [{
+        kind: "snapshot",
+        timeMs: 1000,
+        sessionId: "s",
+        sequence: 0,
+        body: {
+          v: 1,
+          ts: 1000,
+          vp: [600, 60, 1],
+          wf: [
+            { id: 1, k: "s", f: [0, 0, 600, 60], bg: "ffffff" },
+            { id: 2, k: "t", f: [10, 10, width, 40], t: { v: "Hello world", c: "000000", s: 24, ...(fit && { fit: 1 as const }) } },
+          ],
+        },
+      }];
+      const ctx = createCanvas(600, 60).getContext("2d");
+      renderAt(ctx as never, buildTimeline(records), 1000);
+      const data = ctx.getImageData(0, 0, 600, 60).data;
+      let right = -1;
+      for (let i = 0; i < data.length; i += 4) if (data[i]! < 128) right = Math.max(right, (i / 4) % 600);
+      return right;
+    };
+    const natural = inkRight(500, false) - 10;
+
+    expect(inkRight(Math.round(natural * 1.2), true)).toBeGreaterThan(10 + natural * 1.15);
+    expect(inkRight(Math.round(natural * 1.2), false)).toBeLessThan(10 + natural + 2);
+    expect(inkRight(Math.round(natural * 3), true)).toBeLessThan(10 + natural + 2);
+  });
+
   it("draws text in the generic family its record hints, and in the default family without a hint", () => {
     const fontsFor = (ff?: "serif" | "mono" | "rounded") => {
       const records: ReplayRecord[] = [{

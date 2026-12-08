@@ -118,6 +118,10 @@ function drawText(ctx: Canvas2D, wf: Wireframe, x: number, y: number, w: number,
   ctx.fillStyle = cssColor(t.c, "#000000");
   ctx.textAlign = t.a === "c" ? "center" : t.a === "r" ? "right" : "left";
   const anchor = t.a === "c" ? x + w / 2 : t.a === "r" ? x + w : x;
+  if (t.fit && !t.top && (t.ln ?? 1) === 1) {
+    drawFittedLine(ctx, t, String(t.v).replace(/\n/g, " "), size, x, y + h / 2, w);
+    return;
+  }
   const layout = fitText(ctx, t, size, w, h);
   ctx.font = font(t, layout.size);
   const top = t.top ? y : y + (h - layout.lines.length * layout.lineHeight) / 2;
@@ -137,6 +141,26 @@ function drawText(ctx: Canvas2D, wf: Wireframe, x: number, y: number, w: number,
     drawColoredLine(ctx, t, line, at, anchor, y);
     offset = at + line.length;
   });
+}
+
+const FIT_RANGE = [0.75, 1.33] as const;
+
+/**
+ * Draws one line stretched or squeezed to the width the app's font gave it, so its glyphs land where the
+ * app's did. A line the viewer's font draws far wider or narrower than the frame keeps its natural width.
+ */
+function drawFittedLine(ctx: Canvas2D, t: WireframeText, line: string, size: number, x: number, middle: number, w: number): void {
+  ctx.font = font(t, size);
+  const natural = ctx.measureText(line).width;
+  const ratio = natural > 0 ? w / natural : 1;
+  const stretch = ratio >= FIT_RANGE[0] && ratio <= FIT_RANGE[1] ? ratio : 1;
+  ctx.save();
+  ctx.translate(x, middle);
+  ctx.scale(stretch, 1);
+  ctx.textAlign = "left";
+  if (t.sp?.length) drawColoredLine(ctx, { ...t, a: "l" }, line, 0, 0, 0);
+  else ctx.fillText(line, 0, 0);
+  ctx.restore();
 }
 
 /** Draws one laid-out line piece by piece, each in its colour run's colour or the text's own. */
