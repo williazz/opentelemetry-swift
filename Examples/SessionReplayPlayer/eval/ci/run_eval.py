@@ -449,7 +449,7 @@ def main() -> None:
     p.add_argument("--sdk-ref", required=True, help="branch, tag or 40-hex commit on williazz/opentelemetry-swift")
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--apps", default="all")
-    p.add_argument("--n", type=int, default=3)
+    p.add_argument("--n", type=int, default=2, help="runs per app (2 keeps all apps inside a 6 h nightly on 8 CPUs)")
     p.add_argument("--baseline", type=Path, default=CI_DIR / "baseline.json")
     p.add_argument("--write-baseline", type=Path)
     p.add_argument("--sessions", type=int, default=6, help="Revyl simulator sessions at once (3 per app)")

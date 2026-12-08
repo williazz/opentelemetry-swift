@@ -21,7 +21,7 @@ flowchart LR
 
 ```bash
 cd Examples/SessionReplayPlayer
-python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a,b] [--n 3]
+python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a,b] [--n 2]
     [--baseline eval/ci/baseline.json] [--write-baseline <file>] [--sessions 6] [--builds 8]
     [--score-workers N] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression]
 ```
@@ -41,7 +41,9 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
     `tour_workers` from its `pin.json` when a public demo server can't take three sessions
     (Amperfy: 1).
 - `--n` Optional
-  - : Runs per app (3).
+  - : Runs per app (2). Baselines are n = 3; a regression still has to leave the baseline's run
+    range. On 8 CPUs, every app at n = 2 takes about 4 h, mostly scoring (about 20 CPU-minutes per run);
+    n = 3 takes about 5 h.
 - `--sessions`, `--builds`, `--score-workers` Optional
   - : Revyl simulator sessions at once (6, which is 3 per app), cloud builds at once (8), and runs
     scored at once (half the CPUs). Each run's scoring takes about 12 CPU-minutes and about 1 GB of
