@@ -231,7 +231,7 @@ All 40 BlueWallet runs finished, and none met the exclusion rule. Run `rne29` (b
 3 export requests instead of 17, so its replay ends 14.5 s in, during the add-wallet steps, and
 it has frames only on `wallets`. The rules don't drop it. Each screen's arm median uses the
 runs with frames on that screen, so six before3 screen medians use 19 runs. Dropping `rne29`
-leaves every effect below unchanged, because `wallets` is never the median screen.
+leaves every point estimate below unchanged and moves CI bounds by at most 0.004 pp.
 
 | Rule | Effect (after3 − before3) | 95 % CI | Bound | Result |
 | --- | --- | --- | --- | --- |
@@ -251,7 +251,8 @@ The third amendment's rules all pass. The fourth amendment's pooled gate fails, 
 stays merged and is fixed forward. On `license`, after3 draws every line at its frame in the
 wire colour `#0c2550`, and before3 draws none. Text that lands near its glyphs but not on them
 mismatches more pixels than absent text. The scoring viewer renders in Linux Chrome, which lacks
-SF Pro and falls back to Inter, and its glyphs have about 20 % less ink than the device's.
+SF Pro and falls back to Inter. On one sampled `license` frame, its glyphs have about 20 % less
+ink than the device's.
 
 Joplin and Pixy, three runs per arm, decide nothing. Text recall (median) went from 0 to 1.0 on
 Joplin and from 0 to 0.878 on Pixy. Screen agreement went from 0.08 to 0.648 on Joplin and from
