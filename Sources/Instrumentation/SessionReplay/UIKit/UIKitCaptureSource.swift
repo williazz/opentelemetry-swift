@@ -389,9 +389,7 @@
         let tint = image.isSymbolImage ? Self.color(imageView.tintColor.cgColor) : nil
         let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
-        if config.privacy.images == .content, let index {
-          images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : shownFrame(of: imageView, image: image) ?? image
-        }
+        if config.privacy.images == .content, let index { images[index] = image.isSymbolImage ? image.withTintColor(imageView.tintColor) : image }
       case let effect as UIVisualEffectView where effect.effect != nil:
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
@@ -448,9 +446,8 @@
           continue
         }
         if case let .fill(color) = run.content {
-          // Runs paint above the host's layers, so only a hairline, which nothing draws over, is safe to add.
           let rect = Self.rect(frame)
-          guard min(frame.width, frame.height) <= 2,
+          guard SwiftUIDisplayList.isHairline(frame),
                 !wireframes[wireframeMark ..< layersDrawn].contains(where: { $0.wireframe.kind == .shape && Self.isClose($0.wireframe.frame, rect) })
           else { continue }
           append(.shape, id: id, frame: frame, clip: clip, opacity: opacity * run.opacity,
@@ -473,39 +470,6 @@
         case .glassTint, .fill:
           continue
         }
-      }
-    }
-
-    /// The frame an animating image view shows: views such as SDWebImage's `SDAnimatedImageView` set each
-    /// frame as their layer's contents and leave `image` at the first frame. Each view sends a new
-    /// frame at most once per `shownFrameInterval`, which bounds the images an animation adds.
-    private func shownFrame(of imageView: UIImageView, image: UIImage) -> UIImage? {
-      guard image.renderingMode != .alwaysTemplate, let contents = imageView.layer.contents,
-            CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return nil }
-      let bitmap = contents as! CGImage
-      guard bitmap !== image.cgImage else { return nil }
-      let now = CACurrentMediaTime()
-      if let held = shownFrames.object(forKey: imageView), now - held.time < Self.shownFrameInterval { return held.image }
-      let shown: UIImage
-      if let box = swiftUIImages.object(forKey: bitmap), box.tint == nil {
-        shown = box.image
-      } else {
-        shown = UIImage(cgImage: bitmap, scale: image.scale, orientation: image.imageOrientation)
-        swiftUIImages.setObject(SwiftUIImageBox(tint: nil, image: shown), forKey: bitmap)
-      }
-      shownFrames.setObject(ShownFrame(time: now, image: shown), forKey: imageView)
-      return shown
-    }
-
-    private static let shownFrameInterval: CFTimeInterval = 1
-    private let shownFrames = NSMapTable<UIImageView, ShownFrame>.weakToStrongObjects()
-
-    final class ShownFrame {
-      let time: CFTimeInterval
-      let image: UIImage
-      init(time: CFTimeInterval, image: UIImage) {
-        self.time = time
-        self.image = image
       }
     }
 
