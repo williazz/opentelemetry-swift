@@ -145,10 +145,16 @@ enum SwiftUIGraphicsFamily: CoverageFamily {
           },
         ]))
       },
+      CoverageScreen(id: "swiftui.graphics.gradient-usage", components: ["LinearGradient", "RadialGradient", "AngularGradient", "EllipticalGradient",
+                                                                         "MeshGradient", "foregroundStyle", "background"]) {
+        hosting(SBGradientUsage())
+      },
       CoverageScreen(id: "swiftui.graphics.colors",
                      components: ["Color", "Divider", "ColorPicker", "backgroundStyle", "tint", "labelsHidden", "labelsVisibility", "menuIndicator",
                                   "preferredColorScheme"],
-                     states: [SB.state("light", 0), SB.state("dark", 1, hold: 4)]) {
+                     states: [SB.state("light", 0, then: { $0.overrideUserInterfaceStyle = .unspecified }),
+                              SB.state("dark", 1, hold: 4, then: { $0.overrideUserInterfaceStyle = .dark }),
+                              SB.state("preferred-dark-sheet", 2, hold: 4.5, present: true, then: { $0.overrideUserInterfaceStyle = .unspecified })]) {
         stepped { SBColorsScreen(step: $0) }
       },
       CoverageScreen(id: "swiftui.graphics.materials-glass",
@@ -313,8 +319,20 @@ private struct SBColorsScreen: View {
         Color.black.overlay(Circle().fill(.white).padding(16))
       },
     ])
-    .coverage("preferredColorScheme#screen")
-    .preferredColorScheme(step.value == 1 ? .dark : nil)
+    .coverage("Color#screen")
+    .sheet(isPresented: step.binding(2)) {
+      VStack(alignment: .leading, spacing: 14) {
+        Text("preferredColorScheme(.dark)").font(.title3.bold())
+        Toggle("Dark toggle", isOn: .constant(true))
+        HStack { ForEach([Color.red, .orange, .green, .blue], id: \.self) { Circle().fill($0).frame(width: 36) } }
+        Button("Button") {}.buttonStyle(.borderedProminent)
+        Spacer(minLength: 0)
+      }
+      .padding(24)
+      .presentationDetents([.medium])
+      .preferredColorScheme(.dark)
+      .coverage("preferredColorScheme#dark-sheet")
+    }
   }
 }
 
@@ -387,6 +405,68 @@ private struct SBMaterialsScreen: View {
           }
         }
         .clipShape(.rect(cornerRadius: 12))
+      },
+    ])
+  }
+}
+
+private struct SBGradientUsage: View {
+  private let sunset = LinearGradient(colors: [.orange, .pink, .purple], startPoint: .leading, endPoint: .trailing)
+
+  var body: some View {
+    SBTiles("Gradients as fill, foreground, background", columns: 3, [
+      SUISample("LinearGradient#button-background", "button background", height: 70) {
+        Text("Continue").font(.headline).foregroundStyle(.white).padding(.horizontal, 18).padding(.vertical, 10).background(sunset, in: .capsule)
+      },
+      SUISample("LinearGradient#foreground-text", "foreground text", height: 70) {
+        Text("Gradient").font(.system(size: 26, weight: .heavy)).foregroundStyle(sunset)
+      },
+      SUISample("LinearGradient#symbol", "foreground symbol", height: 70) {
+        Image(systemName: "flame.fill").font(.system(size: 40)).foregroundStyle(LinearGradient(colors: [.yellow, .red], startPoint: .top, endPoint: .bottom))
+      },
+      SUISample("LinearGradient#card-background", "card background", height: 70) {
+        VStack(alignment: .leading) { Text("Card").font(.headline); Text("Subtitle").font(.caption) }
+          .foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(10)
+          .background(LinearGradient(colors: [.blue, .teal], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 14))
+      },
+      SUISample("LinearGradient#stroke", "stroke", height: 70) {
+        RoundedRectangle(cornerRadius: 14).stroke(sunset, lineWidth: 6).padding(4)
+      },
+      SUISample("LinearGradient#overlay-fade", "overlay fade on photo", height: 70) {
+        Image.sbPhoto.resizable().scaledToFill().frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity).clipped()
+          .overlay(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+          .overlay(alignment: .bottomLeading) { Text("Title").font(.headline).foregroundStyle(.white).padding(6) }
+      },
+      SUISample("RadialGradient#background", "radial background", height: 70) {
+        Text("Radial").font(.headline).frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(RadialGradient(colors: [.yellow, .orange.opacity(0.2)], center: .center, startRadius: 2, endRadius: 70))
+      },
+      SUISample("RadialGradient#foreground", "radial foreground", height: 70) {
+        Circle().fill(RadialGradient(colors: [.white, .blue], center: .topLeading, startRadius: 4, endRadius: 70)).frame(width: 60)
+      },
+      SUISample("AngularGradient#ring", "angular ring stroke", height: 70) {
+        Circle().stroke(AngularGradient(colors: [.red, .yellow, .green, .blue, .red], center: .center), lineWidth: 10).frame(width: 56)
+      },
+      SUISample("AngularGradient#text", "angular text", height: 70) {
+        Text("Spin").font(.system(size: 30, weight: .black)).foregroundStyle(AngularGradient(colors: [.purple, .orange, .purple], center: .center))
+      },
+      SUISample("EllipticalGradient#background", "elliptical background", height: 70) {
+        Color.clear.background(EllipticalGradient(colors: [.mint, .indigo], center: .center), in: .rect(cornerRadius: 14))
+      },
+      SUISample("EllipticalGradient#capsule", "elliptical capsule", height: 70) {
+        Capsule().fill(EllipticalGradient(colors: [.white, .pink], center: .top)).frame(height: 40)
+      },
+      SUISample("MeshGradient#background", "mesh background", height: 70) {
+        Text("Mesh").font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(MeshGradient(width: 2, height: 2, points: [[0, 0], [1, 0], [0, 1], [1, 1]], colors: [.purple, .blue, .orange, .pink]))
+      },
+      SUISample("LinearGradient#progress", "gradient progress bar", height: 70) {
+        Capsule().fill(.gray.opacity(0.2)).frame(height: 14)
+          .overlay(alignment: .leading) { Capsule().fill(sunset).frame(width: 80, height: 14) }
+      },
+      SUISample("background#gradient-safe-area", "full-bleed background", height: 70) {
+        Text("Hero").font(.title2.bold()).foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(LinearGradient(colors: [.indigo, .black], startPoint: .top, endPoint: .bottom))
       },
     ])
   }

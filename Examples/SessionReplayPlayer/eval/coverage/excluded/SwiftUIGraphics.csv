@@ -1,0 +1,6 @@
+component,reason,note
+coordinateSpace(_:),structural,names a coordinate space; draws nothing
+materialActiveAppearance(_:),not-iphone,active/inactive window material appearance on macOS
+onGeometryChange(for:of:action:),non-rendering,geometry callback
+persistentSystemOverlays(_:),non-rendering,"hides the system home indicator, drawn outside the app layers"
+reservedRegions(kind:options:layoutDirectionBehavior:),not-iphone,introduced in iOS 27.1; a geometry query that draws nothing

@@ -18,13 +18,22 @@ enum SwiftUINavigationFamily: CoverageFamily {
                                   "navigationDestination", "navigationBarBackButtonHidden", "toolbarTitleDisplayMode", "toolbar", "EditButton"],
                      states: [
                        SB.state("root", 0, marks: [("navigationTitle#large", bar), ("navigationBarTitleDisplayMode#large", bar)]),
-                       SB.state("pushed", 1, hold: 4, marks: [("navigationSubtitle#inline", bar), ("navigationDestination#for-value", bar)]),
-                       SB.state("deeper", 2, hold: 4, marks: [("navigationBarBackButtonHidden#custom-leading", bar), ("toolbarTitleDisplayMode#inline-large", bar)]),
-                       SB.state("is-presented", 3, hold: 4, animated: false, marks: [("navigationDestination#is-presented", bar)]),
-                       SB.state("item", 4, hold: 4, animated: false, marks: [("navigationDestination#item", bar)]),
+                       SB.state("pushed", 1, hold: 4, marks: [("navigationSubtitle#inline", bar), ("navigationDestination#for-value", bar)], hides: ["NavigationLink#value", "NavigationLink#destination-view", "NavigationLink#disabled", "NavigationLink#long-title"]),
+                       SB.state("deeper", 2, hold: 4, marks: [("navigationBarBackButtonHidden#custom-leading", bar), ("toolbarTitleDisplayMode#inline-large", bar)],
+                                hides: ["NavigationLink#value", "NavigationLink#destination-view", "NavigationLink#disabled", "NavigationLink#long-title", "NavigationStack#pushed"]),
+                       SB.state("is-presented", 3, hold: 4, animated: false, marks: [("navigationDestination#is-presented", bar)], hides: ["NavigationLink#value", "NavigationLink#destination-view", "NavigationLink#disabled", "NavigationLink#long-title"]),
+                       SB.state("item", 4, hold: 4, animated: false, marks: [("navigationDestination#item", bar)], hides: ["NavigationLink#value", "NavigationLink#destination-view", "NavigationLink#disabled", "NavigationLink#long-title"]),
                        SB.state("editing", 5, animated: false, marks: [("toolbar#edit-button", bar)]),
                      ]) {
         stepped { SBNavStackScreen(step: $0) }
+      },
+      CoverageScreen(id: "swiftui.navigation.navigation-view", components: ["NavigationView", "StackNavigationViewStyle", "NavigationLink"],
+                     states: [
+                       SB.state("root", 0, marks: [("NavigationView#large-title", bar)]),
+                       SB.state("pushed", 1, hold: 4, marks: [("NavigationView#pushed-inline", bar)], hides: ["NavigationLink#is-active"]),
+                       SB.state("popped", 0, hold: 4),
+                     ]) {
+        stepped { SBNavigationViewScreen(step: $0) }
       },
       CoverageScreen(id: "swiftui.navigation.toolbar",
                      components: ["toolbar", "toolbarBackground", "toolbarBackgroundVisibility", "toolbarColorScheme", "toolbarTitleMenu",
@@ -36,7 +45,7 @@ enum SwiftUINavigationFamily: CoverageFamily {
                                                          ("toolbarColorScheme#dark", bar)]),
                        SB.state("title-menu", 2, hold: 4.5, gesture: .tap(x: 145, y: 85),
                                 marks: [("toolbarTitleMenu#title", bar), ("navigationDocument#title", bar)]),
-                       SB.state("hidden", 3, marks: [("toolbar#hidden", SB.kind(UIToolbar.self))]),
+                       SB.state("hidden", 3, marks: [("toolbar#hidden", SB.kind(UIScrollView.self)), ("toolbarVisibility#hidden", SB.kind(UIScrollView.self))]),
                        SB.state("overflow", 4, marks: [("toolbarOverflowMenu#items", bar)]),
                        SB.state("minimized", 5, hold: 4.5, marks: [("toolbarMinimizationBehavior#scrolled", bar),
                                                                   ("toolbarMinimizationRestoration#scrolled", bar),
@@ -67,7 +76,9 @@ enum SwiftUINavigationFamily: CoverageFamily {
         stepped { SBFindScreen(step: $0) }
       },
       CoverageScreen(id: "swiftui.navigation.split", components: ["NavigationSplitView"],
-                     states: [SB.state("sidebar", 0), SB.state("content", 1, hold: 4), SB.state("detail", 2, hold: 4)]) {
+                     states: [SB.state("sidebar", 0, hides: ["NavigationSplitView#content", "NavigationSplitView#detail"]),
+                              SB.state("content", 1, hold: 4, hides: ["NavigationSplitView#sidebar", "NavigationSplitView#detail"]),
+                              SB.state("detail", 2, hold: 4, hides: ["NavigationSplitView#sidebar", "NavigationSplitView#content"])]) {
         stepped { SBSplitScreen(step: $0) }
       },
       CoverageScreen(id: "swiftui.navigation.tabview",
@@ -515,5 +526,43 @@ private struct SBAdaptableScreen: View {
     } else {
       tabs
     }
+  }
+}
+
+private struct SBNavigationViewScreen: View {
+  @ObservedObject var step: SBStep
+
+  var body: some View {
+    NavigationView {
+      List {
+        Section("Legacy NavigationView") {
+          ForEach(["General", "Privacy", "Display"], id: \.self) { name in
+            NavigationLink(destination: Text(name).navigationTitle(name)) { Label(name, systemImage: "gear") }
+          }
+        }
+        Section {
+          NavigationLink("Programmatic link", destination: SBLegacyDetail(), isActive: step.binding(1))
+            .coverage("NavigationLink#is-active")
+        }
+      }
+      .navigationTitle("Settings")
+      .navigationBarTitleDisplayMode(.large)
+      .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Help", systemImage: "questionmark.circle") {} } }
+    }
+    .navigationViewStyle(.stack)
+    .coverage("NavigationView#stack")
+  }
+}
+
+private struct SBLegacyDetail: View {
+  var body: some View {
+    Form {
+      Toggle("Bold text", isOn: .constant(true))
+      LabeledContent("Text size", value: "Large")
+      Text("Pushed with NavigationLink(destination:isActive:) inside a stack-style NavigationView.").foregroundStyle(.secondary)
+    }
+    .navigationTitle("Detail")
+    .navigationBarTitleDisplayMode(.inline)
+    .coverage("NavigationView#detail")
   }
 }

@@ -55,11 +55,15 @@ enum SB {
   private static var transient: Set<String> = []
   private static var generation = 0
 
-  /// A state that moves the screen to step `n`. `present` first drops any presentation without
-  /// animation, then presents, so one presentation can replace another. `marks` are system views
-  /// found by predicate in the scene's windows; `presented` marks the topmost presented controller.
+  /// A state that moves the screen to step `n`. `present` drops any presentation still up, then
+  /// presents, and dismisses its own presentation 0.8 s before the hold ends, so the next state's
+  /// presentation is up by the time the tour records its regions; `keepsPresented` skips that for a
+  /// state whose next state works on the same presentation. `marks` are system views found by
+  /// predicate in the scene's windows; `presented` marks the topmost presented controller's view;
+  /// `hides` drops SwiftUI regions whose views stay laid out under a pushed or covering view.
   static func state(_ name: String, _ n: Int, hold: Double? = nil, gesture: CoverageGesture? = nil, present: Bool = false,
-                    animated: Bool = true, after: Double = 0.9, marks: [(String, (UIView) -> Bool)] = [], presented: String? = nil,
+                    keepsPresented: Bool = false, animated: Bool = true, after: Double = 0.9,
+                    marks: [(String, (UIView) -> Bool)] = [], presented: String? = nil, hides: [String] = [],
                     then: (@MainActor (UIViewController) -> Void)? = nil) -> CoverageState {
     CoverageState(name, gesture: gesture, hold: hold) { vc in
       clear()
@@ -67,10 +71,20 @@ enum SB {
       let mine = generation
       guard let step = (vc as? SBStepHosting)?.step else { return }
       if present {
-        set(step, 0, animated: false)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-          guard generation == mine else { return }
+        if step.value == 0 || step.value == n {
           set(step, n, animated: false)
+        } else {
+          set(step, 0, animated: false)
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            guard generation == mine else { return }
+            set(step, n, animated: false)
+          }
+        }
+        if !keepsPresented, n != 0 {
+          DispatchQueue.main.asyncAfter(deadline: .now() + max(1.5, (hold ?? 3.5) - 0.8)) {
+            guard generation == mine else { return }
+            set(step, 0, animated: true)
+          }
         }
       } else {
         set(step, n, animated: animated)
@@ -80,6 +94,7 @@ enum SB {
         guard generation == mine else { return }
         for (id, match) in marks { mark(vc, id, match) }
         if let presented { markPresented(vc, presented) }
+        for id in hides { Coverage.setSwiftUIFrame(nil, id) }
       }
     }
   }
@@ -111,8 +126,7 @@ enum SB {
     var top = vc.view.window?.rootViewController
     while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
     guard let top, top !== vc.view.window?.rootViewController, let view = top.view, view.window != nil else { return }
-    transient.insert(id)
-    Coverage.mark(rect: view.convert(view.bounds, to: nil), id)
+    Coverage.mark(view, id)
   }
 
   static func find(_ vc: UIViewController, _ match: (UIView) -> Bool) -> UIView? {
@@ -147,7 +161,11 @@ struct SBTiles: View {
   }
 
   private var rows: [[SUISample]] {
-    stride(from: 0, to: samples.count, by: columns).map { Array(samples[$0 ..< min($0 + columns, samples.count)]) }
+    var rows: [[SUISample]] = []
+    for sample in samples {
+      if sample.full || rows.last.map({ $0.count == columns || $0.first!.full }) ?? true { rows.append([sample]) } else { rows[rows.count - 1].append(sample) }
+    }
+    return rows
   }
 
   var body: some View {
@@ -163,7 +181,7 @@ struct SBTiles: View {
               Text(sample.caption).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).frame(height: 12)
             }
           }
-          ForEach(row.count ..< columns, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+          if !row[0].full { ForEach(row.count ..< columns, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) } }
         }
       }
       Spacer(minLength: 0)

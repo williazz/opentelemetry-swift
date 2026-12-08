@@ -20,7 +20,7 @@ enum SwiftUIPresentationFamily: CoverageFamily {
                        SB.state("medium", 1, hold: 4.5, present: true),
                        SB.state("custom", 2, hold: 4.5, present: true),
                        SB.state("background-view", 3, hold: 4.5, present: true),
-                       SB.state("item-form", 4, hold: 4.5, present: true),
+                       SB.state("item-form", 4, hold: 4.5, present: true, keepsPresented: true),
                        SB.state("dismiss-attempt", 4, hold: 5, gesture: .swipe(x: 220, y: 400, direction: "down"), after: 0.3,
                                 presented: "dismissalConfirmationDialog#sheet"),
                        SB.state("dismissed", 0, present: true),
@@ -58,8 +58,8 @@ enum SwiftUIPresentationFamily: CoverageFamily {
                        SB.state("base", 0),
                        SB.state("title-message", 1, hold: 4, present: true, after: 1.0, presented: "confirmationDialog#title-message"),
                        SB.state("no-title", 2, hold: 4, present: true, after: 1.0, presented: "confirmationDialog#no-title"),
-                       SB.state("presenting-icon", 3, hold: 4, present: true, after: 1.0, presented: "dialogIcon#symbol"),
-                       SB.state("suppression", 4, hold: 4, present: true, after: 1.0, presented: "dialogSuppressionToggle#toggle"),
+                       SB.state("presenting-icon", 3, hold: 4, present: true, after: 1.0, presented: "confirmationDialog#presenting-icon"),
+                       SB.state("suppression", 4, hold: 4, present: true, after: 1.0, presented: "confirmationDialog#suppression-toggle"),
                        SB.state("dismissed", 0, present: true),
                      ]) {
         stepped { SBDialogScreen(step: $0) }
@@ -69,7 +69,7 @@ enum SwiftUIPresentationFamily: CoverageFamily {
                        SB.state("base", 0),
                        SB.state("menu-items", 1, hold: 5, gesture: .longPress(x: 220, y: 300, seconds: 1.2)),
                        SB.state("preview", 2, hold: 5, gesture: .longPress(x: 220, y: 560, seconds: 1.2)),
-                       SB.state("selection", 3, hold: 5, gesture: .longPress(x: 220, y: 762, seconds: 1.2)),
+                       SB.state("selection", 3, hold: 5, gesture: .longPress(x: 220, y: 755, seconds: 1.2)),
                      ]) {
         stepped { SBContextMenuScreen(step: $0) }
       },
@@ -84,10 +84,11 @@ enum SwiftUIPresentationFamily: CoverageFamily {
 /// A screen behind presentations: a title and a few rows, so dimming and sheet edges have content.
 private struct SBPresenter: View {
   let title: String
+  var rows = 6
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
-      ForEach(0 ..< 6, id: \.self) { index in
+      ForEach(0 ..< rows, id: \.self) { index in
         HStack(spacing: 12) {
           Image(systemName: ["photo", "doc.text", "music.note", "map", "calendar", "envelope"][index])
             .font(.title2).foregroundStyle(.tint).frame(width: 36)
@@ -233,7 +234,7 @@ private struct SBPopoverScreen: View {
           .presentationCompactAdaptation(.popover)
           .coverage("presentationCompactAdaptation#popover")
         }
-      SBPresenter(title: "Background").frame(height: 420)
+      SBPresenter(title: "Background", rows: 4).frame(height: 400)
       Button("Details", systemImage: "list.bullet.rectangle") {}
         .buttonStyle(.borderedProminent)
         .popover(item: step.item(2, SBSheetItem(id: "details")), attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) { item in
@@ -314,7 +315,7 @@ private struct SBDialogScreen: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 20) {
-      SBPresenter(title: "confirmationDialog").frame(height: 520)
+      SBPresenter(title: "confirmationDialog", rows: 5).frame(height: 480)
       HStack(spacing: 12) {
         Button("Share", systemImage: "square.and.arrow.up") {}
           .buttonStyle(.bordered)
