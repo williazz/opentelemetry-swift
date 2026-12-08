@@ -1,0 +1,9 @@
+.git/
+promotional/
+scripts/
+budget/android/
+budget/web/
+budget/test/
+budget/build/
+budget/.dart_tool/
+budget/ios/Pods/

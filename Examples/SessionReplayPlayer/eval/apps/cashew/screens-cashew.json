@@ -1,0 +1,77 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. Strings come from Cashew at the pinned commit (budget/assets/translations/generated/en.json) and the Preview Demo's fixed names (budget/lib/database/generatePreviewData.dart). Amounts, dates and month names are left out: Preview Demo draws random amounts around the run's date. screen_names is empty: the SDK reports FlutterViewController for every screen, because Flutter draws into one Metal layer.",
+ "screens": {
+  "onboarding": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Track your spending habits", 3], ["Enter your daily transactions", 2], ["powerful insights", 2], ["Preview Demo", 1]]
+  },
+  "onboarding_budget": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Create a budget", 3], ["Set Amount", 1], ["You can always edit this later", 2]]
+  },
+  "demo_dialog": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Take a tour", 2], ["randomly generated sample data", 2], ["Activate", 1], ["Cancel", 1]]
+  },
+  "home": {
+   "priority": 1, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Home", 1], ["Bank", 1], ["Euros", 1], ["Bitcoin", 1], ["Monthly Spending", 2], ["Preview Demo is currently active", 2]]
+  },
+  "add_title": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Enter Title", 3], ["Select Category", 2], ["Add Transaction", 1]]
+  },
+  "add_category": {
+   "priority": 3, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Groceries", 1], ["Shopping", 1], ["Transit", 1], ["Entertainment", 1], ["Bills Fees", 1], ["No budget", 2], ["No goal", 2], ["Trip Savings Jar", 1]]
+  },
+  "add_amount": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Enter Amount", 3], ["Add Transaction", 1], ["Bitcoin", 1]]
+  },
+  "budgets": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Budgets", 2], ["Monthly Spending", 1], ["Vacation", 1], ["left of", 1], ["more days", 1]]
+  },
+  "budget_detail": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["of spending", 2], ["transactions", 1], ["Showing transactions from selected category", 3], ["Total cash flow", 1], ["Groceries", 1], ["Shopping", 1], ["Dining", 1]]
+  },
+  "transactions": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Transactions", 2], ["Groceries", 1], ["Coffee", 1], ["Payroll", 1], ["Plane Ticket", 1], ["Total cash flow", 1]]
+  },
+  "more": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["More Actions", 3], ["Settings Customization", 2], ["All Spending Summary", 2], ["About Cashew", 1], ["Subscriptions", 1], ["Scheduled", 1]]
+  },
+  "categories": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Edit Categories", 3], ["Search categories", 2], ["Expense", 1]]
+  },
+  "category": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Edit Category", 2], ["Merge Category", 2], ["Convert Into Subcategory", 2], ["Associated Titles", 1], ["Subcategories", 1]]
+  },
+  "settings": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Settings", 1], ["Accent Color", 2], ["Theme Mode", 2], ["Biometric Lock", 2], ["Bill Splitter", 1], ["Export CSV File", 1], ["Import Cashew Data File", 1]]
+  }
+ }
+}
