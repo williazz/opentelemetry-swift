@@ -16,6 +16,8 @@ export interface WireframeText {
   ff?: "serif" | "mono" | "rounded";
   /** Stretches in another colour than `c`, such as links: start and length in UTF-16 units of `v`, and `RRGGBB[AA]`. */
   sp?: [start: number, length: number, color: string][];
+  /** Set when the frame is the line's own width in the app's font: the line is drawn stretched to fill it. */
+  fit?: 1;
 }
 
 /**
