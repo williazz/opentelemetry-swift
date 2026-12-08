@@ -181,6 +181,53 @@
       XCTAssertEqual(image.opacity, 0.4, accuracy: 0.01)
     }
 
+    @MainActor
+    func testAnImageWhoseLayerIsGoneIsNotCaptured() throws {
+      let host = UIHostingController(rootView: VStack {
+        Image(uiImage: Self.bitmap()).resizable().frame(width: 120, height: 80)
+        Image(uiImage: Self.bitmap()).resizable().frame(width: 200, height: 60)
+      })
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 2)
+      let imageLayers = Self.layers(in: host.view.layer).filter { NSStringFromClass(type(of: $0)) == "SwiftUI.ImageLayer" }
+      let gone = try XCTUnwrap(imageLayers.first { $0.bounds.width == 120 })
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      gone.isHidden = true
+      CATransaction.commit()
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let widths = capture.wireframes.map(\.wireframe).filter { $0.kind == .image }.map(\.frame.width)
+      XCTAssertEqual(widths, [200])
+    }
+
+    @MainActor
+    func testTextRecordsTheGenericFamilyOfItsFont() throws {
+      let host = UIHostingController(rootView: VStack {
+        Text("Georgia").font(.custom("Georgia", size: 28))
+        Text("Mono").font(.system(size: 17, design: .monospaced))
+        Text("Rounded").font(.system(size: 17, design: .rounded))
+        Text("Default").font(.system(size: 17))
+      })
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 4)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let families = Dictionary(uniqueKeysWithValues: capture.wireframes.compactMap { $0.wireframe.text }
+        .compactMap { text in text.value.map { ($0, text.family?.rawValue ?? "default") } })
+      XCTAssertEqual(families, ["Georgia": "serif", "Mono": "mono", "Rounded": "rounded", "Default": "default"])
+    }
+
     private static func layers(in layer: CALayer) -> [CALayer] {
       [layer] + (layer.sublayers ?? []).flatMap { layers(in: $0) }
     }

@@ -25,7 +25,13 @@
     /// Frames and opacities of the layers SwiftUI draws text and images into, under the hosts
     /// being walked. A run takes its opacity from the layer that draws it, since a transition can
     /// fade that layer through Core Animation without the display list saying so.
-    private var swiftUIRunLayers: [(frame: CGRect, opacity: Double)] = []
+    private var swiftUIRunLayers: [SwiftUIRunLayer] = []
+
+    struct SwiftUIRunLayer {
+      let frame: CGRect
+      let opacity: Double
+      let drawsImage: Bool
+    }
     /// Seconds left in this walk for reading SwiftUI text; a read that runs out resumes next walk.
     private var swiftUITextBudget: TimeInterval = 0
     private static let swiftUITextBudgetPerWalk: TimeInterval = 0.006
@@ -264,7 +270,11 @@
         if let view {
           if !Self.drawsTextAboveSubviews(view) { drawContent(of: view, frame: frame, clip: clip, opacity: opacity) }
         } else {
-          if Self.isSwiftUIDrawing(layer) || Self.isSwiftUIImage(layer) { swiftUIRunLayers.append((frame, opacity)) }
+          if Self.isSwiftUIImage(layer) {
+            swiftUIRunLayers.append(SwiftUIRunLayer(frame: frame, opacity: opacity, drawsImage: true))
+          } else if Self.isSwiftUIDrawing(layer) {
+            swiftUIRunLayers.append(SwiftUIRunLayer(frame: frame, opacity: opacity, drawsImage: false))
+          }
           drawContent(of: layer, owner: modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
       } else if clipsChildren || view?.sessionReplayPrivacy == .hide {
@@ -416,7 +426,8 @@
 
     /// Text and image runs from a SwiftUI host's display list, painted above the host's layers.
     private func drawSwiftUIRuns(_ runs: [SwiftUIDisplayList.Run], of host: UIView, origin: CGPoint, clip: CGRect,
-                                 opacity: Double, layers: ArraySlice<(frame: CGRect, opacity: Double)>) {
+                                 opacity: Double, layers: ArraySlice<SwiftUIRunLayer>) {
+      let hostDrawsImageLayers = layers.contains(where: \.drawsImage)
       let hostId = identifier(of: host)
       var used = Set<Int64>()
       for (index, run) in runs.enumerated() {
@@ -426,8 +437,12 @@
           used.insert(id)
         }
         let frame = run.frame(in: host).offsetBy(dx: origin.x, dy: origin.y)
-        let drawn = layers.map { (layer: $0, fit: min(Self.overlap(of: frame, with: $0.frame), Self.overlap(of: $0.frame, with: frame))) }
-          .filter { $0.fit > 0.5 }.max { $0.fit < $1.fit }?.layer
+        let isImage = run.text == nil
+        let drawn = layers.lazy.filter { $0.drawsImage == isImage }
+          .map { (layer: $0, inside: Self.overlap(of: frame, with: $0.frame), covers: Self.overlap(of: $0.frame, with: frame)) }
+          .filter { max($0.inside, $0.covers) > 0.5 }
+          .max { min($0.inside, $0.covers) < min($1.inside, $1.covers) }?.layer
+        if isImage, drawn == nil, hostDrawsImageLayers { continue }
         let runOpacity = drawn?.opacity ?? opacity * run.opacity
         switch run.content {
         case let .text(text):
@@ -468,7 +483,7 @@
       let text = ReplayText(value: run.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
                             isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
                             alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
-                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1)
+                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font))
       append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: text, role: .display)
     }
 
@@ -497,6 +512,21 @@
         pending.append(contentsOf: next.sublayers ?? [])
       }
       return Double(min(frame.width, frame.height) / 2)
+    }
+
+    /// The generic family of a font, from its stylistic class and traits. The font's name is read on
+    /// the device only to recognise the system's rounded design, which has no trait of its own.
+    static func family(of font: UIFont) -> ReplayText.Family? {
+      let traits = font.fontDescriptor.symbolicTraits
+      if traits.contains(.traitMonoSpace) { return .mono }
+      let serifClasses: [UIFontDescriptor.SymbolicTraits] = [
+        .classOldStyleSerifs, .classTransitionalSerifs, .classModernSerifs, .classClarendonSerifs,
+        .classSlabSerifs, .classFreeformSerifs,
+      ]
+      let fontClass = traits.intersection(.classMask)
+      if serifClasses.contains(fontClass) { return .serif }
+      if font.fontName.range(of: "rounded", options: .caseInsensitive) != nil { return .rounded }
+      return nil
     }
 
     private static func isSwiftUIImage(_ layer: CALayer) -> Bool {
@@ -537,7 +567,8 @@
       let resolved = color?.resolvedColor(with: view.traitCollection)
       let text = ReplayText(value: value, color: resolved.flatMap { Self.color($0.cgColor) }, fontSize: Double(font.pointSize),
                             isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
-                            alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines)
+                            alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines,
+                            family: Self.family(of: font))
       append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, text: text, role: role)
     }
 
