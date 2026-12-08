@@ -604,14 +604,33 @@
           wireframe.clip = walkClip
         }
         wireframe.opacity = ((wireframe.opacity * opacity) * 100).rounded() / 100
-        guard !wireframe.frame.isEmpty, !(wireframe.clip?.isEmpty ?? false) else { continue }
+        guard Self.isDrawable(wireframe.frame), !(wireframe.clip?.isEmpty ?? false) else { continue }
         let role = wireframe.text == nil ? item.textRole : max(item.textRole, scope?.minimumRole ?? .none)
-        wireframes.append(CapturedWireframe(wireframe, textRole: role, privacyOverride: item.privacyOverride ?? scope?.override,
+        wireframes.append(CapturedWireframe(wireframe, textRole: role,
+                                            privacyOverride: Self.stricter(item.privacyOverride, scope?.override),
                                             groups: groupStack))
         if config.privacy.images == .content, wireframe.kind == .image, let image = content.images[index] {
           images[wireframes.count - 1] = image
         }
       }
+    }
+
+    private static func isDrawable(_ frame: ReplayRect) -> Bool {
+      let edges = [frame.x, frame.y, frame.width, frame.height]
+      return !frame.isEmpty && edges.allSatisfy { $0.isFinite && abs($0) < 1e7 }
+    }
+
+    /// Embedded content may tighten its host's privacy scope but never loosen it.
+    private static func stricter(_ item: ReplayPrivacyOverride?, _ scope: ReplayPrivacyOverride?) -> ReplayPrivacyOverride? {
+      func strictness(_ override: ReplayPrivacyOverride?) -> Int {
+        switch override {
+        case nil: 0
+        case .unmask: 1
+        case .mask: 2
+        case .hide: 3
+        }
+      }
+      return strictness(item) >= strictness(scope) ? item : scope
     }
 
     // MARK: - Wireframes

@@ -85,3 +85,7 @@ decision rule and expected answer are unchanged.
 LocalSend's scenario (`eval/apps/localsend/scenario-localsend.json`) visits Receive, its device
 info popover, History, Send, Settings (toggling Quick Save on and off) and scrolls Settings to the
 About block. No message is typed and no file is sent: both need a second device.
+
+The native scheduler's budget charges only the UIKit walk's own duration. The Dart walk's time
+reaches `st[1]` through `additionalMainThreadMicros` but never slows native walks; the Dart side
+keeps its own 100 ms timer.

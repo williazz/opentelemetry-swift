@@ -122,6 +122,63 @@
       XCTAssertNil(text?.value)
     }
 
+    func testAncestorMaskWinsOverAnEmbeddedUnmask() {
+      let parent = UIView(frame: window.bounds)
+      window.addSubview(parent)
+      parent.addSubview(host)
+      parent.sessionReplayPrivacy = .mask
+      let content = ReplayEmbeddedContent()
+      content.update([CapturedWireframe(Wireframe(id: 9, kind: .text, frame: ReplayRect(x: 0, y: 0, width: 200, height: 40),
+                                                  text: ReplayText(value: "Petra", color: nil, fontSize: 17)),
+                                        textRole: .display, privacyOverride: .unmask)])
+      host.sessionReplayContent = content
+
+      let text = replayed(capture()).compactMap(\.text).first
+
+      XCTAssertNil(text?.value)
+      XCTAssertEqual(text?.maskedLength, 5)
+    }
+
+    func testEmbeddedMaskTightensAnUnmaskedHost() {
+      host.sessionReplayPrivacy = .unmask
+      let content = ReplayEmbeddedContent()
+      content.update([CapturedWireframe(Wireframe(id: 9, kind: .text, frame: ReplayRect(x: 0, y: 0, width: 200, height: 40),
+                                                  text: ReplayText(value: "Petra", color: nil, fontSize: 17)),
+                                        textRole: .display, privacyOverride: .mask)])
+      host.sessionReplayContent = content
+
+      let text = replayed(capture(), privacy: ReplayPrivacy(text: .none)).compactMap(\.text).first
+
+      XCTAssertNil(text?.value)
+    }
+
+    func testDropsEmbeddedWireframesTooLargeOrTooSmallToDraw() {
+      let content = ReplayEmbeddedContent()
+      content.update([
+        CapturedWireframe(Wireframe(id: 1, kind: .shape, frame: ReplayRect(x: -.infinity, y: -.infinity, width: .infinity, height: .infinity))),
+        CapturedWireframe(Wireframe(id: 2, kind: .shape, frame: ReplayRect(x: 0, y: 0, width: 2e7, height: 10))),
+        CapturedWireframe(Wireframe(id: 3, kind: .shape, frame: ReplayRect(x: 0, y: 0, width: 0, height: 10))),
+        CapturedWireframe(Wireframe(id: 4, kind: .shape, frame: ReplayRect(x: 0, y: 0, width: 10, height: 10))),
+      ])
+      host.sessionReplayContent = content
+
+      let ids = replayed(capture()).map { $0.id & 0xFFFF_FFFF }
+
+      XCTAssertEqual(ids, [4])
+    }
+
+    func testKeepsTwoHostsInOneWindowApart() {
+      let second = MetalView(frame: CGRect(x: 10, y: 520, width: 300, height: 200))
+      window.addSubview(second)
+      host.sessionReplayContent = content()
+      second.sessionReplayContent = content()
+
+      let ids = replayed(capture()).map(\.id)
+
+      XCTAssertEqual(ids.count, 4)
+      XCTAssertEqual(Set(ids).count, 4)
+    }
+
     func testCountsTheRenderersTimeOnceAndBringsTheNextWalkForward() {
       let content = content()
       host.sessionReplayContent = content
