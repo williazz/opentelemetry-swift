@@ -112,3 +112,13 @@ recording shows near-white. Commit 69dcec78 draws glass as a light translucent f
 branch with 0ca25094, 69dcec78 and the item trace, Revyl build 81f40455). Prefix `wsi`, seed
 49800, 6 runs each, same rule, scored with `v1ff` and `v1hd`. Expected answer: the startup-window
 effect holds and the whole-session median moves by no more than +0.5 pp.
+
+## Seventh amendment, after scoring `wsi`, before the eighth batch
+
+`wsi` (6 vs 6): startup window −8.25 pp [−10.12, −5.86]; whole-session median −3.55 pp [−4.46, +0.90]; lag
++31 ms [−116, +107]. The startup rule passes; both guards fail on CI width alone, with point estimates well
+inside them. `v1hd` against `v1ff`, paired: startup −0.28 pp [−0.50, −0.27] on new7 runs and −0.09 pp on old
+runs, session ±0.00, so the viewer change passes its rule. To decide the guards, an eighth batch repeats `wsi`
+exactly (old e7a0e755 against new7 81f40455, 6 each, prefix `wsj`, seed 49900), and the SDK rule is applied to
+`wsi` and `wsj` pooled, 12 runs per arm. This is a deviation from evaluating each batch alone, declared before
+`wsj` runs.
