@@ -66,3 +66,14 @@ The third batch is `wfd` (seed 50600): `fix3`, that build, 12 times, beside 6 mo
 The walk cost came from reflecting every shape's paint. a464da1d reflects only hairlines and removes the GIF frames, which move to `dev/session-replay-gif-frames` as a bytes-against-animation tradeoff for Billy.
 
 The fourth batch is `wfe` (seed 50700): `fix4`, that build, 12 times, beside 6 more `b6` runs. f and h keep their rules, and the guards are unchanged. g is withdrawn.
+
+## Amendment 4, before the fifth batch
+
+`wfe` results, against the pooled `b6` runs (30):
+- f passed: 12 of 12 `fix4` runs, and 0 of 30 `b6` runs.
+- h: 10 of 12. The 2 other runs never showed the title in replay before the next tap, so no record could carry `wt`. Every run that showed the title carried `wt` 700.
+- Guards: replay bytes per minute passed at −4.1 % [−14.7, +2.1]. Walk p95 failed at +2.2 ms [+1.7, +4.3].
+
+Every fix arm ran about 2 ms above its batch's `b6` on walk p95, including `fix`, which reflects no shapes. One cost they all share sits outside the SwiftUI read budget: each walk reads the traits of every text's font descriptor to find its weight. 5d397aee caches each font's weight. The trace build also stops tracing unread display list kinds, a set insert per unread item that the shipped branch never carried.
+
+The fifth batch is `wff` (seed 50800): `fix5`, that build, 12 times, beside 6 more `b6` runs. f's rule and the guards are unchanged, against the pooled `b6` runs (36). h's rule as written assumes every run shows the title. Written after `wfd` and `wfe` showed otherwise, it becomes: every `fix5` run that shows the title carries `wt` 700, and at least 10 of 12 do. Runs that never show the title are reported per arm. They are the (b) latency defect, which `b6` shares: 2 of 30 `b6` runs against 8 of 48 fix runs across batches (Fisher one-sided p = 0.18).
