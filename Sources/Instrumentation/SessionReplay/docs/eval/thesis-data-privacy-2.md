@@ -54,3 +54,15 @@ and the guards apply to `fix2` against the pooled `b6` runs (18), unchanged.
 Two fixes follow. 0dcbc086 keeps a non-empty side at one point or more when rounding. b40a3fce lets each animating view send a new frame at most once a second.
 
 The third batch is `wfd` (seed 50600): `fix3`, that build, 12 times, beside 6 more `b6` runs. The rules and guards are unchanged, against the pooled `b6` runs (24).
+
+## Amendment 3, before the fourth batch
+
+`wfd` results:
+- f passed: 11 of 12 runs, and the twelfth never reached the languages page in replay.
+- h: 11 of 12; the twelfth never captured the title.
+- g failed. Holding each frame for a second leaves 1 frame on the Data & Privacy page.
+- Guards: replay bytes per minute rose about 30 %, and walk p95 about 5 ms, both past their limits.
+
+The walk cost came from reflecting every shape's paint. a464da1d reflects only hairlines and removes the GIF frames, which move to `dev/session-replay-gif-frames` as a bytes-against-animation tradeoff for Billy.
+
+The fourth batch is `wfe` (seed 50700): `fix4`, that build, 12 times, beside 6 more `b6` runs. f and h keep their rules, and the guards are unchanged. g is withdrawn.
