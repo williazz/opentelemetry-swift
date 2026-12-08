@@ -1,13 +1,14 @@
 {
-  "name": "webview-v1",
+  "name": "webview-v2",
   "flush_wait": 8,
   "steps": [
     {"name": "home loads", "action": "wait", "screen": "home", "wait": 6},
     {"name": "lab tab", "action": "tap", "x": 306, "y": 893, "screen": "lab", "wait": 2},
     {"name": "web view", "action": "tap", "x": 220, "y": 231, "screen": "webview", "wait": 5},
-    {"name": "type name", "action": "type", "x": 220, "y": 432, "text": "Ada Lovelace", "screen": "webview", "wait": 2},
-    {"name": "type password", "action": "type", "x": 220, "y": 488, "text": "hunter2", "screen": "webview", "wait": 2},
     {"name": "load more", "action": "tap", "x": 72, "y": 537, "screen": "webview", "wait": 2},
+    {"name": "type name", "action": "type", "x": 220, "y": 432, "text": "Ada Lovelace", "screen": "webview", "wait": 2},
+    {"name": "type password", "action": "type", "x": 220, "y": 340, "text": "hunter2", "screen": "webview", "wait": 2},
+    {"name": "dismiss keyboard", "action": "tap", "x": 395, "y": 601, "screen": "webview", "wait": 2},
     {"name": "scroll page", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "webview", "wait": 2},
     {"name": "scroll page more", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "webview", "wait": 2},
     {"name": "scroll to frames", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 300, "screen": "webview", "wait": 3},

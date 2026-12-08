@@ -15,7 +15,10 @@ at viewport points with the status bar left out: edge SSIM, and pixel difference
 the share of pixels pixelmatch counts as different and the mean absolute RGB error, over the frame
 and over the union of the replay's wireframe boxes (`_boxes`). The boxes are the visible rects of the
 latest record's wireframes at the sample time, leaving out those covering half the viewport or more,
-which are backgrounds. Writes eval/motion-<viewer>.json and eval/motion-<viewer>.csv.
+which are backgrounds. Every 15th sample that follows 500 ms without a recording change also
+scores the words Tesseract reads inside the web views' bounding box: the share of the recording's
+words the replay shows (text_recall_web) and of the replay's words the recording shows
+(text_precision_web). Writes eval/motion-<viewer>.json and eval/motion-<viewer>.csv.
 """
 from __future__ import annotations
 
@@ -30,17 +33,20 @@ from typing import Any
 
 import cv2
 import numpy as np
+import pytesseract
 from skimage.metrics import structural_similarity
 
 import fidelity as fx
 import pixel_diff
-from score_run import (CHANGE_PIXEL_DELTA, CHANGE_PIXEL_SHARE, PLAYER_DIR, Geometry, edge_map, read_video_samples,
-                       run_node, to_points_gray)
+from score_run import (CHANGE_PIXEL_DELTA, CHANGE_PIXEL_SHARE, OCR_CONFIG, OCR_MIN_CONFIDENCE, OCR_PX_PER_PT, PLAYER_DIR,
+                       Geometry, edge_map, read_video_samples, run_node, to_points_gray)
 
 MOTION_WINDOW_MS: float = 100.0
 BACKGROUND_SHARE: float = 0.5
 PIXEL_METRICS: tuple[str, ...] = ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "mae_rgb_boxes", "pixel_diff_web")
 SHIFT_SEARCH_PT: float = 60.0
+TEXT_EVERY_SAMPLES: int = 15
+TEXT_STILL_MS: float = 500.0
 
 
 def changed(a: np.ndarray, b: np.ndarray) -> bool:
@@ -100,6 +106,27 @@ def web_regions(cache: Path, geo: Geometry) -> list[np.ndarray]:
                 region[y0:int(np.ceil(vis[1] + vis[3])), x0:int(np.ceil(vis[0] + vis[2]))] = True
         regions.append(region[geo.top_px_1x:])
     return regions
+
+
+def web_text(gray: np.ndarray, web: np.ndarray) -> list[str] | None:
+    """Tesseract tokens inside the bounding box of the web views on screen, or None when none is."""
+    ys, xs = np.nonzero(web)
+    if len(ys) == 0 or np.ptp(ys) < 7 or np.ptp(xs) < 7:
+        return None
+    crop = gray[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    crop = cv2.resize(crop, None, fx=OCR_PX_PER_PT, fy=OCR_PX_PER_PT, interpolation=cv2.INTER_CUBIC)
+    data = pytesseract.image_to_data(crop, config=OCR_CONFIG, output_type=pytesseract.Output.DICT)
+    words = [t for t, c in zip(data["text"], data["conf"]) if t.strip() and float(c) >= OCR_MIN_CONFIDENCE]
+    return fx.tokens(" ".join(words))
+
+
+def web_text_scores(video: np.ndarray, replay: np.ndarray, web: np.ndarray, sampled: bool) -> dict[str, float | None]:
+    """Recall and precision of the replay's web view words against the recording's, on sampled still frames."""
+    video_words = web_text(video, web) if sampled else None
+    if not video_words:
+        return {"text_recall_web": None, "text_precision_web": None}
+    recall, precision = fx.text_recall_precision(video_words, web_text(replay, web) or [])
+    return {"text_recall_web": recall, "text_precision_web": precision}
 
 
 def p50(values: list[float]) -> float | None:
@@ -168,6 +195,7 @@ def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None
         video = to_points_gray(video_bgr, geo)
         video_rgb = to_points_rgb(video_bgr, geo)[top:]
         video_edges = edge_map(video[top:], 1.5)
+        sample_text = i % TEXT_EVERY_SAMPLES == 0 and sample.pts_ms - min(last_change_ms.values()) > TEXT_STILL_MS
         for v in viewers:
             replay_path = paths[v][i]
             if replay_path is None:
@@ -187,6 +215,7 @@ def score(run_dir: Path, viewers: list[str], fps: float, frames_dir: Path | None
                 "video_changed": int(video_changed),
                 "replay_changed": int(previous_replay_hash[v] is not None and replay_hash != previous_replay_hash[v]),
                 "ssim_edges": round(float(structural_similarity(video_edges, replay_edges, data_range=1.0)), 4),
+                **web_text_scores(video[top:], replay[top:], web, sample_text),
                 "shift_pt": None if not in_motion else shift_error_pt(video_edges, replay_edges),
                 **{k: None if value is None else round(value, 4) for k, value in pixels.items()},
             })
@@ -204,6 +233,9 @@ def write_result(run_dir: Path, summary: dict[str, Any], viewer: str, fps: float
         "ssim_edges_motion": p50([r["ssim_edges"] for r in motion]),
         "ssim_edges_still": p50([r["ssim_edges"] for r in still]),
         "ssim_edges_all": p50([r["ssim_edges"] for r in rows]),
+        "text_recall_web_still": p50([r["text_recall_web"] for r in still]),
+        "text_precision_web_still": p50([r["text_precision_web"] for r in still]),
+        "text_samples_web": sum(1 for r in still if r["text_recall_web"] is not None),
         "shift_pt_motion": p50([r["shift_pt"] for r in motion]),
         **{f"{m}_{window}": p50([r[m] for r in group]) for m in PIXEL_METRICS
            for window, group in (("motion", motion), ("still", still))},
