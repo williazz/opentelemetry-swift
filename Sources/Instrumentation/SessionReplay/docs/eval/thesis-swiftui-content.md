@@ -102,3 +102,13 @@ test that fails without it. The `wsg` batch showed reading a new page in one wal
 against `v1ff` on new5 runs: adopt it if the startup-window mean does not rise (CI upper bound
 ≤ 0). Expected answer: the wordmark is back, the startup window of new5 is below new2's, and
 `v1hd` lowers it slightly, since a blank patch differs less from text than a grey bar does.
+
+## Sixth amendment, before the seventh batch
+
+Scoring `wsc` showed the whole-session guard failing: +3.41 pp [+2.70, +4.26], from 35–55 s into
+the session, where SwiftUI Liquid Glass bars and buttons were drawn mid-grey over content the
+recording shows near-white. Commit 69dcec78 draws glass as a light translucent fill (200, 200,
+205 at 60/255). Seventh batch: **old** as before (e7a0e755); **new7**, SDK efc2a44d (the trace
+branch with 0ca25094, 69dcec78 and the item trace, Revyl build 81f40455). Prefix `wsi`, seed
+49800, 6 runs each, same rule, scored with `v1ff` and `v1hd`. Expected answer: the startup-window
+effect holds and the whole-session median moves by no more than +0.5 pp.
