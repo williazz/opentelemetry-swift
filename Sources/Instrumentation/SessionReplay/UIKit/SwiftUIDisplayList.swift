@@ -131,20 +131,25 @@
     ///
     /// Reflecting a display list costs tens of milliseconds on a large or newly seen SwiftUI view,
     /// so a read spends at most `budget` seconds, less what it takes, and resumes on the next call.
-    /// Until it completes, the host's previous runs stand in, or the runs read so far.
-    static func runs(in host: UIView, budget: inout TimeInterval) -> [Run]? {
-      let start = CACurrentMediaTime()
+    /// Until it completes, the host's previous runs stand in, or the runs read so far, and
+    /// `unfinished` is set. A read that completes after the host has rendered again reads the new
+    /// render while budget remains, so the runs it returns are not a render behind.
+    static func runs(in host: UIView, budget: inout TimeInterval, unfinished: inout Bool) -> [Run]? {
+      var start = CACurrentMediaTime()
       defer { budget -= CACurrentMediaTime() - start }
       let key = ObjectIdentifier(host)
       let cached = entries[key].flatMap { $0.host === host ? $0 : nil }
       let pending = reads[key].flatMap { $0.host === host ? $0 : nil }
-      guard budget > 0 else { return cached?.runs ?? pending?.runs }
+      guard budget > 0 else {
+        unfinished = true
+        return cached?.runs ?? pending?.runs
+      }
       let read: Read
       if let pending {
         read = pending
       } else {
         guard let updater = cached?.updater ?? updater(of: host),
-              let renderTime = child(updater, "lastTime").map({ String(describing: $0) }) else { return nil }
+              let renderTime = renderTime(of: updater) else { return nil }
         if let cached, cached.updater === updater, cached.renderTime == renderTime { return cached.runs }
         guard let list = child(updater, "lastList"), let items = child(list, "items") else { return nil }
         read = Read(host: host, updater: updater, renderTime: renderTime, items: elements(of: items), maximumItems: maximumItems)
@@ -152,13 +157,24 @@
       guard advance(read, until: start + budget) else {
         if reads.count >= maximumCachedHosts { reads = reads.filter { $0.value.host != nil } }
         reads[key] = read
+        unfinished = true
         return cached?.runs ?? read.runs
       }
       reads[key] = nil
       if entries.count >= maximumCachedHosts { entries = entries.filter { $0.value.host != nil } }
       if entries.count >= maximumCachedHosts { entries.removeAll() }
       entries[key] = Entry(host: host, updater: read.updater, renderTime: read.renderTime, runs: read.runs)
-      return read.runs
+      guard pending != nil, renderTime(of: read.updater) != read.renderTime, budget > CACurrentMediaTime() - start else {
+        return read.runs
+      }
+      budget -= CACurrentMediaTime() - start
+      let fresh = runs(in: host, budget: &budget, unfinished: &unfinished)
+      start = CACurrentMediaTime()
+      return fresh
+    }
+
+    private static func renderTime(of updater: AnyObject) -> String? {
+      child(updater, "lastTime").map { String(describing: $0) }
     }
 
     private static func updater(of host: UIView) -> AnyObject? {

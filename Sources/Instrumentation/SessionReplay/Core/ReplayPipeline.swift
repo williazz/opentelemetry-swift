@@ -20,6 +20,9 @@ public struct ReplayCapture: @unchecked Sendable {
   /// Main-thread time spent outside the walk producing what it found, such as another renderer's
   /// own walk, counted with the walk's.
   public var additionalMainThreadMicros = 0
+  /// Whether the walk left reading unfinished, such as a display list it ran out of budget for, so
+  /// the next walk should come soon to finish it.
+  public var readsPending = false
 
   public init(viewport: ReplayViewport, screen: String?, wireframes: [CapturedWireframe], groups: [CapturedGroup] = [],
               scrollSamples: [ReplayScrollSample] = [], finish: ((inout [CapturedWireframe]) -> [ReplayResource])? = nil) {
@@ -192,6 +195,7 @@ final class ReplayPipeline: @unchecked Sendable {
     let screenName = currentScreenName()
     let next: TimeInterval? = lock.withLock {
       scheduler.walked(at: start, duration: duration)
+      if capture?.readsPending == true { scheduler.readsPending(afterWalkAt: start) }
       return isRunning ? scheduler.delay(from: uptime()) : nil
     }
     if let next { scheduleTick(after: next) }
