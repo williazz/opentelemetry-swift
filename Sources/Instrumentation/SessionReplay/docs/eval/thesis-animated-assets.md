@@ -96,3 +96,29 @@ The Captain ruled after seeing `waj` that its other-screens guard is calibrated 
 - **Verdict:**
   - If the A/A CI upper bound is above +0.5 pp, gate 4 can't be resolved at this n. It becomes reported only, and `waj` merges under CREW.md.
   - If it is at most +0.5 pp, gate 4 stands and `waj` fails. The welcome screen's +1.15 pp shift then gets investigated.
+
+## Result of amendment 2 (A/A batch `wak`, seed 51602, 14 runs per arm, Captain ruling after the data)
+
+The host-speed rule excluded `wak07` (`x0`, 8.43 ms per walk, cut 8.38). That leaves 13 `x0` runs and 14 `x1` runs.
+
+| A/A statistic | Result |
+|---|---|
+| **Other screens' pixel diff (gate 4's statistic)** | **−0.07 pp [−0.53, +0.32]** |
+| Settled privacy-screen pixel diff | +0.04 pp [−0.03, +0.11] |
+| Lag p50 | −6.25 ms [−52.0, +59.3] |
+
+A/A per screen:
+
+| Screen | Effect |
+|---|---|
+| welcome | +0.43 [−0.69, +1.94] |
+| languages | −0.01 [−0.06, +0.05] |
+| explore | +0.46 [−0.90, +0.89] |
+| topics | +0.06 [−0.05, +0.10] |
+| search | −0.26 [−0.95, +0.38] |
+| results | −0.12 [−0.50, +0.27] |
+| article | +0.41 [−0.82, +1.05] |
+
+The A/A upper bound, +0.32 pp, is within the +0.5 pp bar. Gate 4 therefore stands, and **`waj` fails**. Nothing merges.
+
+Why welcome moved +1.15 pp in `waj`: the SDK sent the same welcome records in both arms. No `ai` appears before the first tap. The median per arm was 6 records and 1,918 bytes before the tap, over 21 walks. Every run in both arms has a per-run median welcome pixel diff of 4.81 to 4.84 %. The arm means differ only through a handful of spike samples during launch and the transition. Welcome's own A/A interval reaches +1.94 pp, which covers +1.15. The welcome shift is noise on that screen, not an effect of the change. The pooled other-screens guard is tighter than welcome alone, so it can still fail on such noise at n = 14.
