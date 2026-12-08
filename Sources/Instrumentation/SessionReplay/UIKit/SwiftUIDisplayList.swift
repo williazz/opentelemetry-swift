@@ -24,8 +24,6 @@
         case image(CGImage, tint: UIColor?)
         /// The tint of a Liquid Glass effect, drawn over the glass's untinted material.
         case glassTint(UIColor, cornerRadius: CGFloat)
-        /// A hairline filled with one colour, such as a `Divider`.
-        case fill(UIColor)
       }
 
       /// In the hosting view's coordinates as the display list placed it, which misses the scroll
@@ -229,11 +227,6 @@
           run = .text(text)
         } else if kind.label == "image", let image = unwrap(kind.value).flatMap(graphicsImage) {
           run = image
-        } else if kind.label == "color", isHairline(frame), let color = color(from: String(describing: kind.value)) {
-          run = .fill(color)
-        } else if kind.label == "shape", isHairline(frame), let paint = Mirror(reflecting: kind.value).children.dropFirst().first?.value,
-                  let color = resolvedColor(in: paint) {
-          run = .fill(color)
         } else {
           return
         }
@@ -262,26 +255,6 @@
             bitmap.label == "cgImage", CFGetTypeID(bitmap.value as CFTypeRef) == CGImage.typeID else { return nil }
       let image = bitmap.value as! CGImage
       return .image(image, tint: child(value, "maskColor").flatMap { color(from: String(describing: $0)) })
-    }
-
-    /// Only hairlines, such as dividers, become fills: runs paint above the host's layers, where a larger
-    /// fill could cover them.
-    static func isHairline(_ frame: CGRect) -> Bool {
-      min(frame.width, frame.height) <= 2 && max(frame.width, frame.height) > 2
-    }
-
-    /// The `Color.Resolved` a shape's paint wraps, found within a few levels of its reflection.
-    private static func resolvedColor(in paint: Any, depth: Int = 0) -> UIColor? {
-      if String(describing: type(of: paint)) == "Resolved", let color = color(from: String(describing: paint)) { return color }
-      guard depth < 3 else { return nil }
-      var mirror: Mirror? = Mirror(reflecting: paint)
-      while let current = mirror {
-        for child in current.children {
-          if let color = resolvedColor(in: child.value, depth: depth + 1) { return color }
-        }
-        mirror = current.superclassMirror
-      }
-      return nil
     }
 
     /// Parses the `#RRGGBBAA` a resolved SwiftUI colour describes itself with.
