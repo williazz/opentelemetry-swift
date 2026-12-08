@@ -14,6 +14,8 @@ export interface WireframeText {
   top?: 1;
   ln?: number;
   ff?: "serif" | "mono" | "rounded";
+  /** Stretches in another colour than `c`, such as links: start and length in UTF-16 units of `v`, and `RRGGBB[AA]`. */
+  sp?: [start: number, length: number, color: string][];
 }
 
 export interface Wireframe {
