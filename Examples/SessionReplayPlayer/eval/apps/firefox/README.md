@@ -59,4 +59,29 @@ It builds the `Firefox` scheme in its `Firefox` (App Store release) configuratio
 simulator with `CODE_SIGNING_ALLOWED=NO` on the `ios-macos-26-xcode-27.1` image, which the pinned
 commit needs (root README: Xcode 27.1). Pass the simulator only as `-destination`: a global
 `-sdk iphonesimulator` also applies to the `ModifiedCopy` macro's host build, which then can't find
-SwiftSyntax. The product is `Client.app`. A cloud build took 6 min 42 s.
+SwiftSyntax. The `Firefox` configuration's Strip Symbols phase strips the prebuilt, vendor-signed
+`Glean` and `Sentry` frameworks, which invalidates their signatures; with signing off nothing
+re-signs them and the app dies at launch, so the profile re-signs every embedded framework ad hoc
+and verifies them. The product is `Client.app`. Cloud builds took 5 to 7 minutes.
+
+## Scenario
+
+`firefox-v1`, 18 steps over about 75 s on an iPhone 18 Pro Max (440 × 956 pt): a launch wait,
+14 taps and swipes and one typed address. Each session is a fresh install. The scenario's
+`launch_env` sets Firefox's own intro-seen pref, `profile.IntroViewControllerSeen`, to the plist
+integer 1; Revyl passes launch settings as `-key value` arguments, which the app-group
+`UserDefaults` the pref lives in also reads, so the app opens on its homepage. (The UI-test launch
+arguments, such as `FIREFOX_SKIP_INTRO`, need `FIREFOX_TEST`, which swaps in `UITestAppDelegate`;
+and tapping through, the second onboarding card renders blank on this simulator.)
+
+1. Homepage: scroll down into the News stories and back to the shortcuts.
+2. Tap the address bar, type `developer.mozilla.org`, tap the keyboard's go key.
+3. On the MDN home page, open the hero's `CSS` link; scroll the CSS page down twice and back up,
+   which collapses and restores the toolbars.
+4. Back to the MDN home page; scroll it down and up.
+5. Open the tab tray, open a new tab, open the main menu, open History, close it.
+
+The pages are MDN rather than Wikipedia: in December Wikipedia's fundraising banner appears on a
+random share of page loads, on articles and on the portal, and moves every link below it. The MDN
+hero link sits above the page's ad slot. Homepage stories, sponsored shortcuts and MDN ads are
+live content and differ between runs. Never sign in or open Sync from the menu or the tab tray.
