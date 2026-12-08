@@ -1,0 +1,52 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Strings are as drawn by Streamyfin 0.55.2 (en) on an iPhone 18 Pro Max, read from Revyl screenshots, plus the demo server's name (Stable Demo) and its library names, which the server supplies. The tab bar labels (Home, Favorites, Library) show on most screens and weigh little. Hero carousel and Continue watching content follow other demo visitors, so home anchors use section headers only. The player has almost no text: its title and time show only while the controls are up. screen_names is left empty: the SDK's scr values were not recorded for this app.",
+ "screens": {
+  "connect": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Enter the URL to your Jellyfin server", 3], ["Search for local servers", 2], ["Advanced: custom headers", 2], ["Connect", 1]]
+  },
+  "login": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Log in to", 2], ["Save this account", 2], ["Change server", 1.5], ["Username", 1], ["Password", 1], ["Stable Demo", 0.5]]
+  },
+  "welcome": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Welcome to Streamyfin", 3], ["Help improve Streamyfin", 2], ["Centralised Settings plugin", 2], ["Go to Settings", 1.5], ["Chromecast", 1]]
+  },
+  "home": {
+   "priority": 1, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Recently added in Movies", 2], ["Recently added in Music", 2], ["Continue watching", 1.5], ["Suggested movies", 2], ["CONTINUE WATCHING", 1], ["See all", 0.5]]
+  },
+  "item": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["More details", 2], ["Overview", 1.5], ["Cast & crew", 2], ["Similar items", 1.5], ["Video", 1], ["Show more", 1]]
+  },
+  "player": {
+   "priority": 3, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Ends at", 2]]
+  },
+  "library": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Playlists", 2], ["11 Movies", 2], ["1 Series", 1.5], ["Library", 1]]
+  },
+  "movies": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Sort order", 2], ["Sort by", 1.5], ["Genres", 1], ["Years", 1], ["Tags", 1], ["Movies", 0.5]]
+  },
+  "search": {
+   "priority": 2, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Lord of the rings", 1.5], ["Game of Thrones", 1.5], ["Stranger Things", 1], ["The Mandalorian", 1], ["Search...", 1], ["king lear", 1]]
+  }
+ }
+}

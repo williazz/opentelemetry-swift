@@ -1,0 +1,29 @@
+# Build profile for .revyl/config.yaml in the Streamyfin checkout made by apply.sh (.revyl/ is never
+# committed there). Set app_id to your Revyl app ("otel-replay-streamyfin") and project.id to any
+# UUID of your own, then:
+#   revyl build --build-profile replay --platform ios --json
+# ios/ is ignored by the app, so the runner generates it with expo prebuild (which runs the
+# sessionReplay config plugin) and installs the pods. The app's bun.lock needs the bun its CI pins
+# (1.4.2); the image's bun 1.3 can't read it. Every command runs in a fresh zsh, so each one puts bun on PATH.
+project:
+    id: <revyl-project-id>
+build:
+    framework: expo
+    profiles:
+        replay:
+            ios:
+                app_id: <revyl-app-id>
+                # Streamyfin's own CI builds the iOS app with Xcode 26.6 (build-apps.yml).
+                image: ios-macos-26-xcode-26.6
+                timeout_seconds: 5400
+                setup_commands:
+                    - test "$("$HOME/.bun/bin/bun" --version 2>/dev/null)" = 1.4.2 || curl -fsSL https://bun.sh/install | bash -s bun-v1.4.2
+                    - export PATH="$HOME/.bun/bin:$PATH" && node --version && bun --version && bun install --frozen-lockfile
+                    - export PATH="$HOME/.bun/bin:$PATH" && EXPO_TV=0 CI=1 bunx expo prebuild --platform ios --no-install
+                    - cd ios && pod install
+                build_commands:
+                    # Ad hoc signing (CODE_SIGN_IDENTITY=-) keeps the keychain usable for the
+                    # server token expo-secure-store saves; CODE_SIGNING_ALLOWED=NO would break it.
+                    - export PATH="$HOME/.bun/bin:$PATH" && cd ios && EXPO_TV=0 SENTRY_DISABLE_AUTO_UPLOAD=true xcodebuild -workspace Streamyfin.xcworkspace -scheme Streamyfin -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+                    - find ios -path '*swiftpm/Package.resolved' -exec cat {} +
+                output_path: ios/build/Build/Products/Release-iphonesimulator/Streamyfin.app

@@ -1,0 +1,31 @@
+{
+  "name": "streamyfin-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, connect screen under the notification prompt", "action": "wait", "screen": "connect", "wait": 11},
+    {"name": "don't allow notifications", "action": "tap", "x": 146, "y": 559, "screen": "connect", "wait": 1},
+    {"name": "type demo server url", "action": "type", "x": 220, "y": 412, "text": "https://demo.jellyfin.org/stable", "screen": "connect", "wait": 1.5},
+    {"name": "connect, login screen", "action": "tap", "x": 220, "y": 335, "screen": "login", "wait": 7},
+    {"name": "type username demo", "action": "type", "x": 220, "y": 428, "text": "demo", "screen": "login", "wait": 1},
+    {"name": "log in, welcome sheet over home", "action": "tap", "x": 192, "y": 460, "screen": "welcome", "wait": 6},
+    {"name": "turn crash reports off", "action": "tap", "x": 393, "y": 727, "screen": "welcome", "wait": 1},
+    {"name": "done, home hero carousel", "action": "tap", "x": 220, "y": 824, "screen": "home", "wait": 2.5},
+    {"name": "swipe hero carousel", "action": "swipe", "x": 330, "y": 400, "direction": "left", "duration": 400, "screen": "home", "wait": 2},
+    {"name": "swipe hero carousel again", "action": "swipe", "x": 330, "y": 400, "direction": "left", "duration": 400, "screen": "home", "wait": 2},
+    {"name": "scroll home down", "action": "swipe", "x": 220, "y": 750, "direction": "up", "duration": 500, "screen": "home", "wait": 1.5},
+    {"name": "scroll suggested movies row", "action": "swipe", "x": 330, "y": 760, "direction": "left", "duration": 400, "screen": "home", "wait": 1.5},
+    {"name": "open dracula from recently added", "action": "tap", "x": 75, "y": 260, "screen": "item", "wait": 5},
+    {"name": "scroll item detail down", "action": "swipe", "x": 220, "y": 750, "direction": "up", "duration": 500, "screen": "item", "wait": 1.5},
+    {"name": "scroll item detail back to top", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "item", "wait": 1.5},
+    {"name": "play about 10 s", "action": "tap", "x": 175, "y": 615, "screen": "player", "wait": 13},
+    {"name": "show player controls", "action": "tap", "x": 220, "y": 300, "screen": "player", "wait": 0.8},
+    {"name": "close player", "action": "tap", "x": 44, "y": 90, "screen": "item", "wait": 1.5},
+    {"name": "back to home, or close player if the first tap only showed controls", "action": "tap", "x": 44, "y": 88, "screen": "home", "wait": 2},
+    {"name": "library tab", "action": "tap", "x": 289, "y": 905, "screen": "library", "wait": 5},
+    {"name": "open movies grid", "action": "tap", "x": 220, "y": 155, "screen": "movies", "wait": 4},
+    {"name": "scroll movies grid", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "movies", "wait": 2},
+    {"name": "search tab", "action": "tap", "x": 387, "y": 903, "screen": "search", "wait": 1.5},
+    {"name": "search king lear", "action": "type", "x": 250, "y": 904, "text": "king lear", "screen": "search", "wait": 3},
+    {"name": "open king lear result", "action": "tap", "x": 75, "y": 195, "screen": "item", "wait": 3}
+  ]
+}

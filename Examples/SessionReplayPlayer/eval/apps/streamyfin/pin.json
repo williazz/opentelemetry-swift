@@ -1,0 +1,10 @@
+{
+ "repo": "https://github.com/streamyfin/streamyfin.git",
+ "tag": "v0.55.2",
+ "commit": "4917c6aad9fcbc08f2dfb075310f3e85182d780e",
+ "architecture": "Expo SDK 57 continuous native generation (expo prebuild, ios/ not committed), React Native (react-native-tvos 0.86) New Architecture, expo-router, NativeWind, Reanimated, expo-image, local Expo modules (hero carousel, glass poster, MPVKit player); Swift ExpoAppDelegate",
+ "app_store_url": "https://apps.apple.com/us/app/streamyfin/id6593660679",
+ "license": {"spdx": "MPL-2.0", "url": "https://github.com/streamyfin/streamyfin/blob/4917c6aad9fcbc08f2dfb075310f3e85182d780e/LICENSE.txt"},
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}
