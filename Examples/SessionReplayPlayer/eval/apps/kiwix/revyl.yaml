@@ -1,0 +1,30 @@
+# Build profile for .revyl/config.yaml in the Kiwix checkout made by apply.sh (.revyl/ is never
+# committed). Fill in project.id and app_id from your own
+# `revyl app create --name otel-replay-kiwix --platform ios`, then:
+#   revyl build --build-profile replay --platform ios --json
+# Kiwix keeps no Xcode project in git: project.yml is turned into Kiwix.xcodeproj by XcodeGen, and
+# libkiwix/libzim come as CoreKiwix.xcframework, both ignored files `revyl build` doesn't upload. So
+# setup does what the app's Brewfile at_exit hook does: download the xcframework version pinned in
+# the Brewfile, copy the Clang module map into it, generate the localization enum and run XcodeGen.
+# Kiwix 3.19.0 builds with Xcode 27 upstream (.github/workflows/ci.yml, runs-on: xcode-27). The
+# build passes only -destination, not -sdk iphonesimulator, and leaves the app unsigned: Kiwix keeps
+# nothing in the keychain.
+project:
+  id: <revyl-project-id>
+build:
+  framework: ios
+  profiles:
+    replay:
+      ios:
+        app_id: <revyl-app-id>
+        image: ios-macos-26-xcode-27.1
+        timeout_seconds: 3600
+        setup_commands:
+          - command -v xcodegen >/dev/null || brew install xcodegen
+          - rm -rf CoreKiwix.xcframework && curl -fsSL "$(grep -o 'https://download.kiwix.org/[^ ]*xcframework[^ ]*\.tar\.gz' Brewfile)" | tar -xz --strip-components 2
+          - for slice in ios-arm64 ios-arm64_x86_64-simulator macos-arm64_x86_64; do cp Support/CoreKiwix.modulemap CoreKiwix.xcframework/$slice/Headers/module.modulemap; done
+          - python3 localizations.py generate
+          - xcodegen
+        build_commands:
+          - xcodebuild -project Kiwix.xcodeproj -scheme Kiwix -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build
+        output_path: build/Build/Products/Release-iphonesimulator/Kiwix.app

@@ -1,0 +1,89 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Native strings are the en values in Support/en.lproj/Localizable.strings at the pinned commit (Explore, Categories, Download using cellular, Open Main Page, Settings rows); category, catalog and search rows come from the live OPDS catalog (opds.library.kiwix.org) and the wikipedia_en_ray-charles maxi ZIM; article strings are that ZIM's HTML, drawn by WKWebView. Every SwiftUI screen shares hosting controllers, so scr (abbreviated) names the sheet but not the screen. The zim-detail screen outranks catalog-search and category because it repeats their row title; article screens outrank main-page because the main page tiles repeat article titles.",
+ "screens": {
+  "explore": {
+   "priority": 1, "min_score": 4,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["Categories", 2], ["Wikibooks", 1], ["Wikiquote", 1], ["Wikisource", 1], ["Wikiversity", 1],
+               ["Wikivoyage", 1], ["Wiktionary", 1], ["Vikidia", 1], ["StackExchange", 1], ["Explore", 0.5]]
+  },
+  "category": {
+   "priority": 2, "min_score": 4,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["selection of Wikipedia articles", 2], ["Astronomy by Wikipedia", 2], ["Baseball by Wikipedia", 2],
+               ["Basketball by Wikipedia", 2], ["by Wikipedia", 1], ["pages", 0.5], ["media", 0.5], ["nopic", 0.5], ["maxi", 0.5]]
+  },
+  "catalog-search": {
+   "priority": 2, "min_score": 4,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["ray charles", 1], ["Wikipedia articles about Ray Charles", 1], ["135 media", 1.5], ["mini", 1], ["nopic", 1],
+               ["28 MB", 1], ["26.2 MB", 1]]
+  },
+  "downloads": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["Downloads", 1], ["Ray Charles", 1], ["Downloading", 2], ["No download tasks", 2], ["Pause", 1], ["Resume", 1]]
+  },
+  "library": {
+   "priority": 1, "min_score": 4,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["Library", 1], ["Wikipedia articles about Ray Charles", 1.5], ["26K pages", 1], ["627 media", 1], ["29.9 MB", 1],
+               ["maxi", 0.5], ["No ZIM files found", 2]]
+  },
+  "zim-detail": {
+   "priority": 3, "min_score": 4,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["Download using cellular", 2], ["Open Main Page", 3], ["Downloading", 2], ["Pages count", 2],
+               ["Media count", 1.5], ["Language", 0.5], ["Tags", 0.5], ["Pictures", 1], ["Videos", 1], ["Details", 0.5],
+               ["Everything except large media files", 2]]
+  },
+  "main-page": {
+   "priority": 1, "min_score": 4,
+   "screen_names": ["UIHostingController<…RootViewiOS…>"],
+   "anchors": [["America the Beautiful", 1.5], ["Georgia on My Mind", 1], ["Hank Crawford", 1], ["Hard Hearted Hannah", 1.5],
+               ["Here We Go Again", 1.5], ["Moonlight in Vermont", 1.5], ["Laughing Face", 1.5], ["Side by Side", 1.5],
+               ["Ray Charles discography", 1.5], ["Sticks and Stones", 1.5], ["List of accolades", 1.5]]
+  },
+  "article-hank": {
+   "priority": 3, "min_score": 4,
+   "screen_names": ["UIHostingController<…RootViewiOS…>"],
+   "anchors": [["Hank Crawford", 2], ["Bennie Ross", 2], ["alto saxophonist", 1.5], ["Early life", 1.5], ["Career", 0.5],
+               ["Manassas High", 1.5], ["Tennessee State", 1], ["Little Hank", 1.5], ["Milestone", 1], ["hard bop", 1],
+               ["Background information", 0.5]]
+  },
+  "article-ray": {
+   "priority": 3, "min_score": 4,
+   "screen_names": ["UIHostingController<…RootViewiOS…>"],
+   "anchors": [["Ray Charles Robinson", 3], ["Charles in 1969", 2], ["Resting place", 1.5], ["Inglewood Park", 1.5],
+               ["Eileen Williams", 1.5], ["Della Beatrice", 1.5], ["Albany Georgia", 1], ["Musical career", 1]]
+  },
+  "toc": {
+   "priority": 4, "min_score": 4,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["Early life", 1], ["Career", 0.5], ["Death", 1], ["Discography", 1.5], ["As leader co-leader", 2],
+               ["As sideman", 2], ["References", 1], ["External links", 1]]
+  },
+  "zim-search": {
+   "priority": 4, "min_score": 4,
+   "screen_names": ["UIHostingController<…RootViewiOS…>"],
+   "anchors": [["Category Geography of Georgia", 2], ["DeKalb County", 1.5], ["Fulton County", 1.5],
+               ["Democratic Party of Georgia", 1.5], ["Georgia U.S. state Democrats", 1.5], ["Cities in", 1], ["Wikimedia Commons", 1]]
+  },
+  "article-georgia": {
+   "priority": 3, "min_score": 4,
+   "screen_names": ["UIHostingController<…RootViewiOS…>"],
+   "anchors": [["State song of Georgia", 3], ["Stuart Gorrell", 2], ["Hoagy Carmichael", 1.5], ["Southern Music Publishing", 2],
+               ["One Night in Havana", 2], ["RCA Victor", 1], ["Traditional pop", 1], ["Lyricist", 1], ["B-side", 1]]
+  },
+  "settings": {
+   "priority": 5, "min_score": 4,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["Reading", 1], ["Theme", 1], ["Page zoom", 1.5], ["External Link", 1.5], ["Search snippet", 1.5],
+               ["Last refresh", 1.5], ["Refresh Now", 1.5], ["Auto refresh", 1.5], ["Port number", 1.5],
+               ["Include ZIM files in backup", 2], ["Support Kiwix", 1.5], ["Rate the App", 1.5], ["Diagnostic report", 1.5],
+               ["Hotspot", 0.5], ["Backup", 0.5]]
+  }
+ }
+}
