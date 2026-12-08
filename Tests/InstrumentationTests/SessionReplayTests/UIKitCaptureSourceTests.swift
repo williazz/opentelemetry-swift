@@ -180,6 +180,36 @@
     }
 
     @MainActor
+    func testALabelsBackgroundColourRidesOnItsTextUnlessTheLabelIsRounded() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let teal = UIColor(red: 0, green: 0.5, blue: 0.5, alpha: 1)
+      let chip = UILabel(frame: CGRect(x: 20, y: 100, width: 100, height: 30))
+      chip.text = "Front"
+      chip.backgroundColor = teal
+      let pill = UILabel(frame: CGRect(x: 20, y: 200, width: 100, height: 30))
+      pill.text = "Back"
+      pill.backgroundColor = teal
+      pill.layer.cornerRadius = 15
+      pill.layer.masksToBounds = true
+      window.addSubview(chip)
+      window.addSubview(pill)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let wireframes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+
+      let fill = ReplayColor(red: 0, green: 128, blue: 128)
+      let chipText = try XCTUnwrap(wireframes.first { $0.kind == .text && $0.frame.y == 100 })
+      XCTAssertEqual(chipText.background, fill)
+      XCTAssertFalse(wireframes.contains { $0.kind == .shape && $0.frame.y == 100 })
+      let pillShape = try XCTUnwrap(wireframes.first { $0.kind == .shape && $0.frame.y == 200 })
+      XCTAssertEqual(pillShape.background, fill)
+      XCTAssertEqual(pillShape.cornerRadius, 15)
+      XCTAssertNil(wireframes.first { $0.kind == .text && $0.frame.y == 200 }?.background)
+    }
+
+    @MainActor
     func testAGradientLayerBecomesAShapeWithItsGradient() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
