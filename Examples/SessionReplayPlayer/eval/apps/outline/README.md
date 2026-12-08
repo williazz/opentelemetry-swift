@@ -117,6 +117,7 @@ agreement per the amendment:
 | `off` (6d1f1fa0) | com03, com05, com07 | 0.0 | 0.0 | 0.0 / 0.0 | blind |
 | `on` (1767ed55, 1 MB/min) | com01, com02, com04 | 0.36 | 0.31 | 0.0 / 0.0 | partial |
 | diagnostic (1767ed55, 20 MB/min) | cob01, cob02 (seed 49755) | 1.0 | 0.99 | 0.0 / 0.0 | not classified |
+| `on` (f224fc1a, 2 MB/min default) | cor01, cor02, cor03 (seed 49756) | 0.91 | 0.85 | 0.0 / 0.0 | works |
 
 - Web view without web capture
   - : The whole UI is one `WKWebView`, which the `off` arm replays as one grey placeholder.
@@ -133,6 +134,25 @@ agreement per the amendment:
     lock show their alt text.
 - Native chrome
   - : The status bar and keyboard are outside the web view; the live element draws neither.
+
+### Rerun on f224fc1a
+
+`dev/session-replay-webview` f224fc1a lets a full snapshot overdraw the byte bucket, drops only
+until the refill repays the overdraft (then re-snapshots), and defaults the cap to 2 MB/min. The
+`on` arm rebuilt on it with the default cap (build `36be211b-a090-4c41-826e-b9b32a635f92`), run
+and scored as before, **works**:
+
+| Run | Session | Live text recall (still) | Live screen agreement | Live pixel diff motion / still | Web text recall (still) | `otel.replay.dropped` | Web records (raw bytes) | Logs wire KB/min | Main-thread share |
+| - | - | - | - | - | - | - | - | - | - |
+| cor01 | 9eb67622 | 0.909 | 0.837 | 0.059 / 0.058 | 1.0 | none | 46 (2.84 MB) | 291 | 0.0011 |
+| cor02 | 51f4be8b | 0.909 | 0.846 | 0.057 / 0.058 | 1.0 | none | 44 (2.84 MB) | 292 | 0.0017 |
+| cor03 | 811b2be1 | 1.0 | 0.991 | 0.055 / 0.058 | 1.0 | none | 44 (2.84 MB) | 298 | 0.0017 |
+
+Each run sends two full snapshots, at launch and at the periodic checkout about 61 s in, and
+drops nothing. Every screen scores 0.79 or more on text recall. Home is the exception on screen
+agreement (0.51 in cor01 and cor02): after the last Cancel, the replay keeps the Add VPN access
+key dialog for the last 11 s, since no web record arrives after the tap's batch (cor03 closed it).
+Images still show their alt text.
 
 The trace run `com06` (`off` build) showed no walk holes (164 walks; the longest SDK gap,
 880 ms, is at launch). `score_run.py`'s lag is null on every run: the wireframe never changes
