@@ -71,3 +71,13 @@ Text drawn in `draw(_:)` appears as pixels, not as a text wireframe, so OCR reca
 replay still cannot mask that text separately; masking follows the image rule. Content-arm bytes per
 minute rise on the coverage tour; the guard apps' bytes and main-thread cost do not move, since they
 render nothing under default privacy.
+
+## Logs-only revision (Captain ruling, 2026-12-08 21:08Z)
+
+Replay is logs-only: the SDK never rasterises the app's UI, on any privacy setting. A view that paints
+itself in `draw(_:)` is sent as the `lb: "drawn"` placeholder with the view's `backgroundColor` as `bg`;
+nothing is rendered. A `CGImage` the app sets on a layer's `contents` is an app-supplied image, like
+`UIImageView.image`: it is sent as it is (no render) under `images: .content` and the mask and hide
+overrides, and as a placeholder otherwise. The per-walk render cap and budget check of amendment 5 go
+with the render path. This is a compliance change, not a gated fix; the coverage re-check at n = 10
+reports how much of the −34.3 pp primary survives.
