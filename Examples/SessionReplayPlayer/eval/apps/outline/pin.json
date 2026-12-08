@@ -1,0 +1,12 @@
+{
+ "repo": "https://github.com/OutlineFoundation/outline-apps.git",
+ "tag": "client_ios/v1.23.0-rc.1",
+ "commit": "40b2a2304fe19e2dfae262bd605e04ef31e07a9e",
+ "app_store_version": "1.23.0",
+ "architecture": "Hybrid: Lit/Polymer web components (Material web) in cordova-ios's WKWebView (CDVWebViewEngine), Objective-C AppDelegate category, Swift OutlineAppleLib package, Go tun2socks xcframework (gomobile) for the VPN extension",
+ "app_store_url": "https://apps.apple.com/us/app/outline-app/id1356177741",
+ "license": {"spdx": "Apache-2.0", "url": "https://github.com/OutlineFoundation/outline-apps/blob/40b2a2304fe19e2dfae262bd605e04ef31e07a9e/LICENSE"},
+ "sdk_revision": "6d1f1fa0633eaef43f3028fb21e7f82ddab6d9cc",
+ "sdk_revision_web_views": "1767ed55114bad87274571309b1084f5ba7201ff",
+ "sdk_base": "750fb13b"
+}

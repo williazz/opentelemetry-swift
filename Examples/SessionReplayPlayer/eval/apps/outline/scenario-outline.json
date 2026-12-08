@@ -1,0 +1,28 @@
+{
+  "name": "outline-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch", "action": "wait", "screen": "privacy", "wait": 12},
+    {"name": "got it", "action": "tap", "x": 281, "y": 911, "screen": "add-key", "wait": 3},
+    {"name": "cancel add key", "action": "tap", "x": 218, "y": 643, "screen": "home", "wait": 2},
+    {"name": "open drawer", "action": "tap", "x": 35, "y": 94, "screen": "drawer", "wait": 2},
+    {"name": "about", "action": "tap", "x": 77, "y": 334, "screen": "about", "wait": 3},
+    {"name": "back from about", "action": "tap", "x": 35, "y": 94, "screen": "home", "wait": 2},
+    {"name": "open drawer", "action": "tap", "x": 35, "y": 94, "screen": "drawer", "wait": 2},
+    {"name": "change language", "action": "tap", "x": 120, "y": 446, "screen": "language", "wait": 3},
+    {"name": "scroll languages", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "language", "wait": 2},
+    {"name": "scroll languages more", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "language", "wait": 2},
+    {"name": "back from languages", "action": "tap", "x": 35, "y": 94, "screen": "home", "wait": 2},
+    {"name": "open drawer", "action": "tap", "x": 35, "y": 94, "screen": "drawer", "wait": 2},
+    {"name": "feedback", "action": "tap", "x": 90, "y": 278, "screen": "feedback", "wait": 3},
+    {"name": "type feedback", "action": "type", "x": 220, "y": 480, "text": "Replay eval note", "screen": "feedback", "wait": 3},
+    {"name": "keyboard done", "action": "tap", "x": 395, "y": 602, "screen": "feedback", "wait": 2},
+    {"name": "back from feedback", "action": "tap", "x": 35, "y": 94, "screen": "home", "wait": 2},
+    {"name": "open drawer", "action": "tap", "x": 35, "y": 94, "screen": "drawer", "wait": 2},
+    {"name": "licenses", "action": "tap", "x": 48, "y": 664, "screen": "licenses", "wait": 3},
+    {"name": "scroll licenses", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "licenses", "wait": 2},
+    {"name": "back from licenses", "action": "tap", "x": 35, "y": 94, "screen": "home", "wait": 2},
+    {"name": "add server", "action": "tap", "x": 403, "y": 94, "screen": "add-key", "wait": 3},
+    {"name": "cancel add key", "action": "tap", "x": 218, "y": 643, "screen": "home", "wait": 3}
+  ]
+}

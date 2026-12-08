@@ -1,0 +1,30 @@
+# Build profile for .revyl/config.yaml in the Outline checkout made by apply.sh (.revyl/ is never
+# committed there). Set app_id to your Revyl app ("otel-replay-outline"), then:
+#   revyl build --build-profile replay --platform ios --json
+# project.id is any UUID of your own (revyl init generates one).
+# revyl build uploads only tracked and unignored files, so node_modules, the web bundle, the Go
+# tun2socks xcframework and the Cordova platform (platforms/ios) are made on the runner by Outline's
+# own `client/src/cordova/setup ios` action (webpack, gomobile bind, cordova prepare, then an rsync of
+# src/cordova/apple/xcode over the generated project). Go 1.25.14 (go.dev; go.mod asks for 1.25, and Go 1.27 refuses the
+# gotypesalias=0 GODEBUG the gomobile toolchain sets) and Node 24 (nodejs.org; the
+# repo's engines field requires 24, the image has 22) are installed first.
+project:
+    id: <revyl-project-id>
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - node --version; npm --version; xcodebuild -version; uname -m; (go version || echo no-go)
+                    - mkdir -p "$HOME/gotc" && V=go1.25.14 && curl -fsSL "https://go.dev/dl/$V.darwin-$(uname -m | sed s/x86_64/amd64/).tar.gz" | tar -C "$HOME/gotc" -xz && "$HOME/gotc/go/bin/go" version
+                    - mkdir -p "$HOME/node24" && F=$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | awk '/darwin-arm64.tar.gz/{print $2}') && curl -fsSL "https://nodejs.org/dist/latest-v24.x/$F" | tar -C "$HOME/node24" --strip-components 1 -xz && "$HOME/node24/bin/node" --version
+                    - export PATH="$HOME/node24/bin:$PATH" && npm ci --no-audit --no-fund
+                    - export PATH="$HOME/node24/bin:$HOME/gotc/go/bin:$PATH" && npm run action client/src/cordova/setup ios
+                build_commands:
+                    - xcodebuild -workspace client/src/cordova/apple/client.xcworkspace -scheme Outline -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath client/build/dd -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
+                    - cat client/src/cordova/apple/client.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: client/build/dd/Build/Products/Release-iphonesimulator/Outline.app

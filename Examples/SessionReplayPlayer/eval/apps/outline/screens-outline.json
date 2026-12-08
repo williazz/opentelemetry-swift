@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the Outline client 1.23.0's English UI text (Lit/Polymer in one WKWebView) on an iPhone 18 Pro Max. Nothing is live content. The drawer overlays the home screen, so it outranks it; the add-key dialog overlays it too. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "privacy": {"priority": 2, "min_score": 3, "screen_names": ["CDVViewController"],
+   "anchors": [["Outline will never collect", 3], ["personal information", 1], ["Some technical information is sent", 2], ["LEARN MORE", 1], ["GOT IT", 1]]},
+  "add-key": {"priority": 3, "min_score": 3, "screen_names": ["CDVViewController"],
+   "anchors": [["Add VPN access key", 3], ["Need a new access key", 2], ["Paste access key here", 2], ["CONFIRM", 1], ["CANCEL", 1]]},
+  "home": {"priority": 1, "min_score": 3, "screen_names": ["CDVViewController"],
+   "anchors": [["Add server", 2], ["Click to add a server", 2], ["have a server", 1], ["Outline Manager", 1]]},
+  "drawer": {"priority": 2, "min_score": 4, "screen_names": ["CDVViewController"],
+   "anchors": [["Servers", 1], ["Feedback", 1], ["Change Language", 2], ["Appearance", 1], ["Data collection", 1], ["Terms", 1], ["Licenses", 1], ["Privacy", 1]]},
+  "about": {"priority": 2, "min_score": 3, "screen_names": ["CDVViewController"],
+   "anchors": [["product by the Outline Foundation", 3], ["resistant to blocking", 2], ["Shadowsocks", 2], ["open source software", 2], ["Version", 1]]},
+  "language": {"priority": 2, "min_score": 3, "screen_names": ["CDVViewController"],
+   "anchors": [["Select a language", 3], ["Afrikaans", 1], ["Deutsch", 1], ["Filipino", 1], ["Italiano", 1], ["Svenska", 1], ["Suomi", 1], ["norsk", 1], ["magyar", 1]]},
+  "feedback": {"priority": 2, "min_score": 3, "screen_names": ["CDVViewController"],
+   "anchors": [["Tell us how we can help", 3], ["Outline issue", 2], ["Email address", 2], ["Description of the issue", 2], ["SUBMIT", 1]]},
+  "licenses": {"priority": 2, "min_score": 3, "screen_names": ["CDVViewController"],
+   "anchors": [["Licenses", 1], ["generate-license-file", 2], ["Redistribution", 1], ["WARRANTIES", 1], ["permission notice", 1], ["copyright", 1]]}
+ }
+}

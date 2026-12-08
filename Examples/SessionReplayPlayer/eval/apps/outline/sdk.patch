@@ -1,0 +1,186 @@
+diff --git a/client/src/cordova/apple/OutlineAppleLib/Package.swift b/client/src/cordova/apple/OutlineAppleLib/Package.swift
+index ba502d5..4dac3d5 100644
+--- a/client/src/cordova/apple/OutlineAppleLib/Package.swift
++++ b/client/src/cordova/apple/OutlineAppleLib/Package.swift
+@@ -31,7 +31,7 @@ let package = Package(
+         .library(
+             // OutlineAppleLib is used by the Cordova plugin
+             name: "OutlineAppleLib",
+-            targets: ["OutlineSentryLogger", "OutlineTunnel", "OutlineCatalystApp", "OutlineNotification", "OutlineError"]
++            targets: ["OutlineSentryLogger", "OutlineTunnel", "OutlineCatalystApp", "OutlineNotification", "OutlineError", "OutlineReplay"]
+         ),
+         .library(
+             // OutlineVPNExtensionLib is used by the VPN extension
+@@ -42,6 +42,7 @@ let package = Package(
+     dependencies: [
+         .package(url: "https://github.com/CocoaLumberjack/CocoaLumberjack.git", from: "3.8.5"),
+         .package(url: "https://github.com/getsentry/sentry-cocoa", from: "8.26.0"),
++        .package(url: "https://github.com/williazz/opentelemetry-swift.git", revision: "6d1f1fa0633eaef43f3028fb21e7f82ddab6d9cc"),
+     ],
+     targets: [
+         .target(
+@@ -52,6 +53,16 @@ let package = Package(
+             ]
+         ),
+         .target(name: "OutlineError"),
++        .target(
++            name: "OutlineReplay",
++            dependencies: [
++                .product(name: "OpenTelemetryApi", package: "opentelemetry-swift", condition: .when(platforms: [.iOS])),
++                .product(name: "OpenTelemetrySdk", package: "opentelemetry-swift", condition: .when(platforms: [.iOS])),
++                .product(name: "OpenTelemetryProtocolExporterHTTP", package: "opentelemetry-swift", condition: .when(platforms: [.iOS])),
++                .product(name: "Sessions", package: "opentelemetry-swift", condition: .when(platforms: [.iOS])),
++                .product(name: "SessionReplay", package: "opentelemetry-swift", condition: .when(platforms: [.iOS])),
++            ]
++        ),
+         .target(name: "OutlineNotification"),
+         .target(
+             name: "OutlineSentryLogger",
+diff --git a/client/src/cordova/apple/OutlineAppleLib/Sources/OutlineReplay/ReplayTelemetry.swift b/client/src/cordova/apple/OutlineAppleLib/Sources/OutlineReplay/ReplayTelemetry.swift
+new file mode 100644
+index 0000000..3619f89
+--- /dev/null
++++ b/client/src/cordova/apple/OutlineAppleLib/Sources/OutlineReplay/ReplayTelemetry.swift
+@@ -0,0 +1,122 @@
++#if canImport(SessionReplay) && canImport(UIKit)
++import Foundation
++import OpenTelemetryApi
++import OpenTelemetryProtocolExporterCommon
++import OpenTelemetryProtocolExporterHttp
++import OpenTelemetrySdk
++import SessionReplay
++import Sessions
++import UIKit
++
++/// Session replay for the eval. Reads OTEL_EXPORTER_OTLP_ENDPOINT, SESSION_REPLAY,
++/// SESSION_REPLAY_TEXT_MASKING, SESSION_REPLAY_IMAGES and SESSION_REPLAY_TOUCHES from the
++/// environment, then from launch-argument UserDefaults, as HackerNewsDemo's Telemetry.swift does.
++/// SESSION_REPLAY_CLASS_HISTOGRAM=on also logs the view and layer classes on screen a few times.
++@objc(ReplayTelemetry)
++public final class ReplayTelemetry: NSObject {
++    nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++    static func setting(_ name: String) -> String? {
++        if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++            return value
++        }
++        guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++            return nil
++        }
++        return value
++    }
++
++    static var collectorBaseURL: URL {
++        if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++            return url
++        }
++        return URL(string: "http://localhost:4318")!
++    }
++
++    static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++    static var replayConfig: SessionReplayConfig {
++        let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++        let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++        let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++        return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++    }
++
++    @objc public static func start() {
++        let resource = Resource().merging(other: Resource(attributes: [
++            SemanticConventions.Service.name.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "Outline"),
++            SemanticConventions.Service.version.rawValue: .string(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
++        ]))
++
++        SessionManagerProvider.register(sessionManager: SessionManager(configuration: SessionConfig(sessionTimeout: 300)))
++
++        let logExporter = OtlpHttpLogExporter(endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++                                              envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")))
++        OpenTelemetry.registerLoggerProvider(loggerProvider:
++            LoggerProviderBuilder()
++                .with(resource: resource)
++                .with(processors: [
++                    SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter))
++                ])
++                .build()
++        )
++
++        SessionEventInstrumentation.install()
++
++        if replayEnabled {
++            MainActor.assumeIsolated {
++                let replay = SessionReplayInstrumentation(config: replayConfig)
++                replay.start()
++                sessionReplay = replay
++            }
++        }
++        if setting("SESSION_REPLAY_CLASS_HISTOGRAM") == "on" {
++            for delay in [15.0, 30.0, 45.0, 60.0, 75.0] {
++                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { logClassHistogram(after: delay) }
++            }
++        }
++    }
++
++    /// Counts the classes of every visible view and layer in the app's windows and logs them as one
++    /// `session.replay.eval.class_histogram` record, so a replay gap can be traced to the classes
++    /// the walk does not read.
++    private static func logClassHistogram(after delay: Double) {
++        var views: [String: Int] = [:]
++        var layers: [String: Int] = [:]
++        var drawsOwnContent: [String: Int] = [:]
++        func visitLayer(_ layer: CALayer) {
++            layers[NSStringFromClass(type(of: layer)), default: 0] += 1
++            layer.sublayers?.forEach(visitLayer)
++        }
++        func visit(_ view: UIView) {
++            guard !view.isHidden, view.alpha > 0.01 else { return }
++            let name = NSStringFromClass(type(of: view))
++            views[name, default: 0] += 1
++            if type(of: view).instanceMethod(for: #selector(UIView.draw(_:))) != UIView.instanceMethod(for: #selector(UIView.draw(_:))) {
++                drawsOwnContent[name, default: 0] += 1
++            }
++            for sublayer in view.layer.sublayers ?? [] where sublayer.delegate == nil {
++                visitLayer(sublayer)
++            }
++            view.subviews.forEach(visit)
++        }
++        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
++        windows.forEach(visit)
++        let body: [String: Any] = ["after_s": delay, "views": views, "unowned_layers": layers, "overrides_draw": drawsOwnContent]
++        guard let data = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys]),
++              let json = String(data: data, encoding: .utf8) else { return }
++        OpenTelemetry.instance.loggerProvider.get(instrumentationScopeName: "session.replay.eval")
++            .logRecordBuilder()
++            .setEventName("session.replay.eval.class_histogram")
++            .setBody(.string(json))
++            .emit()
++    }
++}
++#else
++import Foundation
++
++@objc(ReplayTelemetry)
++public final class ReplayTelemetry: NSObject {
++    @objc public static func start() {}
++}
++#endif
+diff --git a/client/src/cordova/apple/xcode/Outline/Classes/AppDelegate+Outline.m b/client/src/cordova/apple/xcode/Outline/Classes/AppDelegate+Outline.m
+index 65c7e99..4db3d79 100644
+--- a/client/src/cordova/apple/xcode/Outline/Classes/AppDelegate+Outline.m
++++ b/client/src/cordova/apple/xcode/Outline/Classes/AppDelegate+Outline.m
+@@ -16,6 +16,7 @@
+ #import <objc/runtime.h>
+ #import "AppDelegate+Outline.h"
+ #import "Outline-Swift.h"
++@import OutlineReplay;
+ 
+ #if TARGET_OS_MACCATALYST
+ @import OutlineCatalystApp;
+@@ -29,6 +30,7 @@
+ - (BOOL)application:(UIApplication *)application
+     didFinishLaunchingWithOptions:
+         (NSDictionary<UIApplicationLaunchOptionsKey, id> *)launchOptions {
++  [ReplayTelemetry start];
+ #if TARGET_OS_MACCATALYST
+     [OutlineCatalystApp initApp];
+ #endif
