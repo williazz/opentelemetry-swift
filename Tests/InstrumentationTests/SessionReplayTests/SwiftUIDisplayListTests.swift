@@ -169,7 +169,10 @@
       defer { window.isHidden = true }
       _ = read(host, budgetPerCall: 1, until: 1)
       let imageLayer = try XCTUnwrap(Self.layers(in: host.view.layer).first { NSStringFromClass(type(of: $0)) == "SwiftUI.ImageLayer" })
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
       imageLayer.opacity = 0.4
+      CATransaction.commit()
       let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
 
       let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
