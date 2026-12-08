@@ -9,7 +9,8 @@
 Each tour gets its own scenario (scenario.py) and drive/batch.py process with run ids
 `<tour>-<nn>`, arms `content` (run.py arm `replay`: text unmasked, images captured) and `private`
 (run.py arm `private`: default privacy). Tours run at once; batch.py interleaves arms within a tour
-in an order shuffled by the seed plus the tour's index. --only limits a tour to screen-id prefixes
+in an order shuffled by the seed plus the tour's index. --define replaces the two default arms, for
+comparing builds (`--define base=<build>,replay --define new=<build>,replay`). --only limits a tour to screen-id prefixes
 (for confirmation runs).
 """
 import argparse
@@ -27,7 +28,8 @@ import scenario as scen  # noqa: E402
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--build", required=True)
+    p.add_argument("--build", help="build for the default content and private arms")
+    p.add_argument("--define", action="append", default=[], help="ARM=BUILD_ID,RUN_ARM: arms other than content and private")
     p.add_argument("--catalog", required=True)
     p.add_argument("--tour", action="append", required=True, help="NAME=Family,Family or NAME=screen.prefix,...")
     p.add_argument("--cell", action="append", required=True)
@@ -52,7 +54,10 @@ def main():
         path.write_text(json.dumps(scenario, indent=1))
         cmd = [sys.executable, str(HERE.parent.parent / "drive" / "batch.py"), "--endpoint", a.endpoint,
                "--out", str(out / name), "--scenario", str(path), "--seed", str(a.seed + index), "--prefix", f"{name}-",
-               "--workers", str(a.workers), "--define", f"content={a.build},replay", "--define", f"private={a.build},private"]
+               "--workers", str(a.workers)]
+        defines = a.define or [f"content={a.build},replay", f"private={a.build},private"]
+        for spec in defines:
+            cmd += ["--define", spec]
         for cell in a.cell:
             cmd += ["--cell", cell]
         if a.resume:
