@@ -231,7 +231,8 @@ class Receiver:
             proc.terminate()
 
 
-def tour_app(slug: str, build_id: str, n: int, receiver: Receiver, runs_root: Path, stamp: str, state: State) -> list[str]:
+def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Receiver, runs_root: Path, stamp: str,
+             state: State) -> list[str]:
     if state.get("runs", slug):
         return state.get("runs", slug)
     out = runs_root / slug
@@ -241,7 +242,7 @@ def tour_app(slug: str, build_id: str, n: int, receiver: Receiver, runs_root: Pa
     cmd = [sys.executable, str(PLAYER_DIR / "drive" / "batch.py"), "--endpoint", receiver.url, "--out", str(out),
            "--scenario", str(APPS_DIR / slug / f"scenario-{slug}.json"),
            "--define", f"m={build_id},replay,SESSION_REPLAY_TRACE=on", "--cell", f"m={n}", "--seed", str(seed),
-           "--workers", str(min(n, workers)), "--prefix", prefix]
+           "--workers", str(min(n, workers, max_sessions)), "--prefix", prefix]
     if (out / "schedule.json").exists():
         cmd.append("--resume")
     run(cmd, timeout=7200, check=False)
@@ -494,14 +495,14 @@ def main() -> None:
     scoring: dict[tuple[str, str, Path], cf.Future[None]] = {}
     with cf.ThreadPoolExecutor(max(1, a.score_workers)) as scorer:
         def tour_then_score(slug: str) -> list[str]:
-            runs = tour_app(slug, builds[slug], a.n, receiver, runs_root, stamp, state)
+            runs = tour_app(slug, builds[slug], a.n, a.sessions, receiver, runs_root, stamp, state)
             for run_id in runs:
                 entry = (slug, run_id, runs_root / slug / run_id)
                 scoring[entry] = scorer.submit(score_run, slug, entry[2], a.v1_bin)
             return runs
 
         with Receiver(out / "receiver") as receiver:
-            tours = parallel(tour_then_score, built, max(1, a.sessions // min(a.n, 3)))
+            tours = parallel(tour_then_score, built, max(1, a.sessions // min(a.n, 3, a.sessions)))
     for slug, result in tours.items():
         if isinstance(result, Exception) or not result:
             failed[slug] = f"tour: {result or 'no usable run'}"

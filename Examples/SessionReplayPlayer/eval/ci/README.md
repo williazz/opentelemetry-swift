@@ -44,8 +44,8 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
   - : Runs per app (2). Baselines are n = 3; a regression still has to leave the baseline's run
     range. Each app's runs are scored as soon as its tour ends, while later apps tour.
 - `--sessions`, `--builds`, `--score-workers` Optional
-  - : Revyl simulator sessions at once (3: an app tours up to 3 runs at once, so one app tours at a
-    time at n = 2), cloud builds at once (3), and runs
+  - : Revyl simulator sessions at once, never exceeded (3: an app tours up to 3 runs at once, so one
+    app tours at a time at n = 2), cloud builds at once (3), and runs
     scored at once (half the CPUs). Each run’s scoring takes about 20 CPU-minutes and about 1 GB of
     cache, which is deleted afterwards.
 - `--write-baseline` Optional
