@@ -178,6 +178,8 @@ Measured over scripted runs on a Revyl iPhone 18 Pro Max simulator, iOS 27.0, wi
 | Defaults (masked, placeholders) | 6 | 34 KB/min [32–36] | 119 KB/min [112–130] | 2.1 % [1.4–4.8] | 298 ms/min [287–408] |
 | Replay off | 10 | 452 B/min [444–455] | none | 1.9 % [1.5–3.1] | none |
 
+With `capturesWebViews` on, the HackerNewsDemo web lab, a page with a ticking banner, a list and a form, sent 35.8 KB/min of OTLP logs against 24.5 KB/min off: +11.4 KB/min [10.9–12.0], from about 86 KB/min of raw page events. App CPU did not change (+0.0 points [−0.9–0.7]), nor did main-thread time (−37 ms/min [−88–14]); n = 10 per arm, text and images shown.
+
 A walk takes a p50 of 2.12 ms [1.91–2.66], and walking uses 0.55 % of main-thread time. Reading SwiftUI display lists added 0.81 ms per walk [0.60–1.08] over the 1.31 ms before it. Most of that is reflection metadata SwiftUI's private types build once per process, 35–64 ms each the first time a type is read; after that, reads cost about 0.27 ms per walk in a pilot run with timing counters. The 83-second scripted runs amortize it poorly. A walk reads SwiftUI text for at most 6 ms and resumes the rest on the next walk, so text deferred this way appears one walk later. With that cap, the slowest single walk in a Wikipedia run fell from a p50 of 101 ms to 32 ms (n = 10 per arm). It still exceeds a 16.7 ms frame, because the first reflection of a SwiftUI type, 10 to 16 ms, cannot be split. The Revyl H.264 recording of the same runs is 20.0 MB/min [19.6–20.4]. The [eval](../../../Examples/SessionReplayPlayer/eval/README.md) scores replay fidelity against that recording, frame by frame.
 
 ## Examples
@@ -239,7 +241,7 @@ node render.js logs.jsonl frames/ --every 500
 | `session.replay.*` names | Not standardized; a proposal to the client-side SIG. See [Design chosen](docs/research.md#design-chosen-for-sessionreplay). |
 | `app.screen.click`, `app.widget.click`, `app.screen.*`, `app.widget.id` | [Semantic conventions, moved to the client-side registry](https://github.com/open-telemetry/semantic-conventions/blob/c5d086c70a51511cc290d562e1fb884a4cad9696/model/app/deprecated/events-deprecated.yaml#L55-L114) |
 | Wireframe body | This module, format version `1`, modelled on rrweb and PostHog mobile wireframes ([research](docs/research.md)) |
-| `session.replay.web` events | [rrweb event types](https://github.com/rrweb-io/rrweb/blob/f992c038f96f9321c03ba6ae1b256a8a6cd238ee/packages/types/src/index.ts), `@rrweb/record` 2.4.0 (MIT; bundled licenses in [`WebKit/script/THIRD_PARTY_NOTICES.md`](WebKit/script/THIRD_PARTY_NOTICES.md)) |
+| `session.replay.web` events | [rrweb event types](https://github.com/rrweb-io/rrweb/blob/f992c038f96f9321c03ba6ae1b256a8a6cd238ee/packages/types/src/index.ts), `@rrweb/record` 2.4.0 (MIT; bundled licenses in [`WebKit/script/THIRD_PARTY_NOTICES.md`](WebKit/script/THIRD_PARTY_NOTICES.md)), with the build-time patches in [`WebKit/script/PATCHES.md`](WebKit/script/PATCHES.md) |
 
 ## Compatibility
 
