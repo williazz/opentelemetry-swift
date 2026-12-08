@@ -89,3 +89,34 @@ About block. No message is typed and no file is sent: both need a second device.
 The native scheduler's budget charges only the UIKit walk's own duration. The Dart walk's time
 reaches `st[1]` through `additionalMainThreadMicros` but never slows native walks; the Dart side
 keeps its own 100 ms timer.
+
+## Amendment 2 (2026-12-08, before the runs it governs)
+
+Result of the first pass: LocalSend passes every rule. Wonderous passes rules 1 and 3 but fails
+rule 2 (after-arm OCR lag p50 274 ms) and rule 4 (`raster_p90_ms` difference CI upper +1.38 ms,
+medians equal). The OCR lag waits for screen anchors that the viewer's re-wrapped system font
+breaks. The raster CI is wide because of simulator outliers in both arms. On the Captain's ruling,
+Flutter merges onto dev/session-replay once all three of these hold:
+
+1. **Font-independent lag.** `eval/transition_lag.py`: for each touch that both the recording and
+   the replay saw, over the 2.5 s after it, the shift in whole 30 fps samples from −1.0 to +1.5 s
+   that minimises the mean absolute RGB difference between the replay at t and the recording at
+   t − shift. The frames are downscaled to a fifth of their point size, below the status bar.
+   A touch counts only if the recording changed in at least 3 samples of its window. A shift at
+   the search bound counts at the bound. Per run, the p50 over counted touches. Rule: the
+   after-arm median of per-run p50s lies within ±250 ms, both on the 10 after runs above and on the
+   20 after runs below. OCR lag stays a secondary. The method was developed on one run, fw09
+   (p50 133 ms), before this amendment; no other run had been measured with it.
+2. **Raster at n = 20.** New batch, prefix `fr`, seed 49687, before and after only, 20 runs each.
+   Wonderous Revyl build `86dc142e-db92-4583-9e29-7cda7f81ed19` (SDK b30dd070, which merges
+   dev/session-replay 750fb13b; plugin 62fba9f4). The statistic is unchanged, and its medians and
+   median-difference CIs are the outlier handling: no run is excluded for its values. A run that
+   fails (non-zero exit, or `score_run.py` status other than ok) is replaced to reach 20. Rules 1,
+   3 and 4 apply to this batch as written. Rule 4's `raster_p90_ms` CI upper must be at most
+   +1.0 ms.
+3. **Native guard on Wikipedia.** b30dd070 changes `UIKitCaptureSource`, which every UIKit app
+   uses. Wikipedia `wikipedia-v1`, n = 10 per arm, prefix `wkf`, seed 49688. Arm `base` is SDK
+   750fb13b (build `1bce56ad-cc36-4cb2-a359-a274f0c57caa`). Arm `flutter` is SDK b30dd070 (build
+   `b9213275-abfb-4c09-90e5-3bfdd51269c0`). The guard passes if the session pixel diff (the mean
+   over motion-v1 samples) difference CI upper is at most +0.5 pp, and the OCR lag p50 difference
+   CI upper is at most +100 ms. Transition lag is reported too.
