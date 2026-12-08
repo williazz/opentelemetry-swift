@@ -233,7 +233,8 @@ public class ReplayWalker(public val maximumWireframes: Int = 3000) {
                 color = color?.let(::rgba),
                 isBold = (style.fontWeight ?: FontWeight.Normal).weight >= 600,
                 alignment = alignment(style.textAlign, layout.layoutInput.layoutDirection, layout),
-                maximumLines = layout.layoutInput.maxLines.let { if (it == Int.MAX_VALUE) 0 else it },
+                isTopAligned = false,
+                maximumLines = layout.lineCount,
                 family = family(style.fontFamily),
             ),
         )
