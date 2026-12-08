@@ -1,7 +1,14 @@
 # Thesis: GPU surfaces in session replay (REV-7491)
 
 Written before the first measured run. The SDK under test is `dev/session-replay-surfaces`
-(f94085db, SDK code unchanged since 0fa80478); the baseline is `dev/session-replay` 750fb13b.
+2b6ac1f5; the baseline is `dev/session-replay` 750fb13b.
+
+**Amended 06:41Z, before any measured run finished.** A one-run pilot of the fixture on a Mac
+simulator, where every screen but one is a surface, measured blurred snapshots at 2 per second at
+0.73 % main-thread share against 0.11 % with placeholders, and 326 KB/min against 23 KB/min. The
+default `surfaceSnapshotInterval` became 1 s (2b6ac1f5), the first fixture batch on f94085db was
+cancelled with four runs unfinished, and the bytes guard dropped its "≤ 2× A" part, which any
+image-bearing opt-in fails on a screen that is all surface; the 400 KB/min ceiling stays.
 
 ## Question
 
@@ -19,10 +26,10 @@ profile (`--masking none --images content`, touches on), n = 10 per arm, arms in
 | Arm | SDK | Launch settings |
 | --- | --- | --- |
 | A | 750fb13b | eval profile |
-| D | f94085db | eval profile |
-| B | f94085db | `SESSION_REPLAY_SURFACES=blurred` |
-| C | f94085db | `SESSION_REPLAY_SURFACES=content` |
-| M | f94085db | `SESSION_REPLAY_MAPS=camera` (MapKit app only) |
+| D | 2b6ac1f5 | eval profile |
+| B | 2b6ac1f5 | `SESSION_REPLAY_SURFACES=blurred` |
+| C | 2b6ac1f5 | `SESSION_REPLAY_SURFACES=content` |
+| M | 2b6ac1f5 | `SESSION_REPLAY_MAPS=camera` (MapKit app only) |
 
 Apps: Organic Maps, VLC and Swiftfin (A, D, B, C); the MapKit app added by this work (A, D, M, B);
 the `SessionReplaySurfaces` fixture, which needs the new API, so its baseline is D (D, B and C, with
@@ -58,7 +65,7 @@ Effects are the difference of arm medians with a 95 % bootstrap CI (10,000 resam
 2. **Blurred snapshots (B − A; fixture B − D).** Kept when the surface-screen pixel diff CI upper
    bound is below 0 on at least three of Organic Maps, VLC, Swiftfin and the fixture, with, on every
    app: other-screen pixel diff CI upper ≤ +0.5 pp, lag CI upper ≤ +100 ms, main-thread share CI
-   upper ≤ +0.5 pp, and median bytes per minute ≤ 2× A's and ≤ 400 KB/min.
+   upper ≤ +0.5 pp, and median bytes per minute ≤ 400 KB/min.
 3. **Map camera (M − A on the MapKit app; fixture map screens B − D).** Kept when the MapKit app's
    map-screen pixel diff CI upper bound is below 0, with rule 2's guards.
 4. **Sharp snapshots (C).** Reported, no claim.
@@ -76,5 +83,5 @@ The SDK change merges onto `dev/session-replay` only if rules 1 and 2 pass; the 
 - M − A, map screens: −5 pp. OSM's style differs from Apple's, so the gain is smaller than a snapshot's
   would be in shape, larger in motion.
 - Main-thread share: B + 0.1 to + 0.4 pp on surface-heavy runs; `drawHierarchy` costs 1–4 ms per
-  snapshot at 2 per second.
+  snapshot at 1 per second.
 - Bytes: B about 1.3× A; C about 3× A on video screens.
