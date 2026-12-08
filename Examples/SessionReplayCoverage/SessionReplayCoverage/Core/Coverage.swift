@@ -86,6 +86,88 @@ enum Coverage {
       .setEventName("coverage.component")
       .setBody(.string(String(decoding: data, as: UTF8.self)))
       .emit()
+    if phase == "settled" { emitLayers(screen: screen, state: state) }
+  }
+
+  private static let probedScreens: Set<String> = [
+    "uikit.presentation.alert", "uikit.graphics.blur", "swiftui.presentation.alert", "uikit.graphics.layer",
+    "swiftui.graphics.shadow-blur-mask", "swiftui.collections.layering", "swiftui.styles.glass", "uikit.images.contentmode",
+  ]
+
+  private static func emitLayers(screen: String, state: String) {
+    guard probedScreens.contains(screen) else { return }
+    var lines: [String] = ["\(screen) \(state)"]
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter { !$0.isHidden }
+    for w in windows {
+      lines.append("window \(NSStringFromClass(type(of: w))) level=\(w.windowLevel.rawValue)")
+      dumpLayer(w.layer, root: w.layer, depth: 0, into: &lines)
+    }
+    var part = 0
+    var chunk = ""
+    func flush() {
+      logger.logRecordBuilder().setEventName("coverage.layers")
+        .setBody(.string("\(screen)|\(state)|\(part)\n" + chunk)).emit()
+      part += 1
+      chunk = ""
+    }
+    for l in lines {
+      if chunk.utf8.count + l.utf8.count > 60000 { flush() }
+      chunk += l + "\n"
+    }
+    flush()
+  }
+
+  private static func hex(_ c: CGColor?) -> String {
+    guard let c, let rgb = c.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil),
+          let p = rgb.components, p.count >= 4 else { return c == nil ? "-" : "?" }
+    return p.map { String(format: "%02x", Int(($0 * 255).rounded())) }.joined()
+  }
+
+  private static func rect(_ f: CGRect) -> String { String(format: "[%.1f %.1f %.1f %.1f]", f.minX, f.minY, f.width, f.height) }
+
+  private static let filterKeys = ["inputValues", "inputAmount", "inputRadius", "inputColor", "inputColorMatrix"]
+
+  private static func filters(_ list: [Any]?) -> String {
+    (list ?? []).compactMap { $0 as? NSObject }.map { o in
+      var s = (o.value(forKey: "name") as? String) ?? "?"
+      for k in filterKeys { if let v = o.value(forKey: k) { s += " \(k)=\("\(v)".replacingOccurrences(of: "\n", with: "").replacingOccurrences(of: " ", with: ""))" } }
+      return s
+    }.joined(separator: "; ")
+  }
+
+  private static func dumpLayer(_ layer: CALayer, root: CALayer, depth: Int, into lines: inout [String]) {
+    guard depth < 60, lines.count < 6000 else { return }
+    let l = layer.presentation() ?? layer
+    var line = String(repeating: " ", count: depth) + NSStringFromClass(type(of: layer))
+    if let v = layer.delegate as? UIView {
+      line += " <\(NSStringFromClass(type(of: v)))>"
+      if v.traitCollection.userInterfaceStyle == .dark { line += " DARK" }
+    }
+    line += " f=" + rect(l.convert(l.bounds, to: root.presentation() ?? root))
+    if let bg = layer.backgroundColor { line += " bg=" + hex(bg) }
+    if layer.cornerRadius > 0 { line += String(format: " cr=%.1f", layer.cornerRadius) }
+    if layer.opacity < 1 { line += String(format: " op=%.2f", layer.opacity) }
+    if layer.isHidden { line += " hidden" }
+    if layer.masksToBounds { line += " clips" }
+    if layer.borderWidth > 0 { line += String(format: " border=%.1f/", layer.borderWidth) + hex(layer.borderColor) }
+    if layer.shadowOpacity > 0 { line += String(format: " shadow=%.2f/%.1f", layer.shadowOpacity, layer.shadowRadius) }
+    if let m = layer.mask {
+      line += " mask=\(NSStringFromClass(type(of: m)))" + rect(m.frame)
+      if let s = m as? CAShapeLayer, let p = s.path { line += " maskpath=" + rect(p.boundingBox) + " rule=\(s.fillRule.rawValue)" }
+    }
+    let f = filters(layer.filters)
+    if !f.isEmpty { line += " filters={\(f)}" }
+    if let cf = layer.compositingFilter { line += " comp=\(cf)" }
+    if let s = layer as? CAShapeLayer, let p = s.path { line += " path=" + rect(p.boundingBox) + " fill=" + hex(s.fillColor) + " rule=\(s.fillRule.rawValue)" }
+    if let c = layer.contents { line += " contents=\(CFCopyTypeIDDescription(CFGetTypeID(c as CFTypeRef)) as String)" }
+    if let v = layer.delegate as? UIView, layer.backgroundColor == nil, let bg = v.backgroundColor { line += " vbg=" + hex(bg.cgColor) }
+    if let v = layer.delegate as? UILabel { line += " text=\((v.text ?? "").prefix(16)) color=" + hex(v.textColor.cgColor) }
+    lines.append(line)
+    if let m = layer.mask {
+      lines.append(String(repeating: " ", count: depth + 1) + "[mask]")
+      dumpLayer(m, root: root, depth: depth + 2, into: &lines)
+    }
+    for s in layer.sublayers ?? [] { dumpLayer(s, root: root, depth: depth + 1, into: &lines) }
   }
 }
 
