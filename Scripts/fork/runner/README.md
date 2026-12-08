@@ -22,8 +22,8 @@ Rerun it only while the runner is idle: remove the runner's `revyl-mac` and `mac
 ## Routing
 
 Each runner has the labels `self-hosted`, `macOS`, `ARM64`, `revyl-mac` and `macos-latest`. Two things send jobs to them:
-- **main and candidates.** The `fix(fork)` patch `runnerfix` changes `runs-on` in Build and Test and Integration Tests to `${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}`. The repository variable `FORK_MACOS_RUNNER` is `revyl-mac`, so those jobs only run on these Macs. To go back to GitHub-hosted runners, delete the variable.
-- **Every other branch.** Items cut from upstream main still ask for `macos-latest`, and a self-hosted runner with that label picks those jobs up. The same goes for CodeQL's macOS job. While GitHub's own runners are starved, these jobs land here.
+- **main and candidates.** The `fix(fork)` patch `runnerfix` changes `runs-on` in Build and Test, Integration Tests and CodeQL to `${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}`. The repository variable `FORK_MACOS_RUNNER` is `revyl-mac`, so those jobs only run on these Macs. To go back to GitHub-hosted runners, delete the variable.
+- **Every other branch.** Items cut from upstream main still ask for `macos-latest`, and a self-hosted runner with that label picks those jobs up. While GitHub's own runners are starved, these jobs land here. GitHub sends a `macos-latest` job to its hosted pool as well, and cancels it with "not acquired by Runner of type hosted" when no hosted runner takes it, even if one of these Macs would have freed up later. So `macos-latest` jobs can still be cancelled while every Mac is busy.
 
 ## Security
 
