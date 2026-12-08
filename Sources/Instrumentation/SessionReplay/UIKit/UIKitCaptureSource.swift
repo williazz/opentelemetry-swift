@@ -33,6 +33,47 @@
     private var visited = Set<ObjectIdentifier>()
     /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
     private var gradients: [ObjectIdentifier: CachedGradient] = [:]
+    /// The wire path last built for each shape layer, reused while its path, style and size are unchanged.
+    private var paths: [ObjectIdentifier: CachedPath] = [:]
+    struct CachedPath {
+      let path: CGPath
+      let bounds: CGRect
+      let size: CGSize
+      let stroke: CGColor?
+      let fill: CGColor?
+      let lineWidth: CGFloat
+      let dash: [NSNumber]?
+      let fillRule: CAShapeLayerFillRule
+      let offset: CGRect?
+      let result: ReplayPath?
+
+      init(_ layer: CAShapeLayer, path: CGPath, frame: CGRect, built: (frame: CGRect, path: ReplayPath)?) {
+        self.path = path
+        bounds = layer.bounds
+        size = frame.size
+        stroke = layer.strokeColor
+        fill = layer.fillColor
+        lineWidth = layer.lineWidth
+        dash = layer.lineDashPattern
+        fillRule = layer.fillRule
+        offset = built.map { $0.frame.offsetBy(dx: -frame.minX, dy: -frame.minY) }
+        result = built?.path
+      }
+
+      func matches(_ layer: CAShapeLayer, frame: CGRect) -> Bool {
+        guard let current = layer.path, current === path || current == path else { return false }
+        return bounds == layer.bounds && size == frame.size && lineWidth == layer.lineWidth && fillRule == layer.fillRule
+          && dash == layer.lineDashPattern && Self.same(stroke, layer.strokeColor) && Self.same(fill, layer.fillColor)
+      }
+
+      private static func same(_ a: CGColor?, _ b: CGColor?) -> Bool {
+        switch (a, b) {
+        case (nil, nil): return true
+        case let (a?, b?): return a === b || a == b
+        default: return false
+        }
+      }
+    }
     struct CachedGradient {
       let colors: [Any]
       let locations: [NSNumber]?
@@ -212,6 +253,7 @@
       drawnRendersLeft = Self.maximumDrawnRendersPerWalk
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
+      if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
 
@@ -384,7 +426,7 @@
       var fill = background?.isVisible == true ? background : nil
       let shape = layer as? CAShapeLayer
       let shapeFill = shape.flatMap { $0.path == nil ? nil : $0.fillColor.flatMap(Self.color) }.flatMap { $0.isVisible ? $0 : nil }
-      let path = shape.flatMap { Self.path(of: $0, frame: frame) }
+      let path = shape.flatMap { cachedPath(of: $0, frame: frame) }
       let gradient = (layer as? CAGradientLayer).flatMap(cachedGradient(of:))
       if fill == nil, let gradient, gradient.isOpaque { fill = gradient.averageColor }
       let ownBox = fill != nil || border?.isVisible == true || gradient != nil
@@ -400,6 +442,18 @@
         append(.shape, for: owner, slot: 0, frame: frame, clip: clip, opacity: opacity, background: shapeFill,
                cornerRadius: Double(layer.cornerRadius))
       }
+    }
+
+    private func cachedPath(of layer: CAShapeLayer, frame: CGRect) -> (frame: CGRect, path: ReplayPath)? {
+      guard let cgPath = layer.path else { return nil }
+      let key = ObjectIdentifier(layer.model())
+      if let cached = paths[key], cached.matches(layer, frame: frame) {
+        guard let offset = cached.offset, let result = cached.result else { return nil }
+        return (offset.offsetBy(dx: frame.minX, dy: frame.minY), result)
+      }
+      let built = Self.path(of: layer, frame: frame)
+      paths[key] = CachedPath(layer, path: cgPath, frame: frame, built: built)
+      return built
     }
 
     /// Where a layer draws: its frame, or for a shape layer with no size, its path's box.
