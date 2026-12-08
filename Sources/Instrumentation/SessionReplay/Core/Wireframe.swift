@@ -131,6 +131,57 @@ public struct ReplayText: Equatable, Sendable {
   }
 }
 
+/// A gradient a shape fills its frame with, as `CAGradientLayer` draws it.
+public struct ReplayGradient: Equatable, Sendable {
+  public enum Kind: String, Sendable {
+    case axial = "a", radial = "r", conic = "c"
+  }
+
+  /// The most colour stops sent; a gradient with more keeps evenly spaced ones.
+  public static let maximumStops = 16
+
+  public var kind: Kind
+  public var colors: [ReplayColor]
+  /// Each colour's position, 0...1, as many as `colors`.
+  public var locations: [Double]
+  /// Start and end points in unit coordinates of the frame.
+  public var startX: Double
+  public var startY: Double
+  public var endX: Double
+  public var endY: Double
+
+  public init(kind: Kind = .axial, colors: [ReplayColor], locations: [Double]? = nil,
+              startX: Double = 0.5, startY: Double = 0, endX: Double = 0.5, endY: Double = 1) {
+    var colors = colors
+    var locations = locations.flatMap { $0.count == colors.count ? $0 : nil }
+      ?? colors.indices.map { colors.count > 1 ? Double($0) / Double(colors.count - 1) : 0 }
+    if colors.count > Self.maximumStops {
+      let picks = (0 ..< Self.maximumStops).map { $0 * (colors.count - 1) / (Self.maximumStops - 1) }
+      colors = picks.map { colors[$0] }
+      locations = picks.map { locations[$0] }
+    }
+    self.kind = kind
+    self.colors = colors
+    self.locations = locations.map { min(1, max(0, $0)) }
+    self.startX = startX
+    self.startY = startY
+    self.endX = endX
+    self.endY = endY
+  }
+
+  /// Whether every stop is opaque, so the gradient paints every pixel of its frame.
+  public var isOpaque: Bool { !colors.isEmpty && colors.allSatisfy(\.isOpaque) }
+
+  /// The stops' mean colour, which a player that can't draw gradients fills with instead.
+  public var averageColor: ReplayColor? {
+    guard !colors.isEmpty else { return nil }
+    func mean(_ channel: (ReplayColor) -> UInt8) -> UInt8 {
+      UInt8((Double(colors.reduce(0) { $0 + Int(channel($1)) }) / Double(colors.count)).rounded())
+    }
+    return ReplayColor(red: mean(\.red), green: mean(\.green), blue: mean(\.blue), alpha: mean(\.alpha))
+  }
+}
+
 /// One drawable box of a replay frame. Frames are flat lists of wireframes in paint order,
 /// each positioned in screen points, so a player needs no view tree to draw them.
 public struct Wireframe: Equatable, Sendable {
@@ -162,11 +213,13 @@ public struct Wireframe: Equatable, Sendable {
   public var imageId: String?
   /// What a placeholder stands for, such as `web` or `remote`.
   public var label: String?
+  /// A gradient a shape paints over its background.
+  public var gradient: ReplayGradient?
 
   public init(id: Int64, kind: Kind, frame: ReplayRect, clip: ReplayRect? = nil,
               background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
               cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
-              imageId: String? = nil, label: String? = nil) {
+              imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil) {
     self.id = id
     self.kind = kind
     self.frame = frame
@@ -179,6 +232,7 @@ public struct Wireframe: Equatable, Sendable {
     self.text = text
     self.imageId = imageId
     self.label = label
+    self.gradient = gradient
   }
 
   /// The part of the screen the wireframe paints.
@@ -187,6 +241,7 @@ public struct Wireframe: Equatable, Sendable {
   /// Whether the wireframe paints every pixel of its visible frame with an opaque colour.
   public var coversVisibleFrame: Bool {
     guard kind == .shape || kind == .keyboard, opacity >= 1, cornerRadius <= 0 else { return false }
+    if gradient?.isOpaque == true { return true }
     return background?.isOpaque ?? (kind == .keyboard)
   }
 }

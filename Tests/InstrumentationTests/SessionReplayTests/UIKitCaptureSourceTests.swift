@@ -29,5 +29,40 @@
       XCTAssertTrue(frames.allSatisfy { abs($0.x) < 1e7 && abs($0.y) < 1e7 && $0.width < 1e7 && $0.height < 1e7 })
       XCTAssertTrue(frames.contains { $0.width == 200 && $0.height == 80 })
     }
+
+    @MainActor
+    func testAGradientLayerBecomesAShapeWithItsGradient() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let opaque = CAGradientLayer()
+      opaque.frame = CGRect(x: 20, y: 100, width: 200, height: 80)
+      opaque.colors = [UIColor.red.cgColor, UIColor.blue.cgColor]
+      opaque.locations = [0.2, 0.8]
+      opaque.startPoint = CGPoint(x: 0, y: 0.5)
+      opaque.endPoint = CGPoint(x: 1, y: 0.5)
+      opaque.cornerRadius = 12
+      let scrim = CAGradientLayer()
+      scrim.frame = CGRect(x: 20, y: 300, width: 200, height: 80)
+      scrim.colors = [UIColor.clear.cgColor, UIColor.black.cgColor]
+      window.layer.addSublayer(opaque)
+      window.layer.addSublayer(scrim)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let wireframes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+
+      let card = try XCTUnwrap(wireframes.first { $0.frame.y == 100 })
+      XCTAssertEqual(card.kind, .shape)
+      XCTAssertEqual(card.cornerRadius, 12)
+      XCTAssertEqual(card.gradient?.kind, .axial)
+      XCTAssertEqual(card.gradient?.colors, [ReplayColor(red: 255, green: 0, blue: 0), ReplayColor(red: 0, green: 0, blue: 255)])
+      XCTAssertEqual(card.gradient?.locations.map { ($0 * 1000).rounded() / 1000 }, [0.2, 0.8])
+      XCTAssertEqual(card.gradient?.startX, 0)
+      XCTAssertEqual(card.gradient?.endX, 1)
+      XCTAssertEqual(card.background, ReplayColor(red: 128, green: 0, blue: 128))
+      let overlay = try XCTUnwrap(wireframes.first { $0.frame.y == 300 })
+      XCTAssertEqual(overlay.gradient?.colors.count, 2)
+      XCTAssertNil(overlay.background)
+    }
   }
 #endif
