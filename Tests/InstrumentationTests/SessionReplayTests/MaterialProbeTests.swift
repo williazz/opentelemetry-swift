@@ -215,7 +215,17 @@
       probe("swiftui glass and materials", w)
       w.isHidden = true
 
-      XCTFail("PROBE-BEGIN ¦ " + out.joined(separator: " ¦ ") + " ¦ PROBE-END")
+      var chunk = ""
+      var n = 0
+      for line in out {
+        if chunk.utf8.count + line.utf8.count > 3500 {
+          XCTFail("PROBE\(n) ¦ " + chunk)
+          n += 1
+          chunk = ""
+        }
+        chunk += line + " ¦ "
+      }
+      XCTFail("PROBE\(n) ¦ " + chunk + "PROBE-END")
     }
   }
 #endif
