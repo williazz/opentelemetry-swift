@@ -10,10 +10,10 @@
   {"name": "open drawer", "action": "tap", "x": 28, "y": 90, "screen": "drawer", "wait": 3},
   {"name": "jump to toggle variants", "action": "tap", "x": 120, "y": 706, "screen": "drawer", "wait": 3},
   {"name": "close drawer", "action": "tap", "x": 327, "y": 90, "screen": "showroom", "wait": 3},
-  {"name": "community tab", "action": "tap", "x": 165, "y": 893, "screen": "community", "wait": 4},
-  {"name": "podcast tab", "action": "tap", "x": 275, "y": 893, "screen": "podcasts", "wait": 5},
+  {"name": "community tab", "action": "tap", "x": 132, "y": 893, "screen": "community", "wait": 4},
+  {"name": "podcast tab", "action": "tap", "x": 220, "y": 893, "screen": "podcasts", "wait": 5},
   {"name": "scroll episodes", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "podcasts", "wait": 4},
-  {"name": "debug tab", "action": "tap", "x": 385, "y": 893, "screen": "debug", "wait": 3},
+  {"name": "debug tab", "action": "tap", "x": 308, "y": 893, "screen": "debug", "wait": 3},
   {"name": "toggle dark theme", "action": "tap", "x": 220, "y": 422, "screen": "debug", "wait": 4},
   {"name": "back to welcome", "action": "swipe", "x": 2, "y": 500, "direction": "right", "duration": 400, "screen": "welcome", "wait": 4}
  ]

@@ -1,0 +1,17 @@
+{
+ "name": "ignite-webview-v1",
+ "flush_wait": 8,
+ "steps": [
+  {"name": "login loads", "action": "wait", "screen": "login", "wait": 6},
+  {"name": "type email", "action": "type", "x": 220, "y": 371, "text": "replay@example.com", "screen": "login", "wait": 3},
+  {"name": "log in", "action": "tap", "x": 220, "y": 549, "screen": "welcome", "wait": 4},
+  {"name": "lets go", "action": "tap", "x": 220, "y": 846, "screen": "showroom", "wait": 4},
+  {"name": "web tab", "action": "tap", "x": 396, "y": 893, "screen": "web", "wait": 6},
+  {"name": "type item", "action": "type", "x": 171, "y": 270, "text": "Seagull", "screen": "web", "wait": 3},
+  {"name": "append item", "action": "tap", "x": 378, "y": 270, "screen": "web", "wait": 4},
+  {"name": "scroll lab down", "action": "swipe", "x": 220, "y": 470, "direction": "up", "duration": 500, "screen": "web", "wait": 4},
+  {"name": "scroll lab further", "action": "swipe", "x": 220, "y": 470, "direction": "up", "duration": 500, "screen": "web", "wait": 4},
+  {"name": "scroll lab back", "action": "swipe", "x": 220, "y": 200, "direction": "down", "duration": 500, "screen": "web", "wait": 4},
+  {"name": "hold", "action": "wait", "screen": "web", "wait": 4}
+ ]
+}

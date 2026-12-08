@@ -37,6 +37,11 @@
    "priority": 2, "min_score": 3,
    "screen_names": ["UIViewController"],
    "anchors": [["Current system theme", 3], ["Toggle Theme", 2], ["Send to Reactotron", 2], ["Fabric Enabled", 2], ["Hermes Enabled", 2], ["App Build Version", 1], ["Debug", 1]]
+  },
+  "web": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Lighthouse Web Lab", 3], ["press Append to grow the list", 2], ["documentation examples", 2], ["Harbor item", 1], ["Web views", 1]]
   }
  }
 }

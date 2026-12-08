@@ -34,8 +34,8 @@ flowchart LR
     Rerunning it is safe.
 - `revyl.yaml`
   - : The build profile for the checkout's `.revyl/config.yaml`.
-- `scenario-ignite.json`, `screens-ignite.json`
-  - : The `drive/run.py` scenario and the `score_run.py` screen anchors.
+- `scenario-ignite.json`, `scenario-ignite-webview.json`, `screens-ignite.json`
+  - : The `drive/run.py` scenarios and the `score_run.py` screen anchors.
 
 ## Build
 
@@ -50,7 +50,8 @@ OpenTelemetryApi, OpenTelemetrySdk, OpenTelemetryProtocolExporterHTTP, Sessions 
 the app target, copies `SessionReplayTelemetry.swift` into it and calls
 `SessionReplayTelemetry.start()` first in `didFinishLaunchingWithOptions`. That file reads
 `OTEL_EXPORTER_OTLP_ENDPOINT`, `SESSION_REPLAY`, `SESSION_REPLAY_TEXT_MASKING`,
-`SESSION_REPLAY_IMAGES` and `SESSION_REPLAY_TOUCHES` from the environment or launch arguments, as
+`SESSION_REPLAY_IMAGES`, `SESSION_REPLAY_TOUCHES` and `SESSION_REPLAY_WEB_VIEWS` (`on` sets
+`capturesWebViews`) from the environment or launch arguments, as
 `Examples/HackerNewsDemo/HackerNewsDemo/Telemetry.swift` does, so `drive/run.py` works unchanged.
 It exports logs only.
 
@@ -62,7 +63,20 @@ took 3 min 39 s.
 `ignite-v1`, 14 steps, about 72 s, 13 touch actions (10 taps, 3 swipes): type an email (keyboard), log in, push to the demo
 tabs, scroll the component showroom, open the drawer and jump to a section, close it, switch to the
 Community, Podcast and Debug tabs, scroll the episodes, switch to the dark theme and swipe back to the
-welcome screen. Coordinates are in points on the iPhone 18 Pro Max (440 × 956).
+welcome screen. Coordinates are in points on the iPhone 18 Pro Max (440 × 956). The tab bar has five
+tabs since the Web tab was added, so the tab taps sit at x = 132, 220 and 308.
+
+`ignite-webview-v1`, 11 steps, about 64 s: log in, open the Web tab, type "Seagull" into the inline
+page's input, tap Append, scroll that page down twice and back up, then hold. The Web tab
+(`app/screens/DemoWebScreen.tsx` in `sdk.patch`) holds two `react-native-webview` views: an inline
+HTML page (heading, paragraph, input, Append button, a 20-item list) loaded with no base URL, and
+https://example.com below it.
+
+`react-native-webview` is pinned to 13.16.1, not the 13.16.0 that `npx expo install` picks for
+Expo 55. With `capturesWebViews` on, 13.16.0 crashes (SIGSEGV in `strlen`) as soon as the Web tab
+opens: its Fabric wrapper turns a navigation's nil `mainDocumentURL` into `std::string`
+(`apple/RNCWebView.mm`, `onShouldStartLoadWithRequest`). 13.16.1 converts nil to an empty string
+([react-native-webview#3917](https://github.com/react-native-webview/react-native-webview/pull/3917)).
 
 ## Known gaps
 
