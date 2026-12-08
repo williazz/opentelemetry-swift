@@ -47,6 +47,7 @@ PIXEL_METRICS: tuple[str, ...] = ("pixel_diff", "mae_rgb", "pixel_diff_boxes", "
 SHIFT_SEARCH_PT: float = 60.0
 TEXT_EVERY_SAMPLES: int = 15
 TEXT_STILL_MS: float = 500.0
+OCR_TIMEOUT_S: float = 30.0
 
 
 def changed(a: np.ndarray, b: np.ndarray) -> bool:
@@ -109,13 +110,17 @@ def web_regions(cache: Path, geo: Geometry) -> list[np.ndarray]:
 
 
 def web_text(gray: np.ndarray, web: np.ndarray) -> list[str] | None:
-    """Tesseract tokens inside the bounding box of the web views on screen, or None when none is."""
+    """Tesseract tokens inside the bounding box of the web views on screen, or None when none is or Tesseract
+    takes over OCR_TIMEOUT_S."""
     ys, xs = np.nonzero(web)
     if len(ys) == 0 or np.ptp(ys) < 7 or np.ptp(xs) < 7:
         return None
     crop = gray[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     crop = cv2.resize(crop, None, fx=OCR_PX_PER_PT, fy=OCR_PX_PER_PT, interpolation=cv2.INTER_CUBIC)
-    data = pytesseract.image_to_data(crop, config=OCR_CONFIG, output_type=pytesseract.Output.DICT)
+    try:
+        data = pytesseract.image_to_data(crop, config=OCR_CONFIG, output_type=pytesseract.Output.DICT, timeout=OCR_TIMEOUT_S)
+    except RuntimeError:
+        return None
     words = [t for t, c in zip(data["text"], data["conf"]) if t.strip() and float(c) >= OCR_MIN_CONFIDENCE]
     return fx.tokens(" ".join(words))
 
@@ -125,7 +130,10 @@ def web_text_scores(video: np.ndarray, replay: np.ndarray, web: np.ndarray, samp
     video_words = web_text(video, web) if sampled else None
     if not video_words:
         return {"text_recall_web": None, "text_precision_web": None}
-    recall, precision = fx.text_recall_precision(video_words, web_text(replay, web) or [])
+    replay_words = web_text(replay, web)
+    if replay_words is None and web.any():
+        return {"text_recall_web": None, "text_precision_web": None}
+    recall, precision = fx.text_recall_precision(video_words, replay_words or [])
     return {"text_recall_web": recall, "text_precision_web": precision}
 
 
