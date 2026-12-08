@@ -68,3 +68,20 @@ placeholder. Walks average 1 to 3 ms with a maximum under 16 ms in debug builds,
 under 1 %. Build p90 rises by under 0.5 ms because walks run in post-frame callbacks; raster is
 unchanged because walks never touch the raster thread, though image read-back adds small raster
 work. Debug JIT costs are upper bounds on release costs.
+
+## Amendment 1 (2026-12-08, before any measured run)
+
+The before arm's switch never reached Dart. `ReplayEval.start` read `SESSION_REPLAY_FLUTTER` from
+`Platform.environment`, but Revyl's `--launch-env` reaches the app where native code reads it
+(`Telemetry.setting`: environment, then `UserDefaults`), not Dart's process environment. Probe
+`fp02off` still captured Flutter content. The first Wonderous batch was stopped after four runs
+had started and its data discarded.
+
+`ReplayEval.start` now asks native for each setting over the `otel.eval` channel (`setting`
+method), so both arms read the same source the SDK does. Measured builds: Wonderous
+`a602020b-39db-4721-bb3e-21ce82914ac1`; LocalSend is named in its README once built. The metrics,
+decision rule and expected answer are unchanged.
+
+LocalSend's scenario (`eval/apps/localsend/scenario-localsend.json`) visits Receive, its device
+info popover, History, Send, Settings (toggling Quick Save on and off) and scrolls Settings to the
+About block. No message is typed and no file is sent: both need a second device.

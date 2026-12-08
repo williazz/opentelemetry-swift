@@ -21,9 +21,15 @@ public final class OtelEvalTelemetryPlugin: NSObject, FlutterPlugin {
     MainActor.assumeIsolated { start() }
     let channel = FlutterMethodChannel(name: "otel.eval", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in
-      defer { result(nil) }
-      guard call.method == "frames", let window = call.arguments as? [String: Any] else { return }
-      emitFrames(window)
+      switch call.method {
+      case "setting":
+        result((call.arguments as? String).flatMap(setting))
+      case "frames":
+        if let window = call.arguments as? [String: Any] { emitFrames(window) }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
     channels.append(channel)
   }

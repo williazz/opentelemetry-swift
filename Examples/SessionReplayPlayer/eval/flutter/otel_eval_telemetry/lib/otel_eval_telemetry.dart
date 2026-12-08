@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
@@ -15,11 +14,11 @@ class ReplayEval {
   static final List<int> _total = <int>[];
   static DateTime _windowStart = DateTime.now();
 
-  static void start() {
-    final Map<String, String> env = Platform.environment;
-    final bool flutterCapture = env['SESSION_REPLAY'] != 'off' && env['SESSION_REPLAY_FLUTTER'] != 'off';
-    if (flutterCapture) SessionReplay.start();
+  static Future<void> start() async {
     SchedulerBinding.instance.addTimingsCallback(_timings);
+    final String? replay = await _channel.invokeMethod<String>('setting', 'SESSION_REPLAY');
+    final String? flutter = await _channel.invokeMethod<String>('setting', 'SESSION_REPLAY_FLUTTER');
+    if (replay != 'off' && flutter != 'off') SessionReplay.start();
   }
 
   static void _timings(List<FrameTiming> timings) {
