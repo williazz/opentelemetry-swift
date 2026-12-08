@@ -404,9 +404,10 @@
                  background: fill, cornerRadius: Self.backdropCornerRadius(of: modelLayer))
         } else if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
-                 background: Self.vibrantFill(of: view) ?? ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
+                 background: vibrantFill(of: view, frame: frame) ?? ReplayColor(red: 250, green: 250, blue: 252, alpha: 235),
+                 cornerRadius: radius)
         } else if let shapes = Self.glassShapes(of: modelLayer, frame: frame) {
-          let fill = Self.glassFill(of: modelLayer)
+          let fill = glassFill(of: modelLayer, frame: frame)
           for shape in shapes {
             append(.shape, for: shape.owner, slot: 0, frame: shape.frame, clip: clip, opacity: opacity, background: fill,
                    cornerRadius: shape.cornerRadius)
@@ -1012,21 +1013,58 @@
       return ReplayColor(red: grey, green: grey, blue: grey, alpha: UInt8((alpha * 255).rounded()))
     }
 
-    /// A vibrant material view's fill: its colour matrix, which recolours the content under it,
-    /// applied to the system background it sits on in its appearance, light grey or near black.
-    static func vibrantFill(of view: UIView) -> ReplayColor? {
-      guard let filter = view.layer.filters?.lazy.compactMap({ $0 as? NSObject })
+    /// A vibrant material view's fill: its colour matrix, which recolours what is under it, applied to
+    /// the colour the wireframes already captured under it make there, or to the system background
+    /// of its appearance, light grey or near black, when they make none.
+    func vibrantFill(of view: UIView, frame: CGRect) -> ReplayColor? {
+      guard let matrix = Self.colorMatrix(of: view.layer) else { return nil }
+      let fallback: Float = view.traitCollection.userInterfaceStyle == .dark ? 0.15 : 0.92
+      let under = colorUnder(frame) ?? (fallback, fallback, fallback)
+      return Self.apply(matrix, to: under, mask: Float(view.layer.backgroundColor?.alpha ?? 1))
+    }
+
+    /// The colour the opaque and translucent shapes already captured make at the centre of `rect`,
+    /// as sRGB components in 0...1, or `nil` when no opaque shape covers it there, as over an image.
+    func colorUnder(_ rect: CGRect) -> (Float, Float, Float)? {
+      let centre = Self.rect(CGRect(x: rect.midX, y: rect.midY, width: 0, height: 0))
+      var layers: [(color: ReplayColor, alpha: Float)] = []
+      for captured in wireframes.reversed().prefix(Self.maximumBackdropScan) {
+        let wireframe = captured.wireframe
+        guard wireframe.visibleFrame.contains(centre) else { continue }
+        if wireframe.kind == .image || wireframe.kind == .placeholder || wireframe.kind == .keyboard { return nil }
+        guard wireframe.kind == .shape, wireframe.path == nil, let color = wireframe.background, color.isVisible else { continue }
+        let alpha = Float(color.alpha) / 255 * Float(wireframe.opacity)
+        layers.append((color, alpha))
+        if alpha >= 0.99 { break }
+      }
+      guard let base = layers.last, base.alpha >= 0.99 else { return nil }
+      var mixed = (Float(base.color.red) / 255, Float(base.color.green) / 255, Float(base.color.blue) / 255)
+      for layer in layers.dropLast().reversed() {
+        let a = layer.alpha
+        mixed = (a * Float(layer.color.red) / 255 + (1 - a) * mixed.0, a * Float(layer.color.green) / 255 + (1 - a) * mixed.1,
+                 a * Float(layer.color.blue) / 255 + (1 - a) * mixed.2)
+      }
+      return mixed
+    }
+
+    private static let maximumBackdropScan = 4000
+
+    /// A layer's `vibrantColorMatrix`, row-major 4 × 5, when it has one.
+    private static func colorMatrix(of layer: CALayer) -> [Float]? {
+      guard let filter = layer.filters?.lazy.compactMap({ $0 as? NSObject })
         .first(where: { $0.value(forKey: "name") as? String == "vibrantColorMatrix" }),
         let value = filter.value(forKey: "inputColorMatrix") as? NSValue else { return nil }
       var size = 0
       NSGetSizeAndAlignment(value.objCType, &size, nil)
       guard size == 20 * MemoryLayout<Float>.size else { return nil }
-      var m = [Float](repeating: 0, count: 20)
-      m.withUnsafeMutableBytes { value.getValue($0.baseAddress!, size: size) }
-      let under: Float = view.traitCollection.userInterfaceStyle == .dark ? 0.15 : 0.92
-      let mask = Float(view.layer.backgroundColor?.alpha ?? 1)
+      var matrix = [Float](repeating: 0, count: 20)
+      matrix.withUnsafeMutableBytes { value.getValue($0.baseAddress!, size: size) }
+      return matrix
+    }
+
+    private static func apply(_ m: [Float], to under: (Float, Float, Float), mask: Float) -> ReplayColor {
       func channel(_ row: Int) -> Float {
-        min(1, max(0, (m[row * 5] + m[row * 5 + 1] + m[row * 5 + 2]) * under + m[row * 5 + 3] + m[row * 5 + 4]))
+        min(1, max(0, m[row * 5] * under.0 + m[row * 5 + 1] * under.1 + m[row * 5 + 2] * under.2 + m[row * 5 + 3] + m[row * 5 + 4]))
       }
       func byte(_ value: Float) -> UInt8 { UInt8((value * 255).rounded()) }
       return ReplayColor(red: byte(channel(0)), green: byte(channel(1)), blue: byte(channel(2)), alpha: byte(channel(3) * mask))
@@ -1055,18 +1093,14 @@
       return name == "sourceOver" || name == "normalBlendMode"
     }
 
-    /// Liquid Glass reads as a light veil over light content and a dimming one over dark.
-    private static func glassFill(of layer: CALayer) -> ReplayColor {
-      var current = layer.superlayer
-      for _ in 0 ..< 8 {
-        guard let candidate = current else { break }
-        if let view = candidate.delegate as? UIView {
-          return view.traitCollection.userInterfaceStyle == .dark
-            ? ReplayColor(red: 0, green: 0, blue: 0, alpha: 89) : ReplayColor(red: 255, green: 255, blue: 255, alpha: 140)
-        }
-        current = candidate.superlayer
-      }
-      return ReplayColor(red: 255, green: 255, blue: 255, alpha: 140)
+    /// Liquid Glass: the colour matrix its vibrant layer applies to what is under it, applied to the
+    /// colour the wireframes already captured make there. Over an image, or with no matrix, a light
+    /// veil.
+    private func glassFill(of layer: CALayer, frame: CGRect) -> ReplayColor {
+      let veil = ReplayColor(red: 255, green: 255, blue: 255, alpha: 64)
+      guard let matrix = (layer.superlayer?.sublayers ?? []).lazy.compactMap(Self.colorMatrix(of:)).first,
+            let under = colorUnder(frame) else { return veil }
+      return Self.apply(matrix, to: under, mask: 1)
     }
 
     /// Views that draw a material: a sheet's card, a blur, or a floating bar's platter. They draw

@@ -165,7 +165,9 @@
       matrix.setValue(value, forKey: "inputColorMatrix")
       button.layer.filters = [matrix]
 
-      let fill = try XCTUnwrap(UIKitCaptureSource.vibrantFill(of: button))
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let fill = try XCTUnwrap(source.vibrantFill(of: button, frame: button.frame))
 
       XCTAssertEqual(fill, ReplayColor(red: 204, green: 204, blue: 204))
     }
