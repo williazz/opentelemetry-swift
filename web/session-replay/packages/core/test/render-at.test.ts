@@ -207,4 +207,28 @@ describe("renderAt", () => {
     expect(fontsFor().some((f) => /ui-(serif|monospace|rounded)/.test(f))).toBe(false);
     expect(fontsFor().length).toBeGreaterThan(0);
   });
+  it("draws text at its record's weight, at 600 for a bare bold flag, and unweighted otherwise", () => {
+    const fontsFor = (t: { b?: 1; wt?: number }) => {
+      const records: ReplayRecord[] = [{
+        kind: "snapshot",
+        timeMs: 1000,
+        sessionId: "s",
+        sequence: 0,
+        body: { v: 1, ts: 1000, vp: [240, 60, 1], wf: [{ id: 1, k: "t", f: [0, 0, 240, 60], t: { v: "Data & Privacy", s: 20, ...t } }] },
+      }];
+      const ctx = createCanvas(240, 60).getContext("2d");
+      const fonts: string[] = [];
+      const recording = new Proxy(ctx, {
+        get: (target, key) => { const value = Reflect.get(target, key); return typeof value === "function" ? value.bind(target) : value; },
+        set: (target, key, value) => { if (key === "font") fonts.push(value); return Reflect.set(target, key, value); },
+      });
+      renderAt(recording as never, buildTimeline(records), 1000);
+      return fonts;
+    };
+
+    expect(fontsFor({ b: 1, wt: 700 }).every((f) => f.startsWith("700 "))).toBe(true);
+    expect(fontsFor({ b: 1 }).every((f) => f.startsWith("600 "))).toBe(true);
+    expect(fontsFor({}).some((f) => /^\d+ /.test(f))).toBe(false);
+    expect(fontsFor({}).length).toBeGreaterThan(0);
+  });
 });
