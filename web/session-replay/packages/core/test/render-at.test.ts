@@ -75,29 +75,41 @@ describe("renderAt", () => {
   });
 
   it("keeps text inside its frame when the viewer's font draws it wider than the app's did", () => {
-    const records: ReplayRecord[] = [{
-      kind: "snapshot",
-      timeMs: 1000,
-      sessionId: "s",
-      sequence: 0,
-      body: {
-        v: 1,
-        ts: 1000,
-        vp: [240, 120, 1],
-        wf: [
-          { id: 1, k: "s", f: [0, 0, 240, 120], bg: "ffffff" },
-          { id: 2, k: "t", f: [10, 10, 220, 44], t: { v: "All the world’s knowledge", c: "000000", s: 28, top: 1, ln: 0 } },
-        ],
-      },
-    }];
-    const textTimeline = buildTimeline(records);
-    const canvas = createCanvas(240, 120);
-    renderAt(canvas.getContext("2d") as never, textTimeline, 1000);
-    const data = canvas.getContext("2d").getImageData(0, 0, 240, 120).data;
-    const darkRows = new Set<number>();
-    for (let i = 0; i < data.length; i += 4) if (data[i]! < 128) darkRows.add(Math.floor(i / 4 / 240));
+    const value = "All the world’s knowledge";
+    const inkOf = (frame: [number, number, number, number], canvasWidth: number, canvasHeight: number) => {
+      const records: ReplayRecord[] = [{
+        kind: "snapshot",
+        timeMs: 1000,
+        sessionId: "s",
+        sequence: 0,
+        body: {
+          v: 1,
+          ts: 1000,
+          vp: [canvasWidth, canvasHeight, 1],
+          wf: [
+            { id: 1, k: "s", f: [0, 0, canvasWidth, canvasHeight], bg: "ffffff" },
+            { id: 2, k: "t", f: frame, t: { v: value, c: "000000", s: 28, top: 1, ln: 0 } },
+          ],
+        },
+      }];
+      const canvas = createCanvas(canvasWidth, canvasHeight);
+      renderAt(canvas.getContext("2d") as never, buildTimeline(records), 1000);
+      const data = canvas.getContext("2d").getImageData(0, 0, canvasWidth, canvasHeight).data;
+      const columns: number[] = [];
+      const rows: number[] = [];
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i]! >= 128) continue;
+        columns.push((i / 4) % canvasWidth);
+        rows.push(Math.floor(i / 4 / canvasWidth));
+      }
+      return { width: Math.max(...columns) - Math.min(...columns) + 1, bottom: Math.max(...rows) };
+    };
+    const oneLineWidth = inkOf([10, 10, 1980, 44], 2000, 120).width;
+    const narrower = Math.round(oneLineWidth / 1.15);
 
-    expect(darkRows.size).toBeGreaterThan(0);
-    expect(Math.max(...darkRows)).toBeLessThanOrEqual(10 + 44);
+    const ink = inkOf([10, 10, narrower, 44], narrower + 20, 120);
+
+    expect(oneLineWidth).toBeGreaterThan(100);
+    expect(ink.bottom).toBeLessThanOrEqual(10 + 44);
   });
 });
