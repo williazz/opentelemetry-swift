@@ -39,7 +39,7 @@
 - `maximumSurfaceDimension`
   - : The longest edge of a surface snapshot, in pixels, when `privacy.surfaces` is `.content`. Default `320`.
 - `surfaceSnapshotInterval`
-  - : The shortest time between two snapshots of one surface, in seconds. Default `1`, and at most one per walk.
+  - : The shortest time between two snapshots of one surface, in seconds. Default `2`.
 - `walksOnChange`
   - : Whether a layer laying out, redrawing or gaining an animation brings the next walk forward, still no sooner than `minimumInterval` after the last walk and within `mainThreadBudget`. Default `false`.
 - `capturesAnimations`
@@ -127,7 +127,7 @@ Maps, video, Metal, OpenGL ES, SpriteKit, SceneKit and RealityKit views draw pix
 
 - **Maps** (`privacy.maps = .camera`). An `MKMapView`, which SwiftUI's `Map` hosts, sends its camera in `mp`; its own tile layers and backdrop are skipped, and its annotation views draw as usual. A viewer draws a map of the same place from any raster tile server.
 - **Video** (`privacy.video`). An `AVPlayerLayer`, alone or in `AVPlayerViewController` or SwiftUI's `VideoPlayer`, sends its playback in `vd`, read by Key-Value Coding. `.source` adds the media's scheme, host and path, only for `http` and `https`; never a query, user or fragment, which may hold a token, and never a file path.
-- **Snapshots** (`privacy.surfaces`, with `privacy.images = .content`). Each Metal, OpenGL ES, SpriteKit, SceneKit, video and map surface without a recorded camera is drawn from the screen with `drawHierarchy(in:afterScreenUpdates: false)` into a small bitmap, at most once per walk and once per `surfaceSnapshotInterval`, and sent as an image resource. `.blurred` takes one pixel per 8 points, which keeps colour and motion and makes text unreadable; `.content` takes up to `maximumSurfaceDimension` pixels. Camera feeds (`ARSCNView`, RealityKit's `ARView`) are never snapshotted. Protected (FairPlay) video draws black.
+- **Snapshots** (`privacy.surfaces`, with `privacy.images = .content`). Each Metal, OpenGL ES, SpriteKit, SceneKit, video and map surface without a recorded camera is drawn from the screen with `drawHierarchy(in:afterScreenUpdates: false)` into a small bitmap once it has been on screen for a second, then again only after the key window's screen name changes, never sooner than `surfaceSnapshotInterval` after the last, and sent as an image resource. Between snapshots the last one stays on screen. `.blurred` takes one pixel per 8 points, which keeps colour and motion and makes text unreadable; `.content` takes up to `maximumSurfaceDimension` pixels. Camera feeds (`ARSCNView`, RealityKit's `ARView`) are never snapshotted. Protected (FairPlay) video draws black.
 
 Libraries that draw their own video into a Metal or OpenGL ES layer, such as libVLC, are surfaces like any other: snapshots show their picture, but their playback state isn't read.
 

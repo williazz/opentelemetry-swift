@@ -69,9 +69,20 @@
     private var screenScale: CGFloat = 1
     /// Surface snapshots by wireframe index, encoded at their own size.
     private var surfaceImages: [Int: UIImage] = [:]
-    /// The last snapshot of each surface by wireframe id, and the ones taken or kept this walk.
-    private var lastSnapshots: [Int64: (time: TimeInterval, image: UIImage)] = [:]
-    private var keptSnapshots: [Int64: (time: TimeInterval, image: UIImage)] = [:]
+    /// The last snapshot of each surface by wireframe id, with the screen it was taken on, and the
+    /// ones taken or kept this walk.
+    private var lastSnapshots: [Int64: (time: TimeInterval, image: UIImage, screen: Int)] = [:]
+    private var keptSnapshots: [Int64: (time: TimeInterval, image: UIImage, screen: Int)] = [:]
+    /// When each surface on screen was first walked, and this walk's.
+    private var surfacesSeen: [Int64: TimeInterval] = [:]
+    private var keptSurfacesSeen: [Int64: TimeInterval] = [:]
+    /// The key window's screen name, a count of its changes, and when it last changed.
+    private var currentScreen: String?
+    private var screenChanges = 0
+    private var screenChangedAt: TimeInterval = 0
+    /// How long a surface stays on screen, or on screen after a screen change, before it is
+    /// snapshotted, so the snapshot shows its first frames rather than the blank before them.
+    private static let surfaceSettleInterval: TimeInterval = 1
     /// The playback each video was last sent with, and this walk's.
     private var lastVideos: [Int64: ReplayVideo] = [:]
     private var keptVideos: [Int64: ReplayVideo] = [:]
@@ -192,6 +203,13 @@
       viewStack.removeAll(keepingCapacity: true)
       mapFrames.removeAll(keepingCapacity: true)
       screenScale = CGFloat(scale)
+      let keyWindow = windows.last(where: \.isKeyWindow) ?? windows.last
+      let screen = keyWindow.flatMap { Self.screenName(of: $0.rootViewController) }
+      if screen != currentScreen {
+        currentScreen = screen
+        screenChanges += 1
+        screenChangedAt = ProcessInfo.processInfo.systemUptime
+      }
 
       for window in windows {
         if config.recordsTouches {
@@ -206,13 +224,14 @@
                                                       label: "keyboard")))
       }
 
-      let keyWindow = windows.last(where: \.isKeyWindow) ?? windows.last
       let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
-      var capture = ReplayCapture(viewport: viewport, screen: keyWindow.flatMap { Self.screenName(of: $0.rootViewController) },
+      var capture = ReplayCapture(viewport: viewport, screen: screen,
                                   wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
       scrollSamples.removeAll(keepingCapacity: true)
       lastSnapshots = keptSnapshots
       keptSnapshots.removeAll(keepingCapacity: true)
+      surfacesSeen = keptSurfacesSeen
+      keptSurfacesSeen.removeAll(keepingCapacity: true)
       lastVideos = keptVideos
       keptVideos.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty || !surfaceImages.isEmpty {
@@ -417,13 +436,19 @@
       return nil
     }
 
-    /// A snapshot of the surface, at most one per `surfaceSnapshotInterval`; between them the last
-    /// one is reused, so it travels once.
+    /// A snapshot of the surface, taken once it has settled on screen and then again only after the
+    /// screen changes, and never sooner than `surfaceSnapshotInterval` after the last; the last one
+    /// is reused in between, so it travels once.
     private func surfaceSnapshot(id: Int64, layer: CALayer, view: UIView?) -> UIImage? {
       let now = ProcessInfo.processInfo.systemUptime
-      if let last = lastSnapshots[id], now - last.time < config.surfaceSnapshotInterval {
-        keptSnapshots[id] = last
-        return last.image
+      let seen = surfacesSeen[id] ?? now
+      keptSurfacesSeen[id] = seen
+      let last = lastSnapshots[id]
+      guard Self.snapshotIsDue(now: now, onScreenSince: max(seen, screenChangedAt), screen: screenChanges,
+                               last: last.map { (time: $0.time, screen: $0.screen) },
+                               interval: config.surfaceSnapshotInterval) else {
+        if let last { keptSnapshots[id] = last }
+        return last?.image
       }
       guard let host = view ?? viewStack.last else { return nil }
       let rect = view != nil ? host.bounds : layer.convert(layer.bounds, to: host.layer)
@@ -433,8 +458,16 @@
         if let last = lastSnapshots[id] { keptSnapshots[id] = last }
         return lastSnapshots[id]?.image
       }
-      keptSnapshots[id] = (now, image)
+      keptSnapshots[id] = (now, image, screenChanges)
       return image
+    }
+
+    /// Whether a surface on screen since `onScreenSince`, on the `screen`th screen, is due a new
+    /// snapshot: it has settled, and it has none from this screen nor one within `interval`.
+    static func snapshotIsDue(now: TimeInterval, onScreenSince: TimeInterval, screen: Int,
+                              last: (time: TimeInterval, screen: Int)?, interval: TimeInterval) -> Bool {
+      if let last, last.screen == screen || now - last.time < interval { return false }
+      return now - onScreenSince >= surfaceSettleInterval
     }
 
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {

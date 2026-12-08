@@ -176,6 +176,19 @@ final class ReplaySurfaceWireTests: XCTestCase {
     }
 
     @MainActor
+    func testASurfaceIsSnapshottedOnceSettledThenOnlyAfterAScreenChangeAndNeverWithinTheInterval() {
+      func due(_ now: TimeInterval, since: TimeInterval = 0, screen: Int = 1, last: (time: TimeInterval, screen: Int)? = nil) -> Bool {
+        UIKitCaptureSource.snapshotIsDue(now: now, onScreenSince: since, screen: screen, last: last, interval: 2)
+      }
+      XCTAssertFalse(due(0.5), "still settling")
+      XCTAssertTrue(due(1), "settled, never snapshotted")
+      XCTAssertFalse(due(30, last: (time: 1, screen: 1)), "already snapshotted on this screen")
+      XCTAssertTrue(due(31, since: 30, screen: 2, last: (time: 1, screen: 1)), "settled after a screen change")
+      XCTAssertFalse(due(30.5, since: 29.5, screen: 2, last: (time: 29, screen: 1)), "screen changed within the interval")
+      XCTAssertFalse(due(30.2, since: 30, screen: 2, last: (time: 1, screen: 1)), "screen changed, not yet settled")
+    }
+
+    @MainActor
     func testSnapshotSizes() {
       let size = CGSize(width: 440, height: 956)
       XCTAssertEqual(ReplaySurfaces.snapshotPixels(for: size, capture: .blurred, maximumDimension: 320, screenScale: 3),

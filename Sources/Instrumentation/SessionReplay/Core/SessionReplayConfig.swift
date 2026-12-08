@@ -128,7 +128,8 @@ public struct SessionReplayConfig: Sendable {
   /// The longest edge of a surface snapshot, in pixels, when `privacy.surfaces` is `content`.
   public var maximumSurfaceDimension: Int
   /// The shortest time between two snapshots of one surface, in seconds. A surface is snapshotted
-  /// at most once per walk and at most this often.
+  /// once it has been on screen for a second, then again only after the screen changes, and at
+  /// most this often.
   public var surfaceSnapshotInterval: TimeInterval
 
   public init(sampleRate: Double = 1,
@@ -144,7 +145,7 @@ public struct SessionReplayConfig: Sendable {
               capturesAnimations: Bool = false,
               samplesScrolling: Bool = false,
               maximumSurfaceDimension: Int = 320,
-              surfaceSnapshotInterval: TimeInterval = 1) {
+              surfaceSnapshotInterval: TimeInterval = 2) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
     self.minimumInterval = max(0.05, minimumInterval)
