@@ -437,6 +437,11 @@
           used.insert(id)
         }
         let frame = run.frame(in: host).offsetBy(dx: origin.x, dy: origin.y)
+        if case let .glassTint(tint, radius) = run.content {
+          append(.shape, id: id, frame: frame, clip: clip, opacity: opacity * run.opacity,
+                 background: Self.color(tint.resolvedColor(with: host.traitCollection).cgColor), cornerRadius: Double(radius))
+          continue
+        }
         let isImage = run.text == nil
         let drawn = layers.lazy.filter { $0.drawsImage == isImage }
           .map { (layer: $0, inside: Self.overlap(of: frame, with: $0.frame), covers: Self.overlap(of: $0.frame, with: frame)) }
@@ -450,6 +455,8 @@
         case let .image(image, tint):
           let index = append(.image, id: id, frame: frame, clip: clip, opacity: runOpacity)
           if config.privacy.images == .content, let index { images[index] = swiftUIImage(image, tint: tint) }
+        case .glassTint:
+          continue
         }
       }
     }
