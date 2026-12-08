@@ -94,6 +94,41 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
   }
 
+  func testAGradientIsSentAsKindStopsLocationsAndPoints() {
+    var card = shape(1, 0, 0, 100, 40)
+    card.background = nil
+    card.gradient = ReplayGradient(kind: .radial, colors: [ReplayColor(red: 255, green: 0, blue: 0), ReplayColor(red: 0, green: 0, blue: 255, alpha: 0)],
+                                   locations: [0.25, 1], startX: 0.5, startY: 0.5, endX: 1, endY: 1)
+
+    let json = ReplayEncoder.snapshot(frame([card]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#"{"id":1,"k":"s","f":[0,0,100,40],"gr":{"ty":"r","c":["ff0000","0000ff00"],"l":[0.25,1],"p":[0.5,0.5,1,1]}}"#))
+  }
+
+  func testAGradientWithTooManyStopsKeepsEvenlySpacedOnes() {
+    let colors = (0 ..< 40).map { ReplayColor(red: UInt8($0), green: 0, blue: 0) }
+
+    let gradient = ReplayGradient(colors: colors)
+
+    XCTAssertEqual(gradient.colors.count, ReplayGradient.maximumStops)
+    XCTAssertEqual(gradient.colors.first, colors.first)
+    XCTAssertEqual(gradient.colors.last, colors.last)
+    XCTAssertEqual(gradient.locations.first, 0)
+    XCTAssertEqual(gradient.locations.last, 1)
+  }
+
+  func testARemovedGradientTravelsAsNull() {
+    var old = shape(1, 0, 0, 100, 40)
+    old.gradient = ReplayGradient(colors: [ReplayColor(red: 0, green: 0, blue: 0), ReplayColor(red: 255, green: 255, blue: 255)])
+    var new = old
+    new.gradient = nil
+
+    let json = ReplayEncoder.mutation(WireframeDiff.mutation(from: [old], to: [new]), timestamp: Date(timeIntervalSince1970: 1_700_000_000),
+                                      screen: nil, viewport: nil, touches: [], stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""up":[{"id":1,"gr":null}]"#))
+  }
+
   func testControlCharactersAreEscaped() throws {
     let json = ReplayEncoder.snapshot(frame([label(1, "a\nb\u{1}\\")]), stats: ReplayCaptureStats())
     let body = try XCTUnwrapDictionary(JSONSerialization.jsonObject(with: Data(json.utf8)))
