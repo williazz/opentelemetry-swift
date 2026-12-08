@@ -1,0 +1,24 @@
+component,reason,note
+AnyView,structural,Type eraser
+EditableCollectionContent,structural,ForEach over editable bindings; rows are covered by List screens
+EmptyView,structural,Draws nothing
+EquatableView,structural,Diffing wrapper
+ForEach,structural,Produces its children only
+GeometryReader,structural,Layout proxy; draws nothing
+Group,structural,Groups children without drawing
+GroupElementsOfContent,structural,Subview resolution API
+GroupSectionsOfContent,structural,Section resolution API
+ModifiedContent,structural,Modifier application type
+PlaceholderContentView,structural,Placeholder type for content
+Spacer,structural,Empty layout space
+Subview,structural,Subview resolution API
+SubviewsCollection,structural,Subview resolution API
+SubviewsCollectionSlice,structural,Subview resolution API
+TupleContent,structural,Result-builder tuple
+TupleView,structural,Result-builder tuple
+onScrollGeometryChange(for:of:action:),non-rendering,Scroll callback
+onScrollPhaseChange(_:),non-rendering,Scroll callback
+onScrollTargetVisibilityChange(idType:threshold:_:),non-rendering,Scroll callback
+onScrollVisibilityChange(threshold:_:),non-rendering,Scroll callback
+scrollDismissesKeyboard(_:),non-rendering,Keyboard dismissal behaviour on drag
+scrollInputBehavior(_:for:),non-rendering,Input routing for scroll gestures

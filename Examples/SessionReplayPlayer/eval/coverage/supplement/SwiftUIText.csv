@@ -1,0 +1,5 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+LocalizedStringKey,SwiftUI,feature,SwiftUIText,text,15.0,,https://developer.apple.com/documentation/swiftui/localizedstringkey
+AttributedString,Foundation,feature,SwiftUIText,text,15.0,,https://developer.apple.com/documentation/foundation/attributedstring
+Text.DateStyle,SwiftUI,feature,SwiftUIText,text,14.0,,https://developer.apple.com/documentation/swiftui/text/datestyle
+focused(_:equals:),SwiftUI,feature,SwiftUIText,focus,15.0,,https://developer.apple.com/documentation/swiftui/view/focused(_:equals:)
