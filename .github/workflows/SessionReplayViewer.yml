@@ -29,8 +29,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/session-replay/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm -r --filter ./packages/core --filter ./packages/element run build
-      - run: pnpm -r --filter ./packages/core --filter ./packages/element run test
+      - run: pnpm -r --filter ./packages/core --filter ./packages/web --filter ./packages/element run build
+      - run: pnpm -r --filter ./packages/core --filter ./packages/web --filter ./packages/element run test
       - name: The committed embed bundle matches its source
         run: git diff --exit-code -- embed/
       - run: pnpm exec playwright install --with-deps chromium webkit
