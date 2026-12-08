@@ -487,10 +487,18 @@
       let color = (attributes[.foregroundColor] as? UIColor).map { $0.resolvedColor(with: host.traitCollection).cgColor }
       let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle
       let wraps = frame.height > font.lineHeight * 1.5
-      let text = ReplayText(value: run.string, color: color.flatMap(Self.color), fontSize: Double(font.pointSize),
+      let base = color.flatMap(Self.color)
+      var colorRuns: [ReplayText.ColorRun] = []
+      run.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: run.length)) { value, range, _ in
+        guard let runColor = (value as? UIColor).flatMap({ Self.color($0.resolvedColor(with: host.traitCollection).cgColor) }),
+              runColor != base else { return }
+        colorRuns.append(ReplayText.ColorRun(start: range.location, length: range.length, color: runColor))
+      }
+      let text = ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
                             isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
                             alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
-                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font))
+                            isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
+                            colorRuns: colorRuns)
       append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: text, role: .display)
     }
 

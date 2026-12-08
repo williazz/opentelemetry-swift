@@ -233,6 +233,26 @@
     }
 
     @MainActor
+    func testTextRecordsTheColourOfALinkInIt() throws {
+      var value = AttributedString("Learn more about our privacy policy")
+      let link = try XCTUnwrap(value.range(of: "privacy policy"))
+      value[link].foregroundColor = Color(red: 0, green: 0, blue: 1)
+      let host = UIHostingController(rootView: Text(value).foregroundStyle(Color.black))
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 1)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none)), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let text = try XCTUnwrap(capture.wireframes.compactMap(\.wireframe.text).first { $0.value?.hasPrefix("Learn") == true })
+      XCTAssertEqual(text.color?.hex, "000000")
+      XCTAssertEqual(text.colorRuns, [ReplayText.ColorRun(start: 21, length: 14, color: ReplayColor(red: 0, green: 0, blue: 255))])
+    }
+
+    @MainActor
     func testATemplateImageInAScrollViewIsCapturedBesideAnImageOutsideIt() throws {
       let host = UIHostingController(rootView: VStack {
         ScrollView {
