@@ -1,0 +1,14 @@
+{
+ "repo": "https://github.com/jameskokoska/Cashew",
+ "commit": "9cfbe50c16d95429891d44faf5f2c77a3abdb93b",
+ "app_version": "5.4.3+416",
+ "architecture": "Flutter 3.19 (Dart, drift/SQLite, Firebase pods via CocoaPods) in a UIKit FlutterAppDelegate Runner",
+ "app_store_url": "https://apps.apple.com/us/app/cashew-expense-budget-tracker/id6463662930",
+ "license": {
+  "spdx": "GPL-3.0",
+  "url": "https://github.com/jameskokoska/Cashew/blob/9cfbe50c16d95429891d44faf5f2c77a3abdb93b/LICENSE"
+ },
+ "flutter_version": "3.19.6",
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}

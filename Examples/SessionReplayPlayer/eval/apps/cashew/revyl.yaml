@@ -1,0 +1,29 @@
+# Build profile for .revyl/config.yaml in the Cashew checkout made by apply.sh (.revyl/ is never
+# committed). Add `project: {id: <uuid>}` at the top, set app_id to your Revyl app
+# ("otel-replay-cashew"), then:
+#   revyl build --build-profile replay --platform ios --json
+# Revyl's images have no Flutter SDK: setup installs 3.19.6, the release whose pinned SDK
+# packages (meta 1.11.0, material_color_utilities 0.8.0, leak_tracker 10.0.0) match
+# budget/pubspec.lock, and caches it. CocoaPods runs on the runner (Firebase 10.28 pods with
+# gRPC and BoringSSL). The Runner has no scene delegate, so the image is Xcode 26.6: apps built
+# with Xcode 27 must adopt the UIScene lifecycle. Flutter builds for the simulator only in debug.
+build:
+    framework: flutter
+    caches:
+        - key: flutter-3.19.6
+          paths:
+              - ~/flutter-3.19.6
+              - ~/.pub-cache
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-26.6
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - test -x ~/flutter-3.19.6/bin/flutter || git clone -q --depth 1 --branch 3.19.6 https://github.com/flutter/flutter.git ~/flutter-3.19.6
+                    - export PATH="$HOME/flutter-3.19.6/bin:$PATH" && flutter --version && flutter precache --ios && cd budget && flutter pub get && cd ios && pod --version && pod install
+                build_commands:
+                    - export PATH="$HOME/flutter-3.19.6/bin:$PATH" && cd budget && flutter build ios --debug --simulator --no-codesign
+                    - cat budget/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved || true
+                output_path: budget/build/ios/iphonesimulator/Runner.app
