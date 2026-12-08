@@ -1,0 +1,23 @@
+# Build profile for .revyl/config.yaml in the VLC checkout made by apply.sh (.revyl/ is never
+# committed). Set app_id to your Revyl app ("otel-replay-vlc"), then:
+#   revyl build --build-profile replay --platform ios --json
+# CocoaPods runs on the runner: MobileVLCKit is a large binary pod, so Pods/ is not uploaded.
+# Derived data stays outside the checkout because the app's SwiftLint build phase lints every
+# Swift file under it, package checkouts included. ARCHS=arm64 overrides the Podfile's
+# post_install ARCHS (arm64 i386 x86_64), which the current simulator SDK cannot build, and
+# IPHONEOS_DEPLOYMENT_TARGET=15.0 lifts the pods (4.3 to 12.0) into Xcode 27.1's supported range.
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - pod --version && pod install
+                build_commands:
+                    - xcodebuild -workspace VLC.xcworkspace -scheme VLC-iOS -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 IPHONEOS_DEPLOYMENT_TARGET=15.0 -derivedDataPath "$HOME/vlc-derived-data" -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
+                    - rm -rf dist && mkdir -p dist && cp -R "$HOME/vlc-derived-data/Build/Products/Release-iphonesimulator/VLC for iOS.app" dist/VLC.app
+                    - cat VLC.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: dist/VLC.app
