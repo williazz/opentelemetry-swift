@@ -130,6 +130,22 @@
     }
 
     @MainActor
+    func testAnOverrideSetByKeyMasksLikeTheSwiftProperty() {
+      let screen = Screen()
+      let card = UIView(frame: CGRect(x: 0, y: 100, width: 390, height: 200))
+      card.setValue("mask", forKey: "sessionReplayPrivacyValue")
+      screen.label("Balance $1,024", y: 20, in: card)
+      screen.window.addSubview(card)
+
+      let result = screen.replayed(ReplayPrivacy(text: .none))
+
+      XCTAssertEqual(card.sessionReplayPrivacy, .mask)
+      XCTAssertEqual(texts(result), [])
+      card.setValue("unknown", forKey: "sessionReplayPrivacyValue")
+      XCTAssertNil(card.sessionReplayPrivacy)
+    }
+
+    @MainActor
     func testAHiddenViewBecomesAnEmptyPlaceholder() {
       let screen = Screen()
       let panel = UIView(frame: CGRect(x: 0, y: 100, width: 390, height: 200))
