@@ -5,6 +5,6 @@
  "architecture": "Hybrid: Ionic React 9 web UI in one Capacitor 8 WKWebView, Swift AppDelegate and scene delegate, Capacitor plugins by SPM",
  "app_store_url": "https://apps.apple.com/us/app/voyager-for-lemmy/id6451429762",
  "license": {"spdx": "AGPL-3.0-only", "url": "https://github.com/aeharding/voyager/blob/05d74220b142f9409579ca52c72cb36edab7cbd9/LICENSE"},
- "sdk_revision": "fbc80e798ea8831fa597d2f7f6160dbdfe2a8310",
+ "sdk_revision": "1e5a54c280ffe32bf7287641ef0765e963f51a2e",
  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
 }
