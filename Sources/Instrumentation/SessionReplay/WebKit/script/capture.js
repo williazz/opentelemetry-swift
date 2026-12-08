@@ -3,6 +3,7 @@ import { record } from "@rrweb/record";
 const config = __OTEL_SESSION_REPLAY_WEB_CONFIG__;
 const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|cc-number|cc-csc|cc-exp)\b/;
 const IMAGES = "img,picture,video,canvas,svg image,embed,object";
+const SAFE_AREA_SETTLE_MS = [250, 1000, 3000];
 
 function install() {
   const existing = window.__otelSessionReplayWeb;
@@ -113,7 +114,10 @@ function install() {
   }
 
   function emit(event) {
-    if (event.type === 2) setTimeout(() => emitSafeArea(true), 0);
+    if (event.type === 2) {
+      setTimeout(() => emitSafeArea(true), 0);
+      for (const ms of SAFE_AREA_SETTLE_MS) setTimeout(() => emitSafeArea(false), ms);
+    }
     buffer.push(event);
     if (event.type === 2 || buffer.length >= config.maximumBatchEvents) flush();
     else if (flushTimer === null) flushTimer = setTimeout(flush, config.flushMs);
