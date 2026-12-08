@@ -1,0 +1,45 @@
+diff --git a/src/Profitocracy.Mobile/Platforms/iOS/AppDelegate.cs b/src/Profitocracy.Mobile/Platforms/iOS/AppDelegate.cs
+index 8e67d0a..6eb0b46 100644
+--- a/src/Profitocracy.Mobile/Platforms/iOS/AppDelegate.cs
++++ b/src/Profitocracy.Mobile/Platforms/iOS/AppDelegate.cs
+@@ -1,4 +1,5 @@
+-﻿using Foundation;
++﻿using System.Runtime.InteropServices;
++using Foundation;
+ using Profitocracy.Mobile.Work;
+ using UIKit;
+ 
+@@ -9,6 +10,15 @@ public class AppDelegate : MauiUIApplicationDelegate
+ {
+     private NSObject? _didBecomeActiveObserver;
+ 
++    [DllImport("__Internal", EntryPoint = "replay_start")]
++    static extern void ReplayStart();
++
++    public override bool WillFinishLaunching(UIApplication application, NSDictionary? launchOptions)
++    {
++        ReplayStart();
++        return base.WillFinishLaunching(application, launchOptions);
++    }
++
+     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+ 
+     public override bool FinishedLaunching(UIApplication application, NSDictionary launchOptions)
+diff --git a/src/Profitocracy.Mobile/Profitocracy.Mobile.csproj b/src/Profitocracy.Mobile/Profitocracy.Mobile.csproj
+index 025afa1..bfba656 100644
+--- a/src/Profitocracy.Mobile/Profitocracy.Mobile.csproj
++++ b/src/Profitocracy.Mobile/Profitocracy.Mobile.csproj
+@@ -78,6 +78,13 @@
+         <AdditionalFiles Include="**/*.resx" />
+     </ItemGroup>
+ 
++    <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
++      <NativeReference Include="../../replay-shim/ReplayShim.xcframework">
++        <Kind>Framework</Kind>
++        <SmartLink>False</SmartLink>
++      </NativeReference>
++    </ItemGroup>
++
+     <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+       <PackageReference Include="Xamarin.AndroidX.Work.Runtime">
+         <Version>2.10.3</Version>

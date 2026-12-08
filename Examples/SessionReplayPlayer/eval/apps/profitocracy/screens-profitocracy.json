@@ -1,0 +1,297 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of Profitocracy at pin.json's commit (src/Profitocracy.Mobile/Resources/Strings/AppResources.resx), read from the screen on an iPhone 18 Pro Max with iOS 27.0. The tab bar labels (Home, Activity, Insights, Settings) show on most screens and are not anchors; nor are amounts, dates and day counts, which depend on the run's date. Every run starts on a fresh install, so the tour creates its own profile ('Home budget', 2,500 USD), a 'Groceries' category with a 400 limit and a 64.20 'Weekly shop' expense. The Budget split row opens a UIAlertController over Settings; its frames are labelled settings. The last three steps switch the app to the dark theme. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "setup": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Profile name",
+     2
+    ],
+    [
+     "Initial balance",
+     2
+    ],
+    [
+     "Save profile",
+     2
+    ]
+   ]
+  },
+  "home": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Left this month",
+     2
+    ],
+    [
+     "Budget split",
+     2
+    ],
+    [
+     "spend today is spread",
+     2
+    ],
+    [
+     "if you stop here",
+     2
+    ],
+    [
+     "of income",
+     1
+    ],
+    [
+     "Edit limits",
+     1
+    ],
+    [
+     "Recent",
+     1
+    ],
+    [
+     "See all",
+     1
+    ],
+    [
+     "Tomorrow",
+     1
+    ],
+    [
+     "Create a category",
+     1
+    ]
+   ]
+  },
+  "categories": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Monthly limits for",
+     2
+    ],
+    [
+     "Tap one to change it",
+     2
+    ],
+    [
+     "Add a category",
+     2
+    ],
+    [
+     "Limits add up to",
+     2
+    ],
+    [
+     "spent this month",
+     1
+    ]
+   ]
+  },
+  "category": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_ControlsModalWrapper"
+   ],
+   "anchors": [
+    [
+     "Category name",
+     2
+    ],
+    [
+     "Specify planned amount",
+     2
+    ],
+    [
+     "Planned amount",
+     1
+    ],
+    [
+     "Save category",
+     2
+    ]
+   ]
+  },
+  "transaction": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_ControlsModalWrapper"
+   ],
+   "anchors": [
+    [
+     "New transaction",
+     2
+    ],
+    [
+     "No category",
+     2
+    ],
+    [
+     "Expense",
+     1
+    ],
+    [
+     "Cancel",
+     1
+    ],
+    [
+     "Add a note",
+     1
+    ],
+    [
+     "repeat",
+     1
+    ]
+   ]
+  },
+  "activity": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "So far:",
+     2
+    ],
+    [
+     "put aside",
+     2
+    ],
+    [
+     "everything since",
+     2
+    ],
+    [
+     "Spent",
+     1
+    ],
+    [
+     "Saved",
+     1
+    ]
+   ]
+  },
+  "insights": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Kept so far",
+     2
+    ],
+    [
+     "Where it went",
+     2
+    ],
+    [
+     "by spending type",
+     2
+    ],
+    [
+     "Day by day",
+     2
+    ],
+    [
+     "spent and saved",
+     2
+    ],
+    [
+     "Against your limits",
+     2
+    ],
+    [
+     "Custom",
+     1
+    ]
+   ]
+  },
+  "settings": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer",
+    "UIAlertController"
+   ],
+   "anchors": [
+    [
+     "Each profile keeps its own",
+     2
+    ],
+    [
+     "New profile",
+     2
+    ],
+    [
+     "Categories & limits",
+     2
+    ],
+    [
+     "Authentication",
+     2
+    ],
+    [
+     "Import/Export",
+     2
+    ],
+    [
+     "Notifications",
+     1
+    ],
+    [
+     "In use",
+     1
+    ],
+    [
+     "Profitocracy splits every income",
+     1
+    ]
+   ]
+  },
+  "theme": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [
+    "Microsoft_Maui_Controls_Platform_Compatibility_ShellFlyoutRenderer"
+   ],
+   "anchors": [
+    [
+     "Theme",
+     2
+    ],
+    [
+     "Light",
+     1
+    ],
+    [
+     "Dark",
+     1
+    ],
+    [
+     "System",
+     1
+    ]
+   ]
+  }
+ }
+}

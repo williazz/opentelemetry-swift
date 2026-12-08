@@ -1,0 +1,16 @@
+{
+ "repo": "https://github.com/KrawMire/profitocracy",
+ "commit": "3bfb5595eaee0c95e0e0e5114b4c39be41d43991",
+ "tag": "v2.0.0",
+ "architecture": "dotnet-maui",
+ "app_store_url": "https://apps.apple.com/us/app/profitocracy/id6503658740",
+ "app_store_version": "v2.0.0",
+ "license": {
+  "spdx": "GPL-3.0-only",
+  "url": "https://github.com/KrawMire/profitocracy/blob/3bfb5595eaee0c95e0e0e5114b4c39be41d43991/LICENSE"
+ },
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021",
+ "dotnet_sdk": "10.0.404",
+ "dotnet_workload_set": "10.0.404"
+}
