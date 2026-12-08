@@ -153,6 +153,32 @@
     }
 
     @MainActor
+    func testIconFontGlyphsAreSentAsAnImageOfTheGlyph() throws {
+      let window = window()
+      let chevron = FabricParagraphView(frame: CGRect(x: 300, y: 100, width: 20, height: 24))
+      chevron.attributedText = NSAttributedString(string: "\u{F105}", attributes: [
+        .font: UIFont.systemFont(ofSize: 20), .foregroundColor: UIColor(red: 0, green: 0, blue: 1, alpha: 1),
+      ])
+      let label = FabricParagraphView(frame: CGRect(x: 16, y: 100, width: 200, height: 24))
+      label.attributedText = NSAttributedString(string: "Language \u{F105}", attributes: [.font: UIFont.systemFont(ofSize: 17)])
+      window.addSubview(chevron)
+      window.addSubview(label)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content)),
+                                      touches: { _ in }, clicks: { _ in })
+
+      var capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+      let resources = try XCTUnwrap(capture.finish?(&capture.wireframes))
+      let icon = try XCTUnwrap(capture.wireframes.map(\.wireframe).first { $0.kind == .image })
+
+      XCTAssertEqual(icon.label, "icon")
+      XCTAssertNil(icon.text)
+      XCTAssertEqual(icon.frame.x, 300, accuracy: 1)
+      XCTAssertEqual(resources.count, 1)
+      XCTAssertNotNil(UIImage(data: try XCTUnwrap(resources.first).data))
+      XCTAssertEqual(capture.wireframes.compactMap(\.wireframe.text?.value), ["Language \u{F105}"])
+    }
+
+    @MainActor
     func testABackgroundSublayerBehindItsSiblingsIsPaintedFirst() throws {
       let window = window()
       let card = UIView(frame: CGRect(x: 0, y: 100, width: 390, height: 100))
