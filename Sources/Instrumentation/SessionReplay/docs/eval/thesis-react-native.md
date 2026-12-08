@@ -158,3 +158,49 @@ in the low mode and 2 in the high, after3 4 and 6, so the median difference is m
 imbalance. Within each mode after3 costs about +0.3 to +0.35 pp (2.82 → 3.16 low, 3.60 → about
 3.95 high), all of it on text screens (license, currency, about). That matches the second batch
 and the offline re-score. This is a post-hoc reading and changes no verdict.
+
+## Third amendment: the fourth batch, before any of its runs
+
+The third batch's verdict stands. The Captain ruled that BlueWallet is rerun under a design that
+takes its two modes out of the comparison. The Ignite and Wikipedia results of the third batch
+carry over unchanged, and neither app is rerun. This design was chosen before any fourth-batch
+run.
+
+Fourth batch, BlueWallet only, using the same builds as the third: **before3** cc8dd97b (SDK
+7a126093) and **after3** fbda3447 (SDK 87253c51), 20 runs per arm, seed 49930, prefix `rne`.
+Scoring is `score_run.py` plus `motion_score.py` with viewer 38f92a96, as in the third batch.
+
+**Mode handling: the add-wallet steps are dropped.** Frames in the steps `open add wallet`, `type
+wallet name` and `close add wallet` are left out of the pixel comparison. These steps decide the
+mode, and both arms score alike on them. Every other step is kept.
+
+**Exclusions.** A run is excluded from both arms if its recording never leaves the launch screen.
+That means no frame in `eval/frames.csv` has a `video_label` other than `wallets` or `unknown`.
+The count of excluded runs is reported per arm.
+
+**Statistic.**
+
+- For each run, a step's frames are the `motion-v1fit.csv` rows whose `app_ms` falls in
+  [step start, next step start).
+- For each run and each screen label of the kept steps, the run's screen pixel diff is the mean
+  `pixel_diff` over those frames. The screen labels are `wallets`, `settings`, `currency`,
+  `language`, `network`, `about` and `license`.
+- For each arm and screen, take the median over runs. The effect is the median over screens of
+  (after3 − before3), in pp.
+- The CI is a 95 % percentile bootstrap that resamples runs with replacement within each arm,
+  with seed 49701 and 10,000 resamples, recomputing the whole statistic each time.
+
+Adopt after3, together with the third batch's passing Ignite and Wikipedia results, if:
+
+1. On BlueWallet, the text recall and screen agreement effects keep a CI lower bound above 0, as
+   in the third batch's rules 1 and 2.
+2. On BlueWallet, the per-screen pixel diff effect's CI upper bound is at most +1.0 pp.
+3. On BlueWallet, the main-thread share effect's CI upper bound is at most +0.5 pp.
+
+**Non-gating evidence.** Joplin (Expo 54, RN 0.81) and Pixy (Expo 57, RN 0.86), both from
+REVL-49673's app set, run 3 times per arm on before3 and after3 SDKs. Each arm reports its median
+text recall and screen agreement. They decide nothing.
+
+Expected answer: text recall and screen agreement as in the third batch. The per-screen pixel
+effect is about +0.3 pp, carried by `license`, `currency` and `about`, with a CI upper bound under
++1.0. On Joplin and Pixy, text recall goes from about 0 to above 0.8.
