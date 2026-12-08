@@ -3,15 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import AuthenticationServices
+import SafariServices
 import SessionReplay
 import SwiftUI
 import UIKit
 import WebKit
 
 /// Screens that exercise what session replay can and cannot see: images, a web view, animation,
-/// a sheet, the keyboard, SwiftUI drawing, and login forms that exercise masking. Each is
-/// reachable in one tap from the lab's list.
-final class ReplayLabViewController: UITableViewController {
+/// a sheet, the keyboard, SwiftUI drawing, login forms that exercise masking, and the system's own
+/// browsers. Each is reachable in one tap from the lab's list.
+final class ReplayLabViewController: UITableViewController, ASWebAuthenticationPresentationContextProviding {
   private enum Row: String, CaseIterable {
     case images = "Images"
     case webView = "Web View"
@@ -21,7 +23,11 @@ final class ReplayLabViewController: UITableViewController {
     case swiftUI = "SwiftUI Shapes"
     case loginUIKit = "Login (UIKit)"
     case loginSwiftUI = "Login (SwiftUI)"
+    case safari = "Safari View"
+    case webSignIn = "Web Sign-in"
   }
+
+  private var signIn: ASWebAuthenticationSession?
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -62,7 +68,19 @@ final class ReplayLabViewController: UITableViewController {
       sheet.modalPresentationStyle = .pageSheet
       sheet.sheetPresentationController?.detents = [.medium(), .large()]
       present(sheet, animated: true)
+    case .safari:
+      present(SFSafariViewController(url: URL(string: "https://example.com/")!), animated: true)
+    case .webSignIn:
+      let session = ASWebAuthenticationSession(url: URL(string: "https://example.com/?sign-in")!,
+                                               callbackURLScheme: "hackernewsdemo") { [weak self] _, _ in self?.signIn = nil }
+      session.presentationContextProvider = self
+      signIn = session
+      session.start()
     }
+  }
+
+  nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    MainActor.assumeIsolated { view.window ?? ASPresentationAnchor() }
   }
 }
 
