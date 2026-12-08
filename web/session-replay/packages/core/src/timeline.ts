@@ -119,6 +119,8 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
     frames.push({ timeMs: record.timeMs, kind: record.kind, sequence: record.sequence, ...state });
   }
   frames.sort((a, b) => a.timeMs - b.timeMs);
+  const firstSeenMs = new Map<number, number>();
+  for (const f of frames) for (const wf of f.wireframes) if (!firstSeenMs.has(wf.id)) firstSeenMs.set(wf.id, f.timeMs);
   touches.push(...clickTouches(clicks, frames, touches));
   touches.sort((a, b) => a.timeMs - b.timeMs);
   animations.sort((a, b) => a.b - b.b);
@@ -126,7 +128,7 @@ export function buildTimeline(records: Iterable<ReplayRecord>, sessionId?: strin
   const startMs = frames.length ? frames[0]!.timeMs : 0;
   const lastTouch = touches.length ? touches[touches.length - 1]!.timeMs : -Infinity;
   const endMs = frames.length ? Math.max(frames[frames.length - 1]!.timeMs, lastTouch) : 0;
-  return { sessionId: id, startMs, endMs, frames, touches, resources, gaps, animations, scrollOffsets };
+  return { sessionId: id, startMs, endMs, frames, touches, resources, gaps, animations, scrollOffsets, firstSeenMs };
 }
 
 const CLICK_MATCH_MS = 150;

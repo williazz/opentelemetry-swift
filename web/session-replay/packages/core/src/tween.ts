@@ -135,7 +135,21 @@ function sameViewport(a: Viewport, b: Viewport): boolean {
 export function playbackStateAt(timeline: Timeline, timeMs: number, options: TweenOptions = {}): PlaybackState | null {
   const state = tweenedStateAt(timeline, timeMs, options);
   if (!state) return null;
-  return (options.animators ?? DEFAULT_ANIMATORS).reduce((s, animate) => animate(s, timeline), state);
+  return withoutPendingPlaceholders((options.animators ?? DEFAULT_ANIMATORS).reduce((s, animate) => animate(s, timeline), state), timeline);
+}
+
+/**
+ * How long a newly shown `drawn` placeholder stays hidden. The SDK sends one for text it has not read yet,
+ * and its read of a new page spans several walks, so its first bars are usually replaced by the text soon after.
+ */
+export const PENDING_PLACEHOLDER_MS = 1500;
+
+function withoutPendingPlaceholders(state: PlaybackState, timeline: Timeline): PlaybackState {
+  const firstSeen = timeline.firstSeenMs;
+  if (!firstSeen) return state;
+  const pending = (wf: Wireframe) =>
+    wf.lb === "drawn" && wf.t !== undefined && wf.t.v === undefined && state.timeMs - (firstSeen.get(wf.id) ?? -Infinity) < PENDING_PLACEHOLDER_MS;
+  return state.wireframes.some(pending) ? { ...state, wireframes: state.wireframes.filter((wf) => !pending(wf)) } : state;
 }
 
 const DEFAULT_ANIMATORS: readonly Animator[] = [declaredAnimator];

@@ -166,6 +166,8 @@ export interface Timeline {
   resources: Map<string, ReplayResource>;
   /** Sequence gaps, each the last sequence seen and the next one, meaning lost records. */
   gaps: [after: number, before: number][];
+  /** When each wireframe id first appears, in epoch milliseconds. */
+  firstSeenMs?: Map<number, number>;
 }
 
 export interface SessionSummary {

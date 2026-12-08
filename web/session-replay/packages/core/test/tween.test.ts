@@ -50,6 +50,22 @@ describe("tweenWireframes", () => {
 });
 
 describe("playbackStateAt", () => {
+  it("hides a drawn placeholder for its first moments on screen, and shows it once it has lasted", () => {
+    const drawn = (id: number): Wireframe => ({ id, k: "t", f: [0, 0, 50, 10], lb: "drawn", t: { m: 5, s: 10 } });
+    const hidden = (id: number): Wireframe => ({ id, k: "t", f: [0, 20, 50, 10], lb: "hidden", t: { m: 5, s: 10 } });
+    const records: ReplayRecord[] = [
+      { kind: "snapshot", timeMs: 1000, sessionId: "s", sequence: 0, body: { v: 1, ts: 1000, vp: [100, 100, 1], wf: [hidden(2)] } },
+      { kind: "mutation", timeMs: 2000, sessionId: "s", sequence: 1, body: { v: 1, ts: 2000, add: [[2, drawn(1)]] } },
+      { kind: "mutation", timeMs: 5000, sessionId: "s", sequence: 2, body: { v: 1, ts: 5000, rm: [9] } },
+    ];
+    const ids = (ms: number) => playbackStateAt(buildTimeline(records), ms, { maxTweenMs: 0 })!.wireframes.map((w) => w.id);
+
+    expect(ids(2000)).toEqual([2]);
+    expect(ids(2000 + 1499)).toEqual([2]);
+    expect(ids(2000 + 1500)).toEqual([2, 1]);
+    expect(ids(1000)).toEqual([2]);
+  });
+
   const snap = (timeMs: number, x: number, sequence: number): ReplayRecord => ({
     kind: "snapshot", timeMs, sessionId: "s", sequence, body: { v: 1, ts: timeMs, vp: [100, 100, 1], wf: [box(1, x)] },
   });
