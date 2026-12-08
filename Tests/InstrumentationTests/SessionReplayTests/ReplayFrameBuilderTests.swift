@@ -12,6 +12,14 @@ final class ReplayFrameBuilderTests: XCTestCase {
                              maximumWireframes: maximum).wireframes
   }
 
+  func testAHairlineThinnerThanAPointKeepsOnePoint() {
+    let divider = shape(1, 32, 590.1, 376, 0.33)
+
+    let result = build([CapturedWireframe(divider)])
+
+    XCTAssertEqual(result.map(\.frame), [ReplayRect(x: 32, y: 590, width: 376, height: 1)])
+  }
+
   func testDefaultPrivacyMasksEveryTextKeepingItsLength() {
     let result = build([CapturedWireframe(label(1, "Hello"), textRole: .display),
                         CapturedWireframe(label(2, "typed", 10, 40), textRole: .input)])
