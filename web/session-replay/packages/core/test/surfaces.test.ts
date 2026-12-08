@@ -1,8 +1,9 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
 import { drawWireframe } from "../src/render.js";
+import { buildTimeline } from "../src/timeline.js";
 import { tileUrl, tilesFor, tweenMapCamera, videoTimeAt } from "../src/surfaces.js";
-import type { MapCamera, Wireframe } from "../src/types.js";
+import type { MapCamera, ReplayRecord, Wireframe } from "../src/types.js";
 
 const paris: MapCamera = { c: [48.8584, 2.2945], span: [0.0312, 0.03], ty: "standard" };
 
@@ -61,6 +62,18 @@ describe("video placeholders", () => {
     expect(videoTimeAt({ st: "play", t: 59000, at: 5000, r: 2, d: 60000 }, 9000)).toBe(60000);
     expect(videoTimeAt({ st: "pause", t: 1000, at: 5000, r: 0 }, 9000)).toBe(1000);
     expect(videoTimeAt({ st: "wait" }, 9000)).toBeUndefined();
+  });
+
+  it("anchor a playback time without `at` to the record that set it", () => {
+    const video = (t: number): Wireframe => ({ id: 1, t: "placeholder", f: [0, 0, 10, 10], lb: "video", vd: { st: "play", t, r: 1 } });
+    const records: ReplayRecord[] = [
+      { kind: "snapshot", timeMs: 1000, sessionId: "s", sequence: 0, body: { v: 1, ts: 1000, vp: [100, 200, 3], wf: [video(0)] } },
+      { kind: "mutation", timeMs: 2000, sessionId: "s", sequence: 1, body: { v: 1, ts: 2000, up: [{ id: 2, f: [0, 0, 1, 1] }] } },
+      { kind: "mutation", timeMs: 3000, sessionId: "s", sequence: 2, body: { v: 1, ts: 3000, up: [{ id: 1, vd: { st: "play", t: 2500, r: 1 } }] } },
+    ];
+    const frames = buildTimeline(records).frames;
+    expect(frames.map((f) => f.wireframes[0].vd?.at)).toEqual([1000, 1000, 3000]);
+    expect(videoTimeAt(frames[1].wireframes[0].vd!, 2500)).toBe(1500);
   });
 
   it("fill with the surface's background, black by default", () => {

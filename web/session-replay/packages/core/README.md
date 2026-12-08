@@ -50,7 +50,7 @@ flowchart LR
 - `tilesFor(wireframe)`, `drawMap(ctx, wireframe, tiles?)`, `tileUrl(template, { z, x, y })`, `TILE_POINTS`
   - : Draw a map from its recorded camera (`mp`): the Web Mercator tiles covering the wireframe at the camera's zoom, from a `MapTileSource` whose `tile(z, x, y)` returns a loaded image or nothing yet. Without tiles, or until they load, the map is a land-coloured field with a grid that moves with the camera. `tileUrl` fills `{z}`, `{x}` and `{y}` in a template.
 - `drawVideo(ctx, wireframe, background, nowMs, font)`, `videoTimeAt(playback, nowMs)`
-  - : Draw a video surface (`vd`) as its background with a label of its state and playback time, which advances at the recorded rate from the anchor `at`.
+  - : Draw a video surface (`vd`) as its background with a label of its state and playback time, which advances at the recorded rate from the anchor `at`, or from the time of the record that set it when `at` is absent.
 - `tweenMapCamera(a, b, progress)`
   - : Blends two cameras: centre linearly, span geometrically, heading the short way round; `tweenWireframes` uses it.
 - `renderState(ctx, state, options)`, `drawWireframe`, `drawTouches` (from `@otel-session-replay/core/render`)
