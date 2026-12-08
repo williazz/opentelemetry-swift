@@ -1,7 +1,7 @@
 import type { Animator } from "./animation.js";
 import { touchesNear } from "./timeline.js";
 import { playbackStateAt, type PlaybackState } from "./tween.js";
-import type { Timeline, Touch, Wireframe, WireframeText } from "./types.js";
+import type { Timeline, Touch, Wireframe, WireframeGradient, WireframeText } from "./types.js";
 
 /** The subset of `CanvasRenderingContext2D` the renderer draws with, so Node canvases work too. */
 export type Canvas2D = Pick<
@@ -9,6 +9,7 @@ export type Canvas2D = Pick<
   | "save" | "restore" | "scale" | "translate" | "rotate" | "beginPath" | "closePath" | "moveTo" | "lineTo" | "arc" | "arcTo"
   | "rect" | "clip" | "fill" | "stroke" | "fillRect" | "strokeRect" | "clearRect" | "fillText" | "measureText" | "drawImage"
   | "fillStyle" | "strokeStyle" | "lineWidth" | "globalAlpha" | "font" | "textAlign" | "textBaseline"
+  | "createLinearGradient" | "createRadialGradient" | "createConicGradient"
 >;
 
 export interface RenderOptions {
@@ -64,6 +65,42 @@ function roundRect(ctx: Canvas2D, x: number, y: number, w: number, h: number, r:
   ctx.arcTo(x, y + h, x, y, radius);
   ctx.arcTo(x, y, x + w, y, radius);
   ctx.closePath();
+}
+
+/**
+ * Fills the current path with a `CAGradientLayer`-style gradient over the frame: axial between the unit points,
+ * radial as an ellipse centred on the start point reaching the end point, conic about the start point from the
+ * direction of the end point.
+ */
+function fillGradient(ctx: Canvas2D, g: WireframeGradient, x: number, y: number, w: number, h: number): void {
+  if (!g.c.length) return;
+  const [x0, y0, x1, y1] = g.p ?? [0.5, 0, 0.5, 1];
+  const stops = g.c.map((color, i) => [g.l?.[i] ?? (g.c.length > 1 ? i / (g.c.length - 1) : 0), cssColor(color)] as const);
+  const sx = x + x0 * w;
+  const sy = y + y0 * h;
+  const ex = x + x1 * w;
+  const ey = y + y1 * h;
+  const add = (gradient: CanvasGradient) => {
+    for (const [at, color] of stops) gradient.addColorStop(Math.min(1, Math.max(0, at)), color);
+    return gradient;
+  };
+  if (g.ty === "r") {
+    const rx = Math.abs(ex - sx);
+    const ry = Math.abs(ey - sy);
+    const radius = Math.max(rx, ry, 0.5);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale((rx || radius) / radius, (ry || radius) / radius);
+    ctx.fillStyle = add(ctx.createRadialGradient(0, 0, 0, 0, 0, radius));
+    ctx.fill();
+    ctx.restore();
+    return;
+  } else if (g.ty === "c") {
+    ctx.fillStyle = add(ctx.createConicGradient(Math.atan2(ey - sy, ex - sx), sx, sy));
+  } else {
+    ctx.fillStyle = add(ctx.createLinearGradient(sx, sy, ex, ey));
+  }
+  ctx.fill();
 }
 
 function wrap(ctx: Canvas2D, text: string, width: number): string[] {
@@ -253,6 +290,10 @@ function placeholder(ctx: Canvas2D, x: number, y: number, w: number, h: number, 
   }
 }
 
+function opaqueGradient(g: WireframeGradient): boolean {
+  return g.c.length > 0 && g.c.every((color) => color.length === 6);
+}
+
 /** Draws one wireframe in screen points. */
 export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap<string, CanvasImageSource>): void {
   const [x, y, w, h] = wf.f;
@@ -272,10 +313,14 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
   }
   ctx.globalAlpha = opacity;
   if (wf.k === "s") {
-    if (wf.bg) {
+    if (wf.bg && !(wf.gr && opaqueGradient(wf.gr))) {
       ctx.fillStyle = cssColor(wf.bg);
       roundRect(ctx, x, y, w, h, wf.cr);
       ctx.fill();
+    }
+    if (wf.gr) {
+      roundRect(ctx, x, y, w, h, wf.cr);
+      fillGradient(ctx, wf.gr, x, y, w, h);
     }
     if (wf.bw && wf.bc) {
       ctx.strokeStyle = cssColor(wf.bc);
