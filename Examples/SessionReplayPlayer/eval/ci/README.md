@@ -1,0 +1,151 @@
+# Unattended replay eval
+
+**\`eval/ci/run_eval.py\`** builds every app under \`eval/apps/\` against one SDK ref and tours each app
+n times on Revyl. It scores the runs with the eval's own scorers, compares each app's medians with
+\`baseline.json\`, and writes a ranked table of regressions and improvements.
+
+```mermaid
+flowchart LR
+  R[--sdk-ref]:::y --> B["apply.sh + revyl build<br/>per app, in parallel"]:::b
+  B --> T["drive/batch.py n runs<br/>SESSION_REPLAY_TRACE=on"]:::b
+  T --> S["score_run.py · motion_score.py v1<br/>trace_holes.py"]:::p
+  S --> Y["live-sync.mjs per run<br/>Chromium + WebKit"]:::p
+  Y --> C["medians vs baseline.json"]:::p
+  C --> O[report.md · results.json]:::y
+  classDef y fill:#fff2cc,stroke:#000,color:#b45f06
+  classDef b fill:#cfe2f3,stroke:#000,color:#b45f06
+  classDef p fill:#f4cccc,stroke:#000,color:#b45f06
+```
+
+## Syntax
+
+```bash
+cd Examples/SessionReplayPlayer
+python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a,b] [--n 3]
+    [--baseline eval/ci/baseline.json] [--write-baseline <file>] [--sessions 6] [--builds 8]
+    [--score-workers N] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression]
+```
+
+### Parameters
+
+- \`--sdk-ref\`
+  - : A branch, tag or 40-hex commit on williazz/opentelemetry-swift. Every app's \`apply.sh\` pins its
+    Swift package to the resolved commit. The commit must carry the scheduler trace
+    (\`SESSION_REPLAY_TRACE\`, as on \`dev/session-replay-eval-trace\`), or walk gaps come out empty.
+- \`--out\`
+  - : The run directory. \`state.json\` there records finished builds and tours, so rerunning the same
+    command resumes instead of rebuilding.
+- \`--apps\` Optional
+  - : \`all\` (default) means every \`eval/apps/<app>/\` with \`apply.sh\`, \`revyl.yaml\`,
+    \`scenario-<app>.json\` and \`screens-<app>.json\`.
+- \`--n\` Optional
+  - : Runs per app (3).
+- \`--sessions\`, \`--builds\`, \`--score-workers\` Optional
+  - : Revyl simulator sessions at once (6, which is 3 per app), cloud builds at once (8), and runs
+    scored at once (half the CPUs). Each run's scoring takes about 12 CPU-minutes and about 1 GB of
+    cache, which is deleted afterwards.
+- \`--write-baseline\` Optional
+  - : Also writes this run's medians as a baseline file.
+- \`--fail-on-regression\` Optional
+  - : Exits 3 if any regression is found.
+
+### Return value
+
+The script writes to \`<out>\`:
+- \`report.md\`: regressions and improvements ranked by severity, time-sync bar failures, a per-app
+  table and failed apps.
+- \`results.json\`: the same data, with per-run values.
+- \`runs/<app>/<run>/\`: each run, in the layout \`score_run.py\` reads.
+
+It exits 0 when every app scored, 2 when any app failed to build, tour or score, and 3 for
+\`--fail-on-regression\`.
+
+## Prerequisites
+
+- A Linux x86_64 machine with Python 3.12, Node 24 and pnpm. It also needs \`tesseract\`,
+  \`ffmpeg\`, \`cloudflared\`, \`git\` and \`curl\`, plus Playwright's Chromium and WebKit:
+  \`npx playwright install --with-deps chromium webkit\` in \`Examples/SessionReplayPlayer\`.
+- \`pip install -r eval/requirements.txt\` and \`npm ci\` in \`Examples/SessionReplayPlayer\`.
+- The V1 viewer built from \`dev/session-replay-viewer\` (\`pnpm install && pnpm -r --filter
+  './packages/core' run build\` in \`web/session-replay\`). The viewer bin needs \`@napi-rs/canvas\`
+  in its \`node_modules\`, so symlink the player's.
+- The \`revyl\` CLI authenticated with \`REVYL_API_KEY\`. The script finds or creates each Revyl app
+  \`otel-replay-<app>\`, and builds land on the Revyl branch \`replay-eval-ci\`.
+- Outbound HTTPS to trycloudflare.com: the apps export to a local \`otlp_receiver.py\` through a
+  quick tunnel.
+
+## Description
+
+### Metrics
+
+For each app, every metric is the median over its runs, with the run range [min, max]:
+
+- **Pixel diff, motion and still** (\`motion-v1.json\`): the primary metric. The share of pixels
+  pixelmatch counts as different between the recording and the V1 viewer's frame; lower is better.
+- **Text recall** (\`summary.json\` \`per_screen.all.text_recall.p50\`) and **screen agreement**
+  (\`per_screen.all.screen_agreement.rate\`). Read them beside pixel diff, because pixel diff
+  rewards blank replays on white screens.
+- **Walk gaps** (\`trace_holes.json\`): \`sdk_holes\` counts SDK gaps of 1 s or more, and
+  \`sdk_gap_ms_max\` is the longest SDK gap.
+- **Time sync** (\`live-sync.mjs --kind h2h --decode match\`): each run is played as the h2h page's C0
+  cell, in Chromium and in WebKit. A run's value is the worse of the two browsers.
+
+### Event offset on real apps
+
+On the sync fixture, event offset measures only the player: the bar there is p95 ≤ 100 ms
+(\`eval/README.md\`). On a real app, a replay record's change is matched to the nearest change in
+the recording. The offset then also includes the SDK's capture latency: the time from a change on
+screen to the walk that records it.
+
+The SDK walks within a frame or two of a touch or layer change. When nothing signals, its idle
+backoff stretches walks to the 0.8 s \`maximumInterval\`. A change that lands just after an idle walk
+therefore reaches replay up to about 0.8 s later, plus one capture-queue turn and a frame. So the
+bars for real apps are:
+
+| Metric | Bar | Why |
+| --- | --- | --- |
+| event offset p50 | ≤ 250 ms | A typical change should appear within a quarter second, which is under a viewer's reaction time. |
+| event offset p95 | ≤ 1000 ms | The 0.8 s \`maximumInterval\`, one capture-queue turn and a frame. Anything later is a capture hole or a stale record, not scheduling. |
+| drift p95 | ≤ 33.4 ms | Unchanged: the player's own clock. |
+| recovery max | ≤ 250 ms | Unchanged. |
+
+On the 2026-12-08 baseline, VLC, BlueWallet and Organic Maps pass p95; Firefox (911 ms) passes only
+narrowly; and Pocket Casts (1279 ms) and Swiftfin (1177 ms) fail. Every app's p50 is 68–473 ms.
+Apps whose replay never changes (a whole-screen placeholder) have no events to match and report no
+value.
+
+### Comparison
+
+A metric is a **regression** when its median gets worse by more than its threshold *and* lands
+outside the baseline's run range. It is an **improvement** in the opposite direction under the same
+two conditions. At n = 3 the run range is the only noise estimate available. Severity is the change
+divided by the threshold, and the table is ranked by it.
+
+| Metric | Threshold |
+| --- | --- |
+| pixel diff motion, still | 0.01 (1 pp) |
+| text recall, screen agreement | 0.05 |
+| SDK holes | any new hole |
+| max SDK gap | 200 ms |
+| drift p95 | 10 ms |
+| event offset p50 / p95 | 100 / 250 ms |
+| recovery max | 100 ms |
+
+## Examples
+
+Nightly, against the replay branch:
+
+```bash
+python3 eval/ci/run_eval.py --sdk-ref dev/session-replay --out ~/eval/$(date +%F) --fail-on-regression
+```
+
+Write a new baseline after an accepted change:
+
+```bash
+python3 eval/ci/run_eval.py --sdk-ref <sha> --out ~/eval/base --write-baseline eval/ci/baseline.json
+```
+
+## See also
+
+- [\`eval/README.md\`](../README.md): what each scorer measures.
+- [\`eval/apps/\`](../apps/): one directory per app, each with its pin, patch, build profile and tour.

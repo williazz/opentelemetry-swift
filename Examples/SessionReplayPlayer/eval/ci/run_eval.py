@@ -1,0 +1,482 @@
+#!/usr/bin/env python3
+"""Unattended session replay eval: build every app in the set against one SDK ref, tour each n times on
+Revyl, score the runs, and compare them with a stored baseline.
+
+    eval/ci/run_eval.py --sdk-ref dev/session-replay --out ~/eval-runs/2026-12-08 \
+        [--apps all|wikipedia,vlc] [--n 3] [--baseline eval/ci/baseline.json] [--write-baseline FILE]
+        [--sessions 6] [--score-workers 3] [--fail-on-regression]
+
+Each phase records what it finished in <out>/state.json, so rerunning the same command resumes.
+See eval/ci/README.md for prerequisites, metrics and the comparison rule.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import csv
+import json
+import os
+import random
+import re
+import shutil
+import socket
+import statistics
+import subprocess
+import sys
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any, Callable
+
+CI_DIR: Path = Path(__file__).resolve().parent
+EVAL_DIR: Path = CI_DIR.parent
+PLAYER_DIR: Path = EVAL_DIR.parent
+APPS_DIR: Path = EVAL_DIR / "apps"
+FORK_URL: str = "https://github.com/williazz/opentelemetry-swift"
+PROJECT_ID: str = "00000000-0000-4000-8000-000000000001"
+BUILD_BRANCH: str = "replay-eval-ci"
+
+# metric: (direction, threshold). direction -1 = lower is better, +1 = higher is better. A change
+# counts only when the median moves by more than the threshold in the worse (or better) direction
+# AND leaves the baseline's run range [min, max]: with n = 3 the range is the noise we have.
+METRICS: dict[str, tuple[int, float]] = {
+    "pixel_diff_motion": (-1, 0.01),
+    "pixel_diff_still": (-1, 0.01),
+    "text_recall": (+1, 0.05),
+    "screen_agreement": (+1, 0.05),
+    "sdk_holes": (-1, 0.5),
+    "sdk_gap_ms_max": (-1, 200.0),
+    "drift_p95_ms": (-1, 10.0),
+    "event_offset_p50_ms": (-1, 100.0),
+    "event_offset_p95_ms": (-1, 250.0),
+    "recovery_max_ms": (-1, 100.0),
+}
+
+# Time-sync bars. Drift and recovery are the player's own (eval/README.md). The event-offset bar for
+# real apps includes SDK capture latency: README "Event offset on real apps".
+BARS: dict[str, float] = {"drift_p95_ms": 33.4, "recovery_max_ms": 250.0, "event_offset_p50_ms": 250.0,
+                          "event_offset_p95_ms": 1000.0}
+
+LOCK = threading.Lock()
+
+
+def log(message: str) -> None:
+    with LOCK:
+        print(time.strftime("%H:%M:%S"), message, flush=True)
+
+
+def run(cmd: list[str], *, cwd: Path | None = None, timeout: float = 3600, env: dict[str, str] | None = None,
+        check: bool = True) -> subprocess.CompletedProcess[str]:
+    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                          env={**os.environ, "OTEL_METRICS_EXPORTER": "none", **(env or {})})
+    if check and proc.returncode != 0:
+        raise RuntimeError(f"{' '.join(cmd[:4])} exited {proc.returncode}: {(proc.stderr or proc.stdout).strip()[-800:]}")
+    return proc
+
+
+class State:
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.data: dict[str, Any] = json.loads(path.read_text()) if path.exists() else {}
+
+    def get(self, *keys: str) -> Any:
+        node: Any = self.data
+        for key in keys:
+            node = node.get(key) if isinstance(node, dict) else None
+        return node
+
+    def set(self, value: Any, *keys: str) -> None:
+        with LOCK:
+            node = self.data
+            for key in keys[:-1]:
+                node = node.setdefault(key, {})
+            node[keys[-1]] = value
+            self.path.write_text(json.dumps(self.data, indent=1))
+
+
+def resolve_sdk(ref: str) -> str:
+    if re.fullmatch(r"[0-9a-f]{40}", ref):
+        return ref
+    out = run(["git", "ls-remote", FORK_URL, ref, f"refs/heads/{ref}"]).stdout.split()
+    if not out:
+        raise SystemExit(f"--sdk-ref {ref} not found on {FORK_URL}")
+    return out[0]
+
+
+def discover_apps(selection: str) -> list[str]:
+    ready = sorted(d.name for d in APPS_DIR.iterdir()
+                   if all((d / f).exists() for f in ("apply.sh", "revyl.yaml", f"scenario-{d.name}.json", f"screens-{d.name}.json")))
+    if selection == "all":
+        return ready
+    chosen = [a.strip() for a in selection.split(",") if a.strip()]
+    missing = [a for a in chosen if a not in ready]
+    if missing:
+        raise SystemExit(f"not runnable (need apply.sh, revyl.yaml, scenario and screens): {missing}")
+    return chosen
+
+
+def revyl_json(*args: str, timeout: float = 600) -> Any:
+    return json.loads(run(["revyl", *args, "--json"], timeout=timeout).stdout)
+
+
+def find_key(node: Any, key: str) -> Any:
+    if isinstance(node, dict):
+        if node.get(key):
+            return node[key]
+        node = list(node.values())
+    if isinstance(node, list):
+        for child in node:
+            found = find_key(child, key)
+            if found:
+                return found
+    return None
+
+
+def revyl_app_id(slug: str) -> str:
+    name = f"otel-replay-{slug}"
+    listing = revyl_json("app", "list", "--platform", "ios", "--search", name)
+    apps = listing if isinstance(listing, list) else listing.get("apps") or []
+    for app in apps:
+        if app.get("name") == name:
+            return app["id"]
+    return find_key(revyl_json("app", "create", "--name", name, "--platform", "ios"), "id")
+
+
+def write_revyl_config(slug: str, checkout: Path, app_id: str) -> None:
+    text = (APPS_DIR / slug / "revyl.yaml").read_text()
+    text = re.sub(r"(app_id:\s*)<[^>]+>", rf"\g<1>{app_id}", text)
+    text = re.sub(r"(id:\s*)<revyl-project-id>", rf"\g<1>{PROJECT_ID}", text)
+    if not re.search(r"^project:", text, re.M):
+        text = f"project:\n  id: {PROJECT_ID}\n" + text
+    (checkout / ".revyl").mkdir(exist_ok=True)
+    (checkout / ".revyl" / "config.yaml").write_text(text)
+
+
+def build_app(slug: str, sdk: str, work: Path, state: State) -> str:
+    if state.get("builds", slug):
+        return state.get("builds", slug)
+    checkout = work / "apps" / slug
+    run(["bash", str(APPS_DIR / slug / "apply.sh"), str(checkout), sdk], timeout=3600)
+    write_revyl_config(slug, checkout, revyl_app_id(slug))
+    last: Exception | None = None
+    for attempt in range(2):
+        try:
+            result = json.loads(run(["revyl", "-C", str(checkout), "build", "--build-profile", "replay", "--platform", "ios",
+                                     "--branch", BUILD_BRANCH, "--json"], timeout=5400).stdout)
+            build_id = find_key(result, "build_version_id") or find_key(result, "version_id")
+            if not build_id:
+                raise RuntimeError(f"no build_version_id in revyl build output: {json.dumps(result)[:400]}")
+            state.set(build_id, "builds", slug)
+            log(f"built {slug}: {build_id}")
+            return build_id
+        except Exception as error:
+            last = error
+            log(f"build {slug} attempt {attempt + 1} failed: {error}")
+    raise RuntimeError(f"build {slug} failed twice: {last}")
+
+
+class Receiver:
+    """otlp_receiver.py behind a cloudflared quick tunnel."""
+
+    def __init__(self, out: Path) -> None:
+        self.out = out
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        self.port = sock.getsockname()[1]
+        sock.close()
+        self.procs: list[subprocess.Popen[bytes]] = []
+        self.url = ""
+
+    def __enter__(self) -> "Receiver":
+        self.out.mkdir(parents=True, exist_ok=True)
+        env = {**os.environ, "OTEL_METRICS_EXPORTER": "none"}
+        self.procs.append(subprocess.Popen([sys.executable, str(PLAYER_DIR / "otlp_receiver.py"), "--port", str(self.port),
+                                            "--out", str(self.out)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        for attempt in range(8):
+            tunnel_log = self.out / f"cloudflared-{attempt}.log"
+            proc = subprocess.Popen(["cloudflared", "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{self.port}"],
+                                    stdout=subprocess.DEVNULL, stderr=tunnel_log.open("w"))
+            deadline = time.time() + 60
+            while time.time() < deadline and proc.poll() is None:
+                found = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", tunnel_log.read_text())
+                if found:
+                    self.url = found.group(0)
+                    break
+                time.sleep(1)
+            if self.url:
+                self.procs.append(proc)
+                break
+            proc.kill()
+            time.sleep(20 * (attempt + 1))
+        if not self.url:
+            raise RuntimeError("no cloudflared quick tunnel after 8 attempts")
+        deadline = time.time() + 120
+        while time.time() < deadline:
+            probe = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-X", "POST",
+                                    "-H", "Content-Type: application/json", "-d", "{}", f"{self.url}/r/ci-probe/v1/logs"],
+                                   capture_output=True, text=True)
+            if probe.stdout.strip().startswith("2"):
+                break
+            time.sleep(3)
+        log(f"receiver on :{self.port} via {self.url}")
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        for proc in self.procs:
+            proc.terminate()
+
+
+def tour_app(slug: str, build_id: str, n: int, receiver: Receiver, runs_root: Path, stamp: str, state: State) -> list[str]:
+    if state.get("runs", slug):
+        return state.get("runs", slug)
+    out = runs_root / slug
+    prefix = f"{slug[:3]}{stamp}"
+    seed = random.SystemRandom().randrange(1, 1 << 30)
+    cmd = [sys.executable, str(PLAYER_DIR / "drive" / "batch.py"), "--endpoint", receiver.url, "--out", str(out),
+           "--scenario", str(APPS_DIR / slug / f"scenario-{slug}.json"),
+           "--define", f"m={build_id},replay,SESSION_REPLAY_TRACE=on", "--cell", f"m={n}", "--seed", str(seed),
+           "--workers", str(min(n, 3)), "--prefix", prefix]
+    if (out / "schedule.json").exists():
+        cmd.append("--resume")
+    run(cmd, timeout=7200, check=False)
+    ok = [json.loads(line)["run_id"] for line in (out / "batch.jsonl").read_text().splitlines() if json.loads(line)["exit"] == 0]
+    for run_id in ok:
+        for name in ("logs.jsonl", "requests.jsonl"):
+            source = receiver.out / run_id / name
+            if source.exists():
+                shutil.copy(source, out / run_id / name)
+    runs = sorted(r for r in ok if (out / r / "logs.jsonl").stat().st_size > 0 and (out / r / "recording.mp4").exists())
+    state.set({"seed": seed, "prefix": prefix}, "tours", slug)
+    state.set(runs, "runs", slug)
+    log(f"toured {slug}: {len(runs)}/{n} usable runs ({', '.join(runs)})")
+    return runs
+
+
+def score_run(slug: str, run_dir: Path, v1_bin: Path) -> None:
+    if (run_dir / "eval" / "trace_holes.json").exists() and (run_dir / "eval" / "motion-v1.json").exists():
+        return
+    screens = str(APPS_DIR / slug / f"screens-{slug}.json")
+    env = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+    run([sys.executable, str(EVAL_DIR / "score_run.py"), str(run_dir), "--screens", screens], timeout=5400, env=env)
+    run([sys.executable, str(EVAL_DIR / "motion_score.py"), str(run_dir), "--viewer", "step", "--viewer", "v1",
+         "--v1-bin", str(v1_bin), "--screens", screens], timeout=5400, env=env)
+    holes = run([sys.executable, str(EVAL_DIR / "trace_holes.py"), str(run_dir)]).stdout.strip().splitlines()[-1]
+    (run_dir / "eval" / "trace_holes.json").write_text(holes + "\n")
+    for cache in (run_dir / "eval" / "cache").glob("motion-*"):
+        shutil.rmtree(cache, ignore_errors=True)
+    log(f"scored {run_dir.name}")
+
+
+def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path) -> dict[tuple[str, str, str], dict[str, Any]]:
+    """Time sync on live playback: one h2h entry per run (that run as the C0 cell), in Chromium and WebKit."""
+    rows, specs = [], []
+    for slug, run_id, run_dir in entries:
+        others = sorted(p.name for p in run_dir.parent.iterdir() if p.is_dir() and p.name != run_id and (p / "eval" / "motion-v1.json").exists())
+        name = f"{slug}~{run_id}"
+        rows += [{"app": name, "arm": "c0", "status": "ok", "run_id": run_id, "step_pixel_diff_motion": 0, "v1_pixel_diff_motion": ""},
+                 {"app": name, "arm": "c1", "status": "ok", "run_id": (others or [run_id])[0], "step_pixel_diff_motion": "", "v1_pixel_diff_motion": 0}]
+        specs += ["--app", f"{name}={run_dir.parent}"]
+    site.mkdir(parents=True, exist_ok=True)
+    with (site / "runs.csv").open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    run([sys.executable, str(PLAYER_DIR / "demo" / "build_h2h.py"), "--runs-csv", str(site / "runs.csv"), *specs,
+         "--out", str(site), "--v1-dist", str(v1_dist)])
+    link = site / "replay-player.js"
+    if not link.exists():
+        link.symlink_to(PLAYER_DIR / "replay-player.js")
+    results: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for slug, run_id, run_dir in entries:
+        for browser in ("chromium", "webkit"):
+            out = run_dir / "eval" / f"sync-{browser}.json"
+            if not out.exists():
+                run(["node", "e2e/live-sync.mjs", "--root", str(site), "--page", f"h2h.html?app={slug}~{run_id}", "--kind", "h2h",
+                     "--browser", browser, "--decode", "match", "--out", str(out)], cwd=PLAYER_DIR, timeout=1200)
+            results[(slug, run_id, browser)] = json.loads(out.read_text())
+    return results
+
+
+def run_metrics(run_dir: Path, sync: dict[str, dict[str, Any]]) -> dict[str, float | None]:
+    summary = json.loads((run_dir / "eval" / "summary.json").read_text())
+    motion = json.loads((run_dir / "eval" / "motion-v1.json").read_text())
+    holes = json.loads((run_dir / "eval" / "trace_holes.json").read_text())
+    every = summary.get("per_screen", {}).get("all", {})
+    def worst(key: str, stat: str) -> float | None:
+        values = [s[key][stat] for s in sync.values() if s[key][stat] is not None]
+        return max(values) if values else None
+    return {
+        "pixel_diff_motion": motion.get("pixel_diff_motion"), "pixel_diff_still": motion.get("pixel_diff_still"),
+        "text_recall": (every.get("text_recall") or {}).get("p50"), "screen_agreement": (every.get("screen_agreement") or {}).get("rate"),
+        "sdk_holes": holes.get("sdk_holes"), "sdk_gap_ms_max": holes.get("sdk_gap_ms_max"),
+        "main_thread_gaps_over_1s": holes.get("main_thread_gaps_over_1s"),
+        "drift_p95_ms": worst("driftReportedMs", "p95"), "event_offset_p50_ms": worst("eventOffsetMs", "p50"),
+        "event_offset_p95_ms": worst("eventOffsetMs", "p95"), "recovery_max_ms": worst("recoveryMs", "max"),
+        "touches_matched": summary["alignment"].get("touches", {}).get("matched"),
+    }
+
+
+def spread(values: list[float | None]) -> dict[str, float | None]:
+    present = [v for v in values if v is not None]
+    if not present:
+        return {"median": None, "min": None, "max": None, "n": 0}
+    return {"median": round(statistics.median(present), 4), "min": round(min(present), 4), "max": round(max(present), 4), "n": len(present)}
+
+
+def compare(current: dict[str, dict[str, dict[str, Any]]], baseline: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every metric whose median moved past its threshold and out of the baseline's run range, signed so that
+    severity > 0 is a regression and < 0 an improvement, ranked by |severity|."""
+    changes = []
+    for app, metrics in current.items():
+        base_app = baseline.get("apps", {}).get(app)
+        if not base_app:
+            continue
+        for metric, (direction, threshold) in METRICS.items():
+            now, before = metrics.get(metric, {}), base_app.get(metric, {})
+            if now.get("median") is None or before.get("median") is None:
+                continue
+            worse_by = (now["median"] - before["median"]) * -direction
+            outside = now["median"] > before["max"] or now["median"] < before["min"]
+            if abs(worse_by) > threshold and outside:
+                changes.append({"app": app, "metric": metric, "baseline": before["median"], "baseline_range": [before["min"], before["max"]],
+                                "current": now["median"], "current_range": [now["min"], now["max"]],
+                                "kind": "regression" if worse_by > 0 else "improvement", "severity": round(worse_by / threshold, 2)})
+    return sorted(changes, key=lambda c: -abs(c["severity"]))
+
+
+def bar_failures(current: dict[str, dict[str, dict[str, Any]]]) -> list[tuple[str, str, float, float]]:
+    return [(app, metric, metrics[metric]["median"], bar) for app, metrics in current.items() for metric, bar in BARS.items()
+            if metrics.get(metric, {}).get("median") is not None and metrics[metric]["median"] > bar]
+
+
+def fmt(value: Any) -> str:
+    return "–" if value is None else f"{value:.3f}".rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
+
+
+def write_report(out: Path, sdk: str, ref: str, current: dict[str, Any], changes: list[dict[str, Any]], baseline: dict[str, Any] | None,
+                 failed: dict[str, str]) -> None:
+    lines = [f"# Session replay eval: {ref} ({sdk[:8]})", "",
+             f"Baseline: {baseline.get('sdk', '?')[:8] if baseline else 'none'}. n per app: runs listed below. Medians [min–max].", ""]
+    regressions = [c for c in changes if c["kind"] == "regression"]
+    improvements = [c for c in changes if c["kind"] == "improvement"]
+    for title, rows in (("Regressions", regressions), ("Improvements", improvements)):
+        lines += [f"## {title} ({len(rows)})", ""]
+        if rows:
+            lines += ["| Rank | App | Metric | Baseline [range] | Now [range] | Severity |", "|---|---|---|---|---|---|"]
+            lines += [f"| {i + 1} | {c['app']} | {c['metric']} | {fmt(c['baseline'])} [{fmt(c['baseline_range'][0])}–{fmt(c['baseline_range'][1])}] | "
+                      f"{fmt(c['current'])} [{fmt(c['current_range'][0])}–{fmt(c['current_range'][1])}] | {c['severity']:+.1f} |" for i, c in enumerate(rows)]
+        lines.append("")
+    lines += ["## Time-sync bar failures", ""]
+    lines += [f"- {app} {metric}: {fmt(value)} > {bar}" for app, metric, value, bar in bar_failures(current)] or ["- none"]
+    lines += ["", "## Per app", "", "| App | Runs | Pixel diff motion | Pixel diff still | Text recall | Screen agree | SDK holes | Max SDK gap ms | Drift p95 | Event offset p50 / p95 | Recovery max |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
+    cell = lambda m: f"{fmt(m['median'])} [{fmt(m['min'])}–{fmt(m['max'])}]"
+    for app, metrics in sorted(current.items()):
+        lines.append(f"| {app} | {', '.join(metrics['runs'])} | {cell(metrics['pixel_diff_motion'])} | {cell(metrics['pixel_diff_still'])} | "
+                     f"{cell(metrics['text_recall'])} | {cell(metrics['screen_agreement'])} | {fmt(metrics['sdk_holes']['max'])} | "
+                     f"{fmt(metrics['sdk_gap_ms_max']['max'])} | {fmt(metrics['drift_p95_ms']['max'])} | "
+                     f"{fmt(metrics['event_offset_p50_ms']['median'])} / {fmt(metrics['event_offset_p95_ms']['median'])} | {fmt(metrics['recovery_max_ms']['max'])} |")
+    if failed:
+        lines += ["", "## Failed apps", ""] + [f"- {app}: {reason}" for app, reason in failed.items()]
+    (out / "report.md").write_text("\n".join(lines) + "\n")
+
+
+def parallel(fn: Callable[..., Any], items: list[Any], workers: int) -> dict[Any, Any]:
+    results: dict[Any, Any] = {}
+    with cf.ThreadPoolExecutor(max(1, workers)) as pool:
+        futures = {pool.submit(fn, item): item for item in items}
+        for future in cf.as_completed(futures):
+            item = futures[future]
+            try:
+                results[item] = future.result()
+            except Exception as error:
+                results[item] = error
+                log(f"{item}: {error}")
+    return results
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--sdk-ref", required=True, help="branch, tag or 40-hex commit on williazz/opentelemetry-swift")
+    p.add_argument("--out", required=True, type=Path)
+    p.add_argument("--apps", default="all")
+    p.add_argument("--n", type=int, default=3)
+    p.add_argument("--baseline", type=Path, default=CI_DIR / "baseline.json")
+    p.add_argument("--write-baseline", type=Path)
+    p.add_argument("--sessions", type=int, default=6, help="Revyl simulator sessions at once (3 per app)")
+    p.add_argument("--builds", type=int, default=8, help="cloud builds at once")
+    p.add_argument("--score-workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    p.add_argument("--v1-bin", type=Path, default=Path(os.environ.get("V1_BIN", "")))
+    p.add_argument("--fail-on-regression", action="store_true")
+    a = p.parse_args()
+    if not a.v1_bin.is_file():
+        raise SystemExit("--v1-bin (or V1_BIN) must point at the viewer's bin/otel-session-replay.mjs")
+    for tool in ("revyl", "cloudflared", "node", "tesseract", "ffmpeg", "git", "curl"):
+        if not shutil.which(tool):
+            raise SystemExit(f"missing prerequisite: {tool}")
+    if not os.environ.get("REVYL_API_KEY"):
+        raise SystemExit("REVYL_API_KEY is not set")
+
+    out = a.out.expanduser().resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    state = State(out / "state.json")
+    sdk = state.get("sdk") or resolve_sdk(a.sdk_ref)
+    state.set(sdk, "sdk")
+    state.set(a.sdk_ref, "sdk_ref")
+    stamp = state.get("stamp") or uuid.uuid4().hex[:4]
+    state.set(stamp, "stamp")
+    apps = discover_apps(a.apps)
+    log(f"SDK {a.sdk_ref} = {sdk}; apps: {', '.join(apps)}")
+    failed: dict[str, str] = {}
+
+    builds = parallel(lambda slug: build_app(slug, sdk, out, state), apps, a.builds)
+    for slug, result in builds.items():
+        if isinstance(result, Exception):
+            failed[slug] = f"build: {result}"
+    built = [slug for slug in apps if slug not in failed]
+
+    runs_root = out / "runs"
+    with Receiver(out / "receiver") as receiver:
+        tours = parallel(lambda slug: tour_app(slug, builds[slug], a.n, receiver, runs_root, stamp, state), built, max(1, a.sessions // 3))
+    for slug, result in tours.items():
+        if isinstance(result, Exception) or not result:
+            failed[slug] = f"tour: {result or 'no usable run'}"
+    toured = [slug for slug in built if slug not in failed]
+
+    entries = [(slug, run_id, runs_root / slug / run_id) for slug in toured for run_id in tours[slug]]
+    scored = parallel(lambda e: score_run(e[0], e[2], a.v1_bin), entries, a.score_workers)
+    entries = [e for e in entries if not isinstance(scored.get(e), Exception)]
+    v1_dist = a.v1_bin.resolve().parent.parent / "dist"
+    sync = sync_runs(entries, out / "sync-site", v1_dist) if entries else {}
+
+    current: dict[str, dict[str, Any]] = {}
+    for slug in toured:
+        per_run = {run_id: run_metrics(run_dir, {b: sync[(s, run_id, b)] for (s, r, b) in sync if s == slug and r == run_id})
+                   for s, run_id, run_dir in entries if s == slug}
+        if not per_run:
+            failed[slug] = "no scored run"
+            continue
+        current[slug] = {metric: spread([m[metric] for m in per_run.values()]) for metric in next(iter(per_run.values()))}
+        current[slug]["runs"] = sorted(per_run)
+        current[slug]["per_run"] = per_run
+        current[slug]["build_version_id"] = builds[slug]
+    baseline = json.loads(a.baseline.read_text()) if a.baseline and a.baseline.exists() else None
+    changes = compare(current, baseline) if baseline else []
+    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "n": a.n, "apps": current, "changes": changes, "failed": failed,
+               "bar_failures": bar_failures(current)}
+    (out / "results.json").write_text(json.dumps(results, indent=1))
+    write_report(out, sdk, a.sdk_ref, current, changes, baseline, failed)
+    if a.write_baseline:
+        a.write_baseline.write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "n": a.n,
+                                                "apps": {k: {m: v for m, v in d.items() if m != "per_run"} for k, d in current.items()}}, indent=1))
+    log(f"report: {out / 'report.md'}")
+    if failed:
+        log(f"failed: {failed}")
+    if a.fail_on_regression and any(c["kind"] == "regression" for c in changes):
+        sys.exit(3)
+    sys.exit(2 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
