@@ -82,9 +82,9 @@ enum ReplayWebEncoder {
 }
 
 /// Caps the bytes each web view sends, as a bucket of `bytesPerMinute` bytes that refills
-/// continuously over a minute. A batch is admitted when the bucket holds its bytes, or when the
-/// bucket is full, so one large full snapshot still gets through and empties it; otherwise it is
-/// dropped and counted.
+/// continuously over a minute. A batch is admitted while the bucket holds any bytes and may
+/// overdraw it, so a full snapshot larger than what is left still gets through; batches are
+/// dropped and counted until the refill repays the overdraft.
 struct ReplayWebBudget {
   private let bytesPerMinute: Int
   private var buckets: [Int64: (bytes: Double, at: Date)] = [:]
@@ -99,13 +99,13 @@ struct ReplayWebBudget {
     let capacity = Double(bytesPerMinute)
     let bucket = buckets[viewId] ?? (bytes: capacity, at: now)
     let refilled = min(capacity, bucket.bytes + max(0, now.timeIntervalSince(bucket.at)) * capacity / 60)
-    guard refilled >= Double(bytes) || refilled >= capacity else {
+    guard refilled > 0 else {
       buckets[viewId] = (bytes: refilled, at: now)
       let count = dropped[viewId] ?? (batches: 0, bytes: 0)
       dropped[viewId] = (batches: count.batches + 1, bytes: count.bytes + bytes)
       return false
     }
-    buckets[viewId] = (bytes: max(0, refilled - Double(bytes)), at: now)
+    buckets[viewId] = (bytes: refilled - Double(bytes), at: now)
     return true
   }
 

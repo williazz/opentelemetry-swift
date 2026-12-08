@@ -89,7 +89,7 @@ public struct SessionReplayConfig: Sendable {
   /// page. Masking follows `privacy` and the web view's `ReplayPrivacyOverride`.
   public var capturesWebViews: Bool
   /// The most bytes of rrweb events each web view sends per minute. Past it, the page drops events
-  /// until the next minute and then sends a full snapshot.
+  /// until its budget refills and then sends a full snapshot.
   public var webViewBytesPerMinute: Int
 
   public init(sampleRate: Double = 1,
@@ -105,7 +105,7 @@ public struct SessionReplayConfig: Sendable {
               capturesAnimations: Bool = false,
               samplesScrolling: Bool = false,
               capturesWebViews: Bool = false,
-              webViewBytesPerMinute: Int = 1_000_000) {
+              webViewBytesPerMinute: Int = 2_000_000) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
     self.minimumInterval = max(0.05, minimumInterval)

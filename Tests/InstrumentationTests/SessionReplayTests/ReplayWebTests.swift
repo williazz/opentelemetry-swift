@@ -94,19 +94,28 @@ final class ReplayWebTests: XCTestCase {
     recorder.recordWeb(batch(event), receivedAt: start)
     recorder.recordWeb(batch(event, at: 1), receivedAt: start.addingTimeInterval(1))
     recorder.recordWeb(batch(event, at: 2), receivedAt: start.addingTimeInterval(2))
+    recorder.recordWeb(batch(event, at: 3), receivedAt: start.addingTimeInterval(3))
     recorder.recordWeb(batch(event, at: 61), receivedAt: start.addingTimeInterval(61))
 
-    XCTAssertEqual(logs.records.count, 3)
-    XCTAssertNil(try logs.body(1)["dr"])
-    XCTAssertEqual(try logs.body(2)["dr"] as? [Int], [1, event.utf8.count])
+    XCTAssertEqual(logs.records.count, 4)
+    XCTAssertNil(try logs.body(2)["dr"])
+    XCTAssertEqual(try logs.body(3)["dr"] as? [Int], [1, event.utf8.count])
   }
 
   func testTheBudgetRefillsWithinTheMinute() {
     var budget = ReplayWebBudget(bytesPerMinute: 120)
     XCTAssertTrue(budget.admit(viewId: 1, bytes: 120, at: start))
-    XCTAssertFalse(budget.admit(viewId: 1, bytes: 60, at: start.addingTimeInterval(10)))
-    XCTAssertTrue(budget.admit(viewId: 1, bytes: 60, at: start.addingTimeInterval(30)))
+    XCTAssertFalse(budget.admit(viewId: 1, bytes: 60, at: start))
+    XCTAssertTrue(budget.admit(viewId: 1, bytes: 60, at: start.addingTimeInterval(10)))
     XCTAssertEqual(budget.takeDropped(viewId: 1)?.bytes, 60)
+  }
+
+  func testAnOverdrawnBudgetDropsUntilTheRefillRepaysIt() {
+    var budget = ReplayWebBudget(bytesPerMinute: 120)
+    XCTAssertTrue(budget.admit(viewId: 1, bytes: 100, at: start))
+    XCTAssertTrue(budget.admit(viewId: 1, bytes: 140, at: start))
+    XCTAssertFalse(budget.admit(viewId: 1, bytes: 1, at: start.addingTimeInterval(59)))
+    XCTAssertTrue(budget.admit(viewId: 1, bytes: 1, at: start.addingTimeInterval(61)))
   }
 
   func testOtherWebViewsKeepTheirOwnBudget() {

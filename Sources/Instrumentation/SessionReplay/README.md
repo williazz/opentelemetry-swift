@@ -47,7 +47,7 @@
 - `capturesWebViews`
   - : Whether the pages inside `WKWebView`s are recorded with rrweb and sent as `session.replay.web` records. Default `false`. See [Web views](#web-views).
 - `webViewBytesPerMinute`
-  - : The most bytes of page events each web view sends per minute, at least `10000`. Default `1_000_000`. See [Web views](#web-views).
+  - : The most bytes of page events each web view sends per minute, at least `10000`. Default `2_000_000`. See [Web views](#web-views).
 
 ## Methods
 
@@ -128,7 +128,7 @@ With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by cla
 
 `SFSafariViewController` and the sign-in sheet render in another process and take no script. Neither exposes its URL, so with `capturesWebViews` on the SDK wraps their initializers to keep the host.
 
-**Byte cap.** Each web view has a bucket of `webViewBytesPerMinute` bytes that refills continuously. A batch the bucket can't pay for is dropped, along with the rest until the bucket can pay for a full snapshot; then the page sends an `otel.replay.dropped` custom event with the events and bytes lost and a full snapshot, so the replay resumes whole. The SDK enforces a second bucket of twice the cap on what pages post.
+**Byte cap.** Each web view has a bucket of `webViewBytesPerMinute` bytes that refills continuously. A batch is sent while the bucket holds any bytes and may overdraw it, so a large full snapshot always gets through. Once the bucket is overdrawn, batches are dropped until the refill repays it; then the page sends an `otel.replay.dropped` custom event with the events and bytes lost and a full snapshot, so the replay resumes whole. The SDK enforces a second bucket of twice the cap on what pages post. Pages measured in the eval sent up to 1.5 MB per minute raw (a Reddit client loading 210 comments); a 1 MB cap froze its replay for 40 s.
 
 **Limits:**
 

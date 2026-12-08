@@ -18,7 +18,6 @@ function install() {
   let flushTimer = null;
   let tokens = config.bytesPerMinute;
   let refilledAt = Date.now();
-  let snapshotBytes = 0;
   let dropped = null;
   let resumeTimer = null;
   let stopRecording = null;
@@ -42,9 +41,7 @@ function install() {
 
   function scheduleResume() {
     if (resumeTimer !== null) return;
-    const needed = Math.min(config.bytesPerMinute, snapshotBytes * 1.25);
-    const waitMs = Math.max(250, ((needed - tokens) * 60000) / config.bytesPerMinute);
-    resumeTimer = setTimeout(resume, waitMs);
+    resumeTimer = setTimeout(resume, Math.max(250, ((1 - tokens) * 60000) / config.bytesPerMinute));
   }
 
   function resume() {
@@ -52,14 +49,14 @@ function install() {
     if (!dropped || !stopRecording) return;
     const now = Date.now();
     refill(now);
-    if (tokens < Math.min(config.bytesPerMinute, snapshotBytes * 1.25)) {
+    const notice = JSON.stringify([{ type: 5, timestamp: now, data: { tag: "otel.replay.dropped", payload: dropped } }]);
+    const noticeBytes = utf8Bytes(notice);
+    if (tokens <= noticeBytes) {
       scheduleResume();
       return;
     }
-    const lost = dropped;
     dropped = null;
-    const notice = JSON.stringify([{ type: 5, timestamp: now, data: { tag: "otel.replay.dropped", payload: lost } }]);
-    tokens = Math.max(0, tokens - utf8Bytes(notice));
+    tokens -= noticeBytes;
     handler.postMessage({ t: now, e: notice });
     if (flushTimer !== null) clearTimeout(flushTimer);
     flushTimer = null;
@@ -72,15 +69,14 @@ function install() {
     refill(now);
     const json = JSON.stringify(events);
     const bytes = utf8Bytes(json);
-    if (events.some((event) => event.type === 2)) snapshotBytes = bytes;
-    if (dropped || (tokens < bytes && tokens < config.bytesPerMinute)) {
+    if (dropped || tokens <= 0) {
       dropped = dropped || { events: 0, bytes: 0, since: events[0].timestamp };
       dropped.events += events.length;
       dropped.bytes += bytes;
       scheduleResume();
       return;
     }
-    tokens = Math.max(0, tokens - bytes);
+    tokens -= bytes;
     handler.postMessage({ t: events[0].timestamp, e: json });
   }
 
