@@ -1,0 +1,27 @@
+# Build profile for .revyl/config.yaml in the NMF.earth checkout made by apply.sh (.revyl/ is never
+# committed there). Set app_id to your Revyl app ("otel-replay-nmfearth") and project.id to any UUID
+# of your own, then:
+#   revyl build --build-profile replay --platform ios --json
+# ios/ is ignored by the app, so the runner generates it with expo prebuild (which runs the
+# sessionReplay config plugin) and installs the pods. The app pins yarn 1 (yarn.lock v1, and its
+# preinstall script refuses npm). Release bundles the JavaScript, so no Metro server is needed.
+project:
+    id: <revyl-project-id>
+build:
+    framework: expo
+    profiles:
+        replay:
+            ios:
+                app_id: <revyl-app-id>
+                # Expo 54's AppDelegate has no scene delegate, which apps linked against the iOS 27
+                # SDK need at runtime, so build against the iOS 26 SDK.
+                image: ios-macos-26-xcode-26.6
+                timeout_seconds: 5400
+                setup_commands:
+                    - node --version && npx -y yarn@1.22.22 install --frozen-lockfile --ignore-engines --network-timeout 600000
+                    - CI=1 npx expo prebuild --platform ios --no-install
+                    - cd ios && pod install
+                build_commands:
+                    - cd ios && SENTRY_DISABLE_AUTO_UPLOAD=true xcodebuild -workspace NMFearth.xcworkspace -scheme NMFearth -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+                    - find ios -path '*swiftpm/Package.resolved' -exec cat {} +
+                output_path: ios/build/Build/Products/Release-iphonesimulator/NMFearth.app

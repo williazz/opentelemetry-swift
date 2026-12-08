@@ -1,0 +1,10 @@
+{
+ "repo": "https://github.com/NMF-earth/nmf-app.git",
+ "tag": "v0.11.0",
+ "commit": "47d489a3da2e23930c3462a692e4fa5500b80336",
+ "architecture": "Expo SDK 54 continuous native generation (expo prebuild, ios/ not committed), React Native 0.81 New Architecture with Hermes, React Navigation (native stack, bottom and material top tabs), react-native-svg charts, Reanimated 4, @native-html/render articles, Redux; Swift ExpoAppDelegate without a scene delegate",
+ "app_store_url": "https://apps.apple.com/us/app/nmf-earth-carbon-footprint/id1494561829",
+ "license": {"spdx": "GPL-3.0", "url": "https://github.com/NMF-earth/nmf-app/blob/47d489a3da2e23930c3462a692e4fa5500b80336/LICENSE"},
+ "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+ "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}

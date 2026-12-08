@@ -1,0 +1,82 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Strings are as drawn by NMF.earth 0.11.0 (en) on an iPhone 18 Pro Max (iOS 27.0), read from Revyl screenshots. The native tab bar labels (Budget, Emissions, Add, Settings) show on every screen after the intro and carry no weight. Entry names, quantities and budget percentages come from the scenario's own inputs, so anchors use fixed headings and copy. The SDK reports every React Native screen as UIViewController, so screen_names is left empty.",
+ "screens": {
+  "intro": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Welcome to NMF.earth", 3], ["By proceeding, you are agreeing to our terms of use", 2], ["Read terms of use", 1.5], ["I agree", 1]]
+  },
+  "emissions_empty": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Hi there", 2], ["Thanks for joining our fight against climate change", 2], ["To start tracking your CO2 emissions", 2], ["Add my first emission", 1.5]]
+  },
+  "emissions": {
+   "priority": 1, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Emissions", 1], ["December 2026", 2], ["Road trip to Lyon", 1], ["Vegetarian", 1], ["kgCO2eq", 0.5]]
+  },
+  "add_category": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Select a category", 3], ["Scan Product", 1.5], ["Streaming", 1], ["Purchase", 1], ["Fashion", 1], ["Electricity", 1], ["Transport", 0.5], ["Meal", 0.5]]
+  },
+  "meal_types": {
+   "priority": 3, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Select a sub-category", 2], ["High Meat", 1.5], ["Medium Meat", 1.5], ["Low Meat", 1.5], ["Pescetarian", 1.5], ["Vegan", 1]]
+  },
+  "transport_types": {
+   "priority": 3, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Select a sub-category", 2], ["Train", 1], ["Plane", 1], ["Boat", 1], ["Motorbike", 1.5], ["Bus", 0.5]]
+  },
+  "add_form": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Add this emission", 2], ["Name this emission", 2], ["Quantity", 1], ["Distance", 1], ["Total", 0.5], ["Date", 0.5], ["Add emission", 1]]
+  },
+  "methodology": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Methodology", 2], ["How is your carbon footprint calculated", 3], ["no perfect calculation method", 2], ["Electricity map", 1.5], ["The Shift Project", 1.5], ["GHGdataCenter", 1.5], ["coefficient", 0.5]]
+  },
+  "budget": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Carbon Budget", 2], ["Set monthly budget", 2], ["Budget for December", 1.5], ["Budget for 2026", 1.5], ["haven't eaten any meat nor fish", 1.5]]
+  },
+  "monthly_budget": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Monthly Budget", 2], ["Slide to set your budget", 2], ["Average monthly emissions per capita", 2], ["Luxembourg", 1], ["Ethiopia", 1], ["Paris agreement", 1.5], ["Save", 0.5]]
+  },
+  "month": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["of budget", 2.5], ["December 2026", 1], ["201.84 kgCO2eq", 1.5], ["Road trip to Lyon", 0.5], ["Vegetarian", 0.5]]
+  },
+  "emission_detail": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Mitigation", 2], ["This emission has", 2], ["been mitigated", 1], ["Transport - Car", 1.5], ["Delete", 1], ["Name", 0.5], ["Type", 0.5]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Metric units", 2], ["My data", 1.5], ["My location", 1.5], ["Support us", 1.5], ["Help translation", 1.5], ["Roadmap", 1], ["Feedback", 1], ["Terms of use", 1], ["Notifications", 0.5]]
+  },
+  "faq": {
+   "priority": 3, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["FAQ", 1], ["Are you a startup", 2], ["Are you collecting my data", 2], ["What is your goal", 1.5], ["How are you different", 1.5], ["greenwashing", 1.5], ["Why NMF", 1], ["vegetarian / vegan / flexitarian", 1.5]]
+  },
+  "about": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["About", 1], ["We are a small team concerned", 2.5], ["Indie Hackers", 1.5], ["We care about you", 2], ["Privacy by design", 2], ["Ethic by design", 2], ["100% Open source", 1.5], ["Libraries & contributors", 1.5]]
+  }
+ }
+}
