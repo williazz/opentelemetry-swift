@@ -78,6 +78,12 @@ public struct ReplayText: Equatable, Sendable {
     case left = "l", center = "c", right = "r"
   }
 
+  /// The generic family of the app's font, so a player can draw serif or monospaced text as such.
+  /// Only the generic family is recorded, never the font's name.
+  public enum Family: String, Sendable {
+    case serif, mono, rounded
+  }
+
   /// The text itself, or `nil` when masked.
   public var value: String?
   /// The number of characters masking replaced; `0` when the text is shown.
@@ -90,9 +96,12 @@ public struct ReplayText: Equatable, Sendable {
   public var isTopAligned: Bool
   /// The most lines the text wraps to; `0` means no limit.
   public var maximumLines: Int
+  /// The font's generic family; `nil` for the platform's default sans-serif.
+  public var family: Family?
 
   public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
-              isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1) {
+              isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
+              family: Family? = nil) {
     self.value = value
     self.maskedLength = maskedLength
     self.color = color
@@ -101,6 +110,7 @@ public struct ReplayText: Equatable, Sendable {
     self.alignment = alignment
     self.isTopAligned = isTopAligned
     self.maximumLines = max(0, maximumLines)
+    self.family = family
   }
 }
 
