@@ -63,7 +63,7 @@ It exits 0 when every app scored, 2 when any app failed to build, tour or score,
 ## Prerequisites
 
 - A Linux x86_64 machine (Ubuntu 24.04) with Python 3.12, Node 24, pnpm, git and sudo for apt.
-- The `revyl` CLI, authenticated by `REVYL_API_KEY`. The script finds or creates each Revyl app
+- The `revyl` CLI (`curl -fsSL https://revyl.com/install.sh | sh && export PATH="$HOME/.revyl/bin:$PATH"`), authenticated by `REVYL_API_KEY`. The script finds or creates each Revyl app
   `otel-replay-<app>`, and builds land on the Revyl branch `replay-eval-ci`.
 - Outbound HTTPS to github.com, Revyl and trycloudflare.com. The apps export to a local
   `otlp_receiver.py` through a quick tunnel.

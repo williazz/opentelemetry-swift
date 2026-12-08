@@ -212,12 +212,13 @@ class Receiver:
         if not self.url:
             raise RuntimeError("no cloudflared quick tunnel after 8 attempts")
         deadline = time.time() + 120
-        while time.time() < deadline:
-            probe = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-X", "POST",
-                                    "-H", "Content-Type: application/json", "-d", "{}", f"{self.url}/r/ci-probe/v1/logs"],
+        while True:
+            probe = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", f"{self.url}/"],
                                    capture_output=True, text=True)
             if probe.stdout.strip().startswith("2"):
                 break
+            if time.time() > deadline:
+                raise RuntimeError(f"receiver not reachable through {self.url} after 120 s")
             time.sleep(3)
         log(f"receiver on :{self.port} via {self.url}")
         return self
