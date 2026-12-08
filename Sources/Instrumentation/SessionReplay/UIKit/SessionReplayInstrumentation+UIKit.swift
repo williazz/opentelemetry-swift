@@ -25,9 +25,7 @@
         self?.pipeline.stop()
       })
       addObserver(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
-        guard let self, isRunning else { return }
-        pipeline.requestSnapshot()
-        pipeline.start()
+        self?.resume()
       })
       addObserver(center.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak source] note in
         let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
