@@ -1,7 +1,7 @@
 # Build profile for the app checkout's .revyl/config.yaml (never committed there). Merge it under
 # that file's `build:` key, with a `project: {id: <uuid>}` at the top, and set app_id to the
-# otel-replay-wonderous app (`revyl app list --platform ios`). Revyl's images have no Flutter SDK,
-# so setup installs the version upstream CI uses (.github/workflows in the app) and caches it.
+# otel-replay-wonderous app (`revyl app list --platform ios`); eval/ci/run_eval.py fills both in.
+# Revyl's images have no Flutter SDK, so setup installs the version upstream CI uses (.github/workflows in the app) and caches it.
 build:
   framework: flutter
   caches:
@@ -10,9 +10,9 @@ build:
         - ~/flutter
         - ~/.pub-cache
   profiles:
-    replay-eval:
+    replay:
       ios:
-        app_id: "e6aef6fb-ddcd-47e7-b6e5-79d080c7a9a2"
+        app_id: <revyl-app-id>
         setup_commands:
           - test -x ~/flutter/bin/flutter || git clone --depth 1 --branch 3.47.1 https://github.com/flutter/flutter.git ~/flutter
           - export PATH="$HOME/flutter/bin:$PATH" && flutter --version && flutter pub get

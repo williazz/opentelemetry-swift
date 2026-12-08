@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   P[pin.json + sdk.patch]:::y -->|apply.sh| C[app checkout]:::b
-  C -->|revyl build, profile replay-eval| B[simulator .app]:::b
+  C -->|revyl build, profile replay| B[simulator .app]:::b
   B -->|drive/run.py scenario-wonderous.json| R[run dir]:::y
   R -->|score_run.py --screens screens-wonderous.json| S[eval/summary.json]:::y
   classDef y fill:#fff2cc,stroke:#000,color:#b45f06
@@ -32,7 +32,7 @@ flowchart LR
 ```bash
 ./apply.sh ~/wonderous
 # .revyl/config.yaml in ~/wonderous: project id plus revyl.yaml's build block
-cd ~/wonderous && revyl build --build-profile replay-eval --platform ios --json
+cd ~/wonderous && revyl build --build-profile replay --platform ios --json
 ```
 
 Revyl's iOS images have no Flutter SDK, so the profile installs Flutter 3.47.1 (upstream CI's version) in `setup_commands` and caches it. Flutter builds for the simulator only in debug mode. The build runs on Revyl's cloud runners in about 2.5 minutes.
