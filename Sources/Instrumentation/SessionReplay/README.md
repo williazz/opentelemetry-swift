@@ -25,7 +25,7 @@
 - `sampleRate`
   - : A `Double` in 0...1: the fraction of sessions replayed, decided once per `session.id`. Default `1`.
 - `privacy`
-  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`) and `images` (`.placeholder` or `.content`). Default `.all` and `.placeholder`. Secure text entry is always masked. See [Privacy](#privacy).
+  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`), `images` (`.placeholder` or `.content`) and `maps` (`.placeholder` or `.camera`). Default `.all`, `.placeholder` and `.placeholder`. Secure text entry is always masked. See [Privacy](#privacy).
 - `minimumInterval`, `maximumInterval`
   - : The shortest and longest time between walks, in seconds. Default `0.25` and `0.8`. The interval grows by 1.5× while the screen stays unchanged and resets on a change or a touch. A change no touch announces, such as content arriving from the network, waits at most `maximumInterval` for a walk.
 - `mainThreadBudget`
@@ -81,9 +81,11 @@ Each record is an OpenTelemetry log record with an event name, emitted under the
 - `app.widget.click`
   - : The same, instead of `app.screen.click`, when the tapped view, or the `UIControl` that contains it, has an `accessibilityIdentifier`, which becomes `app.widget.id`. `app.widget.name` is not set, because it would carry the view's visible text past masking.
 
-A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit.
+A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb, mp}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit.
 
 An animation in `an` is `{id, n, kp, b, d, from, to, kf, kt, tf, sp, rc, ar, o}`. It moves wireframes `id` through `n` in paint order. `kp` is `position`, `translation`, `scale`, `opacity`, `bounds.size`, `backgroundColor` or `cornerRadius`; `b` is its begin in epoch ms and `d` its duration in ms. Values come as `from` and `to`, or keyframes `kf` at times `kt`, eased by a cubic Bézier `tf` or a spring `sp` (`[mass, stiffness, damping, velocity]`). `rc` is the repeat count, `-1` for forever, `ar` marks autoreverse and `o` is the point `scale` scales about. The frame `f` of each wireframe is where the walk saw it at `ts`, so a viewer applies the change since `ts`: position and translation add `value(t) − value(ts)`, opacity and scale multiply by `value(t) / value(ts)`, and size, colour and radius change only the animated layer's own wireframes. Clips inside the animated layer move with it.
+
+With `privacy.maps` set to `.camera`, an `MKMapView` (also behind SwiftUI's `Map`) becomes a placeholder labelled `map` whose `mp` holds `c` (`[latitude, longitude]`), `span` (`[latitude, longitude]` degrees), `hd` (heading, degrees clockwise from north, when not 0), `pt` (pitch, degrees from straight down, when not 0), `ty` (`standard`, `satellite`, `hybrid` or `muted`) and `dk` (`1` in dark mode). Its tiles are skipped and its annotation views and controls draw over it. `mp` is dropped wherever text is masked, because a camera tells where the user is looking. A viewer draws the map at that camera, and an `mp` without `c` as a plain map of its type.
 
 `sc` lists each scroll container's offset as `[containerId, first, last, x, y]`, where `first` through `last` are the wireframes it scrolls. `ss` holds samples `[containerId, epoch ms, x, y]` taken between walks; a viewer interpolates them and shifts the container's wireframes by the difference from the offset in `sc`.
 
@@ -114,7 +116,7 @@ Walking at the 0.05 s interval floor as well added 2.75 points of app CPU [1.85,
 
 ### Web views
 
-With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by class, so web views the app doesn't own count too. It adds a user script to the view's `configuration.userContentController` that starts rrweb's recorder at document start in every frame, plus a script message handler, and runs the script in the page already loaded. The page batches events for up to a second and posts them; the SDK stamps them with the placeholder's id and content insets and emits them through the same pipeline. A viewer draws the page over the placeholder, at its frame, clip and opacity. The page restores itself from a full snapshot after the app returns to the foreground, after a back-forward cache restore, and every `fullSnapshotInterval`.
+With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by class, so web views the app doesn't own count too. It adds a user script to the view's `configuration.userContentController` that starts rrweb's recorder at document start in every frame, plus a script message handler, and runs the script in the page already loaded. The page batches events for up to a second and posts them; the SDK stamps them with the placeholder's id and content insets and emits them through the same pipeline. A viewer draws the page over the placeholder, at its frame, clip and opacity. The page restores itself from a full snapshot after the app returns to the foreground, after a back-forward cache restore, and every `fullSnapshotInterval`. After each full snapshot and on resize, it sends its `env(safe-area-inset-*)` values as an `otel.safe-area` rrweb custom event, which a viewer needs to lay out a page padded by the safe area.
 
 | Surface | Replay |
 | --- | --- |

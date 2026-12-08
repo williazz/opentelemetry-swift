@@ -104,7 +104,7 @@ enum WireDecoder {
     var text: ReplayText?
     if let t = json["t"] as? [String: Any] {
       text = ReplayText(value: t["v"] as? String, maskedLength: (t["m"] as? NSNumber)?.intValue ?? 0, color: color(t["c"]),
-                        fontSize: (t["s"] as? NSNumber)?.doubleValue ?? 0, isBold: t["b"] != nil,
+                        fontSize: (t["s"] as? NSNumber)?.doubleValue ?? 0, isBold: t["b"] != nil, weight: (t["wt"] as? NSNumber)?.intValue,
                         alignment: ReplayText.Alignment(rawValue: t["a"] as? String ?? "l") ?? .left, isTopAligned: t["top"] != nil,
                         maximumLines: (t["ln"] as? NSNumber)?.intValue ?? 1,
                         family: (t["ff"] as? String).flatMap(ReplayText.Family.init(rawValue:)))

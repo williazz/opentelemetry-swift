@@ -21,11 +21,34 @@
     private var keyboardFrame: CGRect?
     private var wireframes: [CapturedWireframe] = []
     private var images: [Int: UIImage] = [:]
+    /// The last bitmap rendered for each layer that draws its own contents, and the renders left this walk.
+    private var drawnImages: [ObjectIdentifier: DrawnImage] = [:]
+    private static var drawsOwnContentByClass: [ObjectIdentifier: Bool] = [:]
+    private static var appClasses: [ObjectIdentifier: Bool] = [:]
+
+    struct DrawnImage {
+      weak var contents: AnyObject?
+      let size: CGSize
+      let image: UIImage
+    }
+    private static let maximumDrawnRendersPerWalk = 2
+    private var drawnRendersThisWalk = 0
+    /// Media time after which a walk renders no more drawn bitmaps beyond its first: half the walk's share of
+    /// the main-thread budget at the fastest walk interval.
+    private var drawnRenderDeadline: CFTimeInterval = 0
     private var visited = Set<ObjectIdentifier>()
     /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
     private var gradients: [ObjectIdentifier: CachedGradient] = [:]
     /// The wire path last built for each shape layer, reused while its path, style and size are unchanged.
     private var paths: [ObjectIdentifier: CachedPath] = [:]
+    /// A label's resolved `backgroundColor`, and the fill a flat label's text wireframe carries this walk.
+    private var labelFills: [ObjectIdentifier: CachedLabelFill] = [:]
+    private var pendingLabelFill: (label: ObjectIdentifier, fill: ReplayColor)?
+    struct CachedLabelFill {
+      weak var color: UIColor?
+      let style: UIUserInterfaceStyle
+      let fill: ReplayColor?
+    }
     struct CachedPath {
       let path: CGPath
       let bounds: CGRect
@@ -137,6 +160,9 @@
       ("ARSCNView", "camera"),
     ]
     private let opaqueClasses: [(AnyClass, String)]
+    /// The frames of the camera-recorded maps enclosing the layer being walked. Their tile layers,
+    /// and their own views that fill them, are skipped, so only annotations and controls draw over the map.
+    private var mapFrames: [CGRect] = []
     #if canImport(WebKit)
       /// Records pages in web views, when `capturesWebViews` is on.
       let webViews: ReplayWebViewBridge?
@@ -258,9 +284,15 @@
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
       visited.removeAll(keepingCapacity: true)
+      mapFrames.removeAll(keepingCapacity: true)
+      drawnRendersThisWalk = 0
+      drawnRenderDeadline = CACurrentMediaTime() + config.mainThreadBudget * config.minimumInterval / 2
+      if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       reactNativeSvg.beginCapture()
+      if labelFills.count > 256 { labelFills.removeAll(keepingCapacity: true) }
+      pendingLabelFill = nil
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIReadsUnfinished = false
       swiftUIRunLayers.removeAll(keepingCapacity: true)
@@ -334,6 +366,8 @@
         }
       }
 
+      var entersMap = false
+      defer { if entersMap { mapFrames.removeLast() } }
       if !visible.isNull, !visible.isEmpty {
         if let view, view.sessionReplayPrivacy == .hide {
           append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
@@ -342,8 +376,19 @@
         }
         let content = view?.sessionReplayContent
         if let content { embeddedMicros += content.walked(capturesImages: config.privacy.images == .content) { [weak self] in self?.onChange?() } }
+        if !mapFrames.isEmpty, modelLayer is CAMetalLayer || view?.layer is CAMetalLayer { return }
         if let view, let content, !content.wireframes.isEmpty {
           drawEmbedded(content, in: view, frame: frame, clip: clip, opacity: opacity)
+        } else if let view, config.privacy.maps == .camera, ReplayMaps.isMap(view) {
+          let override = privacyScopes.last?.override
+          let map = override == .mask ? nil : ReplayMaps.map(of: view, includesCamera: true)
+          append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
+                 background: view.backgroundColor.flatMap { Self.color($0.cgColor) }.flatMap { $0.isVisible ? $0 : nil },
+                 label: "map", map: map)
+          mapFrames.append(frame)
+          entersMap = true
+        } else if let map = mapFrames.last, Self.overlap(of: map, with: frame) > 0.9 {
+          // The map's own backdrop, which would cover the map drawn under it.
         } else if let view, let label = opaqueLabel(for: view) {
           #if canImport(SafariServices) && canImport(AuthenticationServices)
             let browser = label == "web" || label == "remote" ? ReplaySystemBrowsers.placeholder(for: view) : nil
@@ -455,9 +500,16 @@
 
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
       guard layer.compositingFilter == nil, layer.filters?.isEmpty ?? true else { return }
-      let background = layer.backgroundColor.flatMap(Self.color)
+      var background = layer.backgroundColor.flatMap(Self.color)
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
+      if background?.isVisible != true, let label = owner as? UILabel, let fill = labelFill(label) {
+        if layer.cornerRadius > 0 || border?.isVisible == true {
+          background = fill
+        } else {
+          pendingLabelFill = (ObjectIdentifier(label), fill)
+        }
+      }
       var fill = background?.isVisible == true ? background : nil
       let shape = layer as? CAShapeLayer
       let shapeFill = shape.flatMap { $0.path == nil ? nil : $0.fillColor.flatMap(Self.color) }.flatMap { $0.isVisible ? $0 : nil }
@@ -591,9 +643,16 @@
       switch view {
       case let label as UILabel:
         let value = label.attributedText?.string ?? label.text ?? ""
-        guard !value.isEmpty, let font = label.font else { return }
-        appendText(value, role: .display, for: view, frame: frame, clip: clip, opacity: opacity, color: label.textColor,
-                   font: font, alignment: label.textAlignment, top: false, lines: label.numberOfLines)
+        let fill = pendingLabelFill?.label == ObjectIdentifier(label) ? pendingLabelFill?.fill : nil
+        pendingLabelFill = nil
+        guard !value.isEmpty, let font = label.font else {
+          if let fill { append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity, background: fill) }
+          return
+        }
+        appendText(value, role: .display, for: view, frame: frame, clip: clip, opacity: opacity, background: fill, color: label.textColor,
+                   font: font, alignment: label.textAlignment, top: false, lines: label.numberOfLines,
+                   minimumScaleFactor: label.adjustsFontSizeToFitWidth ? Double(label.minimumScaleFactor) : nil,
+                   truncation: Self.truncation(label.lineBreakMode))
       case let field as UITextField:
         let value = field.text ?? ""
         let font = field.font ?? .systemFont(ofSize: 17)
@@ -635,7 +694,11 @@
           }
           return
         }
-        guard let paragraph = reactNativeText.paragraph(of: view), paragraph.text.length > 0 else { return }
+        guard let paragraph = reactNativeText.paragraph(of: view) else {
+          if Self.drawsOwnContent(view) { appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity) }
+          return
+        }
+        guard paragraph.text.length > 0 else { return }
         let origin = CGPoint(x: frame.minX + paragraph.contentFrame.minX, y: frame.minY + paragraph.contentFrame.minY)
         let lines = reactNativeText.lines(of: paragraph, in: view)
         let ids = lineIdentifiers(of: view, count: lines.count)
@@ -655,7 +718,74 @@
       }
     }
 
+    /// Whether an app view paints its own bitmap by overriding `draw(_:)`, or shows a `CGImage` set on
+    /// its layer's `contents`.
+    private static func drawsOwnContent(_ view: UIView) -> Bool {
+      guard let contents = view.layer.contents else { return false }
+      let cls: AnyClass = type(of: view)
+      if CFGetTypeID(contents as CFTypeRef) == CGImage.typeID, cls == UIView.self || isAppClass(cls) { return true }
+      if let known = drawsOwnContentByClass[ObjectIdentifier(cls)] { return known }
+      let selector = #selector(UIView.draw(_:))
+      let overrides = class_getInstanceMethod(cls, selector).map(method_getImplementation)
+        != class_getInstanceMethod(UIView.self, selector).map(method_getImplementation)
+      let result = overrides && isAppClass(cls)
+      drawsOwnContentByClass[ObjectIdentifier(cls)] = result
+      return result
+    }
+
+    /// Whether a plain layer the app made shows a `CGImage` through `contents`.
+    private static func showsAppImage(_ layer: CALayer) -> Bool {
+      guard let contents = layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return false }
+      if layer.delegate is UIView { return false }
+      return type(of: layer) == CALayer.self || isAppClass(type(of: layer))
+    }
+
+    private static func isAppClass(_ cls: AnyClass) -> Bool {
+      if let known = appClasses[ObjectIdentifier(cls)] { return known }
+      let path = Bundle(for: cls).bundlePath
+      let result = !path.contains("/System/Library/") && !path.hasPrefix("/usr/lib")
+      appClasses[ObjectIdentifier(cls)] = result
+      return result
+    }
+
+    /// Sends what a layer's `contents` shows as an image wireframe labelled `drawn`: a placeholder unless
+    /// images are captured. A captured bitmap is re-rendered only when its contents object or size changes,
+    /// at most `maximumDrawnRendersPerWalk` times a walk, and after the walk's first render only while the walk
+    /// is inside `drawnRenderDeadline`. A bitmap skipped this walk stays a placeholder and renders on a later walk.
+    private func appendDrawn(_ layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
+      guard let index = append(.image, for: owner, slot: 4, frame: frame, clip: clip, opacity: opacity, label: "drawn") else { return }
+      let forcesMask = privacyScopes.last?.override == .mask || privacyScopes.last?.override == .hide
+      guard config.privacy.images == .content, !forcesMask, let contents = layer.contents else { return }
+      let key = ObjectIdentifier(layer)
+      let size = layer.bounds.size
+      if let cached = drawnImages[key], cached.contents === (contents as AnyObject), cached.size == size {
+        images[index] = cached.image
+        return
+      }
+      guard drawnRendersThisWalk < Self.maximumDrawnRendersPerWalk, size.width > 0, size.height > 0 else { return }
+      guard drawnRendersThisWalk == 0 || CACurrentMediaTime() < drawnRenderDeadline else { return }
+      drawnRendersThisWalk += 1
+      let scale = min(layer.contentsScale, CGFloat(config.maximumImageDimension) / max(size.width, size.height))
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = max(scale, 0.01)
+      format.opaque = false
+      let copy = CALayer()
+      copy.bounds = CGRect(origin: .zero, size: size)
+      copy.contents = contents
+      copy.contentsGravity = layer.contentsGravity
+      copy.contentsRect = layer.contentsRect
+      copy.contentsCenter = layer.contentsCenter
+      copy.contentsScale = layer.contentsScale
+      let image = UIGraphicsImageRenderer(size: size, format: format).image { context in copy.render(in: context.cgContext) }
+      drawnImages[key] = DrawnImage(contents: contents as AnyObject, size: size, image: image)
+      images[index] = image
+    }
+
     private func drawContent(of layer: CALayer, owner: CALayer, frame: CGRect, clip: CGRect, opacity: Double) {
+      if Self.showsAppImage(layer) {
+        appendDrawn(layer, owner: owner, frame: frame, clip: clip, opacity: opacity)
+        return
+      }
       if layer.contents != nil, Self.isSwiftUIDrawing(layer) {
         // SwiftUI draws text, and some images, into a bitmap. Text its host's display list already
         // gave is skipped; anything else stays a masked text bar sized to the layer.
@@ -754,10 +884,11 @@
         colorRuns.append(ReplayText.ColorRun(start: range.location, length: range.length, color: runColor))
       }
       return ReplayText(value: run.string, color: base, fontSize: Double(font.pointSize),
-                        isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                        isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold), weight: Self.weight(of: font),
                         alignment: Self.alignment(paragraph?.alignment ?? .natural, in: view),
                         isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
-                        colorRuns: colorRuns)
+                        colorRuns: colorRuns, minimumScaleFactor: wraps ? nil : Self.shrink(of: frame, lineHeight: font.lineHeight),
+                        truncation: paragraph.flatMap { Self.truncation($0.lineBreakMode) })
     }
 
     /// Sublayers in the order Core Animation composites them: by `zPosition`, then by index.
@@ -768,6 +899,22 @@
       return sublayers.enumerated()
         .sorted { ($0.element.zPosition, $0.offset) < ($1.element.zPosition, $1.offset) }
         .map(\.element)
+    }
+
+    /// The scale SwiftUI drew a one-line run at, when `minimumScaleFactor` shrank it: its frame is
+    /// shorter than a line of its font. `nil` when it is a full line high.
+    static func shrink(of frame: CGRect, lineHeight: CGFloat) -> Double? {
+      guard lineHeight > 0, frame.height > 0, frame.height < lineHeight * 0.95 else { return nil }
+      return max(0.05, (Double(frame.height / lineHeight) * 20).rounded(.down) / 20)
+    }
+
+    static func truncation(_ mode: NSLineBreakMode) -> ReplayText.Truncation? {
+      switch mode {
+      case .byTruncatingHead: return .head
+      case .byTruncatingMiddle: return .middle
+      case .byClipping: return .clip
+      default: return nil
+      }
     }
 
     /// SwiftUI run wireframes take ids above every view's, from the host's id and the run's display
@@ -795,6 +942,32 @@
         pending.append(contentsOf: next.sublayers ?? [])
       }
       return Double(min(frame.width, frame.height) / 2)
+    }
+
+    /// The font's CSS weight from its weight trait, `nil` when regular or when the font has none.
+    static func weight(of font: UIFont) -> Int? {
+      let css: Int
+      if let known = fontWeights[font] {
+        css = known
+      } else {
+        css = cssWeight(of: font)
+        if fontWeights.count >= maximumCachedFontWeights { fontWeights.removeAll() }
+        fontWeights[font] = css
+      }
+      return css == 400 ? nil : css
+    }
+
+    private static var fontWeights: [UIFont: Int] = [:]
+    private static let maximumCachedFontWeights = 256
+    private static let cssWeights: [(weight: UIFont.Weight, css: Int)] = [
+      (.ultraLight, 100), (.thin, 200), (.light, 300), (.regular, 400), (.medium, 500), (.semibold, 600), (.bold, 700),
+      (.heavy, 800), (.black, 900),
+    ]
+
+    private static func cssWeight(of font: UIFont) -> Int {
+      guard let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any],
+            let value = (traits[.weight] as? NSNumber)?.doubleValue else { return 400 }
+      return cssWeights.min { abs(Double($0.weight.rawValue) - value) < abs(Double($1.weight.rawValue) - value) }!.css
     }
 
     /// The generic family of a font, from its stylistic class and traits. The font's name is read on
@@ -896,36 +1069,52 @@
     // MARK: - Wireframes
 
     private func appendText(_ value: String, role: CapturedWireframe.TextRole, for view: UIView, frame: CGRect, clip: CGRect,
-                            opacity: Double, color: UIColor?, font: UIFont, alignment: NSTextAlignment, top: Bool,
-                            lines: Int = 1) {
+                            opacity: Double, background: ReplayColor? = nil, color: UIColor?, font: UIFont,
+                            alignment: NSTextAlignment, top: Bool,
+                            lines: Int = 1, minimumScaleFactor: Double? = nil, truncation: ReplayText.Truncation? = nil) {
       let resolved = color?.resolvedColor(with: view.traitCollection)
       let text = ReplayText(value: value, color: resolved.flatMap { Self.color($0.cgColor) }, fontSize: Double(font.pointSize),
-                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
+                            isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold), weight: Self.weight(of: font),
                             alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines,
-                            family: Self.family(of: font))
-      append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, text: text, role: role)
+                            family: Self.family(of: font), minimumScaleFactor: minimumScaleFactor, truncation: truncation)
+      append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, background: background, text: text, role: role)
+    }
+
+    /// The fill a label paints into its own contents from `backgroundColor`; its layer's own background
+    /// is checked by the caller. Resolved once per colour and appearance.
+    private func labelFill(_ label: UILabel) -> ReplayColor? {
+      guard let color = label.backgroundColor else { return nil }
+      let key = ObjectIdentifier(label)
+      let style = label.traitCollection.userInterfaceStyle
+      if let cached = labelFills[key], cached.color === color, cached.style == style { return cached.fill }
+      let fill = Self.color(color.resolvedColor(with: label.traitCollection).cgColor).flatMap { $0.isVisible ? $0 : nil }
+      labelFills[key] = CachedLabelFill(color: color, style: style, fill: fill)
+      return fill
     }
 
     @discardableResult
     private func append(_ kind: Wireframe.Kind, for owner: AnyObject, slot: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
+                        map: ReplayMap? = nil) -> Int? {
       append(kind, id: identifier(of: owner) * 8 + slot, frame: frame, clip: clip, opacity: opacity, background: background,
              borderColor: borderColor, borderWidth: borderWidth, cornerRadius: cornerRadius, text: text, label: label, role: role,
-             gradient: gradient, path: path)
+             gradient: gradient, path: path, map: map)
     }
 
     @discardableResult
     private func append(_ kind: Wireframe.Kind, id: Int64, frame: CGRect, clip: CGRect, opacity: Double,
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
-                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil) -> Int? {
+                        role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
+                        map: ReplayMap? = nil) -> Int? {
       guard frame.width > 0, frame.height > 0, Self.isDrawable(frame) else { return nil }
       let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
-                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient, path: path)
+                                opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient, path: path,
+                                map: map)
       let scope = privacyScopes.last
       let textRole = text == nil && path == nil ? role : max(role, scope?.minimumRole ?? .none)
       wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))

@@ -204,6 +204,7 @@ enum ReplayEncoder {
     if let label = wireframe.label { json.key("lb"); json.string(label) }
     if let gradient = wireframe.gradient { json.key("gr"); write(gradient, to: &json) }
     if let path = wireframe.path { json.key("pa"); write(path, to: &json) }
+    if let map = wireframe.map { json.key("mp"); write(map, to: &json) }
     json.close()
   }
 
@@ -239,6 +240,9 @@ enum ReplayEncoder {
     if let path = update.path {
       json.key("pa"); if let path { write(path, to: &json) } else { json.null() }
     }
+    if let map = update.map {
+      json.key("mp"); if let map { write(map, to: &json) } else { json.null() }
+    }
     json.close()
   }
 
@@ -251,6 +255,19 @@ enum ReplayEncoder {
     json.closeArray()
     json.key("l"); json.numbers(gradient.locations, places: 3)
     json.key("p"); json.numbers([gradient.startX, gradient.startY, gradient.endX, gradient.endY], places: 3)
+    json.close()
+  }
+
+  private static func write(_ map: ReplayMap, to json: inout JSONWriter) {
+    json.open()
+    if let camera = map.camera {
+      json.key("c"); json.numbers([camera.latitude, camera.longitude], places: 6)
+      json.key("span"); json.numbers([camera.latitudeSpan, camera.longitudeSpan], places: 6)
+      if camera.heading != 0 { json.key("hd"); json.number(camera.heading) }
+      if camera.pitch != 0 { json.key("pt"); json.number(camera.pitch) }
+    }
+    json.key("ty"); json.string(map.mapType.rawValue)
+    if map.isDark { json.key("dk"); json.int(1) }
     json.close()
   }
 
@@ -274,10 +291,13 @@ enum ReplayEncoder {
     if let color = text.color { json.key("c"); json.string(color.hex) }
     json.key("s"); json.number(text.fontSize)
     if text.isBold { json.key("b"); json.int(1) }
+    if let weight = text.weight { json.key("wt"); json.int(Int64(weight)) }
     if text.alignment != .left { json.key("a"); json.string(text.alignment.rawValue) }
     if text.isTopAligned { json.key("top"); json.int(1) }
     if text.maximumLines != 1 { json.key("ln"); json.int(text.maximumLines) }
     if let family = text.family { json.key("ff"); json.string(family.rawValue) }
+    if let scale = text.minimumScaleFactor { json.key("ms"); json.number(scale, places: 2) }
+    if let truncation = text.truncation { json.key("tr"); json.string(truncation.rawValue) }
     if !text.colorRuns.isEmpty {
       json.key("sp")
       json.openArray()
