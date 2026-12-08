@@ -83,6 +83,18 @@ def otlp_records(path: Path):
                     yield name, attrs, body
 
 
+def run_session(path: Path, start_ms: float, end_ms: float) -> str | None:
+    """The session whose replay records fall in the run's window. A receiver directory reused by a
+    later run with the same id holds earlier sessions too."""
+    times: dict[str, list[int]] = {}
+    for name, attrs, _ in otlp_records(path):
+        if name in ("session.replay.snapshot", "session.replay.mutation") and attrs.get("session.id"):
+            times.setdefault(attrs["session.id"], []).append(attrs["_time_ms"])
+    inside = {s: sum(start_ms <= t <= end_ms for t in ts) for s, ts in times.items()}
+    best = max(inside, key=inside.get, default=None)
+    return best if best is not None and inside[best] > 0 else None
+
+
 def component_of(region: str) -> str:
     return region.split("#", 1)[0]
 
@@ -244,7 +256,11 @@ def score(run_dir: Path, v1_bin: Path, ocr: bool) -> dict[str, Any]:
     (cache / "video").mkdir(parents=True, exist_ok=True)
     (cache / "ocr").mkdir(parents=True, exist_ok=True)
     events, touches, session_id, vp, invalid = [], [], None, None, []
+    start_ms = run.get("start_requested_epoch_ms") or run.get("video_start_epoch_ms") or 0
+    own = run_session(run_dir / "logs.jsonl", start_ms, run.get("end_epoch_ms") or float("inf"))
     for name, attrs, body in otlp_records(run_dir / "logs.jsonl"):
+        if own and attrs.get("session.id") not in (None, own):
+            continue
         if name == "coverage.component" and body:
             events.append(json.loads(body))
         elif name in ("session.replay.snapshot", "session.replay.mutation") and body:
