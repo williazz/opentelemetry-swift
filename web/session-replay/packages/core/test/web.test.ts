@@ -174,6 +174,12 @@ describe("webAnimations", () => {
     expect(animations.map((a) => [a.number, a.cancelMs])).toEqual([[1, 20], [2, 40]]);
   });
 
+  it("reads a frame's calls and cancels batched in one event", () => {
+    const animations = webAnimations([meta(1), animate({ a: [fade, { ...fade, n: 2, s: 40 }] }, 10), animate({ a: [{ n: 2, c: 1 }] }, 30)]);
+
+    expect(animations.map((a) => [a.number, a.startMs, a.elapsedMs, a.cancelMs])).toEqual([[1, 10, 0, undefined], [2, 10, 40, 30]]);
+  });
+
   it("keeps an animation a later snapshot reports again as its own run, at the time it had played", () => {
     const animations = webAnimations([meta(1), animate(fade, 10), meta(100), animate({ ...fade, s: 90 }, 101), animate({ n: 1, c: 1 }, 150)]);
 
