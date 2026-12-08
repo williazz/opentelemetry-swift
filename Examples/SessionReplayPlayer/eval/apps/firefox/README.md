@@ -85,3 +85,31 @@ The pages are MDN rather than Wikipedia: in December Wikipedia's fundraising ban
 random share of page loads, on articles and on the portal, and moves every link below it. The MDN
 hero link sits above the page's ad slot. Homepage stories, sponsored shortcuts and MDN ads are
 live content and differ between runs. Never sign in or open Sync from the menu or the tab tray.
+
+## Known gaps
+
+From three runs of `firefox-v1` (seed 7493) on SDK `c614f6f2`:
+
+- Every `WKWebView` page is a grey `web` placeholder, about 45 % of the run: v1 pixel diff p50 is
+  0.65 on the dark MDN home page and 0.08 on the white CSS page, text recall on web frames is
+  about 0.05, and replay frames of both pages classify as `unknown`.
+- During address entry the keyboard is a `keyboard` placeholder taller than the keyboard, and the
+  floating edit bar above it (field and Cancel) never appears.
+- The tab tray's page thumbnail is a coarse low-resolution image, without the selected-tab border.
+- After New Tab, replay holds a blurred tab-zoom snapshot for about 1 s while the recording shows
+  the homepage; the History sheet appears 0.5 to 1 s after the recording's.
+- The homepage's disabled back and forward buttons draw as enabled.
+
+## Compatibility
+
+| Component | Version used |
+| - | - |
+| Firefox for iOS | `firefox-v162.0`, `3aa6b9aa` |
+| Xcode | 27.1 (Revyl image `ios-macos-26-xcode-27.1`) |
+| Simulator | iPhone 18 Pro Max, iOS 27.0 |
+
+## Related
+
+- [`../../README.md`](../../README.md), the eval harness
+- [`../../../drive/run.py`](../../../drive/run.py)
+- `Sources/Instrumentation/SessionReplay/README.md`
