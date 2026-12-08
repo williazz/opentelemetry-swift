@@ -1,0 +1,44 @@
+# Thesis: SwiftUI images, fades and stable ids in Wikipedia's onboarding
+
+Written before the measured runs.
+
+## Question
+
+Wikipedia's onboarding is SwiftUI. Replay misses its images (the wordmark, the globe, the next
+chevron) and its Liquid Glass buttons, shows both pages' text at full opacity through each page
+crossfade, and slides one page's text into the next's, because the display list reader reads text
+only, drops opacity effects and numbers runs by paint order. Does reading images, opacity and
+display list identities, and drawing glass as a translucent shape, bring the startup window closer
+to the recording without moving the rest of the session or its timing? And does the viewer
+crossfading a wireframe whose content changed, instead of morphing it, do the same for recordings
+an older SDK made?
+
+## Arms
+
+Wikipedia app (`eval/apps/wikipedia`), `scenario-wikipedia.json`, iPhone 18 Pro Max iOS 27.0
+simulators on Revyl, images `content`, text unmasked. Builds: **old**, SDK f5f70f8d (Revyl build
+6b810a8e); **new**, SDK 97ba9488 (f5f70f8d plus this change). Interleaved by `drive/batch.py`,
+seed 49100, 6 runs each. Each run is scored with two viewers: **v1text**, V1 with text fitting
+(9185cc22), and **v1xf**, the same plus the content crossfade.
+
+## Metrics
+
+- Startup window: the first 15 s after the session's first record (launch and the four onboarding
+  pages). Per run, the mean `pixel_diff` of `motion_score.py` samples at 30 fps in the window.
+- Guards: per-run median `pixel_diff` over the whole session, and `score_run.py` lag p50.
+- Records: per run, image wireframes on the onboarding screen and text wireframes whose string
+  changes under one id.
+
+## Decision rule
+
+Medians over runs with 95 % bootstrap CIs (seed 49101). Adopt the SDK change if, under v1text,
+new minus old lowers the startup-window mean (CI upper bound below 0), the whole-session median
+moves by no more than +0.5 pp (CI upper bound), and lag p50 by no more than +100 ms (CI upper
+bound). Adopt the viewer change if, on old runs, v1xf minus v1text lowers the startup-window
+mean and moves the whole-session median by no more than +0.5 pp.
+
+## Expected answer
+
+Startup-window pixel diff falls by several points with the SDK change, from the globe image
+alone, which covers a third of the first page for six seconds. The viewer change lowers it by
+less, only during page changes. Neither moves the rest of the session; lag is unchanged.
