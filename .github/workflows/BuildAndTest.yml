@@ -88,8 +88,16 @@ jobs:
       run: |
         curl -Os https://uploader.codecov.io/latest/macos/codecov
         chmod +x codecov
-        xcrun llvm-cov export -ignore-filename-regex="pb\.swift|grpc\.swift" -format="lcov" .build/debug/opentelemetry-swiftPackageTests.xctest/Contents/MacOS/opentelemetry-swiftPackageTests -instr-profile .build/debug/codecov/default.profdata > .build/debug/codecov/coverage_report.lcov
-        ./codecov -f .build/debug/codecov/coverage_report.lcov
+        # Xcode 27's SwiftPM builds one test bundle per test target and keeps coverage
+        # under .build/out, so ask it where the data is and export every bundle.
+        CODECOV_DIR=$(dirname "$(swift test --show-codecov-path --enable-all-traits --enable-code-coverage)")
+        binaries=()
+        for bundle in .build/debug/*.xctest; do
+          binary="$bundle/Contents/MacOS/$(basename "$bundle" .xctest)"
+          if [ ${#binaries[@]} -eq 0 ]; then binaries+=("$binary"); else binaries+=(-object "$binary"); fi
+        done
+        xcrun llvm-cov export -ignore-filename-regex="pb\.swift|grpc\.swift" -format="lcov" "${binaries[@]}" -instr-profile "$CODECOV_DIR/default.profdata" > "$CODECOV_DIR/coverage_report.lcov"
+        ./codecov -f "$CODECOV_DIR/coverage_report.lcov"
   iOS:
     needs: should-run
     if: ${{ needs.should-run.outputs.should-run == 'true' }}
