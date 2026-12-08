@@ -419,6 +419,13 @@
         let ids = lineIdentifiers(of: view, count: lines.count)
         for (line, id) in zip(lines, ids) {
           let lineFrame = line.frame.offsetBy(dx: origin.x, dy: origin.y)
+          if ReactNativeText.isIconGlyphs(line.text.string) {
+            let index = append(.image, id: id, frame: lineFrame, clip: clip, opacity: opacity, label: "icon")
+            if config.privacy.images == .content, let index {
+              images[index] = reactNativeText.image(of: line, in: view)
+            }
+            continue
+          }
           var text = Self.replayText(line.text, in: view, frame: lineFrame, wraps: false)
           text.fitsFrameWidth = true
           append(.text, id: id, frame: lineFrame, clip: clip, opacity: opacity, text: text, role: .display)
