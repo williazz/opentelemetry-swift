@@ -517,10 +517,12 @@
       }
     }
 
-    /// Whether an app view paints its own bitmap by overriding `draw(_:)`.
+    /// Whether an app view paints its own bitmap by overriding `draw(_:)`, or shows a `CGImage` set on
+    /// its layer's `contents`.
     private static func drawsOwnContent(_ view: UIView) -> Bool {
-      guard view.layer.contents != nil else { return false }
+      guard let contents = view.layer.contents else { return false }
       let cls: AnyClass = type(of: view)
+      if CFGetTypeID(contents as CFTypeRef) == CGImage.typeID, cls == UIView.self || isAppClass(cls) { return true }
       if let known = drawsOwnContentByClass[ObjectIdentifier(cls)] { return known }
       let selector = #selector(UIView.draw(_:))
       let overrides = class_getInstanceMethod(cls, selector).map(method_getImplementation)
