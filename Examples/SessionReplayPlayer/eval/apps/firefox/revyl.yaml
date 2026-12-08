@@ -1,0 +1,27 @@
+# Build profile for .revyl/config.yaml in the Firefox checkout made by apply.sh (.revyl/ is never
+# committed). Set app_id to your Revyl app ("otel-replay-firefox"), then from the checkout root:
+#   revyl build --build-profile replay --platform ios --json
+# Builds the Firefox scheme in its Firefox (App Store release) configuration for the simulator.
+# The setup commands are bootstrap.sh's build steps: build the WKWebView user scripts with webpack
+# (their output is gitignored, so `revyl build` does not upload it), and fetch nimbus-fml.sh, which
+# bootstrap.sh downloads from application-services main, pinned here to a commit and checksum; the
+# Nimbus build phase runs it to fetch the nimbus-fml tool.
+# The pinned commit requires Xcode 27.1 (root README).
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                setup_commands:
+                    - npm ci --no-audit --no-fund && npm run build
+                    - curl -fsSL -o firefox-ios/bin/nimbus-fml.sh https://raw.githubusercontent.com/mozilla/application-services/5bba91d071d3c567821b635883f49ab8e65f399c/components/nimbus/ios/scripts/nimbus-fml.sh
+                    - echo "443a72235811e6367914f80b2eacc900d55913442cb9d594930170e0e2cc5da4  firefox-ios/bin/nimbus-fml.sh" | shasum -a 256 -c
+                    - chmod +x firefox-ios/bin/nimbus-fml.sh
+                build_commands:
+                    - xcodebuild -project firefox-ios/Client.xcodeproj -scheme Firefox -configuration Firefox -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath "$HOME/ff-derived-data" -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
+                    - rm -rf dist && mkdir -p dist && cp -R "$HOME/ff-derived-data/Build/Products/Firefox-iphonesimulator/Client.app" dist/
+                    - cat firefox-ios/Client.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+                output_path: dist/Client.app
