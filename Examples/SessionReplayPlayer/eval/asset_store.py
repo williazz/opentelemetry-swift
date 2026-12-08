@@ -2,8 +2,8 @@
 
 The SDK sends an animated image's SHA-256 as `ai.h`; the viewer fetches `<store>/<h>.<ext>` through
 `--assets` or `OTEL_SESSION_REPLAY_ASSETS`. This reads the Revyl build artifact the runs installed, so the
-hashes match the bytes on the device, and copies each animated GIF, WebP or APNG into the store with an
-`index.json` naming where it came from. Eval only: nothing is uploaded.
+hashes match the bytes on the device, and copies each animated GIF, WebP or APNG into the store, as `<h>` and `<h>.<ext>`, with an
+`index.json` naming where it came from and its MIME type. Eval only: nothing is uploaded.
 
     asset_store.py --build <revyl build version id> --out <store dir>
     asset_store.py --app <Some.app dir or .zip> --out <store dir>
@@ -106,6 +106,7 @@ def build_store(app: Path, out: Path) -> dict[str, dict[str, object]]:
             continue
         digest = hashlib.sha256(data).hexdigest()
         (out / f"{digest}.{EXTENSIONS[mime_type]}").write_bytes(data)
+        (out / digest).write_bytes(data)
         index[digest] = {"path": name, "bytes": len(data), "mt": mime_type}
     index_path.write_text(json.dumps(index, indent=1, sort_keys=True) + "\n")
     return index
