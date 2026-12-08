@@ -60,3 +60,36 @@ The fix ships to its dev branch for the Captain if:
 before 0 of 10 deliver, first record at walk 7–11 and about 9 s; after 10 of 10, first record at walk 1 within
 3 s of device ready, 12–14 requests per run against 9–11. trace 5 of 5. Guarded screens move by under 0.2 pp
 and lag by under 50 ms: after the first tap both arms record the same session the same way.
+
+## Result
+
+25 runs, ssr01–ssr25, none excluded. Builds: before `d8fae557`, after `5bcca1bd`, trace `3e8ed06f`.
+
+| arm | delivers | first record walk | first record after device ready | first request | records in first 10 s | requests |
+|---|---|---|---|---|---|---|
+| before | 0 / 10 | 7–14 | 8.6–8.9 s | 11.5 s (median) | 0 | 7–10 |
+| after | 10 / 10 | 1 in all | 1.4–4.2 s | 6.1 s | 7 | 10–11 |
+| trace | 5 / 5 | 1 in all | 2.6–3.9 s | 6.3 s | 14 | 13 |
+
+In the before arm, the receiver held no record of any kind before the first tap, `session.start` included. In
+the after arm, `session.start` and the first snapshot arrive in the first export.
+
+| guard | after | before | effect [95 % CI] | limit | |
+|---|---|---|---|---|---|
+| pixel diff, article | 26.28 % | 26.28 % | +0.00 pp [+0.00, +0.01] | +0.5 | pass |
+| pixel diff, explore | 18.28 % | 18.28 % | +0.00 pp [−0.01, +1.40] | +0.5 | **fail** |
+| pixel diff, languages | 5.05 % | 5.05 % | +0.00 pp [+0.00, +0.00] | +0.5 | pass |
+| pixel diff, privacy | 7.43 % | 7.42 % | +0.01 pp [−0.03, +0.35] | +0.5 | pass |
+| pixel diff, results | 22.95 % | 22.93 % | +0.03 pp [−0.10, +0.07] | +0.5 | pass |
+| pixel diff, search | 2.07 % | 2.07 % | +0.00 pp [−0.01, +0.01] | +0.5 | pass |
+| pixel diff, topics | 4.11 % | 4.11 % | +0.00 pp [−0.01, +0.01] | +0.5 | pass |
+| \|lag p50\| | 57 ms | 68 ms | −11 ms [−86, +65] | +100 | pass |
+
+The primary and the lag guard pass. The explore guard fails its CI bound with a zero median effect. Explore's
+still frames sit in two modes, about 5 % before the feed loads and 18.3 % after, so per-run medians take two
+values (16.9 % and 18.3 %, and 5.8 % for ssr09, a before run that spent most of its explore time in the first
+mode). The after arm's worst run, 16.88 %, matches the before arm's 16.86 %. Any resample with more low runs in
+one arm moves the median by 1.4 pp, so this guard cannot pass at n = 10 even when nothing changed. Dropping ssr09
+still gives [−0.01, +1.39]. By the rule as written, the change does not ship; the case to waive the guard rests
+on the identical medians and on the fix's reach: a session that exists from launch changes nothing after the
+first tap.
