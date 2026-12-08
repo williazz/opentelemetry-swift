@@ -344,3 +344,25 @@ The Wikipedia guard fails on its upper bound. Wikipedia is a native UIKit app, a
 only inside the React Native line loop. Its point estimate is an improvement, and the interval is
 wide because the guard runs only 10 runs per arm. The rule says don't merge, so after5 isn't
 merged.
+
+## Sixth amendment: the Wikipedia guard round, before any of its runs
+
+The Captain ruled that the icon batch's result stands as reported. Its Wikipedia guard (10 runs
+per arm, whole-run statistic) is replaced by the crew-standard form, run fresh.
+
+- **Builds.** The same before5 (8cbdb2f5) and after5 (aa6de361) Wikipedia builds, with the same
+  harness defaults and viewer 38f92a96.
+- **Runs.** Prefix `igx`, 20 runs per arm, seed 49951. No earlier Wikipedia run is reused.
+- **Statistic.** The per-screen pixel diff of the third amendment, over the screen labels of
+  Wikipedia's scenario, with every step kept:
+  - A screen's arm median uses the runs with frames on that screen.
+  - The effect is the median over screens of (after5 − before5).
+  - The CI is a 95 % percentile bootstrap of runs within each arm (seed 49701, 10,000
+    resamples).
+- **Exclusions.** The exclusion rule of the fifth amendment applies.
+- **Rule.** The guard passes if the upper bound is at most +0.5 pp. If it passes, and the fifth
+  amendment's primary and other guards stand, after5's change is merged onto
+  `dev/session-replay`.
+
+**Expected answer.** The change doesn't run in Wikipedia, so the effect should be about 0, with
+an upper bound under +0.5.
