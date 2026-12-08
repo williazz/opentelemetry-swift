@@ -155,6 +155,21 @@
       XCTAssertEqual(fill, ReplayColor(red: 229, green: 229, blue: 229, alpha: 98))
     }
 
+    @MainActor
+    func testAVibrantFillRecoloursTheBackgroundItSitsOn() throws {
+      let button = UIView(frame: CGRect(x: 0, y: 0, width: 200, height: 48))
+      button.backgroundColor = .white
+      let matrix = try Self.filter("vibrantColorMatrix")
+      var m: [Float] = [1, 0, 0, 0, -0.12, 0, 1, 0, 0, -0.12, 0, 0, 1, 0, -0.12, 0, 0, 0, 1, 0]
+      let value = m.withUnsafeMutableBytes { NSValue(bytes: $0.baseAddress!, objCType: "{CAColorMatrix=ffffffffffffffffffff}") }
+      matrix.setValue(value, forKey: "inputColorMatrix")
+      button.layer.filters = [matrix]
+
+      let fill = try XCTUnwrap(UIKitCaptureSource.vibrantFill(of: button))
+
+      XCTAssertEqual(fill, ReplayColor(red: 204, green: 204, blue: 204))
+    }
+
     private static func filter(_ name: String) throws -> NSObject {
       let type = try XCTUnwrap(NSClassFromString("CAFilter")) as AnyObject
       return try XCTUnwrap(type.perform(NSSelectorFromString("filterWithName:"), with: name)?.takeUnretainedValue() as? NSObject)

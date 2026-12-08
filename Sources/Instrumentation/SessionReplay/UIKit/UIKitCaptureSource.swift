@@ -404,10 +404,13 @@
                  background: fill, cornerRadius: Self.backdropCornerRadius(of: modelLayer))
         } else if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
-                 background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
-        } else if let radius = Self.glassCornerRadius(of: modelLayer, frame: frame) {
-          append(.shape, for: modelLayer, slot: 0, frame: frame, clip: clip, opacity: opacity,
-                 background: Self.glassFill(of: modelLayer), cornerRadius: radius)
+                 background: Self.vibrantFill(of: view) ?? ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
+        } else if let shapes = Self.glassShapes(of: modelLayer, frame: frame) {
+          let fill = Self.glassFill(of: modelLayer)
+          for shape in shapes {
+            append(.shape, for: shape.owner, slot: 0, frame: shape.frame, clip: clip, opacity: opacity, background: fill,
+                   cornerRadius: shape.cornerRadius)
+          }
         } else {
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
@@ -908,19 +911,28 @@
       return shared.isNull ? 0 : Double(shared.width * shared.height / area)
     }
 
-    /// A Liquid Glass backdrop: its shape's corner radius, from the SDF element layer under it.
-    /// Glass draws through backdrop filters whose colours mean nothing alone, so replay paints a
-    /// translucent grey that reads on light and dark content alike.
-    private static func glassCornerRadius(of layer: CALayer, frame: CGRect) -> Double? {
+    /// A Liquid Glass backdrop's shapes: each SDF element under it, which several glass views merged
+    /// into one backdrop each keep, or else the backdrop rounded as the nearest ancestor of its size
+    /// rounds it. `nil` when the layer is no glass.
+    private static func glassShapes(of layer: CALayer, frame: CGRect) -> [(owner: CALayer, frame: CGRect, cornerRadius: Double)]? {
       guard NSStringFromClass(type(of: layer)) == "CABackdropLayer",
             layer.filters?.contains(where: { String(describing: $0).contains("glass") }) == true else { return nil }
+      var elements: [CALayer] = []
       var pending = layer.sublayers ?? []
       for _ in 0 ..< 16 where !pending.isEmpty {
         let next = pending.removeFirst()
-        if next.cornerRadius > 0 { return Double(next.cornerRadius) }
+        if next.cornerRadius > 0 { elements.append(next) }
         pending.append(contentsOf: next.sublayers ?? [])
       }
-      return Double(min(frame.width, frame.height) / 2)
+      if elements.count > 1 {
+        return elements.map { element in
+          let box = layer.convert(element.bounds, from: element)
+          return (element, box.offsetBy(dx: frame.minX - layer.bounds.minX, dy: frame.minY - layer.bounds.minY), Double(element.cornerRadius))
+        }
+      }
+      if let element = elements.first { return [(layer, frame, Double(element.cornerRadius))] }
+      let rounded = backdropCornerRadius(of: layer)
+      return [(layer, frame, rounded > 0 ? rounded : Double(min(frame.width, frame.height) / 2))]
     }
 
     /// The font's CSS weight from its weight trait, `nil` when regular or when the font has none.
@@ -1000,6 +1012,26 @@
       return ReplayColor(red: grey, green: grey, blue: grey, alpha: UInt8((alpha * 255).rounded()))
     }
 
+    /// A vibrant material view's fill: its colour matrix, which recolours the content under it,
+    /// applied to the system background it sits on in its appearance, light grey or near black.
+    static func vibrantFill(of view: UIView) -> ReplayColor? {
+      guard let filter = view.layer.filters?.lazy.compactMap({ $0 as? NSObject })
+        .first(where: { $0.value(forKey: "name") as? String == "vibrantColorMatrix" }),
+        let value = filter.value(forKey: "inputColorMatrix") as? NSValue else { return nil }
+      var size = 0
+      NSGetSizeAndAlignment(value.objCType, &size, nil)
+      guard size == 20 * MemoryLayout<Float>.size else { return nil }
+      var m = [Float](repeating: 0, count: 20)
+      m.withUnsafeMutableBytes { value.getValue($0.baseAddress!, size: size) }
+      let under: Float = view.traitCollection.userInterfaceStyle == .dark ? 0.15 : 0.92
+      let mask = Float(view.layer.backgroundColor?.alpha ?? 1)
+      func channel(_ row: Int) -> Float {
+        min(1, max(0, (m[row * 5] + m[row * 5 + 1] + m[row * 5 + 2]) * under + m[row * 5 + 3] + m[row * 5 + 4]))
+      }
+      func byte(_ value: Float) -> UInt8 { UInt8((value * 255).rounded()) }
+      return ReplayColor(red: byte(channel(0)), green: byte(channel(1)), blue: byte(channel(2)), alpha: byte(channel(3) * mask))
+    }
+
     private static func number(_ value: Any) -> Double? {
       if let number = value as? NSNumber { return number.doubleValue }
       return Double("\(value)")
@@ -1008,7 +1040,7 @@
     /// A backdrop's corner radius, or that of the nearest ancestor of its size that rounds it.
     private static func backdropCornerRadius(of layer: CALayer) -> Double {
       var current: CALayer? = layer
-      for _ in 0 ..< 4 {
+      for _ in 0 ..< 5 {
         guard let candidate = current, candidate.bounds.size == layer.bounds.size else { break }
         if candidate.cornerRadius > 0 { return Double(candidate.cornerRadius) }
         current = candidate.superlayer
@@ -1023,18 +1055,18 @@
       return name == "sourceOver" || name == "normalBlendMode"
     }
 
-    /// Liquid Glass reads as a light veil over light content and a faint one over dark.
+    /// Liquid Glass reads as a light veil over light content and a dimming one over dark.
     private static func glassFill(of layer: CALayer) -> ReplayColor {
       var current = layer.superlayer
       for _ in 0 ..< 8 {
         guard let candidate = current else { break }
         if let view = candidate.delegate as? UIView {
           return view.traitCollection.userInterfaceStyle == .dark
-            ? ReplayColor(red: 255, green: 255, blue: 255, alpha: 38) : ReplayColor(red: 255, green: 255, blue: 255, alpha: 128)
+            ? ReplayColor(red: 0, green: 0, blue: 0, alpha: 89) : ReplayColor(red: 255, green: 255, blue: 255, alpha: 140)
         }
         current = candidate.superlayer
       }
-      return ReplayColor(red: 255, green: 255, blue: 255, alpha: 128)
+      return ReplayColor(red: 255, green: 255, blue: 255, alpha: 140)
     }
 
     /// Views that draw a material: a sheet's card, a blur, or a floating bar's platter. They draw
