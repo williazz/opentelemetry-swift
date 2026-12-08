@@ -245,6 +245,19 @@ enum ReplayEncoder {
     if text.isTopAligned { json.key("top"); json.int(1) }
     if text.maximumLines != 1 { json.key("ln"); json.int(text.maximumLines) }
     if let family = text.family { json.key("ff"); json.string(family.rawValue) }
+    if !text.colorRuns.isEmpty {
+      json.key("sp")
+      json.openArray()
+      for run in text.colorRuns {
+        json.element()
+        json.openArray()
+        json.element(); json.int(run.start)
+        json.element(); json.int(run.length)
+        json.element(); json.string(run.color.hex)
+        json.closeArray()
+      }
+      json.closeArray()
+    }
     json.close()
   }
 }
@@ -283,6 +296,7 @@ struct JSONWriter {
     }
     let factor = pow(10, Double(places))
     let rounded = (value * factor).rounded() / factor
+    guard rounded.isFinite else { output.append("0"); return }
     guard abs(rounded) < 1e15 else { output.append(String(format: "%.0f", rounded)); return }
     if rounded == rounded.rounded() {
       output.append(String(Int64(rounded)))
