@@ -1,5 +1,5 @@
 {
-  "name": "kiwix-v1",
+  "name": "kiwix-v2",
   "flush_wait": 8,
   "steps": [
     {"name": "launch, catalog loads into the Explore sheet", "action": "wait", "screen": "explore", "wait": 14},
@@ -7,9 +7,9 @@
     {"name": "scroll the category", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "category", "wait": 2},
     {"name": "search the catalog", "action": "type", "x": 220, "y": 158, "text": "ray charles", "screen": "catalog-search", "wait": 3},
     {"name": "open the first Ray Charles ZIM", "action": "tap", "x": 200, "y": 190, "screen": "zim-detail", "wait": 3},
-    {"name": "download it, notification prompt", "action": "tap", "x": 220, "y": 388, "screen": "zim-detail", "wait": 2},
+    {"name": "download it, notification prompt; the download finishes behind it", "action": "tap", "x": 220, "y": 388, "screen": "zim-detail", "wait": 14},
     {"name": "decline notifications, download progresses", "action": "tap", "x": 146, "y": 559, "screen": "zim-detail", "wait": 3},
-    {"name": "Downloads tab, progress bar", "action": "tap", "x": 172, "y": 917, "screen": "downloads", "wait": 20},
+    {"name": "Downloads tab, finished download", "action": "tap", "x": 172, "y": 917, "screen": "downloads", "wait": 8},
     {"name": "Library tab, the downloaded ZIM", "action": "tap", "x": 267, "y": 917, "screen": "library", "wait": 2},
     {"name": "open the ZIM's details", "action": "tap", "x": 200, "y": 270, "screen": "zim-detail", "wait": 2},
     {"name": "open the main page", "action": "tap", "x": 220, "y": 336, "screen": "main-page", "wait": 3},
