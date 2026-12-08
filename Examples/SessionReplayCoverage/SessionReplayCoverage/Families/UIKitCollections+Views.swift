@@ -22,7 +22,7 @@ final class KitTableController: UITableViewController {
   }
 
   /// The swipe row's centre in screen points on the plain table, where the scenario swipes.
-  static let swipeRowCenterY = 400
+  static let swipeRowCenterY = 421
 
   private let sections: [Section]
   private let indexTitles: [String]?

@@ -269,7 +269,7 @@ extension UIKitTextFamily {
   }
 
   static var pickers: CoverageScreen {
-    CoverageScreen(id: "uikit.text.pickers", components: ["UIFontPickerViewController", "UITextFormattingViewController"],
+    CoverageScreen(id: "uikit.text.pickers", components: ["UIFontPickerViewController", "UITextFormattingViewController", "UIFont"],
                    states: [
                      CoverageState("initial"),
                      CoverageState("font-picker", hold: 4.5) { _ in

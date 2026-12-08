@@ -54,7 +54,7 @@ enum UIKitImagesFamily: CoverageFamily {
           imageView(KitA.photo) { $0.layer.borderWidth = 4; $0.layer.borderColor = UIColor.systemOrange.cgColor; $0.layer.cornerRadius = 12 }
         },
         KitA.tile("UIImageView#shadow", "layer shadow, unclipped", height: 90) {
-          imageView(KitA.photo) {
+          imageView(KitA.photo, .scaleToFill) {
             $0.clipsToBounds = false
             $0.layer.shadowColor = UIColor.black.cgColor; $0.layer.shadowOpacity = 0.5; $0.layer.shadowRadius = 8; $0.layer.shadowOffset = CGSize(width: 0, height: 4)
           }
@@ -105,7 +105,7 @@ enum UIKitImagesFamily: CoverageFamily {
         return view
       }
     }
-    return CoverageScreen(id: "uikit.images.symbol-configuration", components: ["UIImage.SymbolConfiguration", "UIImage"]) {
+    return CoverageScreen(id: "uikit.images.symbol-configuration", components: ["UIImage.SymbolConfiguration"]) {
       SampleGridViewController("UIImage.SymbolConfiguration", [
         symbol("UIImage.SymbolConfiguration#ultralight", "weight ultraLight 40", .init(pointSize: 40, weight: .ultraLight)),
         symbol("UIImage.SymbolConfiguration#regular", "weight regular 40", .init(pointSize: 40, weight: .regular)),

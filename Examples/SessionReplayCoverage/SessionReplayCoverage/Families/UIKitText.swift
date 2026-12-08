@@ -63,20 +63,20 @@ enum UIKitTextFamily: CoverageFamily {
   }
 
   static var labelLayout: CoverageScreen {
-    CoverageScreen(id: "uikit.text.label-layout", components: ["UILabel"]) {
+    CoverageScreen(id: "uikit.text.label-layout", components: ["UILabel", "UILabel.numberOfLines", "UILabel.lineBreakMode", "UILabel.adjustsFontSizeToFitWidth"]) {
       SampleGridViewController("UILabel numberOfLines, lineBreakMode, scripts", [
-        KitA.tile("UILabel#multiline", "numberOfLines 0", height: 84, full: true) { text(paragraph) { $0.numberOfLines = 0 } },
-        KitA.tile("UILabel#two-lines", "numberOfLines 2, tail", height: 44, full: true) {
+        KitA.tile("UILabel.numberOfLines#0", "numberOfLines 0", height: 84, full: true) { text(paragraph) { $0.numberOfLines = 0 } },
+        KitA.tile("UILabel.numberOfLines#2", "numberOfLines 2, tail", height: 44, full: true) {
           text(paragraph) { $0.numberOfLines = 2; $0.lineBreakMode = .byTruncatingTail }
         },
-        KitA.tile("UILabel#truncate-tail", "byTruncatingTail", height: 24) { text(pangram) },
-        KitA.tile("UILabel#truncate-middle", "byTruncatingMiddle", height: 24) { text(pangram) { $0.lineBreakMode = .byTruncatingMiddle } },
-        KitA.tile("UILabel#truncate-head", "byTruncatingHead", height: 24) { text(pangram) { $0.lineBreakMode = .byTruncatingHead } },
-        KitA.tile("UILabel#clip", "byClipping", height: 24) { text(pangram) { $0.lineBreakMode = .byClipping } },
-        KitA.tile("UILabel#shrink", "adjustsFontSizeToFitWidth", height: 30) {
+        KitA.tile("UILabel.lineBreakMode#truncate-tail", "byTruncatingTail", height: 24) { text(pangram) },
+        KitA.tile("UILabel.lineBreakMode#truncate-middle", "byTruncatingMiddle", height: 24) { text(pangram) { $0.lineBreakMode = .byTruncatingMiddle } },
+        KitA.tile("UILabel.lineBreakMode#truncate-head", "byTruncatingHead", height: 24) { text(pangram) { $0.lineBreakMode = .byTruncatingHead } },
+        KitA.tile("UILabel.lineBreakMode#clip", "byClipping", height: 24) { text(pangram) { $0.lineBreakMode = .byClipping } },
+        KitA.tile("UILabel.adjustsFontSizeToFitWidth#shrink", "adjustsFontSizeToFitWidth", height: 30) {
           text(pangram) { $0.adjustsFontSizeToFitWidth = true; $0.minimumScaleFactor = 0.3; $0.font = .systemFont(ofSize: 22) }
         },
-        KitA.tile("UILabel#char-wrap", "byCharWrapping, 2 lines", height: 44) {
+        KitA.tile("UILabel.lineBreakMode#char-wrap", "byCharWrapping, 2 lines", height: 44) {
           text("Supercalifragilisticexpialidocious-and-more") { $0.numberOfLines = 2; $0.lineBreakMode = .byCharWrapping }
         },
         KitA.tile("UILabel#rtl", "Hebrew, natural alignment", height: 30) { text("שלום עולם, מה שלומך") { $0.textAlignment = .natural } },
@@ -102,7 +102,7 @@ enum UIKitTextFamily: CoverageFamily {
       let base = UIFont.systemFont(ofSize: size)
       return UIFont(descriptor: base.fontDescriptor.withDesign(design) ?? base.fontDescriptor, size: size)
     }
-    return CoverageScreen(id: "uikit.text.font", components: ["UIFont"]) {
+    return CoverageScreen(id: "uikit.text.font", components: ["UIFont", "UIFontDescriptor.SystemDesign"]) {
       SampleGridViewController("UIFont", [
         sample("largeTitle", "largeTitle", styled(.largeTitle)),
         sample("title1", "title1", styled(.title1)),
@@ -114,9 +114,10 @@ enum UIKitTextFamily: CoverageFamily {
         sample("black", "weight black 22", .systemFont(ofSize: 22, weight: .black)),
         sample("italic", "italicSystemFont", .italicSystemFont(ofSize: 20)),
         sample("monospaced", "monospacedSystemFont", .monospacedSystemFont(ofSize: 18, weight: .regular)),
+        KitA.tile("UIFontDescriptor.SystemDesign#monospaced", "design monospaced", height: 34) { text("Quick brown fox 0123") { $0.font = design(.monospaced) } },
         sample("monospaced-digit", "monospacedDigitSystemFont", .monospacedDigitSystemFont(ofSize: 20, weight: .medium)),
-        sample("rounded", "design rounded", design(.rounded)),
-        sample("serif", "design serif", design(.serif)),
+        KitA.tile("UIFontDescriptor.SystemDesign#rounded", "design rounded", height: 34) { text("Quick brown fox 0123") { $0.font = design(.rounded) } },
+        KitA.tile("UIFontDescriptor.SystemDesign#serif", "design serif", height: 34) { text("Quick brown fox 0123") { $0.font = design(.serif) } },
         sample("condensed", "width condensed", .systemFont(ofSize: 20, weight: .bold, width: .condensed)),
         sample("expanded", "width expanded", .systemFont(ofSize: 18, weight: .regular, width: .expanded)),
         sample("georgia", "Georgia", UIFont(name: "Georgia", size: 20) ?? .systemFont(ofSize: 20)),

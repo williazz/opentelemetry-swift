@@ -22,7 +22,7 @@ extension UIKitTextFamily {
 
   static var attributed: CoverageScreen {
     let body = UIFont.systemFont(ofSize: 17)
-    return CoverageScreen(id: "uikit.text.attributed", components: ["NSAttributedString", "UILabel"]) {
+    return CoverageScreen(id: "uikit.text.attributed", components: ["NSAttributedString", "NSTextAttachment", "NSParagraphStyle"]) {
       SampleGridViewController("NSAttributedString in UILabel", [
         KitA.tile("NSAttributedString#fonts-colors", "mixed fonts and colours", height: 44, full: true) {
           attributedLabel(runs([
@@ -65,7 +65,7 @@ extension UIKitTextFamily {
         KitA.tile("NSAttributedString#obliqueness", "obliqueness, expansion", height: 44) {
           attributedLabel(runs([("Slanted ", [.obliqueness: 0.3]), ("wide", [.expansion: 0.5])]))
         },
-        KitA.tile("NSAttributedString#attachment", "NSTextAttachment SF Symbol", height: 44) {
+        KitA.tile("NSTextAttachment#symbol", "NSTextAttachment SF Symbol", height: 44) {
           let string = NSMutableAttributedString(string: "Rated ")
           for _ in 0..<3 {
             string.append(NSAttributedString(attachment: NSTextAttachment(image: KitA.symbol("star.fill").withTintColor(.systemOrange, renderingMode: .alwaysOriginal))))
@@ -73,7 +73,7 @@ extension UIKitTextFamily {
           string.append(NSAttributedString(string: " 3/5"))
           return attributedLabel(string)
         },
-        KitA.tile("NSAttributedString#image-attachment", "attachment photo", height: 44) {
+        KitA.tile("NSTextAttachment#image", "attachment photo", height: 44) {
           let attachment = NSTextAttachment()
           attachment.image = KitA.photo
           attachment.bounds = CGRect(x: 0, y: -8, width: 40, height: 28)
@@ -82,7 +82,7 @@ extension UIKitTextFamily {
           string.append(NSAttributedString(string: " inline"))
           return attributedLabel(string)
         },
-        KitA.tile("NSAttributedString#paragraph", "paragraph style: indent, spacing, centre", height: 120, full: true) {
+        KitA.tile("NSParagraphStyle#indent-spacing", "paragraph style: indent, spacing, centre", height: 120, full: true) {
           let indent = NSMutableParagraphStyle()
           indent.firstLineHeadIndent = 24
           indent.headIndent = 8
@@ -107,7 +107,7 @@ extension UIKitTextFamily {
   }
 
   static var attributedRich: CoverageScreen {
-    CoverageScreen(id: "uikit.text.attributed-sources", components: ["NSAttributedString", "AttributedString"]) {
+    CoverageScreen(id: "uikit.text.attributed-sources", components: ["NSAttributedString", "AttributedString", "NSTextList"]) {
       SampleGridViewController("AttributedString markdown, HTML, links", [
         KitA.tile("AttributedString#markdown", "AttributedString(markdown:)", height: 60, full: true) {
           let markdown = (try? AttributedString(markdown: "**Bold**, *italic*, `code`, ~~struck~~ and [a link](https://example.com)"))
@@ -132,7 +132,7 @@ extension UIKitTextFamily {
           view.linkTextAttributes = [.foregroundColor: UIColor.systemOrange, .underlineStyle: NSUnderlineStyle.single.rawValue]
           return view
         },
-        KitA.tile("NSAttributedString#list", "NSTextList bullets", height: 90, full: true) {
+        KitA.tile("NSTextList#bullets", "NSTextList bullets", height: 90, full: true) {
           let style = NSMutableParagraphStyle()
           style.textLists = [NSTextList(markerFormat: .disc, options: 0)]
           style.headIndent = 20

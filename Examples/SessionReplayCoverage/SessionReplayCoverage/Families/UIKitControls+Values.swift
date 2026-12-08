@@ -139,7 +139,8 @@ extension UIKitControlsFamily {
     let control = UIPageControl()
     control.numberOfPages = count
     control.currentPage = current
-    control.pageIndicatorTintColor = nil
+    control.pageIndicatorTintColor = .systemGray3
+    control.currentPageIndicatorTintColor = .label
     configure(control)
     return control
   }
@@ -178,7 +179,9 @@ extension UIKitControlsFamily {
         },
         KitA.hug("UIPageControl#vertical", "direction topToBottom", height: 110) { pages(4, current: 1) { $0.direction = .topToBottom } },
         KitA.hug("UIPageControl#single", "hidesForSinglePage false") { pages(1, current: 0) { $0.hidesForSinglePage = false } },
-        KitA.hug("UIPageControl#dark", "dark", height: 50, backdrop: .dark) { pages(5, current: 4) },
+        KitA.hug("UIPageControl#dark", "dark, system default tints", height: 50, backdrop: .dark) {
+          pages(5, current: 4) { $0.pageIndicatorTintColor = nil; $0.currentPageIndicatorTintColor = nil }
+        },
       ])
     }
   }
@@ -191,7 +194,7 @@ extension UIKitControlsFamily {
   }
 
   static var progress: CoverageScreen {
-    CoverageScreen(id: "uikit.controls.progress", components: ["UIProgressView"],
+    CoverageScreen(id: "uikit.controls.progress", components: ["UIProgressView", "UIProgressView.Style"],
                    states: [CoverageState("initial"),
                             CoverageState("advanced") { controller in
                               KitA.find(UIProgressView.self, in: controller.view, id: "progress-advance")?.setProgress(0.95, animated: true)
@@ -200,7 +203,7 @@ extension UIKitControlsFamily {
         KitA.hug("UIProgressView#zero", "progress 0", height: 30, fill: true) { progressView(0) },
         KitA.hug("UIProgressView#third", "progress 0.3", height: 30, fill: true) { progressView(0.3) { $0.accessibilityIdentifier = "progress-advance" } },
         KitA.hug("UIProgressView#full", "progress 1", height: 30, fill: true) { progressView(1) },
-        KitA.hug("UIProgressView#bar", "style bar 0.6", height: 30, fill: true) { progressView(0.6, style: .bar) },
+        KitA.hug("UIProgressView.Style#bar", "style bar 0.6", height: 30, fill: true) { progressView(0.6, style: .bar) },
         KitA.hug("UIProgressView#tint", "progressTintColor orange, track", height: 30, fill: true) {
           progressView(0.5) { $0.progressTintColor = .systemOrange; $0.trackTintColor = .systemOrange.withAlphaComponent(0.2) }
         },

@@ -1,0 +1,12 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+UICollectionViewCompositionalLayout,UIKit,feature,UIKitCollections,collection-views / Layouts,13.0,,https://developer.apple.com/documentation/uikit/uicollectionviewcompositionallayout
+UICollectionViewDiffableDataSource,UIKit,feature,UIKitCollections,collection-views / Data,13.0,,https://developer.apple.com/documentation/uikit/uicollectionviewdiffabledatasource-9tqpa
+UICollectionLayoutListConfiguration,UIKit,feature,UIKitCollections,collection-views / Layouts,14.0,,https://developer.apple.com/documentation/uikit/uicollectionlayoutlistconfiguration-swift.struct
+UICollectionLayoutSectionOrthogonalScrollingBehavior,UIKit,feature,UIKitCollections,collection-views / Layouts,13.0,,https://developer.apple.com/documentation/uikit/uicollectionlayoutsectionorthogonalscrollingbehavior
+UICellAccessory,UIKit,feature,UIKitCollections,collection-views / Cells,14.0,,https://developer.apple.com/documentation/uikit/uicellaccessory-swift.struct
+UITableView.Style,UIKit,feature,UIKitCollections,table-views / Essentials,2.0,,https://developer.apple.com/documentation/uikit/uitableview/style-swift.enum
+UIStackView.Distribution,UIKit,feature,UIKitCollections,views-and-controls / Stack views,9.0,,https://developer.apple.com/documentation/uikit/uistackview/distribution-swift.enum
+UIStackView.Alignment,UIKit,feature,UIKitCollections,views-and-controls / Stack views,9.0,,https://developer.apple.com/documentation/uikit/uistackview/alignment-swift.enum
+UIScrollView.isPagingEnabled,UIKit,feature,UIKitCollections,views-and-controls / Scroll views,2.0,,https://developer.apple.com/documentation/uikit/uiscrollview/ispagingenabled
+UIScrollView.zoomScale,UIKit,feature,UIKitCollections,views-and-controls / Scroll views,3.0,,https://developer.apple.com/documentation/uikit/uiscrollview/zoomscale
+UIContextualAction,UIKit,feature,UIKitCollections,table-views / Swipe actions,11.0,,https://developer.apple.com/documentation/uikit/uicontextualaction

@@ -20,7 +20,7 @@ extension UIKitControlsFamily {
   }
 
   static let compactItems = [
-    KitACanvasController.Item(id: "UIDatePicker#compact-date", caption: "compact, date", frame: CGRect(x: 24, y: 120, width: 180, height: 50)) {
+    KitACanvasController.Item(id: "UIDatePickerStyle#compact-date", caption: "compact, date", frame: CGRect(x: 24, y: 120, width: 180, height: 50)) {
       datePicker(.date, .compact)
     },
     KitACanvasController.Item(id: "UIDatePicker#compact-time", caption: "compact, time", frame: CGRect(x: 236, y: 120, width: 180, height: 50)) {
@@ -62,7 +62,7 @@ extension UIKitControlsFamily {
   static var datePickerInline: CoverageScreen {
     CoverageScreen(id: "uikit.controls.datepicker-inline", components: ["UIDatePicker", "UIDatePickerStyle"]) {
       SampleGridViewController("UIDatePicker inline", [
-        KitA.hug("UIDatePicker#inline-date", "inline, date", height: 340, full: true, fill: true) { datePicker(.date, .inline) },
+        KitA.hug("UIDatePickerStyle#inline-date", "inline, date", height: 340, full: true, fill: true) { datePicker(.date, .inline) },
         KitA.hug("UIDatePicker#inline-date-time", "inline, dateAndTime, tint orange", height: 420, full: true, fill: true) {
           datePicker(.dateAndTime, .inline) { $0.tintColor = .systemOrange }
         },
@@ -73,7 +73,7 @@ extension UIKitControlsFamily {
   static var datePickerWheels: CoverageScreen {
     CoverageScreen(id: "uikit.controls.datepicker-wheels", components: ["UIDatePicker", "UIDatePickerStyle"]) {
       SampleGridViewController("UIDatePicker wheels", [
-        KitA.hug("UIDatePicker#wheels-date", "wheels, date", height: 216, full: true, fill: true) { datePicker(.date, .wheels) },
+        KitA.hug("UIDatePickerStyle#wheels-date", "wheels, date", height: 216, full: true, fill: true) { datePicker(.date, .wheels) },
         KitA.hug("UIDatePicker#wheels-time", "wheels, time", height: 216, fill: true) { datePicker(.time, .wheels) },
         KitA.hug("UIDatePicker#countdown", "countDownTimer", height: 216, fill: true) {
           datePicker(.countDownTimer, .wheels) { $0.countDownDuration = 5400 }
@@ -197,9 +197,9 @@ final class KitRefreshController: UITableViewController {
     super.viewDidLoad()
     tableView.register(UITableViewCell.self, forCellReuseIdentifier: "row")
     let control = UIRefreshControl()
-    control.tintColor = .systemOrange
-    control.attributedTitle = NSAttributedString(string: "Refreshing feed", attributes: [.foregroundColor: UIColor.secondaryLabel])
     refreshControl = control
+    control.tintColor = .systemOrange
+    control.attributedTitle = NSAttributedString(string: "Refreshing feed", attributes: [.foregroundColor: UIColor.systemOrange])
     control.coverage("UIRefreshControl#tinted-title")
     tableView.coverage("UIRefreshControl#table")
   }

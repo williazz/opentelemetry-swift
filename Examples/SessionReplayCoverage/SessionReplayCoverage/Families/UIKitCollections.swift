@@ -39,7 +39,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
       + names.map { name in
         KitTableController.Section(header: name, rows: (1...5).map { index in Row { $0.textLabel?.text = "\(name) \(index)" } })
       }
-    return CoverageScreen(id: "uikit.collections.table-plain", components: ["UITableView", "UITableViewController", "UITableViewCell", "UITableViewHeaderFooterView", "UITableView.Style"],
+    return CoverageScreen(id: "uikit.collections.table-plain", components: ["UITableView", "UITableViewController", "UITableViewCell", "UITableViewHeaderFooterView", "UIContextualAction"],
                           states: [
                             CoverageState("initial"),
                             CoverageState("selected") { table($0)?.tableView.selectRow(at: IndexPath(row: 1, section: 0), animated: true, scrollPosition: .none) },
@@ -53,6 +53,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
                             },
                             CoverageState("swipe-actions", gesture: .swipe(x: 300, y: Double(KitTableController.swipeRowCenterY), direction: "left"), hold: 4.5) { controller in
                               table(controller)?.tableView.setContentOffset(CGPoint(x: 0, y: -(table(controller)?.tableView.adjustedContentInset.top ?? 0)), animated: false)
+                              KitA.markWhenShown("UIContextualAction#trailing", occludes: false) { KitA.findSystemView(["UISwipeActionPullView"]) }
                             },
                           ]) {
       KitTableController(style: .plain, sections: sections, indexTitles: ["A"] + names.map { String($0.prefix(1)) },
@@ -84,7 +85,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
         },
       ]),
     ]
-    return CoverageScreen(id: "uikit.collections.table-grouped", components: ["UITableView", "UITableView.Style", "UITableViewHeaderFooterView", "UIListContentConfiguration"]) {
+    return CoverageScreen(id: "uikit.collections.table-grouped", components: ["UITableView.Style", "UITableViewHeaderFooterView", "UIListContentConfiguration", "UITableViewCell"]) {
       KitTableController(style: .grouped, sections: sections, tableId: "UITableView.Style#grouped")
     }
   }
@@ -97,15 +98,9 @@ enum UIKitCollectionsFamily: CoverageFamily {
         c.text = title
         c.secondaryText = value
         c.image = KitA.symbol(symbol, .init(pointSize: 14, weight: .semibold))
-        c.imageProperties.tintColor = .white
-        c.imageProperties.reservedLayoutSize = CGSize(width: 30, height: 30)
+        c.imageProperties.tintColor = color
         cell.contentConfiguration = c
-        let icon = UIView(frame: CGRect(x: 16, y: 0, width: 30, height: 30))
-        icon.backgroundColor = color
         cell.accessoryType = .disclosureIndicator
-        var background = UIBackgroundConfiguration.listCell()
-        background.backgroundColor = .secondarySystemGroupedBackground
-        cell.backgroundConfiguration = background
       }
     }
     let sections = [
@@ -121,10 +116,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
           var b = UIBackgroundConfiguration.listCell(); b.backgroundColor = .systemOrange
           cell.backgroundConfiguration = b
         },
-        Row(id: "UITableViewCell#selected-style") { cell in
-          cell.textLabel?.text = "Selected row"
-          cell.isSelected = true
-        },
+        Row(id: "UITableViewCell#selected-style") { cell in cell.textLabel?.text = "Selected row" },
         Row(id: "UITableViewCell#multiline") { cell in
           var c = UIListContentConfiguration.subtitleCell()
           c.text = "Multi-line cell"
@@ -133,9 +125,13 @@ enum UIKitCollectionsFamily: CoverageFamily {
         },
       ]),
     ]
-    return CoverageScreen(id: "uikit.collections.table-inset-grouped", components: ["UITableView", "UITableView.Style", "UIBackgroundConfiguration", "UITableViewCell"],
+    return CoverageScreen(id: "uikit.collections.table-inset-grouped", components: ["UITableView.Style", "UIBackgroundConfiguration", "UITableViewCell"],
                           states: [CoverageState("initial"),
-                                   CoverageState("selected") { table($0)?.tableView.selectRow(at: IndexPath(row: 1, section: 0), animated: true, scrollPosition: .none) }]) {
+                                   CoverageState("selected") { controller in
+                                     table(controller)?.tableView.allowsMultipleSelection = true
+                                     table(controller)?.tableView.selectRow(at: IndexPath(row: 1, section: 0), animated: true, scrollPosition: .none)
+                                     table(controller)?.tableView.selectRow(at: IndexPath(row: 1, section: 1), animated: true, scrollPosition: .none)
+                                   }]) {
       KitTableController(style: .insetGrouped, sections: sections, tableId: "UITableView.Style#insetGrouped")
     }
   }
@@ -171,7 +167,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
   }
 
   static var listInsetGrouped: CoverageScreen {
-    CoverageScreen(id: "uikit.collections.list", components: ["UICollectionViewListCell", "UICollectionLayoutListConfiguration", "UICellAccessory", "NSDiffableDataSourceSectionSnapshot"],
+    CoverageScreen(id: "uikit.collections.list", components: ["UICollectionViewListCell", "UICollectionLayoutListConfiguration", "UICellAccessory", "UIListContentConfiguration"],
                    states: [
                      CoverageState("initial"),
                      CoverageState("editing", hold: 4) { ($0 as? KitListController)?.collectionView.isEditing = true },
@@ -201,7 +197,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
     let texts = ["Short", "A medium length row that wraps onto a second line in a half-width list.",
                  "A much longer row of text that keeps going so the self-sizing cell has to grow to three or four lines before it ends.",
                  "Two\nexplicit lines"]
-    return CoverageScreen(id: "uikit.collections.self-sizing", components: ["UICollectionViewListCell", "UICollectionViewCompositionalLayout"]) {
+    return CoverageScreen(id: "uikit.collections.self-sizing", components: ["UICollectionViewListCell"]) {
       SampleGridViewController("Self-sizing list cells", [
         KitA.tile("UICollectionViewListCell#self-sizing", "estimated heights, insetGrouped", height: 380, full: true) {
           KitListView(appearance: .insetGrouped, header: "Self-sizing", items: texts, symbols: false, subtitle: "Secondary text")
@@ -239,12 +235,12 @@ enum UIKitCollectionsFamily: CoverageFamily {
         content("UIListContentConfiguration#groupedHeader", "groupedHeader", .groupedHeader()) { $0.text = "Grouped header" },
         content("UIListContentConfiguration#prominentInsetGroupedHeader", "prominentInsetGroupedHeader", .prominentInsetGroupedHeader()) { $0.text = "Prominent" },
         content("UIListContentConfiguration#extraProminentInsetGroupedHeader", "extraProminentInsetGroupedHeader", .extraProminentInsetGroupedHeader()) { $0.text = "Extra" },
-        content("UIListContentConfiguration#custom-props", "textProperties, imageProperties", .subtitleCell(), height: 60) {
+        content("UIListContentConfiguration#custom-props", "textProperties, imageProperties", .subtitleCell(), height: 70) {
           $0.text = "Custom"; $0.secondaryText = "Orange, bold, tinted"; $0.image = KitA.symbol("flame.fill")
           $0.textProperties.font = .boldSystemFont(ofSize: 19); $0.textProperties.color = .systemOrange
           $0.imageProperties.tintColor = .systemRed; $0.imageToTextPadding = 16
         },
-        content("UIListContentConfiguration#horizontal", "prefersSideBySideTextAndSecondaryText", .subtitleCell(), height: 60) {
+        content("UIListContentConfiguration#horizontal", "prefersSideBySideTextAndSecondaryText", .subtitleCell(), height: 70) {
           $0.text = "Side"; $0.secondaryText = "by side"; $0.prefersSideBySideTextAndSecondaryText = true
         },
       ])
@@ -258,9 +254,8 @@ enum UIKitCollectionsFamily: CoverageFamily {
         var content = cell.defaultContentConfiguration()
         content.text = id
         cell.contentConfiguration = content
-        var state = UICellConfigurationState(traitCollection: cell.traitCollection)
-        state.isSelected = selected
-        cell.backgroundConfiguration = configuration.updated(for: state)
+        cell.backgroundConfiguration = configuration
+        cell.isSelected = selected
         if photo {
           let host = UIImageView(image: KitA.photo)
           host.contentMode = .scaleAspectFill
@@ -293,7 +288,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
     let gradient = UIImageView(image: KitImagesArt.gradientCircle())
     gradient.contentMode = .scaleToFill
     custom.customView = gradient
-    return CoverageScreen(id: "uikit.collections.background-configuration", components: ["UIBackgroundConfiguration", "UICollectionViewListCell"]) {
+    return CoverageScreen(id: "uikit.collections.background-configuration", components: ["UIBackgroundConfiguration"]) {
       SampleGridViewController("UIBackgroundConfiguration", [
         background("listGroupedCell", "listGroupedCell", .listGroupedCell()),
         background("listPlainCell", "listPlainCell", .listPlainCell()),
@@ -352,7 +347,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
   }
 
   static var scrollView: CoverageScreen {
-    CoverageScreen(id: "uikit.collections.scrollview", components: ["UIScrollView"],
+    CoverageScreen(id: "uikit.collections.scrollview", components: ["UIScrollView", "UIScrollView.isPagingEnabled", "UIScrollView.zoomScale"],
                    states: [
                      CoverageState("initial"),
                      CoverageState("paged") { KitA.find(KitPagingScroll.self, in: $0.view)?.page(2) },
@@ -364,7 +359,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
                      CoverageState("zoomed") { KitA.find(KitZoomScroll.self, in: $0.view)?.setZoomScale(2.5, animated: true) },
                    ]) {
       SampleGridViewController("UIScrollView", [
-        KitA.tile("UIScrollView#paging", "isPagingEnabled, 4 pages", height: 180, full: true) { KitPagingScroll() },
+        KitA.tile("UIScrollView.isPagingEnabled#pages", "isPagingEnabled, 4 pages", height: 180, full: true) { KitPagingScroll() },
         KitA.tile("UIScrollView#vertical", "vertical, indicators", height: 240) {
           let scroll = UIScrollView()
           scroll.accessibilityIdentifier = "scroll-vertical"
@@ -380,7 +375,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
                                        stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -24)])
           return scroll
         },
-        KitA.tile("UIScrollView#zoom", "zoomScale via delegate", height: 240) { KitZoomScroll() },
+        KitA.tile("UIScrollView.zoomScale#photo", "zoomScale via delegate", height: 240) { KitZoomScroll() },
         KitA.tile("UIScrollView#inset", "contentInset 20, dark indicators", height: 120, full: true) {
           let scroll = UIScrollView()
           scroll.backgroundColor = .systemYellow.withAlphaComponent(0.3)
@@ -406,7 +401,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
       return label
     }
     func row(_ distribution: UIStackView.Distribution, _ name: String) -> Sample {
-      KitA.tile("UIStackView#\(name)", "distribution \(name)", height: 36, full: true) {
+      KitA.tile("UIStackView.Distribution#\(name)", "distribution \(name)", height: 36, full: true) {
         let stack = UIStackView(arrangedSubviews: [chip("One", .systemRed), chip("Second", .systemGreen), chip("Third item", .systemBlue)])
         stack.distribution = distribution
         stack.spacing = 8
@@ -415,7 +410,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
       }
     }
     func aligned(_ alignment: UIStackView.Alignment, _ name: String) -> Sample {
-      KitA.tile("UIStackView#align-\(name)", "alignment \(name)", height: 60) {
+      KitA.tile("UIStackView.Alignment#\(name)", "alignment \(name)", height: 60) {
         let big = chip("Big", .systemPurple, height: 56)
         big.font = .systemFont(ofSize: 28)
         let stack = UIStackView(arrangedSubviews: [big, chip("small", .systemTeal, height: 24), chip("mid", .systemPink, height: 40)])
@@ -425,7 +420,7 @@ enum UIKitCollectionsFamily: CoverageFamily {
         return stack
       }
     }
-    return CoverageScreen(id: "uikit.collections.stackview", components: ["UIStackView"]) {
+    return CoverageScreen(id: "uikit.collections.stackview", components: ["UIStackView", "UIStackView.Distribution", "UIStackView.Alignment"]) {
       SampleGridViewController("UIStackView", [
         row(.fill, "fill"), row(.fillEqually, "fillEqually"), row(.fillProportionally, "fillProportionally"),
         row(.equalSpacing, "equalSpacing"), row(.equalCentering, "equalCentering"),
