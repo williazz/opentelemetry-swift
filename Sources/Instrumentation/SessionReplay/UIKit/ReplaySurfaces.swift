@@ -36,6 +36,27 @@
     }
   }
 
+  /// What replay cheaply reads of a surface's content, to tell when a snapshot of it goes stale.
+  enum ReplaySurfaceContent: Equatable {
+    /// The drawables a Metal layer has handed out, one per frame it draws.
+    case presents(UInt64)
+    /// A map's region, type and heading.
+    case map(ReplayMapCamera?)
+    /// A video's rate, zero unless it plays, and its time.
+    case video(rate: Double, time: Int64?)
+
+    /// Whether a surface last read as `old` and now as `new` drew something else in between. A
+    /// video changes while it plays even when its time reads the same.
+    static func changed(from old: ReplaySurfaceContent?, to new: ReplaySurfaceContent?) -> Bool {
+      switch (old, new) {
+      case let (.video(_, oldTime), .video(rate, time)): rate != 0 || oldTime != time
+      case let (nil, .video(rate, _)): rate != 0
+      case (_, nil), (nil, _): false
+      default: old != new
+      }
+    }
+  }
+
   /// Finds GPU-drawn surfaces and reads what replay can learn about them: a map's camera, a video's
   /// playback, and, when opted in, a rate-limited snapshot. Classes are looked up by name, so apps
   /// that don't link MapKit, AVFoundation, SpriteKit or SceneKit don't load them.
@@ -164,6 +185,20 @@
     }
 
     // MARK: - Snapshots
+
+    /// What `surface` shows now, as far as replay can tell cheaply: a Metal layer's frame count, a
+    /// map's camera or `video`'s playback; `nil` for surfaces with no such signal, such as OpenGL ES.
+    static func content(of surface: ReplaySurface, layer: CALayer, view: UIView?, video: ReplayVideo?) -> ReplaySurfaceContent? {
+      switch surface {
+      case .map: return view.map { .map(mapCamera(of: $0)) }
+      case .video: return video.map { .video(rate: $0.rate, time: $0.time) }
+      case .opaque: return nil
+      case .gpu:
+        guard let metal = layer as? CAMetalLayer ?? layer.sublayers?.lazy.compactMap({ $0 as? CAMetalLayer }).first else { return nil }
+        ReplayMetalPresents.install()
+        return .presents(ReplayMetalPresents.count(of: metal))
+      }
+    }
 
     /// Draws `rect` of `view`, as the screen shows it, into an opaque bitmap of `pixels`, or `nil`
     /// when the screen has nothing to give.

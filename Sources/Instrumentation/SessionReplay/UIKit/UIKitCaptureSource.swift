@@ -69,13 +69,35 @@
     private var screenScale: CGFloat = 1
     /// Surface snapshots by wireframe index, encoded at their own size.
     private var surfaceImages: [Int: UIImage] = [:]
-    /// The last snapshot of each surface by wireframe id, with the screen it was taken on, and the
-    /// ones taken or kept this walk.
-    private var lastSnapshots: [Int64: (time: TimeInterval, image: UIImage, screen: Int)] = [:]
-    private var keptSnapshots: [Int64: (time: TimeInterval, image: UIImage, screen: Int)] = [:]
-    /// When each surface on screen was first walked, and this walk's.
+    /// Snapshots due this walk by wireframe index, taken after the walk unless covered.
+    private var dueSnapshots: [Int: SnapshotRequest] = [:]
+    /// The last snapshot of each surface by wireframe id, with the screen and content it was taken
+    /// on, and the ones taken or kept this walk.
+    private var lastSnapshots: [Int64: SurfaceSnapshot] = [:]
+    private var keptSnapshots: [Int64: SurfaceSnapshot] = [:]
+    /// When each surface on screen was first walked or last changed, and this walk's.
     private var surfacesSeen: [Int64: TimeInterval] = [:]
     private var keptSurfacesSeen: [Int64: TimeInterval] = [:]
+    /// What each surface on screen showed at the last walk, with a count of its changes, and this
+    /// walk's.
+    private var surfaceContents: [Int64: (content: ReplaySurfaceContent?, changes: Int)] = [:]
+    private var keptSurfaceContents: [Int64: (content: ReplaySurfaceContent?, changes: Int)] = [:]
+
+    struct SurfaceSnapshot {
+      let time: TimeInterval
+      let image: UIImage
+      let screen: Int
+      let content: Int
+    }
+
+    struct SnapshotRequest {
+      let id: Int64
+      let host: UIView
+      let rect: CGRect
+      let content: Int
+      /// The last snapshot, shown when a new one can't be taken.
+      let fallback: UIImage?
+    }
     /// The key window's screen name, a count of its changes, and when it last changed.
     private var currentScreen: String?
     private var screenChanges = 0
@@ -83,6 +105,9 @@
     /// How long a surface stays on screen, or on screen after a screen change, before it is
     /// snapshotted, so the snapshot shows its first frames rather than the blank before them.
     private static let surfaceSettleInterval: TimeInterval = 1
+    /// The share of a surface's visible area that opaque wireframes above it must cover for its
+    /// snapshot to be dropped.
+    private static let surfaceCoverShare = 0.5
     /// The playback each video was last sent with, and this walk's.
     private var lastVideos: [Int64: ReplayVideo] = [:]
     private var keptVideos: [Int64: ReplayVideo] = [:]
@@ -200,6 +225,7 @@
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIRunLayers.removeAll(keepingCapacity: true)
       surfaceImages.removeAll(keepingCapacity: true)
+      dueSnapshots.removeAll(keepingCapacity: true)
       viewStack.removeAll(keepingCapacity: true)
       mapFrames.removeAll(keepingCapacity: true)
       screenScale = CGFloat(scale)
@@ -223,6 +249,7 @@
                                                       background: ReplayColor(red: 209, green: 212, blue: 219),
                                                       label: "keyboard")))
       }
+      finishSurfaceSnapshots()
 
       let viewport = ReplayViewport(width: Double(bounds.width), height: Double(bounds.height), scale: scale)
       var capture = ReplayCapture(viewport: viewport, screen: screen,
@@ -232,6 +259,8 @@
       keptSnapshots.removeAll(keepingCapacity: true)
       surfacesSeen = keptSurfacesSeen
       keptSurfacesSeen.removeAll(keepingCapacity: true)
+      surfaceContents = keptSurfaceContents
+      keptSurfaceContents.removeAll(keepingCapacity: true)
       lastVideos = keptVideos
       keptVideos.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty || !surfaceImages.isEmpty {
@@ -393,21 +422,27 @@
       let override = privacyScopes.last?.override
       let masked = override == .mask || override == .hide
       var map: ReplayMapCamera?
-      var video: ReplayVideo?
+      var playback: ReplayVideo?
       if !masked {
         if surface == .map, config.privacy.maps == .camera, let view { map = ReplaySurfaces.mapCamera(of: view) }
         if surface == .video {
-          video = ReplaySurfaces.video(of: layer, frame: frame, includesURL: config.privacy.video == .source, now: Date())
-            .map { steadied($0, id: id) }
+          playback = ReplaySurfaces.video(of: layer, frame: frame, includesURL: config.privacy.video == .source, now: Date())
         }
       }
-      var snapshot: UIImage?
+      let video = playback.map { steadied($0, id: id) }
+      var snapshot = SnapshotDecision.placeholder
       if map == nil, !masked, surface.snapshots, config.privacy.snapshotsSurfaces {
-        snapshot = surfaceSnapshot(id: id, layer: layer, view: view)
+        snapshot = surfaceSnapshot(id: id, content: ReplaySurfaces.content(of: surface, layer: layer, view: view, video: playback),
+                                   layer: layer, view: view)
       }
-      let index = append(snapshot == nil ? .placeholder : .image, id: id, frame: frame, clip: clip, opacity: opacity,
+      let index = append(snapshot.isPlaceholder ? .placeholder : .image, id: id, frame: frame, clip: clip, opacity: opacity,
                          background: surfaceBackground(layer: layer, view: view), label: surface.label, map: map, video: video)
-      if let index, let snapshot { surfaceImages[index] = snapshot }
+      guard let index else { return }
+      switch snapshot {
+      case .placeholder: break
+      case let .reuse(image): surfaceImages[index] = image
+      case let .take(request): dueSnapshots[index] = request
+      }
     }
 
     /// The video as last sent while it plays on as that record said, so steady playback sends no
@@ -436,38 +471,94 @@
       return nil
     }
 
-    /// A snapshot of the surface, taken once it has settled on screen and then again only after the
-    /// screen changes, and never sooner than `surfaceSnapshotInterval` after the last; the last one
-    /// is reused in between, so it travels once.
-    private func surfaceSnapshot(id: Int64, layer: CALayer, view: UIView?) -> UIImage? {
-      let now = ProcessInfo.processInfo.systemUptime
-      let seen = surfacesSeen[id] ?? now
-      keptSurfacesSeen[id] = seen
-      let last = lastSnapshots[id]
-      guard Self.snapshotIsDue(now: now, onScreenSince: max(seen, screenChangedAt), screen: screenChanges,
-                               last: last.map { (time: $0.time, screen: $0.screen) },
-                               interval: config.surfaceSnapshotInterval) else {
-        if let last { keptSnapshots[id] = last }
-        return last?.image
+    enum SnapshotDecision {
+      case placeholder
+      case reuse(UIImage)
+      case take(SnapshotRequest)
+
+      var isPlaceholder: Bool {
+        if case .placeholder = self { return true }
+        return false
       }
-      guard let host = view ?? viewStack.last else { return nil }
-      let rect = view != nil ? host.bounds : layer.convert(layer.bounds, to: host.layer)
-      let pixels = ReplaySurfaces.snapshotPixels(for: rect.size, capture: config.privacy.surfaces,
-                                                 maximumDimension: config.maximumSurfaceDimension, screenScale: screenScale)
-      guard let image = ReplaySurfaces.snapshot(of: host, rect: rect, pixels: pixels) else {
-        if let last = lastSnapshots[id] { keptSnapshots[id] = last }
-        return lastSnapshots[id]?.image
-      }
-      keptSnapshots[id] = (now, image, screenChanges)
-      return image
     }
 
-    /// Whether a surface on screen since `onScreenSince`, on the `screen`th screen, is due a new
-    /// snapshot: it has settled, and it has none from this screen nor one within `interval`.
-    static func snapshotIsDue(now: TimeInterval, onScreenSince: TimeInterval, screen: Int,
-                              last: (time: TimeInterval, screen: Int)?, interval: TimeInterval) -> Bool {
-      if let last, last.screen == screen || now - last.time < interval { return false }
+    /// Whether the surface shows a snapshot this walk. A surface whose `content` changed since the
+    /// last walk shows none and settles again. One that has settled is snapshotted once per screen
+    /// and content, never sooner than `surfaceSnapshotInterval` after the last; in between the last
+    /// one is reused while its content holds, so it travels once.
+    private func surfaceSnapshot(id: Int64, content: ReplaySurfaceContent?, layer: CALayer, view: UIView?) -> SnapshotDecision {
+      let now = ProcessInfo.processInfo.systemUptime
+      let previous = surfaceContents[id]
+      let changed = previous.map { ReplaySurfaceContent.changed(from: $0.content, to: content) } ?? false
+      let changes = (previous?.changes ?? 0) + (changed ? 1 : 0)
+      keptSurfaceContents[id] = (content, changes)
+      let seen = changed ? now : surfacesSeen[id] ?? now
+      keptSurfacesSeen[id] = seen
+      let last = lastSnapshots[id]
+      if let last { keptSnapshots[id] = last }
+      if changed { return .placeholder }
+      let current = last.flatMap { $0.content == changes ? $0.image : nil }
+      guard Self.snapshotIsDue(now: now, onScreenSince: max(seen, screenChangedAt), screen: screenChanges, content: changes,
+                               last: last.map { (time: $0.time, screen: $0.screen, content: $0.content) },
+                               interval: config.surfaceSnapshotInterval),
+        let host = view ?? viewStack.last else {
+        return current.map(SnapshotDecision.reuse) ?? .placeholder
+      }
+      let rect = view != nil ? host.bounds : layer.convert(layer.bounds, to: host.layer)
+      return .take(SnapshotRequest(id: id, host: host, rect: rect, content: changes, fallback: current))
+    }
+
+    /// Drops the snapshots of surfaces that opaque wireframes above them mostly cover, restarting
+    /// their settle clock, then takes the snapshots still due.
+    private func finishSurfaceSnapshots() {
+      guard !surfaceImages.isEmpty || !dueSnapshots.isEmpty else { return }
+      let now = ProcessInfo.processInfo.systemUptime
+      for index in Array(surfaceImages.keys) + Array(dueSnapshots.keys)
+        where Self.coveredShare(of: index, in: wireframes) >= Self.surfaceCoverShare {
+        surfaceImages[index] = nil
+        dueSnapshots[index] = nil
+        wireframes[index].wireframe.kind = .placeholder
+        keptSurfacesSeen[wireframes[index].wireframe.id] = now
+      }
+      for (index, request) in dueSnapshots {
+        let pixels = ReplaySurfaces.snapshotPixels(for: request.rect.size, capture: config.privacy.surfaces,
+                                                   maximumDimension: config.maximumSurfaceDimension, screenScale: screenScale)
+        if let image = ReplaySurfaces.snapshot(of: request.host, rect: request.rect, pixels: pixels) {
+          surfaceImages[index] = image
+          keptSnapshots[request.id] = SurfaceSnapshot(time: now, image: image, screen: screenChanges, content: request.content)
+        } else if let fallback = request.fallback {
+          surfaceImages[index] = fallback
+        } else {
+          wireframes[index].wireframe.kind = .placeholder
+        }
+      }
+      dueSnapshots.removeAll(keepingCapacity: true)
+    }
+
+    /// Whether a surface on screen since `onScreenSince`, on the `screen`th screen and after its
+    /// `content`th content change, is due a new snapshot: it has settled, and it has none from this
+    /// screen and content nor one within `interval`.
+    static func snapshotIsDue(now: TimeInterval, onScreenSince: TimeInterval, screen: Int, content: Int,
+                              last: (time: TimeInterval, screen: Int, content: Int)?, interval: TimeInterval) -> Bool {
+      if let last, (last.screen == screen && last.content == content) || now - last.time < interval { return false }
       return now - onScreenSince >= surfaceSettleInterval
+    }
+
+    /// The share of the visible area of the wireframe at `index` that opaque wireframes after it
+    /// cover: those with an opaque background at full opacity, other than images, whose background
+    /// is a tint. Overlaps are summed and capped at the whole, so overlapping covers count twice.
+    static func coveredShare(of index: Int, in wireframes: [CapturedWireframe]) -> Double {
+      let surface = wireframes[index].wireframe
+      let visible = surface.frame.intersection(surface.clip ?? surface.frame)
+      guard visible.area > 0 else { return 0 }
+      var covered = 0.0
+      for item in wireframes[(index + 1)...] {
+        let cover = item.wireframe
+        guard cover.kind != .image, cover.opacity >= 1, cover.background?.isOpaque == true else { continue }
+        covered += visible.intersection(cover.frame.intersection(cover.clip ?? cover.frame)).area
+        if covered >= visible.area { return 1 }
+      }
+      return covered / visible.area
     }
 
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {

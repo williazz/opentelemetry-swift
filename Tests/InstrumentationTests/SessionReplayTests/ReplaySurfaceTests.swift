@@ -176,16 +176,94 @@ final class ReplaySurfaceWireTests: XCTestCase {
     }
 
     @MainActor
+    private func due(_ now: TimeInterval, since: TimeInterval = 0, screen: Int = 1, content: Int = 0,
+                     last: (time: TimeInterval, screen: Int, content: Int)? = nil) -> Bool {
+      UIKitCaptureSource.snapshotIsDue(now: now, onScreenSince: since, screen: screen, content: content, last: last, interval: 2)
+    }
+
+    @MainActor
     func testASurfaceIsSnapshottedOnceSettledThenOnlyAfterAScreenChangeAndNeverWithinTheInterval() {
-      func due(_ now: TimeInterval, since: TimeInterval = 0, screen: Int = 1, last: (time: TimeInterval, screen: Int)? = nil) -> Bool {
-        UIKitCaptureSource.snapshotIsDue(now: now, onScreenSince: since, screen: screen, last: last, interval: 2)
-      }
       XCTAssertFalse(due(0.5), "still settling")
       XCTAssertTrue(due(1), "settled, never snapshotted")
-      XCTAssertFalse(due(30, last: (time: 1, screen: 1)), "already snapshotted on this screen")
-      XCTAssertTrue(due(31, since: 30, screen: 2, last: (time: 1, screen: 1)), "settled after a screen change")
-      XCTAssertFalse(due(30.5, since: 29.5, screen: 2, last: (time: 29, screen: 1)), "screen changed within the interval")
-      XCTAssertFalse(due(30.2, since: 30, screen: 2, last: (time: 1, screen: 1)), "screen changed, not yet settled")
+      XCTAssertFalse(due(30, last: (time: 1, screen: 1, content: 0)), "already snapshotted on this screen")
+      XCTAssertTrue(due(31, since: 30, screen: 2, last: (time: 1, screen: 1, content: 0)), "settled after a screen change")
+      XCTAssertFalse(due(30.5, since: 29.5, screen: 2, last: (time: 29, screen: 1, content: 0)), "screen changed within the interval")
+      XCTAssertFalse(due(30.2, since: 30, screen: 2, last: (time: 1, screen: 1, content: 0)), "screen changed, not yet settled")
+    }
+
+    @MainActor
+    func testAContentChangeCountsLikeAScreenChangeOnceTheSurfaceHoldsStill() {
+      XCTAssertTrue(due(31, since: 30, content: 1, last: (time: 1, screen: 1, content: 0)), "settled after a content change")
+      XCTAssertFalse(due(30.5, since: 30, content: 1, last: (time: 1, screen: 1, content: 0)), "content changed, not yet settled")
+      XCTAssertFalse(due(30.5, since: 29.5, content: 1, last: (time: 29, screen: 1, content: 0)), "content changed within the interval")
+      XCTAssertFalse(due(31, since: 30, content: 1, last: (time: 28, screen: 1, content: 1)), "already snapshotted since the change")
+    }
+
+    func testPlayingVideoAndNewFramesOrCamerasCountAsChanges() {
+      let paris = ReplayMapCamera(latitude: 48.8584, longitude: 2.2945, latitudeSpan: 0.03, longitudeSpan: 0.03,
+                                  heading: 0, pitch: 0, mapType: .standard, isDark: false)
+      var turned = paris
+      turned.heading = 90
+      let cases: [(ReplaySurfaceContent?, ReplaySurfaceContent?, Bool, String)] = [
+        (.presents(3), .presents(3), false, "no frame drawn"),
+        (.presents(3), .presents(4), true, "a frame drawn"),
+        (.map(paris), .map(paris), false, "camera held"),
+        (.map(paris), .map(turned), true, "camera turned"),
+        (.video(rate: 0, time: 100), .video(rate: 0, time: 100), false, "paused"),
+        (.video(rate: 0, time: 100), .video(rate: 0, time: 900), true, "sought while paused"),
+        (.video(rate: 1, time: 100), .video(rate: 1, time: 100), true, "playing"),
+        (nil, .video(rate: 1, time: 100), true, "playing when first seen"),
+        (nil, .presents(5), false, "first seen"),
+        (.presents(5), nil, false, "no signal"),
+      ]
+      for (old, new, changed, scenario) in cases {
+        XCTAssertEqual(ReplaySurfaceContent.changed(from: old, to: new), changed, scenario)
+      }
+    }
+
+    @MainActor
+    func testASnapshotIsCoveredByTheOpaqueWireframesDrawnAboveIt() {
+      func wireframe(_ frame: ReplayRect, clip: ReplayRect? = nil, kind: Wireframe.Kind = .shape, alpha: UInt8 = 255,
+                     opacity: Double = 1) -> CapturedWireframe {
+        CapturedWireframe(Wireframe(id: 1, kind: kind, frame: frame, clip: clip,
+                                    background: ReplayColor(red: 255, green: 255, blue: 255, alpha: alpha), opacity: opacity))
+      }
+      let surface = wireframe(ReplayRect(x: 0, y: 0, width: 100, height: 200), clip: ReplayRect(x: 0, y: 0, width: 100, height: 100),
+                              kind: .image)
+      let sheet = wireframe(ReplayRect(x: 0, y: 40, width: 100, height: 400))
+      let bar = wireframe(ReplayRect(x: 0, y: 0, width: 100, height: 20))
+      func share(_ wireframes: [CapturedWireframe], surfaceAt index: Int = 0) -> Double {
+        UIKitCaptureSource.coveredShare(of: index, in: wireframes)
+      }
+
+      XCTAssertEqual(share([surface, sheet]), 0.6, accuracy: 1e-9, "only the visible part counts")
+      XCTAssertEqual(share([surface, sheet, bar]), 0.8, accuracy: 1e-9)
+      XCTAssertEqual(share([surface, sheet, sheet, sheet]), 1, "overlaps are capped")
+      XCTAssertEqual(share([sheet, surface], surfaceAt: 1), 0, "drawn below")
+      XCTAssertEqual(share([surface, wireframe(sheet.wireframe.frame, alpha: 235)]), 0, "translucent")
+      XCTAssertEqual(share([surface, wireframe(sheet.wireframe.frame, opacity: 0.5)]), 0, "faded")
+      XCTAssertEqual(share([surface, wireframe(sheet.wireframe.frame, kind: .image)]), 0, "an image's background is a tint")
+      XCTAssertEqual(share([surface, wireframe(sheet.wireframe.frame, clip: ReplayRect(x: 0, y: 0, width: 100, height: 50))]), 0.1,
+                     accuracy: 1e-9, "only the cover's visible part counts")
+    }
+
+    @MainActor
+    func testAMetalLayerCountsEachDrawableItHandsOutFromAnyThread() {
+      let host = CALayer()
+      let metal = CAMetalLayer()
+      host.addSublayer(metal)
+      let before = ReplaySurfaces.content(of: .gpu("metal", snapshots: true), layer: host, view: nil, video: nil)
+      nonisolated(unsafe) let shared = metal
+
+      DispatchQueue.concurrentPerform(iterations: 32) { _ in
+        autoreleasepool { _ = shared.nextDrawable() }
+      }
+
+      let after = ReplaySurfaces.content(of: .gpu("metal", snapshots: true), layer: host, view: nil, video: nil)
+      guard case let .presents(start) = before else { return XCTFail("no frame count: \(String(describing: before))") }
+      XCTAssertEqual(after, .presents(start + 32))
+      XCTAssertTrue(ReplaySurfaceContent.changed(from: before, to: after))
+      XCTAssertNil(ReplaySurfaces.content(of: .gpu("opengl", snapshots: true), layer: CALayer(), view: nil, video: nil))
     }
 
     @MainActor
