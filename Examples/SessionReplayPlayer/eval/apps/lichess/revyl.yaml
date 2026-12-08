@@ -1,0 +1,32 @@
+# Build profile for the app checkout's .revyl/config.yaml (never committed there): apply.sh's
+# checkout, a `project: {id: <uuid>}` at the top and app_id set to the otel-replay-lichess app
+# (`revyl app list --platform ios`). Revyl's images have no Flutter SDK, so setup installs the
+# version pubspec.yaml pins in its own directory (the image's
+# ~/flutter is an older Flutter) and caches it. The app needs its build_runner code generated and the
+# production hosts as dart-defines (the defaults point at lichess.dev); LICHESS_WS_SECRET stays
+# unset, which only disables login. Flutter builds for the simulator only in debug mode.
+# Xcode's compilation cache is off: it compiles in a sandbox that misses the Stockfish net that
+# multistockfish_light embeds with `.incbin`, so the cached build fails to find nn-61e7af4bb97d.nnue.
+build:
+  framework: flutter
+  caches:
+    - key: flutter-3.50.1
+      paths:
+        - ~/flutter-3.50.1
+        - ~/.pub-cache
+  profiles:
+    replay:
+      ios:
+        image: ios-macos-26-xcode-27.1
+        app_id: <revyl-app-id>
+        timeout_seconds: 3600
+        env:
+          REVYL_XCODE_COMPILATION_CACHE_ENABLED: "0"
+        setup_commands:
+          - test -x ~/flutter-3.50.1/bin/flutter || git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git ~/flutter-3.50.1
+          - export PATH="$HOME/flutter-3.50.1/bin:$PATH" && flutter --version && flutter pub get
+          - export PATH="$HOME/flutter-3.50.1/bin:$PATH" && dart run build_runner build
+        build_commands:
+          - export PATH="$HOME/flutter-3.50.1/bin:$PATH" && flutter build ios --debug --simulator --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_HOST=socket.lichess.org
+          - cat ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+        output_path: build/ios/iphonesimulator/Runner.app
