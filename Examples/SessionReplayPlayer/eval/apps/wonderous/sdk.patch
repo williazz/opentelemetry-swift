@@ -1,5 +1,5 @@
 diff --git a/ios/Runner.xcodeproj/project.pbxproj b/ios/Runner.xcodeproj/project.pbxproj
-index f6fb6ae..f2f1b75 100644
+index f6fb6ae..759e804 100644
 --- a/ios/Runner.xcodeproj/project.pbxproj
 +++ b/ios/Runner.xcodeproj/project.pbxproj
 @@ -7,6 +7,12 @@
@@ -81,7 +81,7 @@ index f6fb6ae..f2f1b75 100644
 +			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
 +			requirement = {
 +				kind = revision;
-+				revision = aba1ea75c04b3b3cfb73c526428c09ca7996d483;
++				revision = fb93a9aa7f50a2f148da724b12e5e27a8ba530aa;
 +			};
 +		};
 +/* End XCRemoteSwiftPackageReference section */
@@ -116,13 +116,17 @@ index f6fb6ae..f2f1b75 100644
  			isa = XCSwiftPackageProductDependency;
  			productName = FlutterGeneratedPluginSwiftPackage;
 diff --git a/ios/Runner/AppDelegate.swift b/ios/Runner/AppDelegate.swift
-index 76b8ebf..4ccf977 100644
+index 76b8ebf..e46b32d 100644
 --- a/ios/Runner/AppDelegate.swift
 +++ b/ios/Runner/AppDelegate.swift
-@@ -15,4 +15,12 @@ import GoogleMaps
+@@ -14,5 +14,16 @@ import GoogleMaps
+ 
    func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
      GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-   }
++    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ReplayEval") {
++      Telemetry.listenForEval(on: registrar.messenger())
++    }
++  }
 +
 +  override func application(
 +    _ application: UIApplication,
@@ -130,15 +134,16 @@ index 76b8ebf..4ccf977 100644
 +  ) -> Bool {
 +    Telemetry.start()
 +    return super.application(application, willFinishLaunchingWithOptions: launchOptions)
-+  }
+   }
  }
 \ No newline at end of file
 diff --git a/ios/Runner/Telemetry.swift b/ios/Runner/Telemetry.swift
 new file mode 100644
-index 0000000..93adfd7
+index 0000000..b36c8d7
 --- /dev/null
 +++ b/ios/Runner/Telemetry.swift
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,100 @@
++import Flutter
 +import Foundation
 +import OpenTelemetryApi
 +import OpenTelemetryProtocolExporterHttp
@@ -208,4 +213,159 @@ index 0000000..93adfd7
 +      sessionReplay = replay
 +    }
 +  }
++
++  private static var evalChannel: FlutterMethodChannel?
++
++  /// Emits the Dart side's frame-timing windows as `eval.flutter.frames` log records.
++  static func listenForEval(on messenger: FlutterBinaryMessenger) {
++    let channel = FlutterMethodChannel(name: "otel.eval", binaryMessenger: messenger)
++    channel.setMethodCallHandler { call, result in
++      if call.method == "setting" {
++        result((call.arguments as? String).flatMap(setting))
++        return
++      }
++      defer { result(nil) }
++      guard call.method == "frames", let window = call.arguments as? [String: Any] else { return }
++      var attributes: [String: AttributeValue] = [:]
++      for (key, value) in window {
++        if let list = value as? [NSNumber] {
++          attributes["eval.\(key)"] = .array(AttributeArray(values: list.map { .int($0.intValue) }))
++        } else if let number = value as? NSNumber {
++          attributes["eval.\(key)"] = .int(number.intValue)
++        }
++      }
++      OpenTelemetry.instance.loggerProvider.get(instrumentationScopeName: "replay.eval")
++        .logRecordBuilder()
++        .setEventName("eval.flutter.frames")
++        .setAttributes(attributes)
++        .emit()
++    }
++    evalChannel = channel
++  }
 +}
+diff --git a/lib/main.dart b/lib/main.dart
+index 26bc27a..2fe4b0b 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -11,6 +11,7 @@ import 'package:wonders/logic/native_widget_service.dart';
+ import 'package:wonders/logic/timeline_logic.dart';
+ import 'package:wonders/logic/unsplash_logic.dart';
+ import 'package:wonders/logic/wonders_logic.dart';
++import 'package:wonders/replay_eval.dart';
+ import 'package:wonders/ui/common/app_shortcuts.dart';
+ 
+ void main() async {
+@@ -26,6 +27,7 @@ void main() async {
+   registerSingletons();
+ 
+   runApp(WondersApp());
++  ReplayEval.start();
+   await appLogic.bootstrap();
+ 
+   // Remove splash screen when bootstrap is complete
+diff --git a/lib/replay_eval.dart b/lib/replay_eval.dart
+new file mode 100644
+index 0000000..9281eda
+--- /dev/null
++++ b/lib/replay_eval.dart
+@@ -0,0 +1,64 @@
++import 'dart:math' as math;
++
++import 'package:flutter/scheduler.dart';
++import 'package:flutter/services.dart';
++import 'package:opentelemetry_session_replay/opentelemetry_session_replay.dart';
++
++/// Replay-eval hooks: starts Flutter capture unless SESSION_REPLAY or SESSION_REPLAY_FLUTTER is
++/// off, and reports frame build and raster times every 5 s over the `otel.eval` channel, which
++/// Runner/Telemetry.swift emits as `eval.flutter.frames` log records.
++class ReplayEval {
++  static const MethodChannel _channel = MethodChannel('otel.eval');
++  static final List<int> _build = <int>[];
++  static final List<int> _raster = <int>[];
++  static final List<int> _total = <int>[];
++  static DateTime _windowStart = DateTime.now();
++
++  static Future<void> start() async {
++    SchedulerBinding.instance.addTimingsCallback(_timings);
++    final String? replay = await _channel.invokeMethod<String>('setting', 'SESSION_REPLAY');
++    final String? flutter = await _channel.invokeMethod<String>('setting', 'SESSION_REPLAY_FLUTTER');
++    if (replay != 'off' && flutter != 'off') SessionReplay.start();
++  }
++
++  static void _timings(List<FrameTiming> timings) {
++    for (final FrameTiming t in timings) {
++      _build.add(t.buildDuration.inMicroseconds);
++      _raster.add(t.rasterDuration.inMicroseconds);
++      _total.add(t.totalSpan.inMicroseconds);
++    }
++    final DateTime now = DateTime.now();
++    if (now.difference(_windowStart) < const Duration(seconds: 5)) return;
++    final ReplayWalkStats? stats = SessionReplay.instance?.stats;
++    _channel.invokeMethod<void>('frames', <String, Object>{
++      'start_ms': _windowStart.millisecondsSinceEpoch,
++      'end_ms': now.millisecondsSinceEpoch,
++      'frames': _build.length,
++      'build_us': _summary(_build),
++      'raster_us': _summary(_raster),
++      'total_us': _summary(_total),
++      'walks': stats?.walks ?? 0,
++      'walk_us': stats?.micros ?? 0,
++      'walk_slowest_us': stats?.slowestMicros ?? 0,
++      'wireframes': stats?.lastWireframes ?? 0,
++    });
++    _build.clear();
++    _raster.clear();
++    _total.clear();
++    _windowStart = now;
++  }
++
++  /// [sum, p50, p90, max, count over 16.7 ms].
++  static List<int> _summary(List<int> values) {
++    if (values.isEmpty) return <int>[0, 0, 0, 0, 0];
++    final List<int> sorted = List<int>.of(values)..sort();
++    int at(double q) => sorted[math.min(sorted.length - 1, (q * sorted.length).floor())];
++    return <int>[
++      sorted.fold<int>(0, (int a, int b) => a + b),
++      at(0.5),
++      at(0.9),
++      sorted.last,
++      sorted.where((int v) => v > 16667).length,
++    ];
++  }
++}
+diff --git a/pubspec.lock b/pubspec.lock
+index 4578937..43532c9 100644
+--- a/pubspec.lock
++++ b/pubspec.lock
+@@ -577,6 +577,15 @@ packages:
+       url: "https://pub.dev"
+     source: hosted
+     version: "9.5.0"
++  opentelemetry_session_replay:
++    dependency: "direct main"
++    description:
++      path: "flutter/opentelemetry_session_replay"
++      ref: a8083ebc5b7888f77253f63996ac04580e4db0ff
++      resolved-ref: a8083ebc5b7888f77253f63996ac04580e4db0ff
++      url: "https://github.com/williazz/opentelemetry-swift.git"
++    source: git
++    version: "0.1.0"
+   package_config:
+     dependency: transitive
+     description:
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 04328f1..0b48d0d 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -55,6 +55,11 @@ dependencies:
+   url_launcher: ^6.1.14
+   webview_flutter: ^4.13.1
+   youtube_player_iframe: ^6.0.2
++  opentelemetry_session_replay:
++    git:
++      url: https://github.com/williazz/opentelemetry-swift.git
++      ref: a8083ebc5b7888f77253f63996ac04580e4db0ff
++      path: flutter/opentelemetry_session_replay
+ 
+ dev_dependencies:
+   icons_launcher: ^3.0.0
