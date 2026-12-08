@@ -24,6 +24,7 @@
       let runs = read(host, budgetPerCall: 1)
 
       XCTAssertEqual(runs.texts.compactMap(\.text?.string), ["Replay title", "Second line of body text"])
+      XCTAssertEqual(runs.unfinishedCalls, 0)
       let title = try XCTUnwrap(runs.texts.first)
       XCTAssertGreaterThan(title.frame.width, 50)
       XCTAssertLessThan(title.frame.width, 390)
@@ -44,6 +45,7 @@
 
       XCTAssertEqual(runs.texts.compactMap(\.text?.string), (0 ..< 12).map { "Row \($0)" })
       XCTAssertGreaterThan(runs.calls, 2)
+      XCTAssertGreaterThanOrEqual(runs.unfinishedCalls, runs.calls - 1, "every call that leaves the read unfinished says so")
     }
 
     @MainActor
@@ -75,7 +77,9 @@
     @MainActor
     func testReturnsNilForPlainUIKitView() {
       var budget: TimeInterval = 1
-      XCTAssertNil(SwiftUIDisplayList.runs(in: UIView(), budget: &budget))
+      var unfinished = false
+      XCTAssertNil(SwiftUIDisplayList.runs(in: UIView(), budget: &budget, unfinished: &unfinished))
+      XCTAssertFalse(unfinished)
     }
 
     @MainActor
@@ -207,6 +211,52 @@
     }
 
     @MainActor
+    func testTextWhoseLayerIsGoneIsNotCaptured() throws {
+      let host = UIHostingController(rootView: VStack(spacing: 40) {
+        Text("Shown").font(.title)
+        Text("Gone").font(.title)
+      })
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let runs = read(host, budgetPerCall: 1, until: 2).texts
+      let goneFrame = try XCTUnwrap(runs.first { $0.text?.string == "Gone" }).frame(in: host.view)
+      let drawingLayers = Self.layers(in: host.view.layer).filter { NSStringFromClass(type(of: $0)).hasSuffix("CGDrawingLayer") }
+      let gone = try XCTUnwrap(drawingLayers.first { host.view.layer.convert($0.bounds, from: $0).intersects(goneFrame) })
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      gone.isHidden = true
+      CATransaction.commit()
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none)), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let texts = capture.wireframes.compactMap { $0.wireframe.text?.value }
+      XCTAssertEqual(texts, ["Shown"])
+    }
+
+    @MainActor
+    func testTextRecordsTheColourOfALinkInIt() throws {
+      var value = AttributedString("Learn more about our privacy policy")
+      let link = try XCTUnwrap(value.range(of: "privacy policy"))
+      value[link].foregroundColor = Color(red: 0, green: 0, blue: 1)
+      let host = UIHostingController(rootView: Text(value).foregroundStyle(Color.black))
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 1)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none)), touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+      let text = try XCTUnwrap(capture.wireframes.compactMap(\.wireframe.text).first { $0.value?.hasPrefix("Learn") == true })
+      XCTAssertEqual(text.color?.hex, "000000")
+      XCTAssertEqual(text.colorRuns, [ReplayText.ColorRun(start: 21, length: 14, color: ReplayColor(red: 0, green: 0, blue: 255))])
+    }
+
+    @MainActor
     func testATemplateImageInAScrollViewIsCapturedBesideAnImageOutsideIt() throws {
       let host = UIHostingController(rootView: VStack {
         ScrollView {
@@ -300,9 +350,10 @@
     }
 
     @MainActor
-    private func read(_ host: UIViewController, budgetPerCall: TimeInterval, until count: Int = 2) -> (texts: [SwiftUIDisplayList.Run], calls: Int) {
+    private func read(_ host: UIViewController, budgetPerCall: TimeInterval, until count: Int = 2) -> (texts: [SwiftUIDisplayList.Run], calls: Int, unfinishedCalls: Int) {
       var runs: [SwiftUIDisplayList.Run] = []
       var calls = 0
+      var unfinishedCalls = 0
       let deadline = Date().addingTimeInterval(5)
       while runs.count < count, Date() < deadline {
         host.view.setNeedsLayout()
@@ -310,10 +361,12 @@
         CATransaction.flush()
         RunLoop.main.run(until: Date().addingTimeInterval(0.01))
         var budget = budgetPerCall
-        runs = SwiftUIDisplayList.runs(in: host.view, budget: &budget) ?? []
+        var unfinished = false
+        runs = SwiftUIDisplayList.runs(in: host.view, budget: &budget, unfinished: &unfinished) ?? []
         calls += 1
+        if unfinished { unfinishedCalls += 1 }
       }
-      return (runs, calls)
+      return (runs, calls, unfinishedCalls)
     }
   }
 #endif

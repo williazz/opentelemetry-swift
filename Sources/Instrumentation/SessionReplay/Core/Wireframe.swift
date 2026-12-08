@@ -84,6 +84,20 @@ public struct ReplayText: Equatable, Sendable {
     case serif, mono, rounded
   }
 
+  /// A stretch of the text drawn in another colour than the text's own, such as a link.
+  public struct ColorRun: Equatable, Sendable {
+    /// The run's start and length in UTF-16 code units of `value`.
+    public var start: Int
+    public var length: Int
+    public var color: ReplayColor
+
+    public init(start: Int, length: Int, color: ReplayColor) {
+      self.start = start
+      self.length = length
+      self.color = color
+    }
+  }
+
   /// The text itself, or `nil` when masked.
   public var value: String?
   /// The number of characters masking replaced; `0` when the text is shown.
@@ -91,6 +105,8 @@ public struct ReplayText: Equatable, Sendable {
   public var color: ReplayColor?
   public var fontSize: Double
   public var isBold: Bool
+  /// The font's CSS weight, 100 to 900; `nil` when regular or unknown, where `isBold` alone applies.
+  public var weight: Int?
   public var alignment: Alignment
   /// Whether the text starts at the top of the frame, as in a text view, instead of being centred.
   public var isTopAligned: Bool
@@ -98,10 +114,25 @@ public struct ReplayText: Equatable, Sendable {
   public var maximumLines: Int
   /// The font's generic family; `nil` for the platform's default sans-serif.
   public var family: Family?
+  /// Stretches drawn in another colour than `color`; empty when the text is one colour or masked.
+  public var colorRuns: [ColorRun]
+  /// How far the app may shrink the font to fit the frame, 0...1; `nil` when it never shrinks.
+  public var minimumScaleFactor: Double?
+  /// Where text that still overflows is cut; `nil` for the default, an ellipsis at the end.
+  public var truncation: Truncation?
+
+  public enum Truncation: String, Sendable {
+    case head = "h", middle = "m", tail = "t", clip = "c"
+  }
+
+  /// Whether the frame is exactly the text's own width in the app's font, so a player can scale
+  /// its font's line to that width and draw each glyph where the app did.
+  public var fitsFrameWidth: Bool
 
   public init(value: String?, maskedLength: Int = 0, color: ReplayColor?, fontSize: Double,
-              isBold: Bool = false, alignment: Alignment = .left, isTopAligned: Bool = false, maximumLines: Int = 1,
-              family: Family? = nil) {
+              isBold: Bool = false, weight: Int? = nil, alignment: Alignment = .left, isTopAligned: Bool = false,
+              maximumLines: Int = 1, family: Family? = nil, colorRuns: [ColorRun] = [], minimumScaleFactor: Double? = nil,
+              truncation: Truncation? = nil, fitsFrameWidth: Bool = false) {
     self.value = value
     self.maskedLength = maskedLength
     self.color = color
@@ -111,6 +142,127 @@ public struct ReplayText: Equatable, Sendable {
     self.isTopAligned = isTopAligned
     self.maximumLines = max(0, maximumLines)
     self.family = family
+    self.colorRuns = colorRuns
+    self.minimumScaleFactor = minimumScaleFactor.flatMap { $0 > 0 && $0 < 1 ? $0 : nil }
+    self.truncation = truncation == .tail ? nil : truncation
+    self.fitsFrameWidth = fitsFrameWidth
+    self.weight = weight
+  }
+}
+
+/// A gradient a shape fills its frame with, as `CAGradientLayer` draws it.
+public struct ReplayGradient: Equatable, Sendable {
+  public enum Kind: String, Sendable {
+    case axial = "a", radial = "r", conic = "c"
+  }
+
+  /// The most colour stops sent; a gradient with more keeps evenly spaced ones.
+  public static let maximumStops = 16
+
+  public var kind: Kind
+  public var colors: [ReplayColor]
+  /// Each colour's position, 0...1, as many as `colors`.
+  public var locations: [Double]
+  /// Start and end points in unit coordinates of the frame.
+  public var startX: Double
+  public var startY: Double
+  public var endX: Double
+  public var endY: Double
+
+  public init(kind: Kind = .axial, colors: [ReplayColor], locations: [Double]? = nil,
+              startX: Double = 0.5, startY: Double = 0, endX: Double = 0.5, endY: Double = 1) {
+    var colors = colors
+    var locations = locations.flatMap { $0.count == colors.count ? $0 : nil }
+      ?? colors.indices.map { colors.count > 1 ? Double($0) / Double(colors.count - 1) : 0 }
+    if colors.count > Self.maximumStops {
+      let picks = (0 ..< Self.maximumStops).map { $0 * (colors.count - 1) / (Self.maximumStops - 1) }
+      colors = picks.map { colors[$0] }
+      locations = picks.map { locations[$0] }
+    }
+    self.kind = kind
+    self.colors = colors
+    self.locations = locations.map { min(1, max(0, $0)) }
+    self.startX = startX
+    self.startY = startY
+    self.endX = endX
+    self.endY = endY
+  }
+
+  /// Whether every stop is opaque, so the gradient paints every pixel of its frame.
+  public var isOpaque: Bool { !colors.isEmpty && colors.allSatisfy(\.isOpaque) }
+
+  /// The stops' mean colour, which a player that can't draw gradients fills with instead.
+  public var averageColor: ReplayColor? {
+    guard !colors.isEmpty else { return nil }
+    func mean(_ channel: (ReplayColor) -> UInt8) -> UInt8 {
+      UInt8((Double(colors.reduce(0) { $0 + Int(channel($1)) }) / Double(colors.count)).rounded())
+    }
+    return ReplayColor(red: mean(\.red), green: mean(\.green), blue: mean(\.blue), alpha: mean(\.alpha))
+  }
+}
+
+/// A path a shape draws instead of its rectangle, as `CAShapeLayer` draws it.
+public struct ReplayPath: Equatable, Sendable {
+  /// The most path elements sent; a longer path sends no `d`, and players draw the shape's rectangle.
+  public static let maximumElements = 256
+
+  /// SVG path data (`M`, `L`, `Q`, `C`, `Z`, absolute) in points from the frame's origin, each
+  /// coordinate rounded to 0.5 pt; `nil` when privacy hides the path or it is too long.
+  public var d: String?
+  public var fill: ReplayColor?
+  public var stroke: ReplayColor?
+  public var lineWidth: Double
+  public var dash: [Double]
+  public var evenOdd: Bool
+
+  public init(d: String?, fill: ReplayColor? = nil, stroke: ReplayColor? = nil, lineWidth: Double = 1,
+              dash: [Double] = [], evenOdd: Bool = false) {
+    self.d = d
+    self.fill = fill
+    self.stroke = stroke
+    self.lineWidth = lineWidth
+    self.dash = dash
+    self.evenOdd = evenOdd
+  }
+}
+
+/// What a map shows: its type, and where it looks when the camera was recorded.
+public struct ReplayMap: Equatable, Sendable {
+  public enum MapType: String, Sendable {
+    case standard, satellite, hybrid, muted
+  }
+
+  public var mapType: MapType
+  public var isDark: Bool
+  public var camera: ReplayMapCamera?
+
+  public init(mapType: MapType = .standard, isDark: Bool = false, camera: ReplayMapCamera? = nil) {
+    self.mapType = mapType
+    self.isDark = isDark
+    self.camera = camera
+  }
+}
+
+/// Where a map looks.
+public struct ReplayMapCamera: Equatable, Sendable {
+  public var latitude: Double
+  public var longitude: Double
+  /// The visible region's height and width in degrees.
+  public var latitudeSpan: Double
+  public var longitudeSpan: Double
+  /// Degrees clockwise from north.
+  public var heading: Double
+  /// Degrees from looking straight down.
+  public var pitch: Double
+
+  public init(latitude: Double, longitude: Double, latitudeSpan: Double, longitudeSpan: Double, heading: Double = 0,
+              pitch: Double = 0) {
+    self.latitude = latitude
+    self.longitude = longitude
+    self.latitudeSpan = latitudeSpan
+    self.longitudeSpan = longitudeSpan
+    self.heading = heading
+    self.pitch = pitch
   }
 }
 
@@ -145,11 +297,18 @@ public struct Wireframe: Equatable, Sendable {
   public var imageId: String?
   /// What a placeholder stands for, such as `web` or `remote`.
   public var label: String?
+  /// A gradient a shape paints over its background.
+  public var gradient: ReplayGradient?
+  /// A path a shape draws; players that read it skip `background`, which stands in for older players.
+  public var path: ReplayPath?
+  /// The map a `map` placeholder stands for.
+  public var map: ReplayMap?
 
   public init(id: Int64, kind: Kind, frame: ReplayRect, clip: ReplayRect? = nil,
               background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
               cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
-              imageId: String? = nil, label: String? = nil) {
+              imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
+              map: ReplayMap? = nil) {
     self.id = id
     self.kind = kind
     self.frame = frame
@@ -162,6 +321,9 @@ public struct Wireframe: Equatable, Sendable {
     self.text = text
     self.imageId = imageId
     self.label = label
+    self.gradient = gradient
+    self.path = path
+    self.map = map
   }
 
   /// The part of the screen the wireframe paints.
@@ -169,7 +331,8 @@ public struct Wireframe: Equatable, Sendable {
 
   /// Whether the wireframe paints every pixel of its visible frame with an opaque colour.
   public var coversVisibleFrame: Bool {
-    guard kind == .shape || kind == .keyboard, opacity >= 1, cornerRadius <= 0 else { return false }
+    guard kind == .shape || kind == .keyboard, opacity >= 1, cornerRadius <= 0, path == nil else { return false }
+    if gradient?.isOpaque == true { return true }
     return background?.isOpaque ?? (kind == .keyboard)
   }
 }

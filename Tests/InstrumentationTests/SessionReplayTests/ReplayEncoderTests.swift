@@ -65,6 +65,26 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""v":"c","c":"000000","s":17}"#))
   }
 
+  func testAFontWeightIsSentOnlyWhenNotRegular() {
+    var bold = label(1, "a")
+    bold.text?.isBold = true
+    bold.text?.weight = 700
+
+    let json = ReplayEncoder.snapshot(frame([bold, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"b":1,"wt":700}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
+  func testANumberThatOverflowsWhenRoundedIsSentAsValidJSON() throws {
+    let huge = shape(1, -Double.greatestFiniteMagnitude / 2, 0, Double.greatestFiniteMagnitude, 10)
+
+    let json = ReplayEncoder.snapshot(frame([huge]), stats: ReplayCaptureStats())
+
+    XCTAssertFalse(json.contains("inf"))
+    XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(json.utf8)))
+  }
+
   func testAFontFamilyHintIsSentOnlyForNonDefaultFamilies() {
     var serif = label(1, "a")
     serif.text?.family = .serif
@@ -72,6 +92,84 @@ final class ReplayEncoderTests: XCTestCase {
     let json = ReplayEncoder.snapshot(frame([serif, label(2, "b")]), stats: ReplayCaptureStats())
 
     XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"ff":"serif"}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
+  func testColorRunsAreSentAsStartLengthAndColour() {
+    var link = label(1, "Read our policy")
+    link.text?.colorRuns = [ReplayText.ColorRun(start: 9, length: 6, color: ReplayColor(red: 51, green: 102, blue: 204))]
+
+    let json = ReplayEncoder.snapshot(frame([link, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"Read our policy","c":"000000","s":17,"sp":[[9,6,"3366cc"]]}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
+  func testAGradientIsSentAsKindStopsLocationsAndPoints() {
+    var card = shape(1, 0, 0, 100, 40)
+    card.background = nil
+    card.gradient = ReplayGradient(kind: .radial, colors: [ReplayColor(red: 255, green: 0, blue: 0), ReplayColor(red: 0, green: 0, blue: 255, alpha: 0)],
+                                   locations: [0.25, 1], startX: 0.5, startY: 0.5, endX: 1, endY: 1)
+
+    let json = ReplayEncoder.snapshot(frame([card]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#"{"id":1,"k":"s","f":[0,0,100,40],"gr":{"ty":"r","c":["ff0000","0000ff00"],"l":[0.25,1],"p":[0.5,0.5,1,1]}}"#))
+  }
+
+  func testAGradientWithTooManyStopsKeepsEvenlySpacedOnes() {
+    let colors = (0 ..< 40).map { ReplayColor(red: UInt8($0), green: 0, blue: 0) }
+
+    let gradient = ReplayGradient(colors: colors)
+
+    XCTAssertEqual(gradient.colors.count, ReplayGradient.maximumStops)
+    XCTAssertEqual(gradient.colors.first, colors.first)
+    XCTAssertEqual(gradient.colors.last, colors.last)
+    XCTAssertEqual(gradient.locations.first, 0)
+    XCTAssertEqual(gradient.locations.last, 1)
+  }
+
+  func testARemovedGradientTravelsAsNull() {
+    var old = shape(1, 0, 0, 100, 40)
+    old.gradient = ReplayGradient(colors: [ReplayColor(red: 0, green: 0, blue: 0), ReplayColor(red: 255, green: 255, blue: 255)])
+    var new = old
+    new.gradient = nil
+
+    let json = ReplayEncoder.mutation(WireframeDiff.mutation(from: [old], to: [new]), timestamp: Date(timeIntervalSince1970: 1_700_000_000),
+                                      screen: nil, viewport: nil, touches: [], stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""up":[{"id":1,"gr":null}]"#))
+  }
+
+  func testAPathIsSentWithItsDataFillStrokeDashAndRule() {
+    var curve = shape(1, 0, 0, 100, 40)
+    curve.path = ReplayPath(d: "M0 0Q50 40 100 0Z", fill: ReplayColor(red: 255, green: 0, blue: 0),
+                            stroke: ReplayColor(red: 0, green: 0, blue: 255, alpha: 128), lineWidth: 2.5, dash: [4, 2], evenOdd: true)
+
+    let json = ReplayEncoder.snapshot(frame([curve]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""pa":{"d":"M0 0Q50 40 100 0Z","fc":"ff0000","sc":"0000ff80","lw":2.5,"dp":[4,2],"eo":1}"#))
+  }
+
+  func testAShrinkFloorAndANonTailTruncationAreSentOnlyWhenTheyApply() {
+    var shrinks = label(1, "a")
+    shrinks.text?.minimumScaleFactor = 0.4
+    shrinks.text?.truncation = .middle
+    let tail = Wireframe(id: 2, kind: .text, frame: ReplayRect(x: 0, y: 0, width: 10, height: 10),
+                         text: ReplayText(value: "b", color: ReplayColor(red: 0, green: 0, blue: 0), fontSize: 17,
+                                          minimumScaleFactor: 1, truncation: .tail))
+
+    let json = ReplayEncoder.snapshot(frame([shrinks, tail]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"ms":0.4,"tr":"m"}"#))
+  }
+
+  func testFitIsSentOnlyForTextWhoseFrameIsItsOwnWidth() {
+    var line = label(1, "a")
+    line.text?.fitsFrameWidth = true
+
+    let json = ReplayEncoder.snapshot(frame([line, label(2, "b")]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"fit":1}"#))
     XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
   }
 

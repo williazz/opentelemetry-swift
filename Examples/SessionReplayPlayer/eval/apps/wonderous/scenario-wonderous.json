@@ -16,5 +16,6 @@
     {"name": "back from artifact", "action": "tap", "x": 40, "y": 93, "screen": "artifacts", "wait": 2},
     {"name": "timeline tab", "action": "tap", "x": 390, "y": 886, "screen": "timeline", "wait": 3},
     {"name": "back to home", "action": "tap", "x": 43, "y": 876, "screen": "home", "wait": 3}
-  ]
+  ],
+  "privacy": {"never_sent": ["Journey to the past", "The Lost City", "Nabataeans", "Petra", "Great Wall"], "sent_unmasked_when_masking_is_none": ["Journey to the past", "The Lost City", "Nabataeans", "Petra", "Great Wall"], "no_touches_during": []}
 }

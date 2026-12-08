@@ -13,6 +13,14 @@
       get { (objc_getAssociatedObject(self, &replayPrivacyKey) as? String).flatMap(ReplayPrivacyOverride.init(rawValue:)) }
       set { objc_setAssociatedObject(self, &replayPrivacyKey, newValue?.rawValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
     }
+
+    /// `sessionReplayPrivacy` by its raw value, `mask`, `unmask` or `hide`, or `nil` to inherit, for
+    /// Objective-C and for React Native components that set it by key without linking this module.
+    /// An unknown value clears the override.
+    @objc var sessionReplayPrivacyValue: String? {
+      get { sessionReplayPrivacy?.rawValue }
+      set { sessionReplayPrivacy = newValue.flatMap(ReplayPrivacyOverride.init(rawValue:)) }
+    }
   }
 
   private nonisolated(unsafe) var replayPrivacyKey: UInt8 = 0

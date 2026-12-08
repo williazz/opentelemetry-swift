@@ -34,7 +34,8 @@
   "webview": {
    "priority": 1, "min_score": 2,
    "screen_names": ["WebViewController"],
-   "anchors": [["Web View", 2], ["Inside a web view", 3], ["renders in another process", 2], ["replay shows a placeholder", 2]]
+   "anchors": [["Web View", 2], ["Inside a web view", 3], ["renders in another process", 2], ["replay shows a placeholder", 2],
+               ["quick brown fox", 1], ["Same-origin frame", 2], ["Load more", 1]]
   },
   "animation": {
    "priority": 1, "min_score": 2,

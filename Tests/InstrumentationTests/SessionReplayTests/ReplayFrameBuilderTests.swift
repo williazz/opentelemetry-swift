@@ -20,6 +20,46 @@ final class ReplayFrameBuilderTests: XCTestCase {
     XCTAssertEqual(result.map(\.text?.maskedLength), [5, 5])
   }
 
+  func testAMaskedLabelKeepsItsFill() {
+    var chip = label(1, "Front")
+    chip.background = ReplayColor(red: 0, green: 128, blue: 128)
+
+    let result = build([CapturedWireframe(chip, textRole: .display)])
+
+    XCTAssertNil(result.first?.text?.value)
+    XCTAssertEqual(result.first?.background, ReplayColor(red: 0, green: 128, blue: 128))
+  }
+
+  func testAPathKeepsItsDataOnlyWhereImagesAreCapturedAndNothingHidesIt() {
+    func drawn(_ id: Int64) -> Wireframe {
+      var wireframe = shape(id, 10, Double(id) * 50, 40, 40)
+      wireframe.background = nil
+      wireframe.path = ReplayPath(d: "M0 0L40 40", stroke: ReplayColor(red: 0, green: 0, blue: 0), lineWidth: 2)
+      return wireframe
+    }
+
+    let captured = [CapturedWireframe(drawn(1)),
+                    CapturedWireframe(drawn(2), privacyOverride: .mask),
+                    CapturedWireframe(drawn(3), textRole: .input)]
+
+    let content = build(captured, privacy: ReplayPrivacy(text: .all, images: .content))
+    let placeholder = build(captured)
+
+    XCTAssertEqual(content.map(\.path?.d), ["M0 0L40 40", nil, nil])
+    XCTAssertEqual(placeholder.map(\.path?.d), [nil, nil, nil])
+    XCTAssertEqual(placeholder.map(\.path?.stroke), Array(repeating: ReplayColor(red: 0, green: 0, blue: 0), count: 3))
+  }
+
+  func testMaskedTextKeepsNoColorRuns() {
+    var link = label(1, "Read our policy")
+    link.text?.colorRuns = [ReplayText.ColorRun(start: 9, length: 6, color: ReplayColor(red: 51, green: 102, blue: 204))]
+
+    let result = build([CapturedWireframe(link, textRole: .display)])
+
+    XCTAssertNil(result.first?.text?.value)
+    XCTAssertEqual(result.first?.text?.colorRuns, [])
+  }
+
   func testInputMaskingShowsStaticText() {
     let result = build([CapturedWireframe(label(1, "Hello"), textRole: .display),
                         CapturedWireframe(label(2, "typed", 10, 40), textRole: .input)],
