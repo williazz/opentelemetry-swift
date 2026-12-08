@@ -1,0 +1,26 @@
+# Build profile for .revyl/config.yaml in the DuckDuckGo checkout made by apply.sh (.revyl/ is never
+# committed). Fill in project.id (`revyl init -y` writes one) and app_id from your own
+# `revyl app create --name otel-replay-duckduckgo --platform ios`, then from the checkout root:
+#   revyl build --build-profile replay --platform ios --json
+# Builds the "iOS Browser" scheme in its Release (App Store) configuration for the simulator.
+# The pinned commit needs Xcode 27.0 or later (.xcode-version; the "Assert Xcode version" phase).
+# The app keeps its database keys and settings in the keychain and app-group containers, so it is
+# signed to run locally (CODE_SIGN_IDENTITY=-) with DuckDuckGo's team and profiles cleared, not
+# left unsigned. The "iOS 18.4+ simulator WebKit workaround" phase exits 1 when
+# TARGET_DEVICE_OS_VERSION is unset, which a generic destination leaves it, so it is set to the
+# simulator's iOS version. SKIP_STRINGS skips the phase that regenerates Localizable.strings.
+project:
+  id: <revyl-project-id>
+build:
+  framework: ios
+  profiles:
+    replay:
+      ios:
+        app_id: <otel-replay-duckduckgo-app-id>
+        image: ios-macos-26-xcode-27.1
+        timeout_seconds: 3600
+        build_commands:
+          - xcodebuild -project iOS/DuckDuckGo-iOS.xcodeproj -scheme 'iOS Browser' -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath "$HOME/ddg-derived-data" -skipPackagePluginValidation -skipMacroValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= TARGET_DEVICE_OS_VERSION=27.0 SKIP_STRINGS=1 build
+          - rm -rf dist && mkdir -p dist && cp -R "$HOME/ddg-derived-data/Build/Products/Release-iphonesimulator/DuckDuckGo.app" dist/
+          - cat iOS/DuckDuckGo-iOS.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+        output_path: dist/DuckDuckGo.app

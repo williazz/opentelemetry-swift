@@ -1,0 +1,9 @@
+# Paths the iOS build never reads, left out of the `revyl build` source upload.
+/macOS/
+/SnapshotReferences/
+/iOS/DuckDuckGoTests/
+/iOS/UITests/
+/iOS/IntegrationTests/
+/iOS/PerformanceTests/
+/.maestro/
+/fastlane/
