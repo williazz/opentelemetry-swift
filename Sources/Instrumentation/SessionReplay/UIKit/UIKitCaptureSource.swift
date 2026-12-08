@@ -472,7 +472,9 @@
         let value = label.attributedText?.string ?? label.text ?? ""
         guard !value.isEmpty, let font = label.font else { return }
         appendText(value, role: .display, for: view, frame: frame, clip: clip, opacity: opacity, color: label.textColor,
-                   font: font, alignment: label.textAlignment, top: false, lines: label.numberOfLines)
+                   font: font, alignment: label.textAlignment, top: false, lines: label.numberOfLines,
+                   minimumScaleFactor: label.adjustsFontSizeToFitWidth ? Double(label.minimumScaleFactor) : nil,
+                   truncation: Self.truncation(label.lineBreakMode))
       case let field as UITextField:
         let value = field.text ?? ""
         let font = field.font ?? .systemFont(ofSize: 17)
@@ -668,8 +670,25 @@
                             isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
                             alignment: Self.alignment(paragraph?.alignment ?? .natural, in: host),
                             isTopAligned: wraps, maximumLines: wraps ? 0 : 1, family: Self.family(of: font),
-                            colorRuns: colorRuns)
+                            colorRuns: colorRuns, minimumScaleFactor: wraps ? nil : Self.shrink(of: frame, lineHeight: font.lineHeight),
+                            truncation: paragraph.flatMap { Self.truncation($0.lineBreakMode) })
       append(.text, id: id, frame: frame, clip: clip, opacity: opacity, text: text, role: .display)
+    }
+
+    /// The scale SwiftUI drew a one-line run at, when `minimumScaleFactor` shrank it: its frame is
+    /// shorter than a line of its font. `nil` when it is a full line high.
+    static func shrink(of frame: CGRect, lineHeight: CGFloat) -> Double? {
+      guard lineHeight > 0, frame.height > 0, frame.height < lineHeight * 0.95 else { return nil }
+      return max(0.05, (Double(frame.height / lineHeight) * 20).rounded(.down) / 20)
+    }
+
+    static func truncation(_ mode: NSLineBreakMode) -> ReplayText.Truncation? {
+      switch mode {
+      case .byTruncatingHead: return .head
+      case .byTruncatingMiddle: return .middle
+      case .byClipping: return .clip
+      default: return nil
+      }
     }
 
     /// SwiftUI run wireframes take ids above every view's, from the host's id and the run's display
@@ -748,12 +767,12 @@
 
     private func appendText(_ value: String, role: CapturedWireframe.TextRole, for view: UIView, frame: CGRect, clip: CGRect,
                             opacity: Double, color: UIColor?, font: UIFont, alignment: NSTextAlignment, top: Bool,
-                            lines: Int = 1) {
+                            lines: Int = 1, minimumScaleFactor: Double? = nil, truncation: ReplayText.Truncation? = nil) {
       let resolved = color?.resolvedColor(with: view.traitCollection)
       let text = ReplayText(value: value, color: resolved.flatMap { Self.color($0.cgColor) }, fontSize: Double(font.pointSize),
                             isBold: font.fontDescriptor.symbolicTraits.contains(.traitBold),
                             alignment: Self.alignment(alignment, in: view), isTopAligned: top, maximumLines: lines,
-                            family: Self.family(of: font))
+                            family: Self.family(of: font), minimumScaleFactor: minimumScaleFactor, truncation: truncation)
       append(.text, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity, text: text, role: role)
     }
 

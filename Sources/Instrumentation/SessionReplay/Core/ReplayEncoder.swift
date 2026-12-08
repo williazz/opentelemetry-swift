@@ -278,6 +278,8 @@ enum ReplayEncoder {
     if text.isTopAligned { json.key("top"); json.int(1) }
     if text.maximumLines != 1 { json.key("ln"); json.int(text.maximumLines) }
     if let family = text.family { json.key("ff"); json.string(family.rawValue) }
+    if let scale = text.minimumScaleFactor { json.key("ms"); json.number(scale, places: 2) }
+    if let truncation = text.truncation { json.key("tr"); json.string(truncation.rawValue) }
     if !text.colorRuns.isEmpty {
       json.key("sp")
       json.openArray()

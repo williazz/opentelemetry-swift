@@ -139,6 +139,20 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""pa":{"d":"M0 0Q50 40 100 0Z","fc":"ff0000","sc":"0000ff80","lw":2.5,"dp":[4,2],"eo":1}"#))
   }
 
+  func testAShrinkFloorAndANonTailTruncationAreSentOnlyWhenTheyApply() {
+    var shrinks = label(1, "a")
+    shrinks.text?.minimumScaleFactor = 0.4
+    shrinks.text?.truncation = .middle
+    let tail = Wireframe(id: 2, kind: .text, frame: ReplayRect(x: 0, y: 0, width: 10, height: 10),
+                         text: ReplayText(value: "b", color: ReplayColor(red: 0, green: 0, blue: 0), fontSize: 17,
+                                          minimumScaleFactor: 1, truncation: .tail))
+
+    let json = ReplayEncoder.snapshot(frame([shrinks, tail]), stats: ReplayCaptureStats())
+
+    XCTAssertTrue(json.contains(#""v":"a","c":"000000","s":17,"ms":0.4,"tr":"m"}"#))
+    XCTAssertTrue(json.contains(#""v":"b","c":"000000","s":17}"#))
+  }
+
   func testControlCharactersAreEscaped() throws {
     let json = ReplayEncoder.snapshot(frame([label(1, "a\nb\u{1}\\")]), stats: ReplayCaptureStats())
     let body = try XCTUnwrapDictionary(JSONSerialization.jsonObject(with: Data(json.utf8)))
