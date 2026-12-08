@@ -1,8 +1,8 @@
 # Unattended replay eval
 
-**\`eval/ci/run_eval.py\`** builds every app under \`eval/apps/\` against one SDK ref and tours each app
+**`eval/ci/run_eval.py`** builds every app under `eval/apps/` against one SDK ref and tours each app
 n times on Revyl. It scores the runs with the eval's own scorers, compares each app's medians with
-\`baseline.json\`, and writes a ranked table of regressions and improvements.
+`baseline.json`, and writes a ranked table of regressions and improvements.
 
 ```mermaid
 flowchart LR
@@ -28,37 +28,37 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
 
 ### Parameters
 
-- \`--sdk-ref\`
-  - : A branch, tag or 40-hex commit on williazz/opentelemetry-swift. Every app's \`apply.sh\` pins its
+- `--sdk-ref`
+  - : A branch, tag or 40-hex commit on williazz/opentelemetry-swift. Every app's `apply.sh` pins its
     Swift package to the resolved commit. The commit must carry the scheduler trace
-    (\`SESSION_REPLAY_TRACE\`, as on \`dev/session-replay-eval-trace\`), or walk gaps come out empty.
-- \`--out\`
-  - : The run directory. \`state.json\` there records finished builds and tours, so rerunning the same
+    (`SESSION_REPLAY_TRACE`, as on `dev/session-replay-eval-trace`), or walk gaps come out empty.
+- `--out`
+  - : The run directory. `state.json` there records finished builds and tours, so rerunning the same
     command resumes instead of rebuilding.
-- \`--apps\` Optional
-  - : \`all\` (default) means every \`eval/apps/<app>/\` with \`apply.sh\`, \`revyl.yaml\`,
-    \`scenario-<app>.json\` and \`screens-<app>.json\`.
-- \`--n\` Optional
+- `--apps` Optional
+  - : `all` (default) means every `eval/apps/<app>/` with `apply.sh`, `revyl.yaml`,
+    `scenario-<app>.json` and `screens-<app>.json`.
+- `--n` Optional
   - : Runs per app (3).
-- \`--sessions\`, \`--builds\`, \`--score-workers\` Optional
+- `--sessions`, `--builds`, `--score-workers` Optional
   - : Revyl simulator sessions at once (6, which is 3 per app), cloud builds at once (8), and runs
     scored at once (half the CPUs). Each run's scoring takes about 12 CPU-minutes and about 1 GB of
     cache, which is deleted afterwards.
-- \`--write-baseline\` Optional
+- `--write-baseline` Optional
   - : Also writes this run's medians as a baseline file.
-- \`--fail-on-regression\` Optional
+- `--fail-on-regression` Optional
   - : Exits 3 if any regression is found.
 
 ### Return value
 
-The script writes to \`<out>\`:
-- \`report.md\`: regressions and improvements ranked by severity, time-sync bar failures, a per-app
+The script writes to `<out>`:
+- `report.md`: regressions and improvements ranked by severity, time-sync bar failures, a per-app
   table and failed apps.
-- \`results.json\`: the same data, with per-run values.
-- \`runs/<app>/<run>/\`: each run, in the layout \`score_run.py\` reads.
+- `results.json`: the same data, with per-run values.
+- `runs/<app>/<run>/`: each run, in the layout `score_run.py` reads.
 
 It exits 0 when every app scored, 2 when any app failed to build, tour or score, and 3 for
-\`--fail-on-regression\`.
+`--fail-on-regression`.
 
 ## Prerequisites
 
@@ -88,32 +88,35 @@ $PY eval/ci/run_eval.py --sdk-ref dev/session-replay --out ~/eval/$(date +%F) --
 
 For each app, every metric is the median over its runs, with the run range [min, max]:
 
-- **Pixel diff, motion and still** (\`motion-v1.json\`): the primary metric. The share of pixels
+- **Replay coverage** (`summary.json` `samples.scored / samples.total`): the share of video samples
+  with a replay frame to compare against. Pixel diff, text recall and SSIM cover only those samples, so
+  a replay that is blank for half the run scores well on them. Read coverage first.
+- **Pixel diff, motion and still** (`motion-v1.json`): the primary metric. The share of pixels
   pixelmatch counts as different between the recording and the V1 viewer's frame; lower is better.
-- **Text recall** (\`summary.json\` \`per_screen.all.text_recall.p50\`) and **screen agreement**
-  (\`per_screen.all.screen_agreement.rate\`). Read them beside pixel diff, because pixel diff
+- **Text recall** (`summary.json` `per_screen.all.text_recall.p50`) and **screen agreement**
+  (`per_screen.all.screen_agreement.rate`). Read them beside pixel diff, because pixel diff
   rewards blank replays on white screens.
-- **Walk gaps** (\`trace_holes.json\`): \`sdk_holes\` counts SDK gaps of 1 s or more, and
-  \`sdk_gap_ms_max\` is the longest SDK gap.
-- **Time sync** (\`live-sync.mjs --kind h2h --decode match\`): each run is played as the h2h page's C0
+- **Walk gaps** (`trace_holes.json`): `sdk_holes` counts SDK gaps of 1 s or more, and
+  `sdk_gap_ms_max` is the longest SDK gap.
+- **Time sync** (`live-sync.mjs --kind h2h --decode match`): each run is played as the h2h page's C0
   cell, in Chromium and in WebKit. A run's value is the worse of the two browsers.
 
 ### Event offset on real apps
 
 On the sync fixture, event offset measures only the player: the bar there is p95 ≤ 100 ms
-(\`eval/README.md\`). On a real app, a replay record's change is matched to the nearest change in
+(`eval/README.md`). On a real app, a replay record's change is matched to the nearest change in
 the recording. The offset then also includes the SDK's capture latency: the time from a change on
 screen to the walk that records it.
 
 The SDK walks within a frame or two of a touch or layer change. When nothing signals, its idle
-backoff stretches walks to the 0.8 s \`maximumInterval\`. A change that lands just after an idle walk
+backoff stretches walks to the 0.8 s `maximumInterval`. A change that lands just after an idle walk
 therefore reaches replay up to about 0.8 s later, plus one capture-queue turn and a frame. So the
 bars for real apps are:
 
 | Metric | Bar | Why |
 | --- | --- | --- |
 | event offset p50 | ≤ 250 ms | A typical change should appear within a quarter second, which is under a viewer's reaction time. |
-| event offset p95 | ≤ 1000 ms | The 0.8 s \`maximumInterval\`, one capture-queue turn and a frame. Anything later is a capture hole or a stale record, not scheduling. |
+| event offset p95 | ≤ 1000 ms | The 0.8 s `maximumInterval`, one capture-queue turn and a frame. Anything later is a capture hole or a stale record, not scheduling. |
 | drift p95 | ≤ 33.4 ms | Unchanged: the player's own clock. |
 | recovery max | ≤ 250 ms | Unchanged. |
 
@@ -131,6 +134,7 @@ divided by the threshold, and the table is ranked by it.
 
 | Metric | Threshold |
 | --- | --- |
+| replay coverage | 0.05 |
 | pixel diff motion, still | 0.01 (1 pp) |
 | text recall, screen agreement | 0.05 |
 | SDK holes | any new hole |
@@ -155,5 +159,5 @@ python3 eval/ci/run_eval.py --sdk-ref <sha> --out ~/eval/base --write-baseline e
 
 ## See also
 
-- [\`eval/README.md\`](../README.md): what each scorer measures.
-- [\`eval/apps/\`](../apps/): one directory per app, each with its pin, patch, build profile and tour.
+- [`eval/README.md`](../README.md): what each scorer measures.
+- [`eval/apps/`](../apps/): one directory per app, each with its pin, patch, build profile and tour.

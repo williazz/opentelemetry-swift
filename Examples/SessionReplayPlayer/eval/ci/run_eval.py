@@ -41,6 +41,7 @@ BUILD_BRANCH: str = "replay-eval-ci"
 # counts only when the median moves by more than the threshold in the worse (or better) direction
 # AND leaves the baseline's run range [min, max]: with n = 3 the range is the noise we have.
 METRICS: dict[str, tuple[int, float]] = {
+    "replay_coverage": (+1, 0.05),
     "pixel_diff_motion": (-1, 0.01),
     "pixel_diff_still": (-1, 0.01),
     "text_recall": (+1, 0.05),
@@ -307,7 +308,9 @@ def run_metrics(run_dir: Path, sync: dict[str, dict[str, Any]]) -> dict[str, flo
     def worst(key: str, stat: str) -> float | None:
         values = [s[key][stat] for s in sync.values() if s[key][stat] is not None]
         return max(values) if values else None
+    samples = summary.get("samples", {})
     return {
+        "replay_coverage": round(samples["scored"] / samples["total"], 4) if samples.get("total") else None,
         "pixel_diff_motion": motion.get("pixel_diff_motion"), "pixel_diff_still": motion.get("pixel_diff_still"),
         "text_recall": (every.get("text_recall") or {}).get("p50"), "screen_agreement": (every.get("screen_agreement") or {}).get("rate"),
         "sdk_holes": holes.get("sdk_holes"), "sdk_gap_ms_max": holes.get("sdk_gap_ms_max"),
@@ -370,11 +373,11 @@ def write_report(out: Path, sdk: str, ref: str, current: dict[str, Any], changes
         lines.append("")
     lines += ["## Time-sync bar failures", ""]
     lines += [f"- {app} {metric}: {fmt(value)} > {bar}" for app, metric, value, bar in bar_failures(current)] or ["- none"]
-    lines += ["", "## Per app", "", "| App | Runs | Pixel diff motion | Pixel diff still | Text recall | Screen agree | SDK holes | Max SDK gap ms | Drift p95 | Event offset p50 / p95 | Recovery max |",
-              "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines += ["", "## Per app", "", "| App | Runs | Replay coverage | Pixel diff motion | Pixel diff still | Text recall | Screen agree | SDK holes | Max SDK gap ms | Drift p95 | Event offset p50 / p95 | Recovery max |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     cell = lambda m: f"{fmt(m['median'])} [{fmt(m['min'])}–{fmt(m['max'])}]"
     for app, metrics in sorted(current.items()):
-        lines.append(f"| {app} | {', '.join(metrics['runs'])} | {cell(metrics['pixel_diff_motion'])} | {cell(metrics['pixel_diff_still'])} | "
+        lines.append(f"| {app} | {', '.join(metrics['runs'])} | {cell(metrics['replay_coverage'])} | {cell(metrics['pixel_diff_motion'])} | {cell(metrics['pixel_diff_still'])} | "
                      f"{cell(metrics['text_recall'])} | {cell(metrics['screen_agreement'])} | {fmt(metrics['sdk_holes']['max'])} | "
                      f"{fmt(metrics['sdk_gap_ms_max']['max'])} | {fmt(metrics['drift_p95_ms']['max'])} | "
                      f"{fmt(metrics['event_offset_p50_ms']['median'])} / {fmt(metrics['event_offset_p95_ms']['median'])} | {fmt(metrics['recovery_max_ms']['max'])} |")
