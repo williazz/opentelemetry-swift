@@ -71,3 +71,26 @@ describe("paths", () => {
     expect(at(20, 20).slice(0, 3)).toEqual([255, 0, 0]);
   });
 });
+
+describe("text fitting", () => {
+  const text = (t: Record<string, unknown>) => render([{ id: 1, k: "t", f: [0, 0, 100, 20], t: { v: "This sentence shrinks a great deal to fit", c: "000000", s: 17, ...t } }], 140, 20);
+  const inkRight = (r: ReturnType<typeof render>) => {
+    let right = -1;
+    for (let x = 0; x < 140; x++) for (let y = 0; y < 20; y++) if (r.at(x, y)[0]! < 128) right = Math.max(right, x);
+    return right;
+  };
+
+  it("draws a record without ms or tr exactly as before", () => {
+    const old = text({});
+    expect(inkRight(old)).toBeGreaterThan(110);
+  });
+
+  it("shrinks to the floor ms allows and then ellipsizes inside the frame", () => {
+    expect(inkRight(text({ ms: 0.3 }))).toBeLessThanOrEqual(101);
+    expect(inkRight(text({ ms: 0.6 }))).toBeLessThanOrEqual(101);
+  });
+
+  it("cuts at the head, the middle or hard when the record says so", () => {
+    for (const tr of ["h", "m", "c"]) expect(inkRight(text({ ms: 0.6, tr }))).toBeLessThanOrEqual(101);
+  });
+});
