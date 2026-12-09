@@ -1,6 +1,7 @@
 {
  "name": "standardnotes-v1",
  "flush_wait": 8,
+ "launch_env": ["SESSION_REPLAY_WEB_VIEWS=on"],
  "steps": [
   {"name": "account sheet on first launch", "action": "wait", "screen": "account-sheet", "wait": 12},
   {"name": "dismiss account sheet", "action": "tap", "x": 406, "y": 440, "screen": "notes-list", "wait": 2},
