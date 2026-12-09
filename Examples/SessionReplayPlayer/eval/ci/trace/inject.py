@@ -2,7 +2,9 @@
 """Adds the eval's scheduler trace (SESSION_REPLAY_TRACE=on, emitted as session.replay.trace log records)
 to an opentelemetry-swift checkout, so any SDK ref can be traced the same way. Each insertion is anchored
 on one source line that must occur exactly once; if any anchor is missing or ambiguous, or the checkout
-already has a ReplayTrace.swift, it changes nothing and exits 1.
+already has a ReplayTrace.swift, it changes nothing and exits 1. The layer-change counter hooks the
+UIKit change monitor, which 1235fede removed; it applies when all of its anchors exist, is skipped when
+none do (the trace then reports 0 layer changes), and fails like any other edit when only some do.
 
     eval/ci/trace/inject.py <sdk-checkout>
 """
@@ -46,6 +48,9 @@ EDITS: list[tuple[Path, str, str | None, str, str]] = [
      "ReplayTrace.appState = {\n  guard pthread_main_np() != 0 else { return \"\" }\n  return MainActor.assumeIsolated {\n"
      "    switch UIApplication.shared.applicationState {\n    case .active: \"active\"\n    case .inactive: \"inactive\"\n"
      "    case .background: \"background\"\n    @unknown default: \"unknown\"\n    }\n  }\n}"),
+
+]
+CHANGE_MONITOR_EDITS: list[tuple[Path, str, str | None, str, str]] = [
     (UIKIT_SOURCE, "if config.walksOnChange || config.samplesScrolling {", None, "replace",
      "if config.walksOnChange || config.samplesScrolling || ReplayTrace.shared != nil {"),
     (UIKIT_SOURCE, "private func layersChanged() {", None, "after", "ReplayTrace.shared?.layerChanged()"),
@@ -61,19 +66,27 @@ def find_one(lines: list[str], text: str, start: int, path: Path) -> int:
     return hits[0]
 
 
+def locate(files: dict[Path, list[str]], edit: tuple[Path, str, str | None, str, str]) -> tuple[Path, int, str, str]:
+    path, anchor, then, where, text = edit
+    lines = files[path]
+    i = find_one(lines, anchor, 0, path)
+    if then:
+        i = find_one(lines, then, i + 1, path)
+    return path, i, where, text
+
+
 def main() -> None:
     checkout = Path(sys.argv[1])
     if (checkout / ROOT / "Core/ReplayTrace.swift").exists():
         sys.exit(f"{checkout} already has ReplayTrace.swift")
-    files = {path: (checkout / path).read_text().split("\n") for path in {e[0] for e in EDITS}}
+    files = {path: (checkout / path).read_text().split("\n") for path in {e[0] for e in EDITS + CHANGE_MONITOR_EDITS}}
     try:
-        targets = []
-        for path, anchor, then, where, text in EDITS:
-            lines = files[path]
-            i = find_one(lines, anchor, 0, path)
-            if then:
-                i = find_one(lines, then, i + 1, path)
-            targets.append((path, i, where, text))
+        targets = [locate(files, edit) for edit in EDITS]
+        present = [any(line.strip().startswith(anchor) for line in files[path]) for path, anchor, *_ in CHANGE_MONITOR_EDITS]
+        if all(present):
+            targets += [locate(files, edit) for edit in CHANGE_MONITOR_EDITS]
+        elif any(present):
+            raise ValueError(f"{UIKIT_SOURCE}: only some change-monitor anchors exist")
     except ValueError as error:
         sys.exit(f"trace does not apply: {error}")
     for path, i, where, text in sorted(targets, key=lambda t: (str(t[0]), -t[1])):
