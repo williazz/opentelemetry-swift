@@ -30,7 +30,8 @@
       weak var contents: AnyObject?
       let image: UIImage
     }
-    private var visited = Set<ObjectIdentifier>()
+    /// Each layer walked this capture, with the count of wireframes captured before it.
+    private var visited: [ObjectIdentifier: Int] = [:]
     /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
     private var gradients: [ObjectIdentifier: CachedGradient] = [:]
     /// The wire path last built for each shape layer, reused while its path, style and size are unchanged.
@@ -323,7 +324,7 @@
 
     private func walk(layer modelLayer: CALayer, root: CALayer, origin: CGPoint, clip: CGRect, opacity: Double, depth: Int) {
       guard depth < Self.maximumDepth, !modelLayer.isHidden, modelLayer.opacity > 0.01,
-            visited.insert(ObjectIdentifier(modelLayer)).inserted else { return }
+            visited.updateValue(wireframes.count, forKey: ObjectIdentifier(modelLayer)) == nil else { return }
       let view = modelLayer.delegate as? UIView
       if let view, view.isHidden || view.alpha <= 0.01 { return }
       let scoped = view.map(enterPrivacyScope) ?? false
@@ -407,10 +408,12 @@
                  background: vibrantFill(of: view, frame: frame) ?? ReplayColor(red: 250, green: 250, blue: 252, alpha: 235),
                  cornerRadius: radius)
         } else if let shapes = Self.glassShapes(of: modelLayer, frame: frame) {
-          let fill = glassFill(of: modelLayer, frame: frame)
+          let under = Self.portalSource(beside: modelLayer).flatMap { visited[ObjectIdentifier($0)] }
+          let fill = glassFill(of: modelLayer, frame: frame, below: under ?? wireframes.count)
           for shape in shapes {
-            append(.shape, for: shape.owner, slot: 0, frame: shape.frame, clip: clip, opacity: opacity, background: fill,
-                   cornerRadius: shape.cornerRadius)
+            let index = append(.shape, for: shape.owner, slot: 0, frame: shape.frame, clip: clip, opacity: opacity, background: fill,
+                               cornerRadius: shape.cornerRadius)
+            if let index, let under { moveWireframe(at: index, to: under) }
           }
         } else {
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
@@ -1025,10 +1028,10 @@
 
     /// The colour the opaque and translucent shapes already captured make at the centre of `rect`,
     /// as sRGB components in 0...1, or `nil` when no opaque shape covers it there, as over an image.
-    func colorUnder(_ rect: CGRect) -> (Float, Float, Float)? {
+    func colorUnder(_ rect: CGRect, below limit: Int? = nil) -> (Float, Float, Float)? {
       let centre = Self.rect(CGRect(x: rect.midX, y: rect.midY, width: 0, height: 0))
       var layers: [(color: ReplayColor, alpha: Float)] = []
-      for captured in wireframes.reversed().prefix(Self.maximumBackdropScan) {
+      for captured in wireframes[..<min(limit ?? wireframes.count, wireframes.count)].reversed().prefix(Self.maximumBackdropScan) {
         let wireframe = captured.wireframe
         guard wireframe.visibleFrame.contains(centre) else { continue }
         if wireframe.kind == .image || wireframe.kind == .placeholder || wireframe.kind == .keyboard { return nil }
@@ -1093,13 +1096,33 @@
       return name == "sourceOver" || name == "normalBlendMode"
     }
 
+    /// The layer whose content a portal beside a glass backdrop shows on the glass: content walked
+    /// before the glass, which Core Animation draws again above it.
+    private static func portalSource(beside backdrop: CALayer) -> CALayer? {
+      for sibling in backdrop.superlayer?.sublayers ?? [] where NSStringFromClass(type(of: sibling)).hasSuffix("PortalLayer") {
+        if let source = (sibling as NSObject).value(forKey: "sourceLayer") as? CALayer { return source }
+      }
+      return nil
+    }
+
+    /// Moves the wireframe at `index` down to `target`, under the ones captured since, keeping the
+    /// captured images on their wireframes.
+    private func moveWireframe(at index: Int, to target: Int) {
+      guard target < index else { return }
+      wireframes.insert(wireframes.remove(at: index), at: target)
+      guard !images.isEmpty else { return }
+      images = Dictionary(uniqueKeysWithValues: images.map { key, image in
+        (key == index ? target : (key >= target && key < index ? key + 1 : key), image)
+      })
+    }
+
     /// Liquid Glass: the colour matrix its vibrant layer applies to what is under it, applied to the
     /// colour the wireframes already captured make there. Over an image, or with no matrix, a light
     /// veil.
-    private func glassFill(of layer: CALayer, frame: CGRect) -> ReplayColor {
+    private func glassFill(of layer: CALayer, frame: CGRect, below limit: Int) -> ReplayColor {
       let veil = ReplayColor(red: 255, green: 255, blue: 255, alpha: 64)
       guard let matrix = (layer.superlayer?.sublayers ?? []).lazy.compactMap(Self.colorMatrix(of:)).first,
-            let under = colorUnder(frame) else { return veil }
+            let under = colorUnder(frame, below: limit) else { return veil }
       return Self.apply(matrix, to: under, mask: 1)
     }
 
