@@ -226,6 +226,25 @@ public struct ReplayPath: Equatable, Sendable {
   }
 }
 
+/// Where a player can fetch an animated image's encoded source, to animate it in place of the captured frame.
+public struct ReplayAsset: Equatable, Sendable {
+  /// Lowercase hex SHA-256 of the encoded bytes, for a player that holds the app's assets by content.
+  public var sha256: String?
+  /// The http(s) URL the image was loaded from; never one carrying credentials.
+  public var url: String?
+  /// The encoded format, such as `image/gif`.
+  public var mimeType: String?
+  /// Epoch milliseconds at which a loop of the animation started, so a player can match its phase.
+  public var loopStartMs: Int64?
+
+  public init(sha256: String? = nil, url: String? = nil, mimeType: String? = nil, loopStartMs: Int64? = nil) {
+    self.sha256 = sha256
+    self.url = url
+    self.mimeType = mimeType
+    self.loopStartMs = loopStartMs
+  }
+}
+
 /// What a map shows: its type, and where it looks when the camera was recorded.
 public struct ReplayMap: Equatable, Sendable {
   public enum MapType: String, Sendable {
@@ -266,6 +285,38 @@ public struct ReplayMapCamera: Equatable, Sendable {
   }
 }
 
+/// The playback of a video layer, so a player can show its state and progress, and play the same
+/// media when its address was recorded.
+public struct ReplayVideo: Equatable, Sendable {
+  public enum State: String, Sendable {
+    case playing = "play", paused = "pause", waiting = "wait"
+  }
+
+  public var state: State
+  /// The media time at `anchor`, in milliseconds; `nil` before the media is ready.
+  public var time: Int64?
+  /// When `time` was read, in epoch milliseconds. A player adds `rate` × the time since then.
+  public var anchor: Int64?
+  /// The media's length in milliseconds; `nil` while unknown or live.
+  public var duration: Int64?
+  public var rate: Double
+  /// Where the picture is drawn inside the layer's frame, in screen points.
+  public var videoRect: ReplayRect?
+  /// The media's address as scheme, host and path. Sent only with `ReplayPrivacy.video` set to `source`.
+  public var url: String?
+
+  public init(state: State, time: Int64? = nil, anchor: Int64? = nil, duration: Int64? = nil, rate: Double = 0,
+              videoRect: ReplayRect? = nil, url: String? = nil) {
+    self.state = state
+    self.time = time
+    self.anchor = anchor
+    self.duration = duration
+    self.rate = rate
+    self.videoRect = videoRect
+    self.url = url
+  }
+}
+
 /// One drawable box of a replay frame. Frames are flat lists of wireframes in paint order,
 /// each positioned in screen points, so a player needs no view tree to draw them.
 public struct Wireframe: Equatable, Sendable {
@@ -301,14 +352,18 @@ public struct Wireframe: Equatable, Sendable {
   public var gradient: ReplayGradient?
   /// A path a shape draws; players that read it skip `background`, which stands in for older players.
   public var path: ReplayPath?
+  /// The source of an animated image; players that read it draw the animation instead of `imageId`'s frame.
+  public var asset: ReplayAsset?
   /// The map a `map` placeholder stands for.
   public var map: ReplayMap?
+  /// The playback of a `video` placeholder.
+  public var video: ReplayVideo?
 
   public init(id: Int64, kind: Kind, frame: ReplayRect, clip: ReplayRect? = nil,
               background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
               cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
               imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
-              map: ReplayMap? = nil) {
+              asset: ReplayAsset? = nil, map: ReplayMap? = nil, video: ReplayVideo? = nil) {
     self.id = id
     self.kind = kind
     self.frame = frame
@@ -323,8 +378,14 @@ public struct Wireframe: Equatable, Sendable {
     self.label = label
     self.gradient = gradient
     self.path = path
+    self.asset = asset
     self.map = map
+    self.video = video
   }
+
+  /// Labels of content the GPU draws outside the view tree. A snapshot of one travels as an image
+  /// with its label, and as a placeholder with the same label where images are not captured.
+  public static let surfaceLabels: Set<String> = ["metal", "opengl", "video", "scene", "sprite", "reality", "camera", "map"]
 
   /// The part of the screen the wireframe paints.
   public var visibleFrame: ReplayRect { clip.map { frame.intersection($0) } ?? frame }

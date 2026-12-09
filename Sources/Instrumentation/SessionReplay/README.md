@@ -25,7 +25,7 @@
 - `sampleRate`
   - : A `Double` in 0...1: the fraction of sessions replayed, decided once per `session.id`. Default `1`.
 - `privacy`
-  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`), `images` (`.placeholder` or `.content`) and `maps` (`.placeholder` or `.camera`). Default `.all`, `.placeholder` and `.placeholder`. Secure text entry is always masked. See [Privacy](#privacy).
+  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`), `images` (`.placeholder` or `.content`), `maps` (`.placeholder` or `.camera`) and `video` (`.state` or `.source`). Default `.all`, `.placeholder`, `.placeholder` and `.state`. Secure text entry is always masked. See [Privacy](#privacy) and [GPU surfaces](#gpu-surfaces).
 - `minimumInterval`, `maximumInterval`
   - : The shortest and longest time between walks, in seconds. Default `0.25` and `0.8`. The interval grows by 1.5× while the screen stays unchanged and resets on a change or a touch. A change no touch announces, such as content arriving from the network, waits at most `maximumInterval` for a walk.
 - `mainThreadBudget`
@@ -36,12 +36,8 @@
   - : The most wireframes one frame keeps, topmost first. Default `1500`.
 - `maximumImageDimension`
   - : The longest edge of a captured image, in pixels, when `privacy.images` is `.content`. Default `96`.
-- `walksOnChange`
-  - : Whether a layer laying out, redrawing or gaining an animation brings the next walk forward, still no sooner than `minimumInterval` after the last walk and within `mainThreadBudget`. Default `false`.
-- `capturesAnimations`
-  - : Whether Core Animation animations in flight are declared in records (`an`) so a viewer can play them between walks. Default `false`.
-- `samplesScrolling`
-  - : Whether a scroll view's offset is sampled every display frame while it moves (`ss`), up to 600 samples per scroll. Default `false`.
+- `walksOnChange`, `capturesAnimations`, `samplesScrolling` (deprecated)
+  - : No effect. They're kept so existing call sites compile. The motion capture they switched on was removed after it failed eval `wmd`; see [Capture](#capture).
 - `recordsTouches`
   - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `false`. See [Privacy](#privacy).
 - `capturesWebViews`
@@ -81,13 +77,16 @@ Each record is an OpenTelemetry log record with an event name, emitted under the
 - `app.widget.click`
   - : The same, instead of `app.screen.click`, when the tapped view, or the `UIControl` that contains it, has an `accessibilityIdentifier`, which becomes `app.widget.id`. `app.widget.name` is not set, because it would carry the view's visible text past masking.
 
-A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb, mp}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit.
+A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb, mp, vd}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit. A placeholder's `lb` says what it stands for: `web`, `remote`, `hidden`, or a GPU surface, `map`, `video`, `metal`, `opengl`, `sprite`, `scene`, `reality` or `camera`; its `bg` is the colour its renderer clears to when the SDK can read it (a SpriteKit scene's background, a SceneKit scene's colour background, an `MTKView`'s changed `clearColor`), else the surface's own background, which shows around a letterboxed picture.
+
+- `mp`, on a `map`: `{c: [latitude, longitude], span: [latitude delta, longitude delta], hd, pt, ty, dk}`. `ty` is always sent, one of `standard`, `satellite`, `hybrid` or `muted`, with `dk` for dark appearance. The camera, `c` and `span` with heading `hd` and pitch `pt` in degrees, is sent only with `maps` set to `.camera`; without `c` a viewer draws a plain map of that type.
+- `vd`, on a `video`: the playback, `{st, t, at, d, r, vr, u}`. `st` is `play`, `pause` or `wait`; `t` is the media time in ms at epoch ms `at`, so a viewer shows `t + r × (now − at)`; `d` is the length in ms; `vr` is the picture's rectangle in screen points; `u` is the media's address. While the video plays on schedule, `t` and `at` are not resent.
 
 An animation in `an` is `{id, n, kp, b, d, from, to, kf, kt, tf, sp, rc, ar, o}`. It moves wireframes `id` through `n` in paint order. `kp` is `position`, `translation`, `scale`, `opacity`, `bounds.size`, `backgroundColor` or `cornerRadius`; `b` is its begin in epoch ms and `d` its duration in ms. Values come as `from` and `to`, or keyframes `kf` at times `kt`, eased by a cubic Bézier `tf` or a spring `sp` (`[mass, stiffness, damping, velocity]`). `rc` is the repeat count, `-1` for forever, `ar` marks autoreverse and `o` is the point `scale` scales about. The frame `f` of each wireframe is where the walk saw it at `ts`, so a viewer applies the change since `ts`: position and translation add `value(t) − value(ts)`, opacity and scale multiply by `value(t) / value(ts)`, and size, colour and radius change only the animated layer's own wireframes. Clips inside the animated layer move with it.
 
-With `privacy.maps` set to `.camera`, an `MKMapView` (also behind SwiftUI's `Map`) becomes a placeholder labelled `map` whose `mp` holds `c` (`[latitude, longitude]`), `span` (`[latitude, longitude]` degrees), `hd` (heading, degrees clockwise from north, when not 0), `pt` (pitch, degrees from straight down, when not 0), `ty` (`standard`, `satellite`, `hybrid` or `muted`) and `dk` (`1` in dark mode). Its tiles are skipped and its annotation views and controls draw over it. `mp` is dropped wherever text is masked, because a camera tells where the user is looking. A viewer draws the map at that camera, and an `mp` without `c` as a plain map of its type.
-
 `sc` lists each scroll container's offset as `[containerId, first, last, x, y]`, where `first` through `last` are the wireframes it scrolls. `ss` holds samples `[containerId, epoch ms, x, y]` taken between walks; a viewer interpolates them and shifts the container's wireframes by the difference from the offset in `sc`.
+
+The UIKit capture source sends no `an`, `sc` or `ss`; a custom `ReplayCaptureSource` may, through `CapturedGroup` and `ReplayCapture.scrollSamples`.
 
 ## Description
 
@@ -95,24 +94,7 @@ With `privacy.maps` set to `.camera`, an `MKMapView` (also behind SwiftUI's `Map
 
 On the main thread, the walk visits each window's `CALayer` tree through presentation layers, so animations are captured mid-flight. It reads frames, colours, corner radii and borders, and reads text from `UILabel`, `UITextField`, `UITextView` and `CATextLayer`. SwiftUI draws `Text` into bitmap layers, so for each hosting view the walk reads the display list SwiftUI last rendered, by reflection, and takes each text item's string, frame, font, colour and alignment. Text SwiftUI rasterizes under a filter, such as a sheet's vibrancy, comes from the glyph names in the RenderBox drawing's debug description. SwiftUI text is masked like any other text. Everything else runs on a serial background queue: masking, culling wireframes hidden behind opaque ones, de-duplication, diffing and JSON encoding.
 
-On iOS, a layer laying out, redrawing or gaining an animation requests a walk, as Datadog's recorder does ([`CALayerSwizzler`](https://github.com/DataDog/dd-sdk-ios/tree/1d2a2917482c61928b81a753046de0de6531bdc9/DatadogSessionReplay/Sources/Recorder/ScreenChangeMonitor)). The walk then reads each layer's animations and declares them once, and a display link samples a moving scroll view's offset each frame. A viewer that plays declared animations and samples, such as the example player's `composeAt`, draws motion between walks without more walks.
-
-These three switches are **experimental** and off by default. A 190-run experiment compared them against the default capture on five apps, n = 10 per arm, iPhone 18 Pro Max simulator, iOS 27. Edge SSIM against the recording in motion, change with 95 % CI:
-
-| App | Change |
-| --- | --- |
-| Ice Cubes (SwiftUI) | +0.044 [+0.031, +0.052] |
-| HackerNewsDemo | +0.004 [+0.001, +0.006] |
-| Wikipedia (UIKit) | +0.047 [−0.013, +0.071] |
-| Ignite (React Native) | +0.001 [−0.006, +0.007] |
-| Wonderous (Flutter) | −0.016 [−0.032, +0.000] |
-
-With all three on, cost stayed within about a point of the default:
-- Main-thread share rose by at most 0.07 points.
-- App CPU moved within ±1 point.
-- Replay bytes during motion rose 1.1–1.3×.
-
-Walking at the 0.05 s interval floor as well added 2.75 points of app CPU [1.85, 3.10] and 1.5× the motion bytes on HackerNewsDemo, without a measurable fidelity gain. A tweening viewer on default records recovered most of the gain at no device cost.
+The walk doesn't request walks on layer changes, declare Core Animation animations, or sample scroll offsets between walks. Two preregistered experiments tested all three and kept none: a 190-run study on five apps ([thesis-gap.md](docs/eval/thesis-gap.md)), and a 42-run round on Wikipedia ([thesis-motion-default.md](docs/eval/thesis-motion-default.md)). In that round, the replay came no closer to the recording, on motion or on changes the app made without a touch. The app's main thread also did about 6 % more work per minute.
 
 ### Web views
 
@@ -143,7 +125,16 @@ With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by cla
 
 - SwiftUI's display list is private. When its shape differs from what the reader expects, as it may in a future iOS, SwiftUI text falls back to sized bars labelled `lb: "drawn"`, as do SwiftUI drawings that aren't text, such as `Canvas` and chevrons. Glyph names the reader doesn't know become `?`.
 - The software keyboard, `SFSafariViewController` and other remote views render out of process. Replay draws their frames as placeholders. So does `WKWebView` unless `capturesWebViews` is on.
+- GPU surfaces have no view tree. See [GPU surfaces](#gpu-surfaces).
 - Custom `draw(_:)` content, Liquid Glass and other materials, shadows and attributed-string styling are approximated or absent.
+
+### GPU surfaces
+
+Maps, video, Metal, OpenGL ES, SpriteKit, SceneKit and RealityKit views draw pixels the view tree doesn't describe. The walk finds them by class name, so apps that don't link MapKit, AVFoundation, SpriteKit or SceneKit don't load them, and draws each as a placeholder labelled with what it is, filled with the colour its renderer clears to when the SDK can read it, else the surface's background or its nearest enclosing view's, over which their UIKit controls draw as usual. A map's placeholder also sends its type in `mp` (`ty`, and `dk` in dark mode), so a viewer can fill it with imagery's tone for satellite and hybrid maps and with land otherwise. Two settings send more:
+
+- **Maps** (`privacy.maps = .camera`). An `MKMapView`, which SwiftUI's `Map` hosts, adds its camera to `mp`; its own tile layers and backdrop are skipped, and its annotation views draw as usual. A viewer draws a map of the same place from any raster tile server.
+- **Video** (`privacy.video`). An `AVPlayerLayer`, alone or in `AVPlayerViewController` or SwiftUI's `VideoPlayer`, sends its playback in `vd`, read by Key-Value Coding. `.source` adds the media's scheme, host and path, only for `http` and `https`; never a query, user or fragment, which may hold a token, and never a file path.
+Libraries that draw their own video into a Metal or OpenGL ES layer, such as libVLC, are Metal or OpenGL ES surfaces: their playback state isn't read.
 
 ### Privacy
 
@@ -159,7 +150,7 @@ Masking happens on the device, on the capture queue, before a record is emitted.
 - In web views, password fields and fields whose `autocomplete` is `one-time-code`, `current-password`, `new-password`, `cc-number`, `cc-csc` or `cc-exp` are always masked at a fixed length of 3, as native secure text is.
 - With `recordsTouches` on, touches are dropped while a secure field edits. The system keyboard renders out of process, so its key taps never reach the app's recognizer: in the privacy eval, three key taps typed `qwe` into the email field and replay recorded no touch sample or click for them, and a tap beside a one-time-code field while it edited was dropped ([privacy check](../../../Examples/SessionReplayPlayer/eval/README.md#privacy-check)).
 
-**Web views** follow the same settings: page text is masked under `.all`; inputs are masked under `.all` and `.inputs`; images are blocked, drawn as empty boxes of their size, under `.placeholder`. A web view's override applies to its page: `.mask` masks all text, inputs and images; `.unmask` shows text and, when `privacy.images` is `.content`, images, but keeps inputs masked; `.hide` keeps the placeholder and attaches nothing, so no page event is recorded.
+**Web views** follow the same settings: page text is masked under `.all`; inputs, hidden inputs included, are masked under `.all` and `.inputs`; images are blocked, drawn as empty boxes of their size, under `.placeholder`. Wherever page text is masked, so is every attribute that carries text (`alt`, `title`, `placeholder`, `label`, `value`, `abbr`, `summary`, `download`, the ARIA text attributes such as `aria-label`, and `content` of `<meta>` other than `viewport`, `color-scheme`, `supported-color-schemes` and `theme-color`), at the same length, and description and keywords `<meta>` elements are dropped. There, every URL the page sends, in attributes, style sheets, inline styles, the page URL and asset reports, loses its query and fragment; `mailto:`, `tel:`, `sms:` and FaceTime URLs keep only their scheme, the rest masked. SVG references to an element of the same page, such as `href="#icon"` and `url(#gradient)`, are kept. Attribute names, `class`, `id` and `data-*` values are sent as they are, since style sheets select on them. A web view's override applies to its page: `.mask` masks all text, inputs and images; `.unmask` shows text and, when `privacy.images` is `.content`, images, but keeps inputs masked; `.hide` keeps the placeholder and attaches nothing, so no page event is recorded.
 
 **Limits:**
 
@@ -169,6 +160,7 @@ Masking happens on the device, on the capture queue, before a record is emitted.
 - Email addresses, phone numbers and postal addresses are not secure. Default masking covers them; `.inputs` and `.none` send them as typed. Datadog treats them as sensitive ([`UIView+SessionReplay.swift`][dd-sensitive]).
 - Screen names, view-controller class names and accessibility identifiers are sent as they are.
 - With `.content`, images are downscaled to `maximumImageDimension` and sent once per session, unmasked.
+- A map's camera says where the user is looking, which may be where they are; a video's address may name what they watch. Both are opt-in and dropped wherever text is masked: under `.mask` or `.hide`, and everywhere while `text` is `.all`, unless a view sets `.unmask`. Video playback state follows the same rule.
 
 ### Cost
 

@@ -17,7 +17,9 @@ import { colourAt, nearestCode, STEP_MS } from "./sync-palette.mjs";
 export const BAR = { driftP95Ms: 33.4, eventOffsetP95Ms: 100, recoveryMaxMs: 250 };
 const SETTLE_MS = BAR.recoveryMaxMs;
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
-  ".jsonl": "application/json", ".mp4": "video/mp4", ".webm": "video/webm", ".css": "text/css" };
+  ".jsonl": "application/json", ".mp4": "video/mp4", ".webm": "video/webm", ".css": "text/css", ".png": "image/png",
+  ".jpg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml", ".avif": "image/avif",
+  ".ico": "image/x-icon", ".bmp": "image/bmp" };
 
 /**
  * A static server with byte ranges, a bandwidth cap for media and a switch that holds media bytes back. Playwright's

@@ -126,4 +126,30 @@ final class ReplayWebTests: XCTestCase {
     XCTAssertEqual(budget.takeDropped(viewId: 1)?.batches, 1)
     XCTAssertNil(budget.takeDropped(viewId: 2))
   }
+
+  func testAssetLogAppendsEachAssetOnceAsOneCustomEvent() throws {
+    var log = ReplayWebAssetLog()
+    let origin = "zim://F215C060/"
+    let icon = ["_assets_/a/icon.svg", String(repeating: "a", count: 64), "image/svg+xml"]
+    let photo = ["_assets_/b/photo.webp", String(repeating: "b", count: 64), "image/webp"]
+
+    let first = log.appending([icon, photo], origin: origin, timestampMs: 1_700_000_000_500,
+                              to: #"[{"type":3,"timestamp":1700000000400}]"#)
+    let second = log.appending([icon], origin: origin, timestampMs: 1_700_000_001_000, to: "[]")
+    let third = log.appending([icon, ["_assets_/c/new.png", String(repeating: "c", count: 64), "image/png"]],
+                              origin: origin, timestampMs: 1_700_000_002_000, to: "[]")
+
+    let events = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(first.utf8)) as? [[String: Any]])
+    XCTAssertEqual(events.count, 2)
+    XCTAssertEqual(events[1]["timestamp"] as? Int, 1_700_000_000_500)
+    let data = try XCTUnwrap(events[1]["data"] as? [String: Any])
+    XCTAssertEqual(data["tag"] as? String, "otel.asset")
+    let payload = try XCTUnwrap(data["payload"] as? [String: Any])
+    XCTAssertEqual(payload["o"] as? String, origin)
+    XCTAssertEqual(payload["a"] as? [[String]], [icon, photo])
+    XCTAssertEqual(second, "[]")
+    let added = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(third.utf8)) as? [[String: Any]])
+    let addedAssets = ((added[0]["data"] as? [String: Any])?["payload"] as? [String: Any])?["a"] as? [[String]]
+    XCTAssertEqual(addedAssets?.map { $0[0] }, ["_assets_/c/new.png"])
+  }
 }

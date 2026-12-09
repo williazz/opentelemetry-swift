@@ -49,6 +49,13 @@
       return nil
     }
 
+    /// Whether a view is the subview a Fabric paragraph draws its text in, `RCTParagraphTextView`,
+    /// under a paragraph whose text is read. Its bitmap is that text, which the paragraph already sent.
+    func drawsParagraph(of view: UIView) -> Bool {
+      guard let fabricParagraph, let parent = view.superview, parent.isKind(of: fabricParagraph) else { return false }
+      return paragraph(of: parent) != nil
+    }
+
     struct Line {
       let text: NSAttributedString
       /// The line's used rectangle in the paragraph's content frame.

@@ -39,21 +39,33 @@ public struct ReplayPrivacy: Equatable, Sendable {
 
   /// What replay sends about a map view, such as `MKMapView` or SwiftUI's `Map`.
   public enum MapCapture: String, Sendable {
-    /// The map as its views draw. The default.
+    /// A box labelled `map`, with the app's annotation views drawn over it. The default.
     case placeholder
-    /// A box labelled `map` with the map's centre, span, heading, pitch and type, which say where
-    /// the user is looking, and the app's annotation views drawn over it. Dropped where text is masked.
+    /// Also the map's centre, span, heading, pitch and type, which say where the user is looking.
+    /// Dropped where text is masked.
     case camera
+  }
+
+  /// What replay sends about an `AVPlayerLayer`.
+  public enum VideoCapture: String, Sendable {
+    /// Playback state, time, rate and length, where text is shown. The default.
+    case state
+    /// Also the media's scheme, host and path, never its query, user or fragment, and only for
+    /// `http` and `https` media.
+    case source
   }
 
   public var text: TextMasking
   public var images: ImageCapture
   public var maps: MapCapture
+  public var video: VideoCapture
 
-  public init(text: TextMasking = .all, images: ImageCapture = .placeholder, maps: MapCapture = .placeholder) {
+  public init(text: TextMasking = .all, images: ImageCapture = .placeholder, maps: MapCapture = .placeholder,
+              video: VideoCapture = .state) {
     self.text = text
     self.images = images
     self.maps = maps
+    self.video = video
   }
 
   public static let `default` = ReplayPrivacy()
@@ -86,15 +98,6 @@ public struct SessionReplayConfig: Sendable {
   /// such a pad from any other buttons. Even when on, touches are dropped while a secure or
   /// sensitive field is editing and on views hidden with `ReplayPrivacyOverride.hide`.
   public var recordsTouches: Bool
-  /// Whether a layer's layout, display or new animation brings the next walk forward, rather than
-  /// waiting for the next poll. Walks still keep `minimumInterval` apart and within the budget.
-  public var walksOnChange: Bool
-  /// Whether running Core Animation animations are sent as declarations a player can animate
-  /// between walks, rather than only sampled by walks.
-  public var capturesAnimations: Bool
-  /// Whether scroll views' content offsets are sampled at display rate while they move and sent
-  /// with the next record, so a player can scroll between walks.
-  public var samplesScrolling: Bool
   /// Whether pages in `WKWebView`s are recorded with rrweb, injected into each web view the walk
   /// meets, and sent as `session.replay.web` records. Off by default: the recorder runs inside the
   /// page. Masking follows `privacy` and the web view's `ReplayPrivacyOverride`.
@@ -112,9 +115,6 @@ public struct SessionReplayConfig: Sendable {
               maximumWireframes: Int = 1500,
               maximumImageDimension: Int = 96,
               recordsTouches: Bool = false,
-              walksOnChange: Bool = false,
-              capturesAnimations: Bool = false,
-              samplesScrolling: Bool = false,
               capturesWebViews: Bool = false,
               webViewBytesPerMinute: Int = 2_000_000) {
     self.sampleRate = max(0, min(1, sampleRate))
@@ -126,11 +126,48 @@ public struct SessionReplayConfig: Sendable {
     self.maximumWireframes = max(1, maximumWireframes)
     self.maximumImageDimension = max(8, maximumImageDimension)
     self.recordsTouches = recordsTouches
-    self.walksOnChange = walksOnChange
-    self.capturesAnimations = capturesAnimations
-    self.samplesScrolling = samplesScrolling
     self.capturesWebViews = capturesWebViews
     self.webViewBytesPerMinute = max(10000, webViewBytesPerMinute)
+  }
+
+  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  public init(sampleRate: Double = 1,
+              privacy: ReplayPrivacy = .default,
+              minimumInterval: TimeInterval = 0.25,
+              maximumInterval: TimeInterval = 0.8,
+              mainThreadBudget: Double = 0.02,
+              fullSnapshotInterval: TimeInterval = 60,
+              maximumWireframes: Int = 1500,
+              maximumImageDimension: Int = 96,
+              recordsTouches: Bool = false,
+              walksOnChange: Bool = false,
+              capturesAnimations: Bool = false,
+              samplesScrolling: Bool = false,
+              capturesWebViews: Bool = false,
+              webViewBytesPerMinute: Int = 2_000_000) {
+    self.init(sampleRate: sampleRate, privacy: privacy, minimumInterval: minimumInterval, maximumInterval: maximumInterval,
+              mainThreadBudget: mainThreadBudget, fullSnapshotInterval: fullSnapshotInterval,
+              maximumWireframes: maximumWireframes, maximumImageDimension: maximumImageDimension,
+              recordsTouches: recordsTouches, capturesWebViews: capturesWebViews,
+              webViewBytesPerMinute: webViewBytesPerMinute)
+  }
+
+  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  public var walksOnChange: Bool {
+    get { false }
+    set {}
+  }
+
+  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  public var capturesAnimations: Bool {
+    get { false }
+    set {}
+  }
+
+  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  public var samplesScrolling: Bool {
+    get { false }
+    set {}
   }
 
   public static let `default` = SessionReplayConfig()

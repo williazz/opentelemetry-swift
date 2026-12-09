@@ -103,9 +103,6 @@ enum TelemetryConfig {
     return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images),
                                minimumInterval: setting("SESSION_REPLAY_MIN_INTERVAL").flatMap(Double.init) ?? defaults.minimumInterval,
                                recordsTouches: flag("SESSION_REPLAY_TOUCHES", defaults.recordsTouches),
-                               walksOnChange: flag("SESSION_REPLAY_ON_CHANGE", defaults.walksOnChange),
-                               capturesAnimations: flag("SESSION_REPLAY_ANIMATIONS", defaults.capturesAnimations),
-                               samplesScrolling: flag("SESSION_REPLAY_SCROLL", defaults.samplesScrolling),
                                capturesWebViews: flag("SESSION_REPLAY_WEB_VIEWS", defaults.capturesWebViews))
   }
 

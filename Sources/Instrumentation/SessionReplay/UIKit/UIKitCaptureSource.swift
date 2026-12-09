@@ -21,6 +21,8 @@
     private var keyboardFrame: CGRect?
     private var wireframes: [CapturedWireframe] = []
     private var images: [Int: UIImage] = [:]
+    private var animatedSources: [Int: ReplayAnimatedImage.Source] = [:]
+    private var walkStartMs: Int64 = 0
     /// The image last sent for each layer whose `contents` is an app-supplied `CGImage`.
     private var drawnImages: [ObjectIdentifier: DrawnImage] = [:]
     private static var drawsOwnContentByClass: [ObjectIdentifier: Bool] = [:]
@@ -124,39 +126,31 @@
     private weak var sensitiveEditor: UIView?
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
     private static let maximumDepth = 128
-    /// Animations and scroll views found in this walk, and the ones enclosing the current layer.
-    private var groups: [CapturedGroup] = []
-    private var groupStack: [Int] = []
-    /// Scroll views found in the last walk, sampled at display rate while they move.
-    private var scrollViews: [(id: Int64, view: Weak<UIScrollView>)] = []
-    private var lastOffsets: [Int64: CGPoint] = [:]
-    private var scrollSamples: [ReplayScrollSample] = []
-    private var displayLink: CADisplayLink?
-    private var stillTicks = 0
-    private static let maximumScrollSamples = 600
-    private static let stillTicksBeforeStop = 6
-    private var changeMonitor: ReplayChangeMonitor?
     private lazy var touchObserver = ReplayTouchObserver(onTouches: touches, onClick: clicks) { [weak self] view in
       self?.suppressesTouch(on: view) ?? false
     }
-    /// Called on the first layer change after each walk, when `walksOnChange` is on.
+    /// Called when embedded content changes between walks.
     var onChange: (@MainActor () -> Void)?
 
-    /// Content drawn outside the app's view tree, by class name, and the label its placeholder gets.
+    /// Out-of-process content, by class name, and the label its placeholder gets.
     private static let opaqueContent: [(name: String, label: String)] = [
       ("WKWebView", "web"),
       ("_UIRemoteView", "remote"),
       ("SFSafariView", "web"),
-      ("MTKView", "metal"),
-      ("GLKView", "opengl"),
-      ("AVPlayerView", "video"),
-      ("SCNView", "scene"),
-      ("ARSCNView", "camera"),
     ]
     private let opaqueClasses: [(AnyClass, String)]
-    /// The frames of the camera-recorded maps enclosing the layer being walked. Their tile layers,
-    /// and their own views that fill them, are skipped, so only annotations and controls draw over the map.
+    /// The views enclosing the layer being walked, so a surface without a background of its own
+    /// can take the nearest one's.
+    private var viewStack: [UIView] = []
+    /// The frames of the map views enclosing the layer being walked. Their tile layers, and their
+    /// own views that fill them, are skipped, so only annotations and controls draw over the map.
     private var mapFrames: [CGRect] = []
+    /// The playback each video was last sent with, and this walk's.
+    private var lastVideos: [Int64: ReplayVideo] = [:]
+    private var keptVideos: [Int64: ReplayVideo] = [:]
+    /// How far a video's time may stray from where its last record's time and rate put it before
+    /// it is sent again.
+    private static let videoDriftMilliseconds: Double = 250
     #if canImport(WebKit)
       /// Records pages in web views, when `capturesWebViews` is on.
       let webViews: ReplayWebViewBridge?
@@ -189,46 +183,6 @@
           MainActor.assumeIsolated { self?.editingEnded(input) }
         })
       }
-      if config.walksOnChange || config.samplesScrolling {
-        changeMonitor = ReplayChangeMonitor { [weak self] in self?.layersChanged() }
-      }
-    }
-
-    private func layersChanged() {
-      if config.walksOnChange { onChange?() }
-      startScrollSampling()
-    }
-
-    // MARK: - Scroll sampling
-
-    private func startScrollSampling() {
-      guard config.samplesScrolling, displayLink == nil, !scrollViews.isEmpty else { return }
-      stillTicks = 0
-      let link = CADisplayLink(target: DisplayLinkTarget { [weak self] in self?.sampleScrolls() ?? false },
-                               selector: #selector(DisplayLinkTarget.tick(_:)))
-      link.add(to: .main, forMode: .common)
-      displayLink = link
-    }
-
-    /// Samples the offsets of scroll views that moved since the last tick; returns whether to keep
-    /// sampling.
-    private func sampleScrolls() -> Bool {
-      let now = Date()
-      var moved = false
-      for (id, reference) in scrollViews {
-        guard let view = reference.value, view.window != nil else { continue }
-        let offset = view.contentOffset
-        guard offset != lastOffsets[id] else { continue }
-        lastOffsets[id] = offset
-        moved = true
-        if scrollSamples.count < Self.maximumScrollSamples {
-          scrollSamples.append(ReplayScrollSample(containerId: id, timestamp: now, x: Double(offset.x), y: Double(offset.y)))
-        }
-      }
-      stillTicks = moved ? 0 : stillTicks + 1
-      guard stillTicks > Self.stillTicksBeforeStop else { return true }
-      displayLink = nil
-      return false
     }
 
     deinit {
@@ -270,13 +224,11 @@
 
     /// Walks `windows`, bottom first, into one capture.
     func capture(windows: [UIWindow], bounds: CGRect, scale: Double) -> ReplayCapture {
-      changeMonitor?.reset()
       wireframes.removeAll(keepingCapacity: true)
-      groups.removeAll(keepingCapacity: true)
-      groupStack.removeAll(keepingCapacity: true)
-      scrollViews.removeAll(keepingCapacity: true)
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
+      animatedSources.removeAll(keepingCapacity: true)
+      walkStartMs = Int64((Date().timeIntervalSince1970 * 1000).rounded())
       visited.removeAll(keepingCapacity: true)
       mapFrames.removeAll(keepingCapacity: true)
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
@@ -288,6 +240,8 @@
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
       swiftUIReadsUnfinished = false
       swiftUIRunLayers.removeAll(keepingCapacity: true)
+      viewStack.removeAll(keepingCapacity: true)
+      mapFrames.removeAll(keepingCapacity: true)
       embeddedScreens.removeAll(keepingCapacity: true)
       embeddedMicros = 0
 
@@ -309,14 +263,21 @@
       let top = keyWindow.flatMap { Self.topController(of: $0.rootViewController) }
       let embeddedScreen = top?.viewIfLoaded.flatMap { embeddedScreens[ObjectIdentifier($0)] }
       var capture = ReplayCapture(viewport: viewport, screen: embeddedScreen ?? top.map { String(describing: type(of: $0)) },
-                                  wireframes: wireframes, groups: groups, scrollSamples: scrollSamples)
+                                  wireframes: wireframes)
       capture.additionalMainThreadMicros = embeddedMicros
       capture.readsPending = swiftUIReadsUnfinished
-      scrollSamples.removeAll(keepingCapacity: true)
+      lastVideos = keptVideos
+      keptVideos.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty {
         let images = images
+        let animatedSources = animatedSources
         let maximumDimension = config.maximumImageDimension
-        capture.finish = { wireframes in ReplayImageEncoder.resources(for: images, in: &wireframes, maximumDimension: maximumDimension) }
+        capture.finish = { wireframes in
+          for (index, source) in animatedSources where index < wireframes.count {
+            wireframes[index].wireframe.asset = ReplayAnimatedImage.asset(for: source)
+          }
+          return ReplayImageEncoder.resources(for: images, in: &wireframes, maximumDimension: maximumDimension)
+        }
       }
       return capture
     }
@@ -330,6 +291,8 @@
       if let view, view.isHidden || view.alpha <= 0.01 { return }
       let scoped = view.map(enterPrivacyScope) ?? false
       defer { if scoped { privacyScopes.removeLast() } }
+      if let view { viewStack.append(view) }
+      defer { if view != nil { viewStack.removeLast() } }
       let layer = modelLayer.presentation() ?? modelLayer
       let rootLayer = modelLayer.presentation() != nil ? (root.presentation() ?? root) : root
       var frame = layer.convert(layer.bounds, to: rootLayer)
@@ -337,26 +300,6 @@
       let opacity = opacity * Double(layer.opacity)
       let clipsChildren = modelLayer.masksToBounds
       let visible = Self.drawnFrame(of: layer, frame: frame).intersection(clip)
-
-      var pushedGroups = 0
-      defer { groupStack.removeLast(pushedGroups) }
-      var ownGroup: Int?
-      if config.capturesAnimations, modelLayer.animationKeys()?.isEmpty == false {
-        let animations = ReplayAnimationReader.animations(on: modelLayer, anchor: CGPoint(x: frame.midX, y: frame.midY))
-        let subtree = animations.filter(\.movesSubtree)
-        let own = animations.filter { !$0.movesSubtree }
-        if !subtree.isEmpty {
-          groups.append(CapturedGroup(animations: subtree))
-          groupStack.append(groups.count - 1)
-          pushedGroups += 1
-        }
-        if !own.isEmpty {
-          groups.append(CapturedGroup(animations: own))
-          ownGroup = groups.count - 1
-          groupStack.append(groups.count - 1)
-          pushedGroups += 1
-        }
-      }
 
       var entersMap = false
       defer { if entersMap { mapFrames.removeLast() } }
@@ -368,15 +311,13 @@
         }
         let content = view?.sessionReplayContent
         if let content { embeddedMicros += content.walked(capturesImages: config.privacy.images == .content) { [weak self] in self?.onChange?() } }
-        if !mapFrames.isEmpty, modelLayer is CAMetalLayer || view?.layer is CAMetalLayer { return }
+        let surface = ReplaySurfaces.surface(of: modelLayer, view: view)
+        if !mapFrames.isEmpty, case .gpu = surface { return }
         if let view, let content, !content.wireframes.isEmpty {
           drawEmbedded(content, in: view, frame: frame, clip: clip, opacity: opacity)
-        } else if let view, config.privacy.maps == .camera, ReplayMaps.isMap(view) {
-          let override = privacyScopes.last?.override
-          let map = override == .mask ? nil : ReplayMaps.map(of: view, includesCamera: true)
-          append(.placeholder, for: view, slot: 3, frame: frame, clip: clip, opacity: opacity,
-                 background: view.backgroundColor.flatMap { Self.color($0.cgColor) }.flatMap { $0.isVisible ? $0 : nil },
-                 label: "map", map: map)
+        } else if let surface {
+          drawSurface(surface, layer: modelLayer, view: view, frame: frame, clip: clip, opacity: opacity)
+          guard surface == .map else { return }
           mapFrames.append(frame)
           entersMap = true
         } else if let map = mapFrames.last, Self.overlap(of: map, with: frame) > 0.9 {
@@ -425,10 +366,6 @@
       } else if clipsChildren || view?.sessionReplayPrivacy == .hide {
         return
       }
-      if ownGroup != nil {
-        groupStack.removeLast()
-        pushedGroups -= 1
-      }
       defer {
         if let view, Self.drawsTextAboveSubviews(view), !visible.isNull, !visible.isEmpty {
           drawContent(of: view, frame: frame, clip: clip, opacity: opacity)
@@ -438,15 +375,6 @@
       guard let sublayers = modelLayer.sublayers, !sublayers.isEmpty else { return }
       let childClip = clipsChildren ? clip.intersection(frame) : clip
       if childClip.isNull || childClip.isEmpty { return }
-      if config.samplesScrolling, let scrollView = view as? UIScrollView, !(scrollView is UITextView) {
-        let id = identifier(of: scrollView)
-        let offset = scrollView.contentOffset
-        lastOffsets[id] = offset
-        scrollViews.append((id: id, view: Weak(scrollView)))
-        groups.append(CapturedGroup(scroll: ReplayScroll(containerId: id, x: Double(offset.x), y: Double(offset.y))))
-        groupStack.append(groups.count - 1)
-        pushedGroups += 1
-      }
       let swiftUIRuns = view.flatMap { Self.isSwiftUIHost($0) ? SwiftUIDisplayList.runs(in: $0, budget: &swiftUITextBudget, unfinished: &swiftUIReadsUnfinished) : nil } ?? []
       let mark = swiftUITextFrames.count
       let layerMark = swiftUIRunLayers.count
@@ -486,7 +414,55 @@
 
     private func opaqueLabel(for view: UIView) -> String? {
       for (opaqueClass, label) in opaqueClasses where view.isKind(of: opaqueClass as AnyClass) { return label }
-      if view.layer is CAMetalLayer { return "metal" }
+      return nil
+    }
+
+    // MARK: - Surfaces
+
+    /// Draws a surface the view tree can't describe: a map with its type, and its camera when opted
+    /// in, a video with its playback, or a labelled placeholder.
+    private func drawSurface(_ surface: ReplaySurface, layer: CALayer, view: UIView?, frame: CGRect, clip: CGRect, opacity: Double) {
+      let owner: AnyObject = view ?? layer
+      let id = identifier(of: owner) * 8 + 3
+      let override = privacyScopes.last?.override
+      let masked = override == .mask || override == .hide
+      var map: ReplayMap?
+      var video: ReplayVideo?
+      if !masked {
+        if surface == .map, let view { map = ReplayMaps.map(of: view, includesCamera: config.privacy.maps == .camera) }
+        if surface == .video {
+          video = ReplaySurfaces.video(of: layer, frame: frame, includesURL: config.privacy.video == .source, now: Date())
+            .map { steadied($0, id: id) }
+        }
+      }
+      append(.placeholder, id: id, frame: frame, clip: clip, opacity: opacity,
+             background: surfaceBackground(surface, layer: layer, view: view), label: surface.label, map: map, video: video)
+    }
+
+    /// The video as last sent while it plays on as that record said, so steady playback sends no
+    /// mutation each walk; `video` itself when anything else changed.
+    private func steadied(_ video: ReplayVideo, id: Int64) -> ReplayVideo {
+      var result = video
+      if let last = lastVideos[id], let lastTime = last.time, let lastAnchor = last.anchor, let time = video.time,
+         let anchor = video.anchor {
+        var comparable = last
+        comparable.time = video.time
+        comparable.anchor = video.anchor
+        let expected = Double(lastTime) + last.rate * Double(anchor - lastAnchor)
+        if comparable == video, abs(Double(time) - expected) < Self.videoDriftMilliseconds { result = last }
+      }
+      keptVideos[id] = result
+      return result
+    }
+
+    /// The colour the surface's renderer clears to, else the surface's own opaque background, or its
+    /// view's or nearest enclosing view's, which shows before the first frame and around a
+    /// letterboxed picture.
+    private func surfaceBackground(_ surface: ReplaySurface, layer: CALayer, view: UIView?) -> ReplayColor? {
+      let candidates = [ReplaySurfaces.rendererBackground(of: surface, view: view), layer.backgroundColor, view?.backgroundColor?.cgColor, viewStack.last(where: { $0 !== view })?.backgroundColor?.cgColor]
+      for candidate in candidates {
+        if let color = candidate.flatMap(Self.color), color.isVisible { return color }
+      }
       return nil
     }
 
@@ -667,7 +643,10 @@
         let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
         let tinted = image.isSymbolImage || image.renderingMode == .alwaysTemplate
-        if config.privacy.images == .content, let index { images[index] = tinted ? image.withTintColor(imageView.tintColor) : image }
+        if config.privacy.images == .content, let index {
+          images[index] = tinted ? image.withTintColor(imageView.tintColor) : image
+          animatedSources[index] = ReplayAnimatedImage.source(of: imageView, image: image, nowMs: walkStartMs)
+        }
       case let effect as UIVisualEffectView where effect.effect != nil:
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
@@ -693,7 +672,7 @@
           return
         }
         guard let paragraph = reactNativeText.paragraph(of: view) else {
-          if Self.drawsOwnContent(view) {
+          if Self.drawsOwnContent(view), !reactNativeText.drawsParagraph(of: view) {
             appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity,
                         background: view.backgroundColor.flatMap { Self.color($0.cgColor) },
                         sendsContents: !Self.paintsItself(type(of: view)))
@@ -1041,8 +1020,7 @@
         guard !wireframe.frame.isEmpty, Self.isDrawable(drawn), !(wireframe.clip?.isEmpty ?? false) else { continue }
         let role = wireframe.text == nil ? item.textRole : max(item.textRole, scope?.minimumRole ?? .none)
         wireframes.append(CapturedWireframe(wireframe, textRole: role,
-                                            privacyOverride: Self.stricter(item.privacyOverride, scope?.override),
-                                            groups: groupStack))
+                                            privacyOverride: Self.stricter(item.privacyOverride, scope?.override)))
         if config.privacy.images == .content, wireframe.kind == .image, let image = content.images[index] {
           images[wireframes.count - 1] = image
         }
@@ -1104,16 +1082,16 @@
                         background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
                         cornerRadius: Double = 0, text: ReplayText? = nil, label: String? = nil,
                         role: CapturedWireframe.TextRole = .none, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
-                        map: ReplayMap? = nil) -> Int? {
+                        map: ReplayMap? = nil, video: ReplayVideo? = nil) -> Int? {
       guard frame.width > 0, frame.height > 0, Self.isDrawable(frame) else { return nil }
       let wireframe = Wireframe(id: id, kind: kind, frame: Self.rect(frame),
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
                                 opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient, path: path,
-                                map: map)
+                                map: map, video: video)
       let scope = privacyScopes.last
       let textRole = text == nil && path == nil ? role : max(role, scope?.minimumRole ?? .none)
-      wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))
+      wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override))
       return wireframes.count - 1
     }
 
@@ -1206,15 +1184,5 @@
   final class Weak<Object: AnyObject> {
     weak var value: Object?
     init(_ value: Object) { self.value = value }
-  }
-
-  /// Forwards display-link ticks without the link retaining the capture source.
-  @MainActor
-  private final class DisplayLinkTarget: NSObject {
-    private let action: @MainActor () -> Bool
-    init(_ action: @escaping @MainActor () -> Bool) { self.action = action }
-    @objc func tick(_ link: CADisplayLink) {
-      if !action() { link.invalidate() }
-    }
   }
 #endif
