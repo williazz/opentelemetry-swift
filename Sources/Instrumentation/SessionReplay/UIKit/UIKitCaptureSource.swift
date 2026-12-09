@@ -1026,14 +1026,29 @@
       return Self.apply(matrix, to: under, mask: Float(view.layer.backgroundColor?.alpha ?? 1))
     }
 
-    /// The colour the opaque and translucent shapes already captured make at the centre of `rect`,
-    /// as sRGB components in 0...1, or `nil` when no opaque shape covers it there, as over an image.
+    /// The mean colour the opaque and translucent shapes already captured make at a 3 × 3 grid of points
+    /// across `rect`, as sRGB components in 0...1, or `nil` when no opaque shape covers most of them,
+    /// as over an image.
     func colorUnder(_ rect: CGRect, below limit: Int? = nil) -> (Float, Float, Float)? {
-      let centre = Self.rect(CGRect(x: rect.midX, y: rect.midY, width: 0, height: 0))
+      let area = Self.rect(rect)
+      let candidates = wireframes[..<min(limit ?? wireframes.count, wireframes.count)].reversed().prefix(Self.maximumBackdropScan)
+        .map(\.wireframe).filter { area.isEmpty || !$0.visibleFrame.intersection(area).isEmpty }
+      var samples: [(Float, Float, Float)] = []
+      for fy in [1.0, 3.0, 5.0] {
+        for fx in [1.0, 3.0, 5.0] {
+          let point = Self.rect(CGRect(x: rect.minX + rect.width * fx / 6, y: rect.minY + rect.height * fy / 6, width: 0, height: 0))
+          if let color = Self.composite(candidates, at: point) { samples.append(color) }
+        }
+      }
+      guard samples.count >= 5 else { return nil }
+      let n = Float(samples.count)
+      return (samples.map(\.0).reduce(0, +) / n, samples.map(\.1).reduce(0, +) / n, samples.map(\.2).reduce(0, +) / n)
+    }
+
+    private static func composite(_ candidates: [Wireframe], at point: ReplayRect) -> (Float, Float, Float)? {
       var layers: [(color: ReplayColor, alpha: Float)] = []
-      for captured in wireframes[..<min(limit ?? wireframes.count, wireframes.count)].reversed().prefix(Self.maximumBackdropScan) {
-        let wireframe = captured.wireframe
-        guard wireframe.visibleFrame.contains(centre) else { continue }
+      for wireframe in candidates {
+        guard wireframe.visibleFrame.contains(point) else { continue }
         if wireframe.kind == .image || wireframe.kind == .placeholder || wireframe.kind == .keyboard { return nil }
         guard wireframe.kind == .shape, wireframe.path == nil, let color = wireframe.background, color.isVisible else { continue }
         let alpha = Float(color.alpha) / 255 * Float(wireframe.opacity)
