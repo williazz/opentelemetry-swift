@@ -19,6 +19,15 @@ Upstream PRs go first, so each one drops out cleanly when upstream merges it. Fo
 
 A `pr` line can pin the PR at an older SHA when its head breaks the stack. The comment above that line says why.
 
+## Upstream flakes the fork suppresses
+
+The `tsanfix` patch keeps the ThreadSanitizer job on, with two exceptions for upstream code. `ci-overlay.sh` applies it too, so the exceptions also hold on branches that don't carry the stack. Drop each one when its upstream fix lands.
+
+| Case | What fails | Exception | Upstream |
+|---|---|---|---|
+| grpc-swift race in `withServerContextRPCCancellationHandle` (`ServerContext+RPCCancellationHandle.swift:117`), in the GrpcSwift2 exporter tests | TSan reports a race against `UnsafeContinuation.resume`: the Swift runtime continues an already-resumed task without telling TSan about the acquire | One entry, `race:withServerContextRPCCancellationHandle`, in `.github/fork-tsan-suppressions.txt`, which `TSAN_OPTIONS` names in the TSan job and `make test-tsan` | Runtime fix [swiftlang/swift#93975](https://github.com/swiftlang/swift/pull/93975). [open-telemetry/opentelemetry-swift#1341](https://github.com/open-telemetry/opentelemetry-swift/pull/1341) (open) suppresses the same report with `race:UnsafeContinuation.resume`. No open grpc-swift issue. |
+| `KSCrashInstrumentationTests/testInstallUnderContentionWithSessionRollovers` | Under contention, the crash context's session ID and previous ID differ from the last session started | `--skip` of that one test in the TSan job only; no other job runs it, since it needs `OTEL_CONCURRENCY_TESTS` | No open issue upstream as of 2026-12-09. #1341 changes the test's assertions but not its race. |
+
 ## Sync
 
 ```sh

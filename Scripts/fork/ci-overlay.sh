@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage: GH_TOKEN=... ci-overlay.sh <source ref> [workflow file...]
 # Runs fork CI for a branch that doesn't carry the fork's CI patches. It commits the
-# runnerfix and xcode27fix patches on top of <source ref>, pushes the result to
+# runnerfix, xcode27fix and tsanfix patches on top of <source ref>, pushes the result to
 # dev/ci/<source ref>, and dispatches the workflows there (default: Build and Test and
 # Integration Tests). The source branch is left alone.
 #
@@ -32,7 +32,7 @@ fi
 work=$(mktemp -d)
 trap 'git worktree remove --force "$work" >/dev/null 2>&1; rm -rf "$work"' EXIT
 git worktree add -q --detach "$work" "$base"
-for patch in runnerfix xcode27fix; do
+for patch in runnerfix xcode27fix tsanfix; do
   (cd "$work" && git apply --3way --index "$HERE/patches/$patch.patch" && git commit -q -F "$HERE/patches/$patch.msg")
 done
 sha=$(git -C "$work" rev-parse HEAD)
