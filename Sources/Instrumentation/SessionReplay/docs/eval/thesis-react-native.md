@@ -649,3 +649,25 @@ don't merge.
 **Expected answer.** Text recall should rise on `year_report` and `statistics`, where svg charts
 label their axes, so the guard's effect should be at least 0. The primary should land near the
 eighth round's Pixy screens, around −0.2 pp.
+
+## Pixy rerun result
+
+All 20 runs finished. `spx16` (after10) had no recording and was rerun as `spx16r`. No run met the
+exclusion rule, and no run is missing a screen.
+
+| Rule | Effect (after10 − before10) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| Per-screen pixel diff, 12 svg-reachable screens | −0.021 pp | [−0.151, +0.205] | upper < 0 | **fail** |
+| Pixy text recall (run median) | −0.039 | [−0.083, +0.023] | lower ≥ −0.02 | **fail** |
+
+Both rules fail, so after10 isn't merged. Reported:
+- Mean frame recall: −0.018 [−0.061, +0.010].
+- Whole-run pixel diff: −0.200 [−0.363, +0.068].
+- Main-thread share: +0.026 pp.
+- Lag p50: +80 ms [−113, +165].
+
+The per-screen differences repeat the eighth round's signs: `year_report` −3.66 and `first_pixel`
+−1.08, against `test_data` +1.24, `timeline` +0.90 and `privacy` +0.89. Recall still falls even
+though after10 sends the svg text that neither arm sent before. So Pixy's recall gap isn't text the
+capture drops. Across 10-run arms, it moves with which frames the runs dwell on, and this guard
+can't tell that apart from a real loss.
