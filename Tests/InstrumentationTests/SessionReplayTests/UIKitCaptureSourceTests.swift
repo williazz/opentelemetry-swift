@@ -172,6 +172,31 @@
       XCTAssertEqual(fill, ReplayColor(red: 204, green: 204, blue: 204))
     }
 
+    @MainActor
+    func testAVibrantFillAveragesTheColoursUnderItsWholeFrame() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let light = UIView(frame: CGRect(x: 0, y: 0, width: 240, height: 844))
+      light.backgroundColor = .white
+      let dark = UIView(frame: CGRect(x: 240, y: 0, width: 150, height: 844))
+      dark.backgroundColor = .black
+      window.addSubview(light)
+      window.addSubview(dark)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+      _ = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+      let platter = UIView(frame: CGRect(x: 0, y: 400, width: 360, height: 48))
+      let matrix = try Self.filter("vibrantColorMatrix")
+      var m: [Float] = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]
+      let value = m.withUnsafeMutableBytes { NSValue(bytes: $0.baseAddress!, objCType: "{CAColorMatrix=ffffffffffffffffffff}") }
+      matrix.setValue(value, forKey: "inputColorMatrix")
+      platter.layer.filters = [matrix]
+
+      let fill = try XCTUnwrap(source.vibrantFill(of: platter, frame: platter.frame))
+
+      XCTAssertEqual(fill, ReplayColor(red: 170, green: 170, blue: 170))
+    }
+
     private static func filter(_ name: String) throws -> NSObject {
       let type = try XCTUnwrap(NSClassFromString("CAFilter")) as AnyObject
       return try XCTUnwrap(type.perform(NSSelectorFromString("filterWithName:"), with: name)?.takeUnretainedValue() as? NSObject)
