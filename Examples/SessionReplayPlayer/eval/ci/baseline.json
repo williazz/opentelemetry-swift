@@ -2643,6 +2643,204 @@
     "vlc02",
     "vlc03"
    ]
+  },
+  "potatogame": {
+   "replay_coverage": {
+    "median": 0.9527,
+    "min": 0.9511,
+    "max": 0.9653,
+    "n": 3
+   },
+   "pixel_diff_motion": {
+    "median": 0.5239,
+    "min": 0.5164,
+    "max": 0.5387,
+    "n": 3
+   },
+   "pixel_diff_still": {
+    "median": 0.8848,
+    "min": 0.8612,
+    "max": 0.917,
+    "n": 3
+   },
+   "pixel_diff_nontext_motion": {
+    "median": 0.5057,
+    "min": 0.4848,
+    "max": 0.5577,
+    "n": 3
+   },
+   "pixel_diff_nontext_still": {
+    "median": 0.8911,
+    "min": 0.8649,
+    "max": 0.9138,
+    "n": 3
+   },
+   "text_recall": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 3
+   },
+   "screen_agreement": {
+    "median": 0.9538,
+    "min": 0.9537,
+    "max": 0.9553,
+    "n": 3
+   },
+   "sdk_holes": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "sdk_gap_ms_max": {
+    "median": 880.0,
+    "min": 870.0,
+    "max": 880.0,
+    "n": 3
+   },
+   "main_thread_gaps_over_1s": {
+    "median": 0,
+    "min": 0,
+    "max": 1,
+    "n": 3
+   },
+   "drift_p95_ms": {
+    "median": 4.7,
+    "min": 4.2,
+    "max": 4.8,
+    "n": 3
+   },
+   "event_offset_p50_ms": {
+    "median": 374,
+    "min": 203.1,
+    "max": 466.0,
+    "n": 3
+   },
+   "event_offset_p95_ms": {
+    "median": 808.8,
+    "min": 374,
+    "max": 1080.3,
+    "n": 3
+   },
+   "recovery_max_ms": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "touches_matched": {
+    "median": 21,
+    "min": 20,
+    "max": 21,
+    "n": 3
+   },
+   "runs": [
+    "pot8e1a01",
+    "pot8e1a02",
+    "pot8e1a03"
+   ],
+   "build_version_id": "391410e2-655d-4106-af2e-0dace29e9257",
+   "sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332"
+  },
+  "swiftfin-avplayer": {
+   "replay_coverage": {
+    "median": 0.9835,
+    "min": 0.9758,
+    "max": 0.9869,
+    "n": 3
+   },
+   "pixel_diff_motion": {
+    "median": 0.2031,
+    "min": 0.1624,
+    "max": 0.2145,
+    "n": 3
+   },
+   "pixel_diff_still": {
+    "median": 0.1233,
+    "min": 0.0847,
+    "max": 0.1441,
+    "n": 3
+   },
+   "pixel_diff_nontext_motion": {
+    "median": 0.1676,
+    "min": 0.1545,
+    "max": 0.1915,
+    "n": 3
+   },
+   "pixel_diff_nontext_still": {
+    "median": 0.1142,
+    "min": 0.084,
+    "max": 0.123,
+    "n": 3
+   },
+   "text_recall": {
+    "median": 0.94,
+    "min": 0.9216,
+    "max": 0.94,
+    "n": 3
+   },
+   "screen_agreement": {
+    "median": 0.866,
+    "min": 0.8554,
+    "max": 0.8807,
+    "n": 3
+   },
+   "sdk_holes": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "sdk_gap_ms_max": {
+    "median": 879.0,
+    "min": 877.0,
+    "max": 879.0,
+    "n": 3
+   },
+   "main_thread_gaps_over_1s": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "drift_p95_ms": {
+    "median": 4.7,
+    "min": 3.9,
+    "max": 4.8,
+    "n": 3
+   },
+   "event_offset_p50_ms": {
+    "median": 519.7,
+    "min": 192.0,
+    "max": 1039.3,
+    "n": 3
+   },
+   "event_offset_p95_ms": {
+    "median": 1014.0,
+    "min": 511.6,
+    "max": 1480.8,
+    "n": 3
+   },
+   "recovery_max_ms": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "touches_matched": {
+    "median": 27,
+    "min": 27,
+    "max": 28,
+    "n": 3
+   },
+   "runs": [
+    "swic5ea01",
+    "swic5ea02",
+    "swic5ea03"
+   ],
+   "build_version_id": "f73356ff-b8ae-46eb-b56a-4f77c42359f6",
+   "sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332"
   }
  },
  "note": "Wave-1 to wave-5 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline). 2026-12-09: the 15 apps the 2026-12-08 nightly flagged are re-baselined to SDK 7320da63 (apps[*].sdk), pooling that nightly's n=2 runs and a same-day n=3 run, all scored with viewer 9df897b5; triage found no SDK regression. Swiftfin uses only the 7320 rerun, because the demo server's Next Up rail moved the other runs' tour. The c614 baseline is kept in baseline-c614f6f2.json.",
