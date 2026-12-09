@@ -549,3 +549,13 @@ Otherwise report the result and don't merge.
 wherever the canvas's area is a visible share of the screen. That covers Pixy `year_report`,
 Leather's account and send screens, and NMF.earth `budget`. The median over the listed screens
 should be about −0.3 to −1 pp. Wikipedia and the benchmark should not move.
+
+**Phase 1 result: the svg-reachable screens.** All 15 census runs finished, and every trace record
+carried `svg`. The list has 32 screens. In Leather and Pixy a canvas is on screen in almost every
+step, because their tab bars and headers draw with svg.
+
+| App | Screens with `svg ≥ 1` in at least 3 of 5 runs | Left out |
+| --- | --- | --- |
+| Leather | all 17: `home-empty`, `add-wallet`, `backup`, `secure`, `secure-skip`, `home`, `receive-select`, `receive`, `send-select`, `send`, `activity`, `settings`, `display`, `theme`, `networks`, `collectibles`, `browser` | none |
+| Pixy | 12: `welcome`, `onboarding`, `privacy`, `calendar`, `logger`, `first_pixel`, `settings`, `flags`, `timeline`, `day`, `statistics`, `year_report` | `test_data` (0 of 5) |
+| NMF.earth | 3: `emissions`, `budget`, `monthly_budget` | the other 12 (0 of 5 each) |
