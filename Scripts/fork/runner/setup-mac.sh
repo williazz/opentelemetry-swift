@@ -4,6 +4,7 @@
 # fork and starts the runner as a launchd service, so it comes back after a restart.
 # Safe to rerun: it re-registers the runner under the same name.
 set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
 : "${RUNNER_TOKEN:?set RUNNER_TOKEN to a registration token}" "${RUNNER_NAME:?set RUNNER_NAME}"
 # `revyl computer exec` sets HOME to the workspace; launchd only loads agents from the real home.
 HOME=$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory | awk '{print $2}')
@@ -14,7 +15,7 @@ REPO_URL=https://github.com/williazz/opentelemetry-swift
 LABELS=${RUNNER_LABELS:-revyl-mac,macos-latest}
 DIR="$HOME/actions-runner"
 
-bash "$(dirname "$0")/pin-simulators.sh"
+bash "$HERE/pin-simulators.sh"
 
 brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
 
@@ -34,5 +35,5 @@ fi
 ./config.sh --unattended --replace --url "$REPO_URL" --token "$RUNNER_TOKEN" \
   --name "$RUNNER_NAME" --labels "$LABELS" --work _work
 ./svc.sh install
-bash "$(dirname "$0")/install-guard.sh"
+bash "$HERE/install-guard.sh"
 ./svc.sh status | tail -3

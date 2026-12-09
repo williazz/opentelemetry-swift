@@ -15,7 +15,11 @@ for platform in iOS tvOS watchOS visionOS; do
   [ "$platform" = visionOS ] && runtime_platform=xrOS
   runtime=com.apple.CoreSimulator.SimRuntime.$runtime_platform-26-5
   if ! xcrun simctl list runtimes -j | jq -e --arg rt "$runtime" '.runtimes[] | select(.identifier == $rt)' >/dev/null; then
-    xcodebuild -downloadPlatform "$platform" -buildVersion 26.5
+    # Xcode 26.6 refuses tvOS 26.5 by version ("not available for download"), while
+    # Xcode 27.2 downloads every 26.5 runtime; prefer the newest Xcode on the Mac.
+    newest=$(ls -d /Applications/.xcodes/Xcode_27*.app /Applications/Xcode_27*.app 2>/dev/null | head -1)
+    DEVELOPER_DIR=${newest:+$newest/Contents/Developer} \
+      xcodebuild -downloadPlatform "$platform" -buildVersion 26.5
   fi
   if [ "$(xcrun simctl list devices -j | jq --arg rt "$runtime" '.devices[$rt] // [] | length')" = 0 ]; then
     case $platform in
