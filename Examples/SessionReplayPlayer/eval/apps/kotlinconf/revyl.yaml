@@ -1,37 +1,29 @@
 # Build profile for .revyl/config.yaml in the KotlinConf checkout made by apply.sh (.revyl/ is never
-# committed). Fill in project.id and app_id from your own
-# `revyl app create --name otel-replay-kotlinconf --platform ios`, then:
-#   revyl build --build-profile replay --platform ios --json
-# The Xcode target's "Compile Kotlin" run-script phase runs ./gradlew
-# :app:shared:embedAndSignAppleFrameworkForXcode, which needs JDK 21 (jvmToolchain(21)); the iOS
-# images ship no JDK, so setup installs a pinned, checksum-verified Temurin 21 and each build command
-# exports JAVA_HOME (xcodebuild passes it to the script phase). The JDK, Gradle and Kotlin/Native
-# (~/.konan) downloads are cached. Upstream CI builds with Xcode 26.2 and the app has a SwiftUI App
-# entry, so the iOS 26 SDK image is used; Kotlin 2.4.0-Beta2 predates Xcode 27. The app is signed
-# ad hoc (CODE_SIGN_IDENTITY=-) rather than left unsigned, because Firebase keeps its installation
-# id in the keychain. Release, so the Kotlin/Native framework is optimized as in the store build.
+# committed there). Set app_id to the otel-replay-kotlinconf app (`revyl app list --platform ios`).
+# The iosApp target's "Compile Kotlin" run-script phase calls ./gradlew
+# :app:shared:embedAndSignAppleFrameworkForXcode, so the runner needs a JDK: setup installs
+# Temurin 21 (the app's jvmToolchain) and warms Gradle; Gradle, the Kotlin/Native toolchain
+# (~/.konan) and the JDK are cached.
 project:
     id: <revyl-project-id>
 build:
     framework: ios
     caches:
-        - key: kotlinconf-jdk-21.0.13.1-gradle-konan
+        - key: kotlinconf-jdk21-gradle-konan
           paths:
-              - ~/jdk-21
+              - ~/jdk21
+              - ~/.gradle/caches
               - ~/.gradle/wrapper
-              - ~/.gradle/caches/modules-2
               - ~/.konan
     profiles:
         replay:
             ios:
                 image: ios-macos-26-xcode-26.6
                 app_id: <revyl-app-id>
-                timeout_seconds: 5400
+                timeout_seconds: 3600
                 setup_commands:
-                    - test -x ~/jdk-21/Contents/Home/bin/java || (curl -fsSL -o /tmp/jdk21.tar.gz https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.tar.gz && echo "48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14  /tmp/jdk21.tar.gz" | shasum -a 256 -c - && rm -rf ~/jdk-21 && mkdir -p ~/jdk-21 && tar -xzf /tmp/jdk21.tar.gz -C ~/jdk-21 --strip-components 1)
-                    - ~/jdk-21/Contents/Home/bin/java -version
+                    - test -x ~/jdk21/Contents/Home/bin/java || (mkdir -p ~/jdk21 && curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/mac/$(test "$(uname -m)" = arm64 && echo aarch64 || echo x64)/jdk/hotspot/normal/eclipse" | tar xz -C ~/jdk21 --strip-components 1)
+                    - export JAVA_HOME="$HOME/jdk21/Contents/Home" && "$JAVA_HOME/bin/java" -version && ./gradlew --version
                 build_commands:
-                    - export JAVA_HOME="$HOME/jdk-21/Contents/Home" && export PATH="$JAVA_HOME/bin:$PATH" && xcodebuild -project app/iosApp/KotlinConf.xcodeproj -scheme KotlinConfAppScheme -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath "$HOME/kotlinconf-derived-data" -skipPackagePluginValidation -skipMacroValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
-                    - rm -rf dist && mkdir -p dist && cp -R "$HOME/kotlinconf-derived-data/Build/Products/Release-iphonesimulator/KotlinConf.app" dist/KotlinConf.app
-                    - cat app/iosApp/KotlinConf.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-                output_path: dist/KotlinConf.app
+                    - export JAVA_HOME="$HOME/jdk21/Contents/Home" PATH="$HOME/jdk21/Contents/Home/bin:$PATH" && xcodebuild -workspace app/iosApp/KotlinConf.xcworkspace -scheme KotlinConfAppScheme -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath app/iosApp/build -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
+                output_path: app/iosApp/build/Build/Products/Release-iphonesimulator/KotlinConf.app
