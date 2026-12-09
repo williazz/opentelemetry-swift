@@ -407,9 +407,10 @@
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
                  background: vibrantFill(of: view, frame: frame) ?? ReplayColor(red: 250, green: 250, blue: 252, alpha: 235),
                  cornerRadius: radius)
-        } else if let shapes = Self.glassShapes(of: modelLayer, frame: frame) {
+        } else if let shapes = Self.glassShapes(of: modelLayer, frame: frame,
+                                                 window: root.bounds.offsetBy(dx: origin.x, dy: origin.y)) {
           let under = Self.portalSource(beside: modelLayer).flatMap { visited[ObjectIdentifier($0)] }
-          let fill = glassFill(over: frame, below: under ?? wireframes.count)
+          let fill = glassFill(over: frame, below: under ?? wireframes.count, dark: Self.isDark(modelLayer))
           for shape in shapes {
             let index = append(.shape, for: shape.owner, slot: 0, frame: shape.frame, clip: clip, opacity: opacity, background: fill,
                                cornerRadius: shape.cornerRadius)
@@ -917,8 +918,10 @@
 
     /// A Liquid Glass backdrop's shapes: each SDF element under it, which several glass views merged
     /// into one backdrop each keep, or else the backdrop rounded as the nearest ancestor of its size
-    /// rounds it, or as a system platter. `nil` when the layer is no glass.
-    private static func glassShapes(of layer: CALayer, frame: CGRect) -> [(owner: CALayer, frame: CGRect, cornerRadius: Double)]? {
+    /// rounds it, or as a system platter. `nil` when the layer is no glass; none for a bar's edge
+    /// effect, glass with no shape of its own across the window's whole width at its top or bottom edge.
+    private static func glassShapes(of layer: CALayer, frame: CGRect,
+                                    window: CGRect) -> [(owner: CALayer, frame: CGRect, cornerRadius: Double)]? {
       guard NSStringFromClass(type(of: layer)) == "CABackdropLayer",
             layer.filters?.contains(where: { String(describing: $0).contains("glass") }) == true else { return nil }
       var elements: [CALayer] = []
@@ -936,7 +939,26 @@
       }
       if let element = elements.first { return [(layer, frame, Double(element.cornerRadius))] }
       let rounded = backdropCornerRadius(of: layer)
+      if rounded == 0, isWindowEdgeBar(frame, in: window) { return [] }
       return [(layer, frame, rounded > 0 ? rounded : min(Double(min(frame.width, frame.height) / 2), Self.platterCornerRadius))]
+    }
+
+    private static func isWindowEdgeBar(_ frame: CGRect, in window: CGRect) -> Bool {
+      frame.minX <= window.minX + 1 && frame.maxX >= window.maxX - 1 && frame.height <= maximumEdgeBarHeight
+        && (frame.minY <= window.minY + 1 || frame.maxY >= window.maxY - 1)
+    }
+
+    private static let maximumEdgeBarHeight: CGFloat = 120
+
+    /// Whether the nearest view holding `layer` has the dark appearance.
+    static func isDark(_ layer: CALayer) -> Bool {
+      var current: CALayer? = layer
+      for _ in 0 ..< 32 {
+        guard let candidate = current else { return false }
+        if let view = candidate.delegate as? UIView { return view.traitCollection.userInterfaceStyle == .dark }
+        current = candidate.superlayer
+      }
+      return false
     }
 
     /// The font's CSS weight from its weight trait, `nil` when regular or when the font has none.
@@ -1136,12 +1158,16 @@
     }
 
     /// Liquid Glass: what is under it, lightened toward white the more the lighter it is, as glass
-    /// frosts light content and barely veils dark. The share, `0.2 + 0.5 × luminance`, is fitted to
-    /// recordings of glass over grey, colour and black; glass has no colour of its own to read. Over an
-    /// image, where what is under it is unknown, a light veil.
-    private func glassFill(over frame: CGRect, below limit: Int) -> ReplayColor {
-      guard let under = colorUnder(frame, below: limit) else { return ReplayColor(red: 255, green: 255, blue: 255, alpha: 102) }
-      let share = 0.2 + 0.5 * (0.2126 * under.0 + 0.7152 * under.1 + 0.0722 * under.2)
+    /// frosts light content and barely veils dark. The share, `0.2 + 0.5 × luminance` in the light
+    /// appearance and `0.08 + 0.5 × luminance` in the dark, is fitted to recordings of glass over grey,
+    /// colour and black; glass has no colour of its own to read. Over an image, where what is under it is
+    /// unknown, a white veil at the share for mid luminance.
+    func glassFill(over frame: CGRect, below limit: Int, dark: Bool) -> ReplayColor {
+      let base: Float = dark ? 0.08 : 0.2
+      guard let under = colorUnder(frame, below: limit) else {
+        return ReplayColor(red: 255, green: 255, blue: 255, alpha: UInt8(((base + 0.2) * 255).rounded()))
+      }
+      let share = base + 0.5 * (0.2126 * under.0 + 0.7152 * under.1 + 0.0722 * under.2)
       func byte(_ value: Float) -> UInt8 { UInt8(((value + share * (1 - value)) * 255).rounded()) }
       return ReplayColor(red: byte(under.0), green: byte(under.1), blue: byte(under.2))
     }
