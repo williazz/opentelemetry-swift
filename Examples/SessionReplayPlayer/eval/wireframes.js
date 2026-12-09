@@ -8,7 +8,7 @@
 // Each wireframe carries kind k, frame f=[x,y,w,h] in points, clip cl, the visible rect vis
 // (frame ∩ clip ∩ viewport), text t.v, and for text the lines replay draws with their glyph
 // boxes as ReplayPlayer.render lays them out. A line's visible fraction vf excludes the parts that
-// later opaque wireframes in paint order paint over.
+// later opaque wireframes in paint order paint over; oq marks a visible wireframe that paints its rect opaque.
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
@@ -91,6 +91,7 @@ function describe(frame, index) {
   const wireframes = frame.wireframes.map((wf, index) => {
     const vis = visible[index];
     const out = { id: wf.id, k: wf.k, f: wf.f, vis };
+    if (opaque[index]) out.oq = 1;
     if (wf.cl) out.cl = wf.cl;
     for (const key of ["bg", "bw", "bc", "op", "lb", "im"]) if (wf[key] !== undefined) out[key] = wf[key];
     if (wf.k === "t" && wf.t) {

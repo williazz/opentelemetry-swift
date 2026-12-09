@@ -115,7 +115,13 @@ For each app, every metric is the median over its runs, with the run range [min,
   so a text-capture change can't pass raw pixel diff. Raw pixel diff stays in every report.
 - **Text recall** (`summary.json` `per_screen.all.text_recall.p50`) and **screen agreement**
   (`per_screen.all.screen_agreement.rate`). Read them beside pixel diff, because pixel diff
-  rewards blank replays on white screens.
+  rewards blank replays on white screens. Replay text is every native text line at least half
+  visible, plus the words of recorded web view pages: `eval/web_text.mjs` seeks the live viewer
+  element (`WEB_EMBED`, built by `setup.sh` from `dev/session-replay-viewer` at a pinned commit) to
+  each sample and reads each word's box from the page's DOM, inside the page's clips; native
+  wireframes painted over the web view cover it by the same rule as native text. **Native text
+  recall** (`text_recall_native`) leaves web view words out, as text recall did before they
+  counted.
 - **Matched text recall** (`summary.json` `text_recall_matched.mean`): text recall that doesn't depend
   on dwell. Each recording sample gets a state, its screen label plus a scroll bucket of half a
   viewport. The scroll offset is the accumulated median shift of OCR words shared with the screen's

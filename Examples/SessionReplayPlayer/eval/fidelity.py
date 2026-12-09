@@ -210,6 +210,44 @@ def layout_score(boxes: Sequence[ReplayBox], detected: Sequence[Box], ocr_words:
     )
 
 
+def covered_area(box: Box, covers: Iterable[Box]) -> float:
+    """Area of `box` under the union of `covers`."""
+    parts = [p for p in (intersect_box(box, c) for c in covers) if p]
+    if not parts:
+        return 0.0
+    xs = sorted({v for x, _, w, _ in parts for v in (x, x + w)})
+    total = 0.0
+    for left, right in zip(xs, xs[1:]):
+        spans = sorted((y, y + h) for x, y, w, h in parts if x <= left and x + w >= right)
+        height, bottom = 0.0, -math.inf
+        for top, end in spans:
+            top = max(top, bottom)
+            if end > top:
+                height += end - top
+                bottom = end
+        total += (right - left) * height
+    return total
+
+
+WEB_LABEL: str = "web"
+
+
+def web_view_words(words: Sequence[Sequence[Any]], wireframes: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Web view words as replay text lines: each word's visible fraction `vf` excludes the parts native wireframes
+    painted after its web view cover, as wireframes.js does for native text. A word outside every web view
+    placeholder of the frame is not on screen in the viewer and is dropped."""
+    webs = [i for i, wf in enumerate(wireframes) if wf["k"] == "p" and wf.get("lb") == WEB_LABEL and wf.get("vis")]
+    out: list[dict[str, Any]] = []
+    for text, x, y, w, h, sx, sy, sw, sh in words:
+        box, shown = (x, y, w, h), (sx, sy, sw, sh)
+        host = next((i for i in reversed(webs) if box_center_inside(shown, wireframes[i]["vis"])), None)
+        if host is None or not box_area(box):
+            continue
+        covers = [wf["vis"] for wf in wireframes[host + 1:] if wf.get("oq")]
+        out.append({"s": text, "b": list(box), "vf": round((box_area(shown) - covered_area(shown, covers)) / box_area(box), 3)})
+    return out
+
+
 def tokens(text: str, min_length: int = MIN_TOKEN_LENGTH) -> list[str]:
     """Lowercase alphanumeric runs of at least min_length characters."""
     return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if len(t) >= min_length]

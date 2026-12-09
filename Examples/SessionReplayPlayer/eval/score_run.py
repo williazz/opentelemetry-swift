@@ -16,6 +16,7 @@ import csv
 import gzip
 import hashlib
 import json
+import math
 import multiprocessing
 import os
 import shutil
@@ -52,10 +53,11 @@ FRAME_COLUMNS: list[str] = [
     "replay_frame_time_ms", "replay_scr", "video_label", "replay_label", "label_agree", "both_unknown",
     "n_replay_boxes", "n_detected_boxes", "mean_best_iou", "recall_iou50", "precision_iou50",
     "text_label_frame_iou", "n_ocr_tokens", "n_replay_tokens", "text_recall", "text_precision",
-    "ssim_gray", "ssim_edges", "align_ncc", "video_changing", "scroll_pt", "state",
+    "ssim_gray", "ssim_edges", "align_ncc", "video_changing", "scroll_pt", "state", "text_recall_native",
+    "n_web_tokens",
 ]
 METRICS: list[str] = ["mean_best_iou", "recall_iou50", "precision_iou50", "text_label_frame_iou",
-                      "text_recall", "text_precision", "ssim_gray", "ssim_edges"]
+                      "text_recall", "text_precision", "ssim_gray", "ssim_edges", "text_recall_native"]
 
 
 @dataclass
@@ -262,6 +264,22 @@ def replay_text_tokens(frame: dict[str, Any], ignore_top_pt: float) -> list[str]
     return out
 
 
+def web_view_text(run_dir: Path, session_id: str, viewport: tuple[float, float], times_ms: list[int],
+                  cache: Path) -> dict[int, list[list[Any]]]:
+    """Words the viewer's web view pages show at each time, from web_text.mjs, keyed by epoch ms."""
+    if not times_ms:
+        return {}
+    embed = os.environ.get("WEB_EMBED")
+    if not embed:
+        raise SystemExit("the run recorded web view pages: set WEB_EMBED to the viewer's embed directory (eval/ci/setup.sh)")
+    times_path, out_path = cache / "web-times.json", cache / "web-text.json"
+    times_path.write_text(json.dumps(times_ms))
+    run_node([str(EVAL_DIR / "web_text.mjs"), str(run_dir / "logs.jsonl"), "--embed", embed, "--session", session_id,
+              "--viewport", f"{viewport[0]},{viewport[1]}", "--times", str(times_path), "--out", str(out_path)])
+    result = json.loads(out_path.read_text())
+    return dict(zip(result["times"], result["words"]))
+
+
 def video_tokens(words: list[tuple[str, float, list[float]]]) -> list[str]:
     return [t for text, conf, _ in words if conf >= OCR_MIN_CONFIDENCE for t in fx.tokens(text)]
 
@@ -410,7 +428,6 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
                        for g in replay_gray]
     replay_vectors = np.stack([alignment_vector(g, geo) for g in replay_gray])
     replay_tokens = [replay_text_tokens(f, ignore_top) for f in frames]
-    replay_labels = [fx.classify_screen(t, screens)[0] for t in replay_tokens]
 
     video_color = [cv2.imread(s.path) for s in samples]
     video_gray = [to_points_gray(c, geo) for c in video_color]
@@ -450,12 +467,27 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
     bursts = [(base + a + offset, base + b + offset) for a, b in bursts_video]
     video_span = (base + offset, base + offset + video_info["duration_ms"])
 
+    sample_replay_times = [base + s.pts_ms + offset for s in samples]
+    has_web = lambda i: i is not None and any(wf["k"] == "p" and wf.get("lb") == fx.WEB_LABEL for wf in frames[i]["wireframes"])
+    web_times: set[int] = set()
+    if b"session.replay.web" in (run_dir / "logs.jsonl").read_bytes():
+        web_times = {round(f["timeMs"]) for i, f in enumerate(frames) if has_web(i)}
+        web_times |= {round(t) for t in sample_replay_times if has_web(fx.frame_index_at(replay_times, t))}
+    web_words = web_view_text(run_dir, session_id, (vp_w, vp_h), sorted(web_times), cache)
+
+    def web_tokens(frame: dict[str, Any], time_ms: float) -> list[str]:
+        words = web_words.get(round(time_ms))
+        if not words:
+            return []
+        return replay_text_tokens({"wireframes": [{"lines": fx.web_view_words(words, frame["wireframes"])}]}, ignore_top)
+
+    replay_labels = [fx.classify_screen(t + web_tokens(f, f["timeMs"]), screens)[0] for t, f in zip(replay_tokens, frames)]
+
     rows: list[dict[str, Any]] = []
     sample_details: list[dict[str, Any]] = []
     norm_video = fx.normalize_vectors(video_vectors)
     norm_replay = fx.normalize_vectors(replay_vectors)
-    for sample, color, gray in zip(samples, video_color, video_gray):
-        replay_time = base + sample.pts_ms + offset
+    for sample, color, gray, replay_time in zip(samples, video_color, video_gray, sample_replay_times):
         index = fx.frame_index_at(replay_times, replay_time)
         o_tokens = video_tokens(sample.words)
         video_label = fx.classify_screen(o_tokens, screens)[0]
@@ -476,9 +508,11 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
         boxes = [b for b in fx.replay_boxes(frame["wireframes"], viewport, ignore_top)
                  if visible_in_render(b, replay_gradient[index])]
         layout = fx.layout_score(boxes, detected, words)
-        r_tokens = replay_tokens[index]
+        r_web = web_tokens(frame, replay_time)
+        r_tokens = replay_tokens[index] + r_web
         recall, precision = fx.text_recall_precision(o_tokens, r_tokens)
-        replay_label = replay_labels[index]
+        recall_native = fx.text_recall_precision(o_tokens, replay_tokens[index])[0]
+        replay_label = fx.classify_screen(r_tokens, screens)[0] if web_words else replay_labels[index]
         top = geo.top_px_1x
         replay_g = replay_gray[index]
         ssim_gray = structural_similarity(gray[top:], replay_g[top:], data_range=255)
@@ -492,6 +526,7 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
             "mean_best_iou": layout.mean_best_iou, "recall_iou50": layout.recall_at_50,
             "precision_iou50": layout.precision_at_50, "text_label_frame_iou": layout.text_label_frame_iou,
             "n_replay_tokens": len(set(r_tokens)), "text_recall": recall, "text_precision": precision,
+            "text_recall_native": recall_native, "n_web_tokens": len(set(r_web)),
             "ssim_gray": float(ssim_gray), "ssim_edges": float(ssim_edges),
             "align_ncc": float(norm_video[sample.index] @ norm_replay[index]),
         })
@@ -538,7 +573,8 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
 
     step_checks = []
     pixel_times = [base + r["video_pts_ms"] + offset for r in rows]
-    for step in steps:
+    step_ends = [float(s["t_epoch_ms"]) for s in steps[1:]] + [pixel_times[-1] if pixel_times else math.inf]
+    for step, step_end in zip(steps, step_ends):
         t = float(step["t_epoch_ms"])
         label = step.get("screen_label")
         current_video = bisect.bisect_right(pixel_times, t) - 1
@@ -551,7 +587,9 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
             on_replay: float | None = t
         else:
             on_replay = next((rt for rt, l in zip(replay_times, replay_labels) if rt >= t and l == label), None)
+        reached = not step.get("unreached") and on_video is not None and on_video <= step_end
         step_checks.append({"t_epoch_ms": t, "action": step.get("action"), "name": step.get("name"), "screen_label": label,
+                            "reached": reached,
                             "step_to_video_ms": None if on_video is None else round(on_video - t),
                             "step_to_replay_ms": None if on_replay is None else round(on_replay - t)})
 
@@ -608,6 +646,7 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
         "samples": {"total": len(rows), "scored": len(scored_rows), "no_replay": len(rows) - len(scored_rows)},
         "per_screen": per_screen,
         "text_recall_matched": recall_matched,
+        "web_text": {"times": len(web_times), "samples_with_web_tokens": sum(1 for r in rows if r.get("n_web_tokens"))},
         "screen_confusion": confusion,
         "lag": {"events": lags, "stats_s": fx.spread(lag_values), "unmatched": sum(1 for l in lags if l["lag_ms"] is None),
                 "note": "lag_ms is on the scoring clock (V0 and D, or the image offset). lag_declared_ms = lag_ms + offset_ms "
@@ -619,6 +658,7 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
                     "missing_in_video_records_ms": [round(t) for t in missing_in_video],
                     "note": "missing_in_replay_events_ms are video pts; missing_in_video_records_ms are replay epoch ms."},
         "steps": step_checks,
+        "steps_not_reached": [c["name"] for c in step_checks if not c["reached"]],
         "side_by_side": side_files,
         "config": {"screens": str(screens_path), "ignore_top_pt": ignore_top, "ocr_px_per_pt": OCR_PX_PER_PT,
                    "ocr_min_confidence": OCR_MIN_CONFIDENCE, "ocr_config": OCR_CONFIG, "fuzzy_ratio": fx.FUZZY_RATIO},

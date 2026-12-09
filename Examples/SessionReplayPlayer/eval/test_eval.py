@@ -329,3 +329,15 @@ def test_matched_recall_weights_each_state_equally_whatever_its_dwell():
     result = fx.matched_recall(states, recalls)
     assert result["mean"] == 0.5
     assert result["states"] == {"detail@0": {"recall": 0.0, "frames": 1}, "list@0": {"recall": 1.0, "frames": 9}}
+
+
+def test_web_view_words_drop_parts_covered_by_later_opaque_native_wireframes_and_words_off_the_page():
+    wireframes = [{"k": "p", "lb": "web", "vis": [0, 100, 400, 600]},
+                  {"k": "s", "vis": [0, 100, 400, 50], "oq": 1},
+                  {"k": "s", "vis": [0, 300, 200, 50]}]
+    words = [["header", 10, 110, 100, 20, 10, 110, 100, 20],
+             ["half", 190, 300, 20, 20, 190, 300, 20, 20],
+             ["clipped", 10, 690, 60, 20, 10, 690, 60, 10],
+             ["outside", 10, 750, 60, 20, 10, 750, 60, 20]]
+    lines = {line["s"]: line["vf"] for line in fx.web_view_words(words, wireframes)}
+    assert lines == {"header": 0, "half": 1, "clipped": 0.5}
