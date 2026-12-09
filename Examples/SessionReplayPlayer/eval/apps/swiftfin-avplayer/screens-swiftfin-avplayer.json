@@ -1,0 +1,299 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Checked against the OCR of the n=1 recordings. Built from screens-swiftfin.json (same schema and the same en strings in Translations/en.lproj/Localizable.strings at the pinned commit) plus three settings screens: settings (settings, server, switchUser, customize, appearance, accentColor, advanced, experimental, logs), advanced (filters, search, items, libraries, posters, videoPlayer) and video-player-settings (playback, player, playbackQuality, automaticPictureInPicture, gestures, buttons, resume, slider). The player's picker values MPV and AVPlayer are proper nouns from ProperNouns.swift. The player screen is the AVPlayerLayer surface with Swiftfin's own overlay, so it carries as little text as under MPV: Info shows only while the controls are up. The search screen is dropped because this tour does not visit it. screen_names is left empty: the SDK's scr values were not recorded for this app.",
+ "screens": {
+  "connect-start": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Connect to a Jellyfin server to get started",
+     3
+    ]
+   ]
+  },
+  "connect": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Connect to server",
+     2
+    ],
+    [
+     "Local servers",
+     2
+    ],
+    [
+     "No local servers found",
+     2
+    ],
+    [
+     "URL",
+     1
+    ]
+   ]
+  },
+  "select-user": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Add user",
+     3
+    ],
+    [
+     "Stable Demo",
+     1
+    ]
+   ]
+  },
+  "sign-in": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Sign in to Stable Demo",
+     2
+    ],
+    [
+     "Username",
+     1.5
+    ],
+    [
+     "Password",
+     1.5
+    ],
+    [
+     "Quick Connect",
+     2
+    ],
+    [
+     "Disclaimer",
+     2
+    ],
+    [
+     "demo instance",
+     1
+    ]
+   ]
+  },
+  "home": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Continue",
+     1.5
+    ],
+    [
+     "Recently Added",
+     2
+    ],
+    [
+     "Latest Movies",
+     2
+    ],
+    [
+     "Home",
+     0.5
+    ]
+   ]
+  },
+  "item": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Studios",
+     2
+    ],
+    [
+     "Cast & Crew",
+     2
+    ],
+    [
+     "Recommended",
+     1.5
+    ],
+    [
+     "SEE MORE",
+     1.5
+    ],
+    [
+     "About",
+     1
+    ],
+    [
+     "Genres",
+     0.5
+    ]
+   ]
+  },
+  "player": {
+   "priority": 3,
+   "min_score": 2,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Info",
+     2
+    ]
+   ]
+  },
+  "media": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Favorites",
+     1.5
+    ],
+    [
+     "Shows",
+     1.5
+    ],
+    [
+     "Movies",
+     0.5
+    ],
+    [
+     "Media",
+     0.5
+    ]
+   ]
+  },
+  "movies": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Rating",
+     2
+    ],
+    [
+     "Letter",
+     1
+    ],
+    [
+     "Movies",
+     0.5
+    ],
+    [
+     "Sort",
+     0.5
+    ],
+    [
+     "Audio",
+     0.5
+    ]
+   ]
+  },
+  "settings": {
+   "priority": 2,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Switch user",
+     2
+    ],
+    [
+     "Accent color",
+     2
+    ],
+    [
+     "Appearance",
+     1
+    ],
+    [
+     "Advanced",
+     1
+    ],
+    [
+     "Experimental",
+     1
+    ],
+    [
+     "Logs",
+     1
+    ],
+    [
+     "Server",
+     0.5
+    ]
+   ]
+  },
+  "advanced": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Posters",
+     2
+    ],
+    [
+     "Libraries",
+     1.5
+    ],
+    [
+     "Items",
+     1
+    ],
+    [
+     "Video player",
+     1
+    ],
+    [
+     "Filters",
+     1
+    ]
+   ]
+  },
+  "video-player-settings": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Playback quality",
+     2
+    ],
+    [
+     "Automatic Picture in Picture",
+     2
+    ],
+    [
+     "Player",
+     1
+    ],
+    [
+     "AVPlayer",
+     1
+    ],
+    [
+     "MPV",
+     1
+    ],
+    [
+     "Gestures",
+     0.5
+    ],
+    [
+     "Resume",
+     0.5
+    ]
+   ]
+  }
+ }
+}
