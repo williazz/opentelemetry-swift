@@ -156,6 +156,7 @@
       let webViews: ReplayWebViewBridge
     #endif
     private let reactNativeText = ReactNativeText()
+    private let reactNativeSvg = ReactNativeSvg()
 
     init(config: SessionReplayConfig, touches: @escaping @MainActor ([ReplayTouch]) -> Void,
          clicks: @escaping @MainActor (ReplayClick) -> Void) {
@@ -233,6 +234,7 @@
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
+      reactNativeSvg.beginCapture()
       if labelFills.count > 256 { labelFills.removeAll(keepingCapacity: true) }
       pendingLabelFill = nil
       swiftUITextBudget = Self.swiftUITextBudgetPerWalk
@@ -655,6 +657,20 @@
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
+        if reactNativeSvg.isCanvas(view) {
+          let canvasClip = clip.intersection(frame)
+          for shape in reactNativeSvg.shapes(in: view) {
+            let shapeFrame = shape.frame.offsetBy(dx: frame.minX, dy: frame.minY)
+            switch shape.content {
+            case let .path(path):
+              append(.shape, for: shape.node, slot: 6, frame: shapeFrame, clip: canvasClip, opacity: opacity * shape.opacity, path: path)
+            case let .text(text):
+              append(.text, for: shape.node, slot: 1, frame: shapeFrame, clip: canvasClip, opacity: opacity * shape.opacity,
+                     text: text, role: .display)
+            }
+          }
+          return
+        }
         guard let paragraph = reactNativeText.paragraph(of: view) else {
           if Self.drawsOwnContent(view), !reactNativeText.drawsParagraph(of: view) {
             appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity,
