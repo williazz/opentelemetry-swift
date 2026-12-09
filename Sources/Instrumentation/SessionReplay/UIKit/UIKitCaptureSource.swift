@@ -121,6 +121,7 @@
     /// The privacy in force at each level of the walk: the nearest view override, and the least
     /// role text gets inside a text input, so a field's own labels can't reveal what it holds.
     private var privacyScopes: [(override: ReplayPrivacyOverride?, minimumRole: CapturedWireframe.TextRole)] = []
+    private var clipPaths: [ReplayClipPath] = []
     /// The secure or sensitive text input being edited, while touches are dropped.
     private weak var sensitiveEditor: UIView?
     private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
@@ -335,6 +336,14 @@
       frame = frame.offsetBy(dx: origin.x, dy: origin.y)
       let opacity = opacity * Double(layer.opacity)
       let clipsChildren = modelLayer.masksToBounds
+      var pushedClipPath = false
+      defer { if pushedClipPath { clipPaths.removeLast() } }
+      var clip = clip
+      switch modelLayer.mask.flatMap({ Self.maskClip(of: $0, layer: layer, frame: frame) }) {
+      case let .rect(rect): clip = clip.intersection(rect)
+      case let .path(path): clipPaths.append(path); pushedClipPath = true
+      case nil: break
+      }
       let visible = Self.drawnFrame(of: layer, frame: frame).intersection(clip)
 
       var pushedGroups = 0
@@ -573,6 +582,36 @@
       let dash = (layer.lineDashPattern ?? []).map { $0.doubleValue * Double(scaleX) }
       return (target, ReplayPath(d: d, fill: fill, stroke: stroke, lineWidth: Double(layer.lineWidth) * Double(scaleX),
                                  dash: dash, evenOdd: layer.fillRule == .evenOdd))
+    }
+
+    enum MaskClip: Equatable {
+      case rect(CGRect)
+      case path(ReplayClipPath)
+    }
+
+    /// What a layer's `mask` clips it to on the screen: a shape layer's path, a rounded opaque
+    /// layer's outline, or a plain opaque layer's rectangle, which folds into the clip rectangle.
+    /// `nil` for masks no path describes, such as text or a gradient, and for a path past
+    /// `ReplayPath.maximumElements` elements, which is sent unclipped rather than cut short.
+    static func maskClip(of mask: CALayer, layer: CALayer, frame: CGRect) -> MaskClip? {
+      let bounds = layer.bounds
+      let scaleX = bounds.width > 0 ? frame.width / bounds.width : 1
+      let scaleY = bounds.height > 0 ? frame.height / bounds.height : 1
+      let box = mask.frame
+      let originX = frame.minX + (box.minX - bounds.minX) * scaleX
+      let originY = frame.minY + (box.minY - bounds.minY) * scaleY
+      if let shape = mask as? CAShapeLayer {
+        guard let cgPath = shape.path, !cgPath.isEmpty,
+              let d = svgPath(cgPath, origin: mask.bounds.origin, scaleX: Double(scaleX), scaleY: Double(scaleY)) else { return nil }
+        return .path(ReplayClipPath(originX: Double(originX), originY: Double(originY), d: d, evenOdd: shape.fillRule == .evenOdd))
+      }
+      guard mask.sublayers?.isEmpty ?? true, mask.contents == nil, (mask.backgroundColor?.alpha ?? 0) > 0.5 else { return nil }
+      let rect = CGRect(x: originX, y: originY, width: box.width * scaleX, height: box.height * scaleY)
+      guard mask.cornerRadius > 0 else { return .rect(rect) }
+      let radius = min(mask.cornerRadius * scaleX, rect.width / 2, rect.height / 2)
+      let outline = CGPath(roundedRect: CGRect(origin: .zero, size: rect.size), cornerWidth: radius, cornerHeight: radius, transform: nil)
+      guard let d = svgPath(outline, origin: .zero, scaleX: 1, scaleY: 1) else { return nil }
+      return .path(ReplayClipPath(originX: Double(originX), originY: Double(originY), d: d))
     }
 
     /// SVG path data for `path`, or `nil` past `ReplayPath.maximumElements` elements.
@@ -1267,7 +1306,7 @@
                                 clip: Self.rect(clip), background: background, borderColor: borderColor,
                                 borderWidth: borderWidth, cornerRadius: cornerRadius,
                                 opacity: (opacity * 100).rounded() / 100, text: text, label: label, gradient: gradient, path: path,
-                                map: map)
+                                map: map, clipPath: clipPaths.last)
       let scope = privacyScopes.last
       let textRole = text == nil && path == nil ? role : max(role, scope?.minimumRole ?? .none)
       wireframes.append(CapturedWireframe(wireframe, textRole: textRole, privacyOverride: scope?.override, groups: groupStack))
