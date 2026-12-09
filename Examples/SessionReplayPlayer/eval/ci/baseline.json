@@ -104,7 +104,13 @@
     "mlec96702",
     "mlec96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.9175,
+    "min": 0.9091,
+    "max": 0.9259,
+    "n": 2
+   }
   },
   "duckduckgo": {
    "replay_coverage": {
@@ -210,7 +216,13 @@
     "ducc96702",
     "ducc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.6,
+    "min": 0.6,
+    "max": 0.6,
+    "n": 5
+   }
   },
   "openfoodfacts": {
    "replay_coverage": {
@@ -314,7 +326,13 @@
     "ope083e02",
     "ope083e03"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.9091,
+    "min": 0.9062,
+    "max": 0.9167,
+    "n": 3
+   }
   },
   "joplin": {
    "replay_coverage": {
@@ -420,7 +438,13 @@
     "jopc96702",
     "jopc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 5
+   }
   },
   "kotlinconf": {
    "replay_coverage": {
@@ -524,7 +548,13 @@
     "kot083e02",
     "kot083e03"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.9643,
+    "min": 0.9574,
+    "max": 0.9697,
+    "n": 3
+   }
   },
   "streamyfin": {
    "replay_coverage": {
@@ -627,7 +657,13 @@
     "strc96702",
     "strc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.9697,
+    "min": 0.9697,
+    "max": 0.9697,
+    "n": 2
+   }
   },
   "cashew": {
    "replay_coverage": {
@@ -724,7 +760,13 @@
     "csh01",
     "csh02",
     "csh03"
-   ]
+   ],
+   "text_recall_native": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   }
   },
   "amperfy": {
    "replay_coverage": {
@@ -830,7 +872,13 @@
     "ampc96702",
     "ampc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.9259,
+    "min": 0.9259,
+    "max": 0.9259,
+    "n": 5
+   }
   },
   "medito": {
    "replay_coverage": {
@@ -934,7 +982,13 @@
     "med083e02",
     "med083e03"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.75,
+    "min": 0.75,
+    "max": 0.7721,
+    "n": 3
+   }
   },
   "kiwix": {
    "replay_coverage": {
@@ -1031,7 +1085,13 @@
     "kwx01",
     "kwx02",
     "kwx03"
-   ]
+   ],
+   "text_recall_native": {
+    "median": 0.1818,
+    "min": 0.1667,
+    "max": 0.1938,
+    "n": 3
+   }
   },
   "bwauth": {
    "replay_coverage": {
@@ -1128,7 +1188,13 @@
     "bwa01",
     "bwa02",
     "bwa03"
-   ]
+   ],
+   "text_recall_native": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 3
+   }
   },
   "lichess": {
    "replay_coverage": {
@@ -1232,7 +1298,13 @@
     "lic083e02",
     "lic083e03"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.7037,
+    "min": 0.7037,
+    "max": 0.7037,
+    "n": 3
+   }
   },
   "dotnetconf": {
    "replay_coverage": {
@@ -1335,7 +1407,13 @@
     "dotc96702",
     "dotc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 2
+   }
   },
   "pixy": {
    "replay_coverage": {
@@ -1438,7 +1516,13 @@
     "pixc96702",
     "pixc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.875,
+    "min": 0.875,
+    "max": 0.875,
+    "n": 2
+   }
   },
   "nmfearth": {
    "replay_coverage": {
@@ -1535,7 +1619,13 @@
     "nmf01",
     "nmf02",
     "nmf03"
-   ]
+   ],
+   "text_recall_native": {
+    "median": 0.1786,
+    "min": 0.1786,
+    "max": 0.1786,
+    "n": 3
+   }
   },
   "standardnotes": {
    "replay_coverage": {
@@ -1569,15 +1659,15 @@
     "n": 3
    },
    "text_recall": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
+    "median": 0.9412,
+    "min": 0.9412,
+    "max": 0.9412,
     "n": 3
    },
    "screen_agreement": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
+    "median": 0.9127,
+    "min": 0.9104,
+    "max": 0.914,
     "n": 3
    },
    "sdk_holes": {
@@ -1639,7 +1729,13 @@
     "sta083e02",
     "sta083e03"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   }
   },
   "bitkit": {
    "replay_coverage": {
@@ -1745,7 +1841,13 @@
     "bitc96702",
     "bitc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.9474,
+    "min": 0.9474,
+    "max": 0.9474,
+    "n": 5
+   }
   },
   "profitocracy": {
    "replay_coverage": {
@@ -1842,7 +1944,13 @@
     "pft01",
     "pft02",
     "pft03"
-   ]
+   ],
+   "text_recall_native": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 3
+   }
   },
   "leather": {
    "replay_coverage": {
@@ -1946,7 +2054,13 @@
     "lea083e02",
     "lea083e03"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 3
+   }
   },
   "notesnook": {
    "replay_coverage": {
@@ -2049,7 +2163,13 @@
     "notc96702",
     "notc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.7386,
+    "min": 0.7273,
+    "max": 0.75,
+    "n": 2
+   }
   },
   "firefox": {
    "replay_coverage": {
@@ -2146,7 +2266,13 @@
     "fir01",
     "fir02",
     "fir03"
-   ]
+   ],
+   "text_recall_native": {
+    "median": 0.542,
+    "min": 0.5385,
+    "max": 0.6312,
+    "n": 3
+   }
   },
   "swiftfin": {
    "replay_coverage": {
@@ -2250,7 +2376,13 @@
     "swi083e02",
     "swi083e03"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.8214,
+    "min": 0.8182,
+    "max": 0.8333,
+    "n": 3
+   }
   },
   "organicmaps": {
    "replay_coverage": {
@@ -2347,7 +2479,13 @@
     "org01",
     "org02",
     "org03"
-   ]
+   ],
+   "text_recall_native": {
+    "median": 0.3864,
+    "min": 0.3864,
+    "max": 0.3953,
+    "n": 3
+   }
   },
   "pocketcasts": {
    "replay_coverage": {
@@ -2453,7 +2591,13 @@
     "pocc96702",
     "pocc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.8571,
+    "min": 0.8557,
+    "max": 0.875,
+    "n": 5
+   }
   },
   "bluewallet": {
    "replay_coverage": {
@@ -2559,7 +2703,13 @@
     "bluc96702",
     "bluc96703"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 5
+   }
   },
   "voyager": {
    "replay_coverage": {
@@ -2593,15 +2743,15 @@
     "n": 3
    },
    "text_recall": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
+    "median": 0.9143,
+    "min": 0.9067,
+    "max": 0.9167,
     "n": 3
    },
    "screen_agreement": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
+    "median": 0.5326,
+    "min": 0.5253,
+    "max": 0.5493,
     "n": 3
    },
    "sdk_holes": {
@@ -2663,7 +2813,13 @@
     "voy083e02",
     "voy083e03"
    ],
-   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677"
+   "time_sync_sdk": "56006d9d7fa3ce27e5bc66b18e6a569587550677",
+   "text_recall_native": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   }
   },
   "vlc": {
    "replay_coverage": {
@@ -2760,7 +2916,13 @@
     "vlc01",
     "vlc02",
     "vlc03"
-   ]
+   ],
+   "text_recall_native": {
+    "median": 0.9655,
+    "min": 0.9649,
+    "max": 0.9655,
+    "n": 3
+   }
   },
   "potatogame": {
    "replay_coverage": {
@@ -2859,7 +3021,13 @@
     "pot8e1a03"
    ],
    "build_version_id": "391410e2-655d-4106-af2e-0dace29e9257",
-   "sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332"
+   "sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+   "text_recall_native": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 3
+   }
   },
   "swiftfin-avplayer": {
    "replay_coverage": {
@@ -2958,9 +3126,15 @@
     "swic5ea03"
    ],
    "build_version_id": "f73356ff-b8ae-46eb-b56a-4f77c42359f6",
-   "sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332"
+   "sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+   "text_recall_native": {
+    "median": 0.94,
+    "min": 0.8868,
+    "max": 0.94,
+    "n": 3
+   }
   }
  },
- "note": "Wave-1 to wave-5 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline). 2026-12-09: the 15 apps the 2026-12-08 nightly flagged are re-baselined to SDK 7320da63 (apps[*].sdk), pooling that nightly's n=2 runs and a same-day n=3 run, all scored with viewer 9df897b5; triage found no SDK regression. Swiftfin uses only the 7320 rerun, because the demo server's Next Up rail moved the other runs' tour. The c614 baseline is kept in baseline-c614f6f2.json. 2026-12-09: time-sync and walk-gap fields of 14 of those apps (not swiftfin) come from traced 7320 (56006d9d, n=3; apps[*].time_sync_runs), so they compare like with like with traced nightly builds. 2026-12-09: text_recall and screen_agreement of every app are rescored with 78fe6f6d, whose wireframes.js no longer counts text under later opaque wireframes as visible. 2026-12-09: swiftfin, standardnotes, voyager, leather, kotlinconf, openfoodfacts, medito and lichess are re-baselined on traced 7320 (56006d9d, n=3) after their recipe fixes: swiftfin reaches its movie through search; kotlinconf builds with Compose capture; openfoodfacts, medito and lichess add the Flutter plugin; standardnotes and voyager turn on web view capture (text recall stays 0 because the scorer reads only wireframe text); leather's old baseline predated RN text capture.",
+ "note": "Wave-1 to wave-5 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline). 2026-12-09: the 15 apps the 2026-12-08 nightly flagged are re-baselined to SDK 7320da63 (apps[*].sdk), pooling that nightly's n=2 runs and a same-day n=3 run, all scored with viewer 9df897b5; triage found no SDK regression. Swiftfin uses only the 7320 rerun, because the demo server's Next Up rail moved the other runs' tour. The c614 baseline is kept in baseline-c614f6f2.json. 2026-12-09: time-sync and walk-gap fields of 14 of those apps (not swiftfin) come from traced 7320 (56006d9d, n=3; apps[*].time_sync_runs), so they compare like with like with traced nightly builds. 2026-12-09: text_recall and screen_agreement of every app are rescored with 78fe6f6d, whose wireframes.js no longer counts text under later opaque wireframes as visible. 2026-12-09: swiftfin, standardnotes, voyager, leather, kotlinconf, openfoodfacts, medito and lichess are re-baselined on traced 7320 (56006d9d, n=3) after their recipe fixes: swiftfin reaches its movie through search; kotlinconf builds with Compose capture; openfoodfacts, medito and lichess add the Flutter plugin; standardnotes and voyager turn on web view capture (text recall stays 0 because the scorer reads only wireframe text); leather's old baseline predated RN text capture. 2026-12-09: text recall and screen agreement count web view page text (eval/web_text.mjs, viewer f5ba9094); standardnotes and voyager, the only baseline apps whose runs carry web view pages, are rescored. text_recall_native is the native-only figure, equal to text_recall for every other app.",
  "viewer": "9df897b5ef7f1cd73e996bcbd35601b16c91daa5"
 }
