@@ -4,6 +4,10 @@ const config = __OTEL_SESSION_REPLAY_WEB_CONFIG__;
 const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|cc-number|cc-csc|cc-exp)\b/;
 const IMAGES = "img,picture,video,canvas,svg image,embed,object";
 const SAFE_AREA_SETTLE_MS = [250, 1000, 3000];
+const ANIMATION_BATCH_MS = 100;
+const ANIMATION_ID_ATTEMPTS = 3;
+const KEYFRAME_DEFAULTS = { offset: null, easing: "linear", composite: "auto" };
+const TIMING_DEFAULTS = { delay: 0, endDelay: 0, iterations: 1, iterationStart: 0, direction: "normal", easing: "linear", fill: "auto" };
 
 function install() {
   const existing = window.__otelSessionReplayWeb;
@@ -113,9 +117,115 @@ function install() {
     record.addCustomEvent("otel.safe-area", insets);
   }
 
+  const animationNumbers = new WeakMap();
+  const animationsSent = new WeakSet();
+  let animationCount = 0;
+  let animationQueue = [];
+
+  function animationNumber(animation) {
+    let number = animationNumbers.get(animation);
+    if (number === undefined) {
+      number = ++animationCount;
+      animationNumbers.set(animation, number);
+      animation.addEventListener("cancel", () => {
+        if (animationsSent.has(animation)) queueAnimation({ animation, cancelled: true });
+      });
+    }
+    return number;
+  }
+
+  function queueAnimation(entry) {
+    if (!stopRecording) return;
+    animationQueue.push(entry);
+    if (animationQueue.length > 1) return;
+    requestAnimationFrame(sendAnimations);
+    setTimeout(sendAnimations, ANIMATION_BATCH_MS);
+  }
+
+  function withoutDefaults(source, defaults) {
+    const kept = {};
+    for (const key in source) {
+      const value = source[key];
+      if (key === "computedOffset" || (key in defaults && defaults[key] === value)) continue;
+      if (typeof value === "string" || typeof value === "number") kept[key] = value;
+    }
+    return kept;
+  }
+
+  function describeAnimation({ element, animation, attempt }, retries) {
+    const effect = animation.effect;
+    if (!effect || !effect.getKeyframes || effect.pseudoElement || animation.playState === "idle") return null;
+    if (animation.playState === "finished" && effect.getComputedTiming().progress === null) return null;
+    const id = record.mirror.getId(element);
+    if (id < 0) {
+      if (attempt < ANIMATION_ID_ATTEMPTS) retries.push({ element, animation, attempt: attempt + 1 });
+      return null;
+    }
+    const timing = effect.getTiming();
+    const described = {
+      n: animationNumber(animation),
+      id,
+      kf: effect.getKeyframes().map((frame) => withoutDefaults(frame, KEYFRAME_DEFAULTS)),
+      t: withoutDefaults({ ...timing, iterations: timing.iterations === Infinity ? -1 : timing.iterations }, TIMING_DEFAULTS),
+    };
+    const rate = animation.playState === "paused" ? 0 : animation.playbackRate;
+    if (rate !== 1) described.r = rate;
+    if (typeof animation.currentTime === "number" && animation.currentTime > 0) described.s = animation.currentTime;
+    animationsSent.add(animation);
+    return described;
+  }
+
+  function sendAnimations() {
+    if (!animationQueue.length) return;
+    const queued = animationQueue;
+    animationQueue = [];
+    if (!stopRecording) return;
+    const sent = [];
+    const retries = [];
+    for (const entry of queued) {
+      try {
+        const described = entry.cancelled ? { n: animationNumber(entry.animation), c: 1 } : describeAnimation(entry, retries);
+        if (described) sent.push(described);
+      } catch (error) {}
+    }
+    if (sent.length) record.addCustomEvent("otel.animate", { a: sent });
+    for (const entry of retries) queueAnimation(entry);
+  }
+
+  function recordRunningAnimations() {
+    if (!stopRecording || typeof document.getAnimations !== "function") return;
+    for (const animation of document.getAnimations()) {
+      if (animation.constructor === Animation && animation.effect && animation.effect.target)
+        queueAnimation({ element: animation.effect.target, animation, attempt: ANIMATION_ID_ATTEMPTS });
+    }
+  }
+
+  function hookAnimations() {
+    const proto = window.Element && Element.prototype;
+    const original = proto && proto.animate;
+    if (typeof original !== "function") return;
+    const animate = {
+      animate(keyframes, options) {
+        const animation = original.apply(this, arguments);
+        try {
+          animationNumber(animation);
+          queueAnimation({ element: this, animation, attempt: 0 });
+        } catch (error) {}
+        return animation;
+      },
+    }.animate;
+    Object.defineProperty(animate, "length", { value: original.length });
+    Object.defineProperty(proto, "animate", { ...Object.getOwnPropertyDescriptor(proto, "animate"), value: animate });
+  }
+
   function emit(event) {
     if (event.type === 2) {
       setTimeout(() => emitSafeArea(true), 0);
+      setTimeout(() => {
+        try {
+          recordRunningAnimations();
+        } catch (error) {}
+      }, 0);
       for (const ms of SAFE_AREA_SETTLE_MS) setTimeout(() => emitSafeArea(false), ms);
     }
     buffer.push(event);
@@ -169,6 +279,7 @@ function install() {
   };
   start();
   if (emitsHere) {
+    hookAnimations();
     addEventListener("pagehide", flush);
     addEventListener("resize", () => emitSafeArea(false));
     addEventListener("pageshow", (event) => {
