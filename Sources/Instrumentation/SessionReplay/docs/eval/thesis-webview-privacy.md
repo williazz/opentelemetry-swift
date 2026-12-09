@@ -98,3 +98,31 @@ by design it improves no primary.
   - Images are blocked, so a query lost from an image URL doesn't show.
   - Fonts and style sheets are inlined or served without a query in these apps.
 - **Text recall** is near 0 in both arms, because page text is masked.
+
+## Result (added 2026-12-09, after the data)
+
+**Literal verdict: the decision rule fails.** Privacy passes: every `hidden` run has a
+`web_privacy_check` total of 0. The `whole` arm sent a median of 181 items per run on Voyager,
+1,678 on Kiwix (1,078 text attributes and 600 hrefs with a query) and 74 on Standard Notes. The
+`pixel_diff_motion` and `text_recall_web_still` guards pass. Two criteria fail:
+
+| Criterion | Result | Bar |
+| - | - | - |
+| Pooled `pixel_diff_still` effect | +0.0051 [−0.0241, **+0.0225**] | upper ≤ +0.01 |
+| Pooled `pixel_diff_motion` effect | −0.0008 [−0.0118, +0.0014] | upper ≤ +0.01 |
+| Pooled `text_recall_web_still` effect | 0 [0, 0] | lower ≥ −0.02 |
+| Kiwix failed runs | **4** (all the empty-Library fault) | ≤ 3 |
+
+The per-app `pixel_diff_still` effects are Voyager +0.0239 [−0.0538, +0.0548], Kiwix −0.0082
+[−0.0406, +0.0334] (`hidden` n = 4) and Standard Notes −0.0003 [−0.0006, 0.0000]. Voyager's
+per-run medians sit on two plateaus in both arms: `whole` 0.1744 ×2, 0.2292 ×2, 0.2051; `hidden`
+0.1744, 0.1754, 0.2290, 0.2292 ×2. Raw web bytes per minute, `hidden` vs `whole`: Voyager 2.25 MB vs
+2.24 MB, Kiwix 1.27 MB vs 1.35 MB, Standard Notes 378 KB vs 369 KB. Builds and run ids are in each
+app's `thesis-webview-privacy-build.md` on `dev/session-replay-webview-privacy-eval-<app>`.
+
+**Captain ruling (otel-swift-fork, 2026-12-09 12:00Z, made after the data): merge.** The pixel
+gate exists for fidelity changes. This change fixes a live leak, so it merges on its leak tests and
+the absence of a real fidelity regression, and both hold. The still-pixel miss comes from Voyager's
+plateau split: 3/2 against 2/3 at n = 5. Standard Notes and Kiwix are flat or better, and motion
+and bytes are flat. The extra Kiwix failures are its known empty-Library fault, which the SDK can't
+cause.
