@@ -1,5 +1,5 @@
 diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
-index a85c9529..0f12601b 100644
+index a85c9529..e6040b94 100644
 --- a/ios/App/App.xcodeproj/project.pbxproj
 +++ b/ios/App/App.xcodeproj/project.pbxproj
 @@ -7,6 +7,11 @@
@@ -56,7 +56,7 @@ index a85c9529..0f12601b 100644
 +			repositoryURL = "https://github.com/williazz/opentelemetry-swift.git";
 +			requirement = {
 +				kind = revision;
-+				revision = b69e97f652c42f2077120d1de0aebc9155d940bb;
++				revision = 39fdcd162ac4b4f4ca7151f065dc6fd9f8771530;
 +			};
 +		};
 +/* End XCRemoteSwiftPackageReference section */
@@ -96,7 +96,7 @@ index a85c9529..0f12601b 100644
  	};
  	rootObject = 504EC2FC1FED79650016851F /* Project object */;
 diff --git a/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-index 17759469..de780a36 100644
+index 17759469..1bc5db00 100644
 --- a/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 +++ b/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 @@ -1,13 +1,13 @@
@@ -126,7 +126,7 @@ index 17759469..de780a36 100644
 +      "kind" : "remoteSourceControl",
 +      "location" : "https://github.com/williazz/opentelemetry-swift.git",
 +      "state" : {
-+        "revision" : "b69e97f652c42f2077120d1de0aebc9155d940bb"
++        "revision" : "39fdcd162ac4b4f4ca7151f065dc6fd9f8771530"
 +      }
 +    },
 +    {
