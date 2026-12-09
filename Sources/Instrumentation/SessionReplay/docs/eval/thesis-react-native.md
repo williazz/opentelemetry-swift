@@ -743,3 +743,11 @@ difference between the arms. Pixy `year_report` and Leather's `display`, `add-wa
 should fall, as in the eighth round. The median over the 29 screens should land around −0.2 pp.
 Matched recall should move by less than 0.02: svg adds `TSpan` text, and the base's `drawn` svg
 placeholder hides nothing now that recall accounts for occlusion.
+
+**Note, before any run.** Two of `inject.py`'s anchors are gone at 7a6dde9b, because 1235fede
+removed the change monitor they hooked. So 042bccae's `inject.py` exits with "anchor … occurs 0
+times". Both arms are traced with a copy that drops those two edits. One sent `layerChanged` trace
+notes and the other started the change monitor. The rest of the copy is unchanged. The traced SDKs
+are published as `dev/session-replay-svg11-traced-<sha12>`, not under the eval-ci name, so the
+nightly can't mistake them for its own: before11 is b32bd4db and after11 is 9b50bfab. The patch is
+identical in both arms, and the walk and main-thread records it sends are unchanged.
