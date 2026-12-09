@@ -615,3 +615,37 @@ The largest per-screen gains are:
 - NMF.earth: `budget` −0.76.
 
 The largest losses are Leather `browser` +1.71 and Pixy `onboarding` +0.70.
+
+## Ninth amendment: the Pixy rerun, before any of its runs
+
+The Captain ruled that svg doesn't merge on the eighth round and asked for Pixy's text-recall
+drop to be diagnosed first. Four unmeasured runs (`dgp`, two per arm, kept for diagnosis) showed
+that the frames losing recall on `year_report` and `logger` miss the same text in both arms. That
+text is react-native-svg `TSpan` strings, such as `21×` and `43×` in the mood-count chart. Neither
+arm sent it. The after arm sent no less text than the before arm. 7b1876be sends each `TSpan`'s
+`content` as one `fit` text line over the box its glyphs drew, with its fill and the nearest
+`fontSize`. One probe of the new build sent `21×`, `Year in Pixels` and the chart's month letters
+as text.
+
+The Captain ruled that the eighth round's Leather, NMF.earth, Wikipedia and benchmark results
+stand.
+
+- **Arms.**
+  - **before10** is the eighth round's before9 Pixy build, b6aff47b (cda9e7ca).
+  - **after10** is 7b1876be with the same trace and census commits: bdcdbb40, build 1d0f0ea8.
+  - Every fixed point is unchanged from the eighth amendment.
+- **Runs.** Pixy only, prefix `spx`, 10 runs per arm, seed 49990, one worker. No earlier run is
+  reused.
+- **Primary.** The eighth amendment's per-screen pixel diff, over Pixy's 12 svg-reachable screens
+  from phase 1, with the same bootstrap. **It passes if the upper bound is below 0.**
+- **Guard.** Pixy text recall, the `agg.py` effect on each run's median frame recall, must have a
+  lower bound of at least −0.02.
+- **Reported, not gated.** Pixy's mean frame recall, its other screens, main-thread share, lag and
+  wire KiB/min.
+
+Adopt after10 and merge it onto `dev/session-replay` if both pass. Otherwise report the result and
+don't merge.
+
+**Expected answer.** Text recall should rise on `year_report` and `statistics`, where svg charts
+label their axes, so the guard's effect should be at least 0. The primary should land near the
+eighth round's Pixy screens, around −0.2 pp.
