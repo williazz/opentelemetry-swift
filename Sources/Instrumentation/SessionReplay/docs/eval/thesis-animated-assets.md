@@ -140,3 +140,41 @@ Why welcome moved +1.15 pp in `waj`: the SDK sent the same welcome records in bo
   - Lag p50 upper bound < +100 ms.
   - Title loss at Fisher one-sided α = 0.1.
 - **If the round passes,** g merges under CREW.md. **If it fails,** g is parked and the Captain takes it to Billy.
+
+## Result of amendment 3 (batch `wal`, seed 51603, 24 runs per arm)
+
+All 48 runs completed; one `b1` run, `wal47`, failed at device start and its retry, `wal47r`, is the run that counts. The host-speed rule excluded four runs, cut 8.69 ms per walk:
+
+| Run | Arm | ms per walk |
+|---|---|---|
+| `wal06` | `b0` | 9.53 |
+| `wal23` | `b0` | 13.02 |
+| `wal24` | `b0` | 9.44 |
+| `wal44` | `b1` | 11.03 |
+
+That leaves 21 `b0` runs and 23 `b1` runs.
+
+| Gate | Result | Rule | Verdict |
+|---|---|---|---|
+| 1. Settled privacy-screen pixel diff | 4.08 → 2.95 %, **−1.13 pp [−1.20, −0.91]** | upper < 0 | pass |
+| 2. Bytes/min | ×1.036 | ≤ +5 % | pass |
+| 3. Benchmark, 96072e22 → ce8cf458, 10 interleaved runs each | mean ×0.963 [0.863, 1.074], p95 ×0.954 | not > +10 % with CI excluding 1 | pass |
+| 4. Other screens' pixel diff | −0.03 pp [−0.46, **+0.47**] | upper ≤ +0.5 pp | pass |
+| 5. Lag p50 | +6.0 ms [−71.5, +80.0] | upper < +100 ms | pass |
+| 6. Title loss | 1/23 against 0/21, Fisher one-sided p = 0.52 | p ≥ 0.1 | pass |
+
+Reported only. Per-screen effects, from all scored runs:
+
+| Screen | Effect |
+|---|---|
+| welcome | +0.01 [−1.30, +2.26] |
+| languages | −0.68 [−0.73, −0.61] |
+| explore | +0.11 [−0.59, +0.82] |
+| topics | −0.27 [−0.33, −0.21] |
+| search | +0.15 [−0.30, +0.64] |
+| results | −0.05 [−0.33, +0.20] |
+| article | +0.26 [−0.47, +0.91] |
+
+The whole privacy screen moves −0.00 pp [−3.23, +3.65]. Title shown (`b_ms` p50): 390 → 397 ms.
+
+The round passes, and g merges under CREW.md.
