@@ -20,6 +20,7 @@
     {"name": "show player controls", "action": "tap", "x": 220, "y": 200, "screen": "player", "wait": 1},
     {"name": "close player", "action": "tap", "x": 38, "y": 87, "screen": "item", "wait": 1.5},
     {"name": "back to search results, or close player if the first tap only showed controls", "action": "tap", "x": 38, "y": 87, "screen": "search", "wait": 2},
+    {"name": "cancel search, keyboard down", "action": "tap", "x": 397, "y": 84, "screen": "search", "wait": 1.5},
     {"name": "media tab", "action": "tap", "x": 220, "y": 912, "screen": "media", "wait": 5},
     {"name": "open movies library grid", "action": "tap", "x": 327, "y": 184, "screen": "movies", "wait": 3},
     {"name": "scroll library grid", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "movies", "wait": 2}
