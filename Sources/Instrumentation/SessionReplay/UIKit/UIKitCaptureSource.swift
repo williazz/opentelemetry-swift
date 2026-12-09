@@ -109,12 +109,13 @@
           MainActor.assumeIsolated { self?.editingEnded(input) }
         })
       }
-      if config.walksOnChange || config.samplesScrolling {
+      if config.walksOnChange || config.samplesScrolling || ReplayTrace.shared != nil {
         changeMonitor = ReplayChangeMonitor { [weak self] in self?.layersChanged() }
       }
     }
 
     private func layersChanged() {
+      ReplayTrace.shared?.layerChanged()
       if config.walksOnChange { onChange?() }
       startScrollSampling()
     }
