@@ -13,6 +13,8 @@ import {
   webViewLayers,
   type Animation,
   type AnimationOrigin,
+  tileUrl,
+  type MapTileSource,
   type PlaybackState,
   type ReplayRecord,
   type ReplaySource,
@@ -209,7 +211,7 @@ export function replayMarkers(timeline: Timeline): ReplayMarker[] {
  * wireframes between captured frames at the display's refresh rate.
  */
 export class OtelSessionReplayElement extends HTMLElementBase {
-  static readonly observedAttributes = ["src", "session-id", "speed", "loop", "hide-controls", "tween-ms", "assets"];
+  static readonly observedAttributes = ["src", "session-id", "speed", "loop", "hide-controls", "tween-ms", "map-tiles", "assets"];
 
   #source: ReplaySource | null = null;
   #records: ReplayRecord[] = [];
@@ -221,6 +223,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
   #animations = new Map<string, Animation>();
   #animationSources = new Map<string, AnimatedImageSource>();
   #animationGeneration = 0;
+  #tiles = new Map<string, HTMLImageElement>();
   #abort: AbortController | null = null;
   #frameRequest = 0;
   #lastTimeUpdate = -Infinity;
@@ -601,6 +604,9 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       this.#animationGeneration++;
       if (this.#timeline) this.#loadAnimations(this.#timeline);
       this.#draw();
+    } else if (name === "map-tiles") {
+      this.#tiles.clear();
+      this.#draw();
     }
   }
 
@@ -914,7 +920,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
       if (!ctx) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      (this.#renderer ?? renderAt)(ctx, timeline, timeMs, { scale: canvas.width / vw, images: this.#loadedImages(), tweenMs: this.tweenMs, touches: false,
+      (this.#renderer ?? renderAt)(ctx, timeline, timeMs, { scale: canvas.width / vw, images: this.#loadedImages(), mapTiles: this.#mapTiles(), tweenMs: this.tweenMs, touches: false,
         animations: this.#animations });
     });
   }
@@ -1077,7 +1083,7 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     if (ctx && ui.canvas.width) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
-      const options = { scale: this.#fitScale * this.#dpr, images: this.#loadedImages(), tweenMs: this.tweenMs, animations: this.#animations };
+      const options = { scale: this.#fitScale * this.#dpr, images: this.#loadedImages(), mapTiles: this.#mapTiles(), tweenMs: this.tweenMs, animations: this.#animations };
       const layered = this.#renderer ? null : this.#drawWebViews(ctx, timeline, now, options, playing);
       if (layered !== null) state = layered;
       else if (this.#renderer) {
@@ -1189,6 +1195,29 @@ export class OtelSessionReplayElement extends HTMLElementBase {
     const ranges = media.buffered;
     if (!ranges?.length) return 0;
     return Math.min(1, Math.max(0, (this.#mediaSessionMs(ranges.end(ranges.length - 1)) - clock.startMs) / clock.durationMs));
+  }
+
+  /**
+   * Raster tiles from the `map-tiles` URL template for maps whose camera was recorded, loaded as they are first
+   * needed. Without the attribute no tile is fetched, so a replay never reveals where its map looked to a tile server.
+   */
+  #mapTiles(): MapTileSource | undefined {
+    const template = this.getAttribute("map-tiles");
+    if (!template || typeof Image === "undefined") return undefined;
+    return {
+      tile: (z, x, y) => {
+        const key = `${z}/${x}/${y}`;
+        let image = this.#tiles.get(key);
+        if (!image) {
+          image = new Image();
+          image.crossOrigin = "anonymous";
+          image.onload = () => this.#draw();
+          image.src = tileUrl(template, { z, x, y });
+          this.#tiles.set(key, image);
+        }
+        return image.complete && image.naturalWidth ? image : undefined;
+      },
+    };
   }
 
   #loadedImages(): Map<string, CanvasImageSource> {

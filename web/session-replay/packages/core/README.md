@@ -47,8 +47,14 @@ flowchart LR
   - : Pack one session as a `SessionFile` and back. Bodies are copied as captured; resource attributes are cut to `SESSION_FILE_RESOURCE_KEYS`.
 - `decodeGif(bytes)`, `decodeAnimation(bytes, makeFrame)`, `loadAnimation(asset, fetchBytes, makeFrame, storeTemplate?)`, `timelineAssets(timeline)`, `animationSources(asset, storeTemplate?)`, `animationFrameAt(animations, asset, nowMs)`
   - : Animate images the app linked with `ai` (`h` SHA-256, `u` http(s) URL, `mt` format, `st` loop start in epoch milliseconds). `decodeGif` composites each frame with transparency and disposal as browsers do, showing delays of 10 ms or less for 100 ms. `loadAnimation` tries the store (`{h}` in the template) then `u`, and returns `null` when neither decodes, so the recorded frame stays. Pass the decoded animations to `renderAt` as `animations`, keyed by `animationKey`; each draws its frame at `timeMs`, phased to `st`.
-- `renderAt(ctx, timeline, timeMs, { scale?, images?, tweenMs?, animators?, touches?, animations? })` (from `@otel-session-replay/core/render`)
+- `renderAt(ctx, timeline, timeMs, { scale?, images?, mapTiles?, tweenMs?, animators?, touches?, animations? })` (from `@otel-session-replay/core/render`)
   - : Draws exactly what `<otel-session-replay>` shows at `timeMs` (epoch milliseconds), tweens, declared animations and touch marks included, and returns the `PlaybackState` drawn. It reads no clock and no animation frame, so it is deterministic and runs headless in Node (`@napi-rs/canvas`) as in a browser (`OffscreenCanvas` or a `<canvas>`). The element draws every frame through it.
+- `tilesFor(wireframe)`, `drawMap(ctx, wireframe, tiles?)`, `tileUrl(template, { z, x, y })`, `TILE_POINTS`
+  - : Draw a map from its recorded camera (`mp`): the Web Mercator tiles covering the wireframe at the camera's zoom, from a `MapTileSource` whose `tile(z, x, y)` returns a loaded image or nothing yet. Without tiles, or until they load, the map is a land-coloured field with a grid that moves with the camera. `tileUrl` fills `{z}`, `{x}` and `{y}` in a template.
+- `drawVideo(ctx, wireframe, background, nowMs, font)`, `videoTimeAt(playback, nowMs)`
+  - : Draw a video surface (`vd`) as its background with a label of its state and playback time, which advances at the recorded rate from the anchor `at`, or from the time of the record that set it when `at` is absent.
+- `tweenMapCamera(a, b, progress)`
+  - : Blends two cameras: centre linearly, span geometrically, heading the short way round; `tweenWireframes` uses it.
 - `renderState(ctx, state, options)`, `drawWireframe`, `drawTouches` (from `@otel-session-replay/core/render`)
   - : The drawing behind `renderAt`, on any `CanvasRenderingContext2D`-like context.
 
@@ -64,12 +70,12 @@ otel-session-replay list <logs>...
 otel-session-replay export <logs>... [--session <session.id>] [--output session.json.gz]
 otel-session-replay render <logs or session file>... --output <dir> [--fps 30 | --at <epoch ms>,...]
     [--from <s>] [--to <s>] [--session <session.id>] [--scale 1] [--tween-ms 450] [--no-touches]
-    [--assets <dir or URL with {h}>]
+    [--map-tiles <url template>] [--assets <dir or URL with {h}>]
 ```
 
 `render --assets ./assets/{h}.gif`, or `OTEL_SESSION_REPLAY_ASSETS`, animates images the app linked by hash from that store; images linked by URL are fetched from it. `frames.json` lists each animated image's `origin`: `store`, `url` or `recorded`.
 
-`list` prints each session's id, start, length and record count. `render` draws frames with `renderAt` to `frame-00000.png` and onwards, one per `1/fps` second from `--from` to `--to` (seconds after the first frame; default the whole session), or at the epoch milliseconds given by `--at`, and writes `frames.json`: for each PNG, `timeMs`, the captured frame it starts from (`frameTimeMs`, `sequence`), the tween `progress`, `screen` and the wireframe count. It needs `@napi-rs/canvas`, an optional peer dependency, and uses Inter from `/usr/share/fonts` when installed, as `Examples/SessionReplayPlayer/render.js` does. `--tween-ms 0` renders the step player's frames. `export` writes one session as a session file, gzipped when the name ends in `.gz`. Text and images stay masked exactly as the app captured them, since bodies are copied unchanged; resource attributes are cut to service, OS, device model and SDK, so identifiers such as `device.id` or `user.hash` don't leave.
+`list` prints each session's id, start, length and record count. `render` draws frames with `renderAt` to `frame-00000.png` and onwards, one per `1/fps` second from `--from` to `--to` (seconds after the first frame; default the whole session), or at the epoch milliseconds given by `--at`, and writes `frames.json`: for each PNG, `timeMs`, the captured frame it starts from (`frameTimeMs`, `sequence`), the tween `progress`, `screen` and the wireframe count. It needs `@napi-rs/canvas`, an optional peer dependency, and uses Inter from `/usr/share/fonts` when installed, as `Examples/SessionReplayPlayer/render.js` does. `--tween-ms 0` renders the step player's frames. `--map-tiles`, or `OTEL_SESSION_REPLAY_MAP_TILES`, is a raster tile URL template such as `https://tile.openstreetmap.org/{z}/{x}/{y}.png` for maps with a recorded camera; tiles are cached in `~/.cache/otel-session-replay/tiles`, and without it no tile is fetched. Respect the tile server's usage policy. `export` writes one session as a session file, gzipped when the name ends in `.gz`. Text and images stay masked exactly as the app captured them, since bodies are copied unchanged; resource attributes are cut to service, OS, device model and SDK, so identifiers such as `device.id` or `user.hash` don't leave.
 
 ## Description
 

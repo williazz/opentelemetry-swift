@@ -10,12 +10,18 @@ export interface WireframeText {
   c?: string;
   s?: number;
   b?: 1;
+  /** CSS font weight, 100 to 900; overrides `b` when present. */
+  wt?: number;
   a?: "l" | "c" | "r";
   top?: 1;
   ln?: number;
   ff?: "serif" | "mono" | "rounded";
   /** Stretches in another colour than `c`, such as links: start and length in UTF-16 units of `v`, and `RRGGBB[AA]`. */
   sp?: [start: number, length: number, color: string][];
+  /** How far the app may shrink the font to fit the frame, 0...1, when it shrinks text at all. */
+  ms?: number;
+  /** Where text that still overflows is cut: head, middle or clip; absent for the default, an ellipsis at the end. */
+  tr?: "h" | "m" | "t" | "c";
   /** Set when the frame is the line's own width in the app's font: the line is drawn stretched to fill it. */
   fit?: 1;
 }
@@ -78,6 +84,34 @@ export interface Wireframe {
   ai?: WireframeAsset;
   /** Rotation in radians about the frame's centre, set by a declared `transform.rotation` animation. */
   rot?: number;
+  /** The map a `map` placeholder stands for: its type, and its camera when that was recorded. */
+  mp?: MapCamera;
+  /** The playback of a `video` placeholder. */
+  vd?: VideoPlayback;
+}
+
+/**
+ * What a map view shows: its type, and where it looks (centre and visible span in degrees, heading and
+ * pitch in degrees) when the camera was recorded. Without `c` only the type is known.
+ */
+export interface MapCamera {
+  c?: [latitude: number, longitude: number];
+  span?: [latitudeDelta: number, longitudeDelta: number];
+  hd?: number;
+  pt?: number;
+  ty?: "standard" | "satellite" | "hybrid" | "muted";
+  dk?: 1;
+}
+
+/** A video layer's playback: `t` milliseconds of media at epoch milliseconds `at`, advancing at `r`. */
+export interface VideoPlayback {
+  st: "play" | "pause" | "wait";
+  t?: number;
+  at?: number;
+  d?: number;
+  r?: number;
+  vr?: Rect;
+  u?: string;
 }
 
 export type WireframeUpdate = { id: number } & { [K in Exclude<keyof Wireframe, "id">]?: Wireframe[K] | null };

@@ -39,6 +39,7 @@ The overlay never runs rrweb's own timer. On every draw it calls `Replayer.pause
 - **Scroll.** The overlay sets every recorded scroll offset itself, from the scroll events and each full snapshot's initial offset. rrweb's own can be wrong: seeking forward from an earlier pause left MDN's document about 650 px down in 10 of 10 benchmark runs. rrweb samples offsets every 100 ms; between two samples of one movement, under 400 ms apart, the overlay sets the offset in between, and a pull past the top, which a document can't scroll to, moves the page down instead, as iOS's bounce does.
 - **Background.** The box behind the page takes the page's body or root background colour, as WebKit paints it under overscroll.
 - **Chrome.** The iframe has no border and rrweb's mouse cursor is hidden.
+- **Safe area.** A replayed page has no safe area, so `env(safe-area-inset-*)` resolves to 0 and a page padded by it draws too high. The recorder reports the page's safe area as `otel.safe-area` custom events; core's `withSafeAreaInsets` writes those values into the page's style text before replay.
 - **Insets.** The page starts below the web view's top content inset and is scaled so its CSS width fills the web view's width between the side insets.
 
 ### Fork or not

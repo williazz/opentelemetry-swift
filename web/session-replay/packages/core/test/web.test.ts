@@ -4,7 +4,7 @@ import { fromSessionFile, toSessionFile } from "../src/session-file.js";
 import { buildTimeline } from "../src/timeline.js";
 import type { OtlpLogRecord } from "../src/otlp.js";
 import type { ReplayRecord } from "../src/types.js";
-import { webViewInsetsAt, webViewLayers } from "../src/web.js";
+import { webAnimations, webViewInsetsAt, webViewLayers, withSafeAreaInsets } from "../src/web.js";
 
 const T0 = 1_700_000_000_000;
 const SESSION = "s-1";
@@ -105,5 +105,84 @@ describe("session.replay.web", () => {
     expect(file.web).toHaveLength(1);
     const back = buildTimeline(fromSessionFile(JSON.parse(JSON.stringify(file))));
     expect(back.webViews?.get(83)?.events).toHaveLength(2);
+  });
+});
+
+describe("withSafeAreaInsets", () => {
+  const style = (css: string, timestamp: number) => ({
+    type: 2,
+    timestamp,
+    data: { node: { type: 2, tagName: "style", attributes: { _cssText: css }, childNodes: [] } },
+  });
+  const safeArea = (top: number, bottom: number, timestamp: number) => ({
+    type: 5,
+    timestamp,
+    data: { tag: "otel.safe-area", payload: { top, right: 0, bottom, left: 0 } },
+  });
+  const cssOf = (event: { data?: unknown }) =>
+    (event.data as { node: { attributes: { _cssText: string } } }).node.attributes._cssText;
+
+  it("replaces safe-area env() with the first reported insets in events before the report", () => {
+    const out = withSafeAreaInsets([
+      style("body{padding-top:env(safe-area-inset-top);padding-bottom:env( safe-area-inset-bottom , 8px)}", 1),
+      safeArea(62, 34, 2),
+    ]);
+
+    expect(cssOf(out[0]!)).toBe("body{padding-top:62px;padding-bottom:34px}");
+  });
+
+  it("gives each page the last report it sent, not an earlier page's", () => {
+    const meta = (timestamp: number) => ({ type: 4, timestamp, data: { href: "", width: 390, height: 844 } });
+    const out = withSafeAreaInsets([
+      meta(1),
+      safeArea(0, 0, 2),
+      meta(3),
+      style("a{margin-top:env(safe-area-inset-top, calc(1px + 2px))}", 4),
+      safeArea(0, 0, 5),
+      safeArea(62, 34, 6),
+      meta(7),
+      style("b{margin-top:env(safe-area-inset-top)}", 8),
+    ]);
+
+    expect(cssOf(out[3]!)).toBe("a{margin-top:62px}");
+    expect(cssOf(out[7]!)).toBe("b{margin-top:62px}");
+  });
+
+  it("leaves events unchanged when the page reported no safe area", () => {
+    const events = [style("body{padding-top:env(safe-area-inset-top)}", 1)];
+
+    expect(withSafeAreaInsets(events)).toEqual(events);
+  });
+});
+
+describe("webAnimations", () => {
+  const animate = (payload: Record<string, unknown>, timestamp: number) => ({ type: 5, timestamp, data: { tag: "otel.animate", payload } });
+  const meta = (timestamp: number) => ({ type: 4, timestamp, data: { href: "", width: 390, height: 844 } });
+  const fade = { n: 1, id: 7, kf: [{ opacity: 0, offset: null }, { opacity: 1, offset: null }], t: { duration: 250, iterations: -1, fill: "forwards" }, r: 1 };
+
+  it("reads each animate() call with its start, keyframes and timing", () => {
+    const [animation] = webAnimations([meta(1), animate(fade, 10)]);
+
+    expect(animation).toMatchObject({ number: 1, id: 7, startMs: 10, elapsedMs: 0, playbackRate: 1, keyframes: fade.kf });
+    expect(animation!.timing).toEqual({ duration: 250, iterations: Infinity, fill: "forwards" });
+    expect(animation!.cancelMs).toBeUndefined();
+  });
+
+  it("ends an animation when the page cancels it or a new page starts", () => {
+    const animations = webAnimations([meta(1), animate(fade, 10), animate({ n: 1, c: 1 }, 20), animate({ ...fade, n: 2 }, 30), meta(40)]);
+
+    expect(animations.map((a) => [a.number, a.cancelMs])).toEqual([[1, 20], [2, 40]]);
+  });
+
+  it("reads a frame's calls and cancels batched in one event", () => {
+    const animations = webAnimations([meta(1), animate({ a: [fade, { ...fade, n: 2, s: 40 }] }, 10), animate({ a: [{ n: 2, c: 1 }] }, 30)]);
+
+    expect(animations.map((a) => [a.number, a.startMs, a.elapsedMs, a.cancelMs])).toEqual([[1, 10, 0, undefined], [2, 10, 40, 30]]);
+  });
+
+  it("keeps an animation a later snapshot reports again as its own run, at the time it had played", () => {
+    const animations = webAnimations([meta(1), animate(fade, 10), meta(100), animate({ ...fade, s: 90 }, 101), animate({ n: 1, c: 1 }, 150)]);
+
+    expect(animations.map((a) => [a.number, a.startMs, a.elapsedMs, a.cancelMs])).toEqual([[1, 10, 0, 100], [1, 101, 90, 150]]);
   });
 });

@@ -1,5 +1,6 @@
 import type { Animator } from "./animation.js";
 import { animationFrameAt, type Animation } from "./asset.js";
+import { drawMap, drawVideo, type MapTileSource } from "./surfaces.js";
 import { touchesNear } from "./timeline.js";
 import { playbackStateAt, type PlaybackState } from "./tween.js";
 import type { Timeline, Touch, Wireframe, WireframeGradient, WireframePath, WireframeText } from "./types.js";
@@ -35,7 +36,21 @@ export interface RenderOptions {
   range?: [from: number, to: number];
   /** Decoded animated images by `animationKey`; an image showing one draws its frame at `nowMs` instead of `im`. */
   animations?: ReadonlyMap<string, Animation>;
+  /** Map tiles for `map` placeholders that carry a camera; without them a camera-aligned grid is drawn. */
+  mapTiles?: MapTileSource;
 }
+
+/** What drawing a wireframe may need beyond the wireframe itself. */
+export interface DrawContext {
+  /** Epoch milliseconds being drawn, which advances a playing video's time. */
+  nowMs?: number;
+  mapTiles?: MapTileSource;
+  /** Decoded animated images by `animationKey`; an image showing one draws its frame at `nowMs` instead of `im`. */
+  animations?: ReadonlyMap<string, Animation>;
+}
+
+/** Labels of GPU-drawn content; a placeholder for one fills with its recorded background when it has one. */
+const SURFACE_LABELS = new Set(["metal", "opengl", "video", "scene", "sprite", "reality", "camera", "map"]);
 
 export const DEFAULT_TOUCH_MS = 700;
 
@@ -47,7 +62,8 @@ const FAMILIES: Record<NonNullable<WireframeText["ff"]>, string> = {
 };
 
 function font(t: WireframeText, size: number): string {
-  return `${t.b ? "600 " : ""}${size}px ${(t.ff && FAMILIES[t.ff]) || FONT}`;
+  const weight = t.wt ?? (t.b ? 600 : undefined);
+  return `${weight ? `${weight} ` : ""}${size}px ${(t.ff && FAMILIES[t.ff]) || FONT}`;
 }
 
 /** Converts `RRGGBB` or `RRGGBBAA` hex into a CSS colour. */
@@ -285,9 +301,41 @@ function fitText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: nu
   const overflows = (layout: { lines: string[]; size: number; lineHeight: number }) =>
     layout.lines.length * layout.lineHeight > h + layout.size * 0.3 ||
     layout.lines.some((line) => ctx.measureText(line).width > w + 1);
+  const fitsToFrame = t.ms !== undefined || t.tr !== undefined;
+  const floor = t.ms !== undefined ? Math.min(MIN_FONT_SCALE, t.ms) : t.tr !== undefined ? 1 : MIN_FONT_SCALE;
   let layout = layoutText(ctx, t, size, w, h);
-  while (overflows(layout) && layout.size * 0.92 >= size * MIN_FONT_SCALE) layout = layoutText(ctx, t, layout.size * 0.92, w, h);
-  return overflows(layout) ? layoutText(ctx, t, size, w, h) : layout;
+  while (overflows(layout) && layout.size * 0.92 >= size * floor) layout = layoutText(ctx, t, layout.size * 0.92, w, h);
+  if (!overflows(layout)) return layout;
+  if (!fitsToFrame) return layoutText(ctx, t, size, w, h);
+  return truncateLayout(ctx, t, layout, w);
+}
+
+/**
+ * Cuts a layout's last line to the frame's width as the app's truncation mode does: an ellipsis at the end
+ * (default), the start or the middle, or a hard clip.
+ */
+function truncateLayout(ctx: Canvas2D, t: WireframeText, layout: { lines: string[]; size: number; lineHeight: number }, w: number) {
+  ctx.font = font(t, layout.size);
+  const fits = (line: string) => ctx.measureText(line).width <= w + 1;
+  const lines = layout.lines.slice();
+  const last = lines.length - 1;
+  const full = last === 0 ? lines[0]! : lines[last]!;
+  if (fits(full)) return layout;
+  const cut = (keep: number): string => {
+    if (t.tr === "c") return full.slice(0, keep);
+    if (t.tr === "h") return "…" + full.slice(full.length - keep);
+    if (t.tr === "m") return full.slice(0, Math.ceil(keep / 2)) + "…" + full.slice(full.length - Math.floor(keep / 2));
+    return full.slice(0, keep).trimEnd() + "…";
+  };
+  let low = 0;
+  let high = full.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(cut(mid))) low = mid;
+    else high = mid - 1;
+  }
+  lines[last] = cut(low);
+  return { ...layout, lines };
 }
 
 function drawImage(ctx: Canvas2D, image: CanvasImageSource, x: number, y: number, w: number, h: number, mode: string | undefined): void {
@@ -335,9 +383,8 @@ function opaqueGradient(g: WireframeGradient): boolean {
   return g.c.length > 0 && g.c.every((color) => color.length === 6);
 }
 
-/** Draws one wireframe in screen points; an image draws `animationFrame`, when given, in place of its recorded frame. */
-export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap<string, CanvasImageSource>,
-                              animationFrame?: CanvasImageSource): void {
+/** Draws one wireframe in screen points. */
+export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap<string, CanvasImageSource>, context: DrawContext = {}): void {
   const [x, y, w, h] = wf.f;
   if (!(w > 0 && h > 0)) return;
   const opacity = wf.op ?? 1;
@@ -373,8 +420,14 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
       ctx.stroke();
     }
   } else if (wf.k === "t" && wf.t) {
+    if (wf.bg) {
+      ctx.fillStyle = cssColor(wf.bg);
+      ctx.fillRect(x, y, w, h);
+    }
     drawText(ctx, wf, x, y, w, h);
   } else if (wf.k === "i") {
+    const animationFrame = wf.ai && context.animations?.size && context.nowMs !== undefined
+      ? animationFrameAt(context.animations, wf.ai, context.nowMs) : undefined;
     const image = animationFrame ?? (wf.im ? images?.get(wf.im) : undefined);
     if (image) drawImage(ctx, image, x, y, w, h, wf.lb);
     else if (wf.lb === "icon") {
@@ -383,7 +436,11 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
       ctx.fill();
     } else placeholder(ctx, x, y, w, h, "#e5e5ea", null, true);
   } else if (wf.k === "p") {
-    placeholder(ctx, x, y, w, h, "#e5e5ea", wf.lb || "hidden", true);
+    if (wf.mp || wf.lb === "map") drawMap(ctx, wf, context.mapTiles);
+    else if (wf.vd || wf.lb === "video") drawVideo(ctx, wf, cssColor(wf.bg, "#000000"), context.nowMs, FONT);
+    else if (wf.lb && SURFACE_LABELS.has(wf.lb)) {
+      if (wf.bg) placeholder(ctx, x, y, w, h, cssColor(wf.bg), wf.lb, false);
+    } else placeholder(ctx, x, y, w, h, "#e5e5ea", wf.lb || "hidden", true);
   } else if (wf.k === "k") {
     placeholder(ctx, x, y, w, h, cssColor(wf.bg, "#d1d4db"), "keyboard", false);
   }
@@ -426,11 +483,8 @@ export function renderState(ctx: Canvas2D, state: Pick<PlaybackState, "viewport"
   ctx.beginPath();
   ctx.rect(0, 0, vp.width, vp.height);
   ctx.clip();
-  const { animations, nowMs } = options;
-  for (const wf of wireframes) {
-    const frame = wf.ai && animations?.size && nowMs !== undefined ? animationFrameAt(animations, wf.ai, nowMs) : undefined;
-    drawWireframe(ctx, wf, options.images, frame);
-  }
+  const context: DrawContext = { nowMs: options.nowMs, mapTiles: options.mapTiles, animations: options.animations };
+  for (const wf of wireframes) drawWireframe(ctx, wf, options.images, context);
   if (options.outlines) {
     ctx.strokeStyle = "rgba(213,94,0,0.6)";
     ctx.lineWidth = 0.5;
@@ -447,6 +501,8 @@ export interface RenderAtOptions {
   scale?: number;
   /** Decoded images by resource id. */
   images?: ReadonlyMap<string, CanvasImageSource>;
+  /** Map tiles for `map` placeholders that carry a camera. */
+  mapTiles?: MapTileSource;
   /** Longest tween between frames, in milliseconds; `0` steps. Default `DEFAULT_MAX_TWEEN_MS` (450). */
   tweenMs?: number;
   /** Animators run after tweening. Default `[declaredAnimator]`. */
@@ -470,6 +526,7 @@ export function renderAt(ctx: Canvas2D, timeline: Timeline, timeMs: number, opti
   renderState(ctx, state, {
     scale: options.scale,
     images: options.images,
+    mapTiles: options.mapTiles,
     touches: options.touches === false ? [] : touchesNear(timeline, timeMs, DEFAULT_TOUCH_MS),
     nowMs: timeMs,
     outlines: options.outlines,

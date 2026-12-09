@@ -1,4 +1,4 @@
-import type { Timeline, WebViewStream, Wireframe } from "./types.js";
+import type { Timeline, WebEvent, WebViewStream, Wireframe } from "./types.js";
 
 /** rrweb event types this package reads. */
 const META = 4;
@@ -48,4 +48,115 @@ export function webViewInsetsAt(stream: WebViewStream, timeMs: number): [number,
     found = entry;
   }
   return found ? [found[1], found[2], found[3], found[4]] : [0, 0, 0, 0];
+}
+
+const CUSTOM = 5;
+const SAFE_AREA_TAG = "otel.safe-area";
+const SAFE_AREA_ENV = /env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,(?:[^()]|\([^()]*\))*)?\)/g;
+
+interface SafeArea {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/**
+ * Returns `events` with each `env(safe-area-inset-*)` in their style text replaced by the page's safe area, which the
+ * recorder reports as `otel.safe-area` custom events. A replayed page has no safe area, so without this, a page
+ * padded by it draws too high. Each page, from one Meta event to the next, takes the last report sent while it was
+ * shown: a page reads its safe area only after its snapshot, and may first read zeros before its layout settles. A
+ * page that sent none keeps the last report of an earlier page.
+ */
+export function withSafeAreaInsets(events: readonly WebEvent[]): WebEvent[] {
+  const pageAreas: (SafeArea | undefined)[] = [];
+  let area: SafeArea | undefined;
+  let page = -1;
+  for (const event of events) {
+    if (event.type === META || page < 0) pageAreas[++page] = area;
+    area = safeAreaOf(event) ?? area;
+    pageAreas[page] = safeAreaOf(event) ?? pageAreas[page];
+  }
+  page = -1;
+  return events.map((event) => {
+    if (event.type === META || page < 0) page++;
+    const inset = pageAreas[page];
+    if (!inset) return event;
+    const json = JSON.stringify(event);
+    if (!json.includes("safe-area-inset-")) return event;
+    return JSON.parse(json.replace(SAFE_AREA_ENV, (_, side: keyof SafeArea) => `${inset[side]}px`)) as WebEvent;
+  });
+}
+
+function safeAreaOf(event: WebEvent): SafeArea | undefined {
+  if (event.type !== CUSTOM) return undefined;
+  const data = event.data as { tag?: unknown; payload?: Partial<Record<keyof SafeArea, unknown>> } | undefined;
+  if (data?.tag !== SAFE_AREA_TAG || !data.payload) return undefined;
+  const side = (key: keyof SafeArea) => (typeof data.payload![key] === "number" ? (data.payload![key] as number) : 0);
+  return { top: side("top"), right: side("right"), bottom: side("bottom"), left: side("left") };
+}
+
+const ANIMATE_TAG = "otel.animate";
+
+/** One `element.animate()` call the page made, as the recorder reported it. */
+export interface WebAnimation {
+  /** The page's own count of the call. */
+  number: number;
+  /** The rrweb id of the animated element. */
+  id: number;
+  /** When the call was made, or the recorder found it running, in epoch milliseconds. */
+  startMs: number;
+  /** How far it had played at `startMs`, in milliseconds of its own time. */
+  elapsedMs: number;
+  /** When the page cancelled it, if it did. */
+  cancelMs?: number;
+  keyframes: Record<string, string | number | null>[];
+  timing: { delay?: number; endDelay?: number; duration?: number | string; iterations?: number; iterationStart?: number;
+    direction?: string; easing?: string; fill?: string };
+  playbackRate: number;
+}
+
+/**
+ * Returns the Web Animations the page started with `element.animate()`, from `otel.animate` custom events (one call
+ * each, or a frame's calls in `a`), each
+ * page (Meta to Meta) on its own: an animation never outlives the page that made it. The recorder reports again, with
+ * how far each has played, every animation still running or filling after each full snapshot.
+ */
+export function webAnimations(events: readonly WebEvent[]): WebAnimation[] {
+  const found: WebAnimation[] = [];
+  let open = new Map<number, WebAnimation>();
+  for (const event of events) {
+    if (event.type === META) {
+      for (const animation of open.values()) animation.cancelMs ??= event.timestamp;
+      open = new Map();
+      continue;
+    }
+    if (event.type !== CUSTOM) continue;
+    const data = event.data as { tag?: unknown; payload?: Record<string, unknown> } | undefined;
+    if (data?.tag !== ANIMATE_TAG || !data.payload) continue;
+    const entries = Array.isArray(data.payload.a) ? (data.payload.a as Record<string, unknown>[]) : [data.payload];
+    for (const payload of entries) {
+      if (typeof payload?.n !== "number") continue;
+      if (payload.c) {
+        const animation = open.get(payload.n);
+        if (animation) animation.cancelMs ??= event.timestamp;
+        continue;
+      }
+      if (typeof payload.id !== "number" || !Array.isArray(payload.kf)) continue;
+      const timing = { ...(payload.t as WebAnimation["timing"]) };
+      if (timing.iterations === -1) timing.iterations = Infinity;
+      const animation: WebAnimation = {
+        number: payload.n,
+        id: payload.id,
+        startMs: event.timestamp,
+        elapsedMs: typeof payload.s === "number" ? payload.s : 0,
+        keyframes: payload.kf as WebAnimation["keyframes"],
+        timing,
+        playbackRate: typeof payload.r === "number" ? payload.r : 1,
+      };
+      open.set(animation.number, animation);
+      found.push(animation);
+    }
+  }
+  return found;
 }
