@@ -5,197 +5,200 @@
  "apps": {
   "mlem": {
    "replay_coverage": {
-    "median": 0.5041,
-    "min": 0.4774,
-    "max": 0.5042,
-    "n": 3
+    "median": 0.9549,
+    "min": 0.9475,
+    "max": 0.9623,
+    "n": 2
    },
    "pixel_diff_motion": {
-    "median": 0.1343,
-    "min": 0.1343,
-    "max": 0.1384,
-    "n": 3
+    "median": 0.1757,
+    "min": 0.1647,
+    "max": 0.1867,
+    "n": 2
    },
    "pixel_diff_still": {
-    "median": 0.0388,
-    "min": 0.0385,
-    "max": 0.0432,
-    "n": 3
+    "median": 0.0759,
+    "min": 0.067,
+    "max": 0.0848,
+    "n": 2
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.0401,
-    "min": 0.0398,
-    "max": 0.041,
-    "n": 3
+    "median": 0.1313,
+    "min": 0.1027,
+    "max": 0.1599,
+    "n": 2
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0211,
-    "min": 0.0211,
-    "max": 0.0216,
-    "n": 3
+    "median": 0.0399,
+    "min": 0.0361,
+    "max": 0.0438,
+    "n": 2
    },
    "text_recall": {
-    "median": 0.9487,
-    "min": 0.9487,
-    "max": 0.9565,
-    "n": 3
+    "median": 0.9175,
+    "min": 0.9091,
+    "max": 0.9259,
+    "n": 2
    },
    "screen_agreement": {
-    "median": 0.5484,
-    "min": 0.5148,
-    "max": 0.5621,
-    "n": 3
+    "median": 0.8764,
+    "min": 0.8657,
+    "max": 0.8871,
+    "n": 2
    },
    "sdk_holes": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "sdk_gap_ms_max": {
-    "median": 875.0,
-    "min": 841.0,
-    "max": 879.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 1,
-    "min": 1,
-    "max": 1,
-    "n": 3
-   },
-   "drift_p95_ms": {
-    "median": 1021.5,
-    "min": 921,
-    "max": 1620.2,
-    "n": 3
-   },
-   "event_offset_p50_ms": {
-    "median": 70.6,
-    "min": 32.0,
-    "max": 153.0,
-    "n": 3
-   },
-   "event_offset_p95_ms": {
-    "median": 270.2,
-    "min": 86.6,
-    "max": 1011.0,
-    "n": 3
-   },
-   "recovery_max_ms": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
+   },
+   "drift_p95_ms": {
+    "median": 4.6,
+    "min": 4.4,
+    "max": 4.8,
+    "n": 2
+   },
+   "event_offset_p50_ms": {
+    "median": 91.2,
+    "min": 73.4,
+    "max": 109.0,
+    "n": 2
+   },
+   "event_offset_p95_ms": {
+    "median": 345.3,
+    "min": 196.4,
+    "max": 494.2,
+    "n": 2
+   },
+   "recovery_max_ms": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
    },
    "touches_matched": {
-    "median": 9,
-    "min": 9,
-    "max": 9,
-    "n": 3
+    "median": 18.0,
+    "min": 18,
+    "max": 18,
+    "n": 2
    },
    "runs": [
-    "mlm01",
-    "mlm02",
-    "mlm03"
-   ]
+    "mle8b8401",
+    "mle8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "duckduckgo": {
    "replay_coverage": {
-    "median": 0.9215,
-    "min": 0.9032,
-    "max": 0.9276,
-    "n": 3
+    "median": 0.9443,
+    "min": 0.9064,
+    "max": 0.9481,
+    "n": 5
    },
    "pixel_diff_motion": {
-    "median": 0.1586,
-    "min": 0.0847,
-    "max": 0.1592,
-    "n": 3
+    "median": 0.1611,
+    "min": 0.0836,
+    "max": 0.1857,
+    "n": 5
    },
    "pixel_diff_still": {
-    "median": 0.1431,
-    "min": 0.1431,
-    "max": 0.1772,
-    "n": 3
+    "median": 0.1965,
+    "min": 0.1772,
+    "max": 0.1984,
+    "n": 5
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.116,
-    "min": 0.0598,
-    "max": 0.1282,
-    "n": 3
+    "median": 0.1215,
+    "min": 0.0594,
+    "max": 0.2398,
+    "n": 5
    },
    "pixel_diff_nontext_still": {
-    "median": 0.1371,
-    "min": 0.1363,
-    "max": 0.1522,
-    "n": 3
+    "median": 0.1623,
+    "min": 0.1516,
+    "max": 0.164,
+    "n": 5
    },
    "text_recall": {
     "median": 0.6,
     "min": 0.6,
     "max": 0.6,
-    "n": 3
+    "n": 5
    },
    "screen_agreement": {
-    "median": 0.5599,
-    "min": 0.5409,
-    "max": 0.5893,
-    "n": 3
+    "median": 0.5378,
+    "min": 0.515,
+    "max": 0.576,
+    "n": 5
    },
    "sdk_holes": {
     "median": 0,
     "min": 0,
-    "max": 1,
-    "n": 3
+    "max": 0,
+    "n": 5
    },
    "sdk_gap_ms_max": {
-    "median": 882.0,
-    "min": 878.0,
-    "max": 1022.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
     "median": 0,
     "min": 0,
-    "max": 1,
-    "n": 3
+    "max": 0,
+    "n": 5
    },
    "drift_p95_ms": {
-    "median": 4.4,
-    "min": 3.9,
-    "max": 4.8,
-    "n": 3
+    "median": 4.8,
+    "min": 4.3,
+    "max": 4.9,
+    "n": 5
    },
    "event_offset_p50_ms": {
-    "median": 75.5,
-    "min": 49.5,
-    "max": 182.0,
-    "n": 3
+    "median": 122.0,
+    "min": 0.0,
+    "max": 229.8,
+    "n": 5
    },
    "event_offset_p95_ms": {
-    "median": 184.2,
-    "min": 49.5,
-    "max": 197.1,
-    "n": 3
+    "median": 210.2,
+    "min": 0.0,
+    "max": 386.0,
+    "n": 5
    },
    "recovery_max_ms": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "touches_matched": {
-    "median": 17,
-    "min": 16,
-    "max": 17,
-    "n": 3
+    "median": 18,
+    "min": 17,
+    "max": 18,
+    "n": 5
    },
    "runs": [
-    "ddg01",
-    "ddg02",
-    "ddg03"
-   ]
+    "duc176501",
+    "duc176502",
+    "duc176503",
+    "duc8b8401",
+    "duc8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "openfoodfacts": {
    "replay_coverage": {
@@ -296,100 +299,103 @@
   },
   "joplin": {
    "replay_coverage": {
-    "median": 0.9664,
-    "min": 0.9606,
-    "max": 0.9777,
-    "n": 3
+    "median": 0.9705,
+    "min": 0.9681,
+    "max": 0.9732,
+    "n": 5
    },
    "pixel_diff_motion": {
-    "median": 0.0935,
-    "min": 0.093,
-    "max": 0.0948,
-    "n": 3
+    "median": 0.096,
+    "min": 0.0942,
+    "max": 0.0982,
+    "n": 5
    },
    "pixel_diff_still": {
-    "median": 0.0236,
-    "min": 0.0233,
-    "max": 0.0262,
-    "n": 3
+    "median": 0.0315,
+    "min": 0.0309,
+    "max": 0.0338,
+    "n": 5
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.016,
-    "min": 0.0145,
-    "max": 0.0175,
-    "n": 3
+    "median": 0.019,
+    "min": 0.0181,
+    "max": 0.0277,
+    "n": 5
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0069,
-    "min": 0.0069,
-    "max": 0.0069,
-    "n": 3
+    "median": 0.0094,
+    "min": 0.0089,
+    "max": 0.0094,
+    "n": 5
    },
    "text_recall": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
-    "n": 3
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 5
    },
    "screen_agreement": {
-    "median": 0.1025,
-    "min": 0.095,
-    "max": 0.1045,
-    "n": 3
+    "median": 0.6267,
+    "min": 0.6202,
+    "max": 0.6429,
+    "n": 5
    },
    "sdk_holes": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "sdk_gap_ms_max": {
-    "median": 880.0,
-    "min": 880.0,
-    "max": 881.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 2,
+    "median": 0,
     "min": 0,
-    "max": 2,
-    "n": 3
+    "max": 0,
+    "n": 5
    },
    "drift_p95_ms": {
-    "median": 4,
-    "min": 3.9,
-    "max": 4.4,
-    "n": 3
+    "median": 4.7,
+    "min": 4.6,
+    "max": 4.9,
+    "n": 5
    },
    "event_offset_p50_ms": {
-    "median": 94.0,
-    "min": 71.0,
-    "max": 145.0,
-    "n": 3
+    "median": 134.0,
+    "min": 78.9,
+    "max": 174.0,
+    "n": 5
    },
    "event_offset_p95_ms": {
-    "median": 222.0,
-    "min": 139.6,
-    "max": 295.9,
-    "n": 3
+    "median": 314.4,
+    "min": 211.5,
+    "max": 316.2,
+    "n": 5
    },
    "recovery_max_ms": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "touches_matched": {
     "median": 23,
     "min": 23,
     "max": 24,
-    "n": 3
+    "n": 5
    },
    "runs": [
-    "jop01",
-    "jop02",
-    "jop03"
-   ]
+    "jop176501",
+    "jop176502",
+    "jop176503",
+    "jop8b8401",
+    "jop8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "kotlinconf": {
    "replay_coverage": {
@@ -490,100 +496,100 @@
   },
   "streamyfin": {
    "replay_coverage": {
-    "median": 0.9694,
-    "min": 0.964,
-    "max": 0.9737,
-    "n": 3
+    "median": 0.9696,
+    "min": 0.9678,
+    "max": 0.9713,
+    "n": 2
    },
    "pixel_diff_motion": {
-    "median": 0.2028,
-    "min": 0.172,
-    "max": 0.2539,
-    "n": 3
+    "median": 0.2811,
+    "min": 0.2744,
+    "max": 0.2877,
+    "n": 2
    },
    "pixel_diff_still": {
-    "median": 0.1693,
-    "min": 0.0819,
-    "max": 0.2152,
-    "n": 3
+    "median": 0.0945,
+    "min": 0.0945,
+    "max": 0.0945,
+    "n": 2
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.1877,
-    "min": 0.1417,
-    "max": 0.2378,
-    "n": 3
+    "median": 0.2583,
+    "min": 0.2539,
+    "max": 0.2628,
+    "n": 2
    },
    "pixel_diff_nontext_still": {
-    "median": 0.1295,
-    "min": 0.0801,
-    "max": 0.2127,
-    "n": 3
+    "median": 0.0854,
+    "min": 0.0854,
+    "max": 0.0854,
+    "n": 2
    },
    "text_recall": {
-    "median": 0.2727,
-    "min": 0.2,
-    "max": 0.2727,
-    "n": 3
+    "median": 0.9697,
+    "min": 0.9697,
+    "max": 0.9697,
+    "n": 2
    },
    "screen_agreement": {
-    "median": 0.085,
-    "min": 0.0662,
-    "max": 0.089,
-    "n": 3
+    "median": 0.7477,
+    "min": 0.738,
+    "max": 0.7575,
+    "n": 2
    },
    "sdk_holes": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "sdk_gap_ms_max": {
-    "median": 875.0,
-    "min": 867.0,
-    "max": 879.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 0,
-    "min": 0,
-    "max": 1,
-    "n": 3
-   },
-   "drift_p95_ms": {
-    "median": 4.4,
-    "min": 3.9,
-    "max": 4.7,
-    "n": 3
-   },
-   "event_offset_p50_ms": {
-    "median": 94.0,
-    "min": 60.0,
-    "max": 125.0,
-    "n": 3
-   },
-   "event_offset_p95_ms": {
-    "median": 210.4,
-    "min": 176.9,
-    "max": 366.0,
-    "n": 3
-   },
-   "recovery_max_ms": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
+   },
+   "drift_p95_ms": {
+    "median": 4.8,
+    "min": 4.8,
+    "max": 4.8,
+    "n": 2
+   },
+   "event_offset_p50_ms": {
+    "median": 86.55,
+    "min": 78.4,
+    "max": 94.7,
+    "n": 2
+   },
+   "event_offset_p95_ms": {
+    "median": 468.45,
+    "min": 207.1,
+    "max": 729.8,
+    "n": 2
+   },
+   "recovery_max_ms": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
    },
    "touches_matched": {
-    "median": 23,
+    "median": 23.0,
     "min": 23,
     "max": 23,
-    "n": 3
+    "n": 2
    },
    "runs": [
-    "sct01",
-    "sct02",
-    "sct03"
-   ]
+    "str8b8401",
+    "str8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "cashew": {
    "replay_coverage": {
@@ -684,197 +690,203 @@
   },
   "amperfy": {
    "replay_coverage": {
-    "median": 0.9954,
-    "min": 0.9927,
-    "max": 0.9971,
-    "n": 3
+    "median": 0.991,
+    "min": 0.9895,
+    "max": 0.9955,
+    "n": 5
    },
    "pixel_diff_motion": {
-    "median": 0.1261,
-    "min": 0.1253,
-    "max": 0.1286,
-    "n": 3
+    "median": 0.1397,
+    "min": 0.1233,
+    "max": 0.149,
+    "n": 5
    },
    "pixel_diff_still": {
-    "median": 0.069,
-    "min": 0.0685,
-    "max": 0.0695,
-    "n": 3
+    "median": 0.0666,
+    "min": 0.0654,
+    "max": 0.0671,
+    "n": 5
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.0995,
-    "min": 0.098,
-    "max": 0.1011,
-    "n": 3
+    "median": 0.115,
+    "min": 0.1007,
+    "max": 0.1228,
+    "n": 5
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0298,
-    "min": 0.0293,
-    "max": 0.0308,
-    "n": 3
+    "median": 0.0308,
+    "min": 0.0298,
+    "max": 0.0312,
+    "n": 5
    },
    "text_recall": {
     "median": 0.9259,
     "min": 0.9259,
     "max": 0.9259,
-    "n": 3
+    "n": 5
    },
    "screen_agreement": {
-    "median": 0.9645,
-    "min": 0.9602,
-    "max": 0.9726,
-    "n": 3
+    "median": 0.9484,
+    "min": 0.9307,
+    "max": 0.9742,
+    "n": 5
    },
    "sdk_holes": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "sdk_gap_ms_max": {
-    "median": 878.0,
-    "min": 874.0,
-    "max": 879.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 2,
+    "median": 0,
     "min": 0,
-    "max": 2,
-    "n": 3
+    "max": 0,
+    "n": 5
    },
    "drift_p95_ms": {
-    "median": 4.2,
-    "min": 4.2,
-    "max": 4.3,
-    "n": 3
+    "median": 4.7,
+    "min": 3.9,
+    "max": 4.8,
+    "n": 5
    },
    "event_offset_p50_ms": {
-    "median": 104.0,
-    "min": 71.0,
-    "max": 326.0,
-    "n": 3
+    "median": 96.6,
+    "min": 42.0,
+    "max": 114,
+    "n": 5
    },
    "event_offset_p95_ms": {
-    "median": 104.0,
-    "min": 71.9,
-    "max": 367.4,
-    "n": 3
+    "median": 114,
+    "min": 42.0,
+    "max": 210.2,
+    "n": 5
    },
    "recovery_max_ms": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "touches_matched": {
     "median": 28,
-    "min": 26,
+    "min": 27,
     "max": 29,
-    "n": 3
+    "n": 5
    },
    "runs": [
-    "ampb01",
-    "ampc01",
-    "ampc02"
-   ]
+    "amp176501",
+    "amp176502",
+    "amp176503",
+    "amp8b8401",
+    "amp8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "medito": {
    "replay_coverage": {
-    "median": 0.9567,
-    "min": 0.9306,
-    "max": 0.9594,
-    "n": 3
+    "median": 0.9503,
+    "min": 0.9417,
+    "max": 0.9637,
+    "n": 5
    },
    "pixel_diff_motion": {
-    "median": 0.8995,
-    "min": 0.8989,
-    "max": 0.8995,
-    "n": 3
+    "median": 0.9089,
+    "min": 0.9077,
+    "max": 0.9112,
+    "n": 5
    },
    "pixel_diff_still": {
-    "median": 0.9042,
-    "min": 0.9033,
-    "max": 0.9056,
-    "n": 3
+    "median": 0.9075,
+    "min": 0.9066,
+    "max": 0.9158,
+    "n": 5
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.9189,
-    "min": 0.9187,
-    "max": 0.9251,
-    "n": 3
+    "median": 0.9282,
+    "min": 0.9268,
+    "max": 0.9293,
+    "n": 5
    },
    "pixel_diff_nontext_still": {
-    "median": 0.9146,
-    "min": 0.9142,
-    "max": 0.9153,
-    "n": 3
+    "median": 0.9241,
+    "min": 0.9177,
+    "max": 0.9294,
+    "n": 5
    },
    "text_recall": {
     "median": 0.0,
     "min": 0.0,
     "max": 0.0,
-    "n": 3
+    "n": 5
    },
    "screen_agreement": {
     "median": 0.0,
     "min": 0.0,
     "max": 0.0,
-    "n": 3
+    "n": 5
    },
    "sdk_holes": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "sdk_gap_ms_max": {
-    "median": 919.6,
-    "min": 919.4,
-    "max": 920.1,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 2,
-    "min": 2,
-    "max": 2,
-    "n": 3
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 5
    },
    "drift_p95_ms": {
-    "median": 4.5,
-    "min": 3.7,
+    "median": 4.6,
+    "min": 4,
     "max": 4.8,
-    "n": 3
+    "n": 5
    },
    "event_offset_p50_ms": {
-    "median": 295.0,
-    "min": 53.3,
-    "max": 467.0,
-    "n": 3
+    "median": 471.2,
+    "min": 440,
+    "max": 560.4,
+    "n": 5
    },
    "event_offset_p95_ms": {
-    "median": 475.1,
-    "min": 70.9,
-    "max": 490.3,
-    "n": 3
+    "median": 512.2,
+    "min": 440,
+    "max": 673.6,
+    "n": 5
    },
    "recovery_max_ms": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "touches_matched": {
-    "median": 20,
+    "median": 19,
     "min": 19,
     "max": 20,
-    "n": 3
+    "n": 5
    },
    "runs": [
-    "med01",
-    "med02",
-    "med03"
-   ]
+    "med176501",
+    "med176502",
+    "med176503",
+    "med8b8401",
+    "med8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "kiwix": {
    "replay_coverage": {
@@ -1169,197 +1181,197 @@
   },
   "dotnetconf": {
    "replay_coverage": {
-    "median": 0.9305,
-    "min": 0.9046,
-    "max": 0.9462,
-    "n": 3
+    "median": 0.9334,
+    "min": 0.9259,
+    "max": 0.9409,
+    "n": 2
    },
    "pixel_diff_motion": {
-    "median": 0.0689,
-    "min": 0.0673,
-    "max": 0.0699,
-    "n": 3
+    "median": 0.0676,
+    "min": 0.067,
+    "max": 0.0682,
+    "n": 2
    },
    "pixel_diff_still": {
-    "median": 0.0609,
-    "min": 0.06,
-    "max": 0.0609,
-    "n": 3
+    "median": 0.0604,
+    "min": 0.0602,
+    "max": 0.0607,
+    "n": 2
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.0194,
-    "min": 0.0173,
-    "max": 0.0195,
-    "n": 3
+    "median": 0.0183,
+    "min": 0.0179,
+    "max": 0.0188,
+    "n": 2
    },
    "pixel_diff_nontext_still": {
-    "median": 0.008,
-    "min": 0.008,
-    "max": 0.0097,
-    "n": 3
+    "median": 0.0085,
+    "min": 0.0084,
+    "max": 0.0086,
+    "n": 2
    },
    "text_recall": {
     "median": 1.0,
     "min": 1.0,
     "max": 1.0,
-    "n": 3
+    "n": 2
    },
    "screen_agreement": {
-    "median": 0.9793,
-    "min": 0.976,
-    "max": 0.9811,
-    "n": 3
+    "median": 0.9907,
+    "min": 0.9867,
+    "max": 0.9948,
+    "n": 2
    },
    "sdk_holes": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "sdk_gap_ms_max": {
-    "median": 880.0,
-    "min": 877.0,
-    "max": 881.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 1,
+    "median": 0.0,
     "min": 0,
-    "max": 4,
-    "n": 3
+    "max": 0,
+    "n": 2
    },
    "drift_p95_ms": {
-    "median": 4.6,
-    "min": 4.5,
-    "max": 4.7,
-    "n": 3
+    "median": 4.85,
+    "min": 4.8,
+    "max": 4.9,
+    "n": 2
    },
    "event_offset_p50_ms": {
-    "median": 74.1,
-    "min": 58.0,
-    "max": 184.6,
-    "n": 3
+    "median": 192.2,
+    "min": 141.9,
+    "max": 242.5,
+    "n": 2
    },
    "event_offset_p95_ms": {
-    "median": 251.2,
-    "min": 199.2,
-    "max": 502.2,
-    "n": 3
+    "median": 889.45,
+    "min": 687.6,
+    "max": 1091.3,
+    "n": 2
    },
    "recovery_max_ms": {
-    "median": 1455,
-    "min": 858,
-    "max": 2013,
-    "n": 3
+    "median": 822.0,
+    "min": 487,
+    "max": 1157,
+    "n": 2
    },
    "touches_matched": {
-    "median": 22,
-    "min": 21,
+    "median": 23.0,
+    "min": 23,
     "max": 23,
-    "n": 3
+    "n": 2
    },
    "runs": [
-    "dnc01",
-    "dnc02",
-    "dnc03"
-   ]
+    "dot8b8401",
+    "dot8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "pixy": {
    "replay_coverage": {
-    "median": 0.9763,
-    "min": 0.975,
-    "max": 0.9798,
-    "n": 3
+    "median": 0.9806,
+    "min": 0.9783,
+    "max": 0.9829,
+    "n": 2
    },
    "pixel_diff_motion": {
-    "median": 0.046,
-    "min": 0.0453,
-    "max": 0.0506,
-    "n": 3
+    "median": 0.0566,
+    "min": 0.0564,
+    "max": 0.0568,
+    "n": 2
    },
    "pixel_diff_still": {
-    "median": 0.0262,
-    "min": 0.0238,
-    "max": 0.0265,
-    "n": 3
+    "median": 0.0296,
+    "min": 0.0294,
+    "max": 0.0298,
+    "n": 2
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.0271,
-    "min": 0.0255,
-    "max": 0.0329,
-    "n": 3
+    "median": 0.0349,
+    "min": 0.0341,
+    "max": 0.0357,
+    "n": 2
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0139,
-    "min": 0.0133,
-    "max": 0.0145,
-    "n": 3
+    "median": 0.0151,
+    "min": 0.0138,
+    "max": 0.0164,
+    "n": 2
    },
    "text_recall": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
-    "n": 3
+    "median": 0.875,
+    "min": 0.875,
+    "max": 0.875,
+    "n": 2
    },
    "screen_agreement": {
-    "median": 0.0713,
-    "min": 0.0692,
-    "max": 0.0804,
-    "n": 3
+    "median": 0.8027,
+    "min": 0.7953,
+    "max": 0.81,
+    "n": 2
    },
    "sdk_holes": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "sdk_gap_ms_max": {
-    "median": 920.1,
-    "min": 919.1,
-    "max": 920.2,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 2,
-    "min": 2,
-    "max": 3,
-    "n": 3
-   },
-   "drift_p95_ms": {
-    "median": 4.9,
-    "min": 4.7,
-    "max": 5,
-    "n": 3
-   },
-   "event_offset_p50_ms": {
-    "median": 232.0,
-    "min": 202.8,
-    "max": 397.0,
-    "n": 3
-   },
-   "event_offset_p95_ms": {
-    "median": 786.4,
-    "min": 571.6,
-    "max": 1230.0,
-    "n": 3
-   },
-   "recovery_max_ms": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
+   },
+   "drift_p95_ms": {
+    "median": 4.6,
+    "min": 4.4,
+    "max": 4.8,
+    "n": 2
+   },
+   "event_offset_p50_ms": {
+    "median": 404.55,
+    "min": 378.0,
+    "max": 431.1,
+    "n": 2
+   },
+   "event_offset_p95_ms": {
+    "median": 1027.85,
+    "min": 911.3,
+    "max": 1144.4,
+    "n": 2
+   },
+   "recovery_max_ms": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
    },
    "touches_matched": {
-    "median": 43,
-    "min": 42,
-    "max": 43,
-    "n": 3
+    "median": 42.5,
+    "min": 41,
+    "max": 44,
+    "n": 2
    },
    "runs": [
-    "pxyb01",
-    "pxyb02",
-    "pxyb03"
-   ]
+    "pix8b8401",
+    "pix8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "nmfearth": {
    "replay_coverage": {
@@ -1460,197 +1472,200 @@
   },
   "standardnotes": {
    "replay_coverage": {
-    "median": 0.9746,
-    "min": 0.97,
+    "median": 0.9727,
+    "min": 0.9702,
     "max": 0.9752,
-    "n": 3
+    "n": 2
    },
    "pixel_diff_motion": {
-    "median": 0.1013,
-    "min": 0.1005,
-    "max": 0.1019,
-    "n": 3
+    "median": 0.1258,
+    "min": 0.1027,
+    "max": 0.149,
+    "n": 2
    },
    "pixel_diff_still": {
-    "median": 0.1684,
+    "median": 0.1682,
     "min": 0.1679,
-    "max": 0.1693,
-    "n": 3
+    "max": 0.1685,
+    "n": 2
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.0544,
-    "min": 0.0525,
-    "max": 0.0649,
-    "n": 3
+    "median": 0.1188,
+    "min": 0.098,
+    "max": 0.1397,
+    "n": 2
    },
    "pixel_diff_nontext_still": {
-    "median": 0.1643,
+    "median": 0.1654,
     "min": 0.1643,
-    "max": 0.1644,
-    "n": 3
+    "max": 0.1666,
+    "n": 2
    },
    "text_recall": {
     "median": 0.0,
     "min": 0.0,
     "max": 0.0,
-    "n": 3
+    "n": 2
    },
    "screen_agreement": {
     "median": 0.0,
     "min": 0.0,
     "max": 0.0,
-    "n": 3
+    "n": 2
    },
    "sdk_holes": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "sdk_gap_ms_max": {
-    "median": 881.0,
-    "min": 880.0,
-    "max": 881.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 1,
-    "min": 0,
-    "max": 1,
-    "n": 3
-   },
-   "drift_p95_ms": {
-    "median": 4.6,
-    "min": 4.1,
-    "max": 4.6,
-    "n": 3
-   },
-   "event_offset_p50_ms": {
-    "median": 0,
-    "min": 0.0,
-    "max": 0.0,
-    "n": 3
-   },
-   "event_offset_p95_ms": {
-    "median": 0,
-    "min": 0.0,
-    "max": 0.0,
-    "n": 3
-   },
-   "recovery_max_ms": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
+   },
+   "drift_p95_ms": {
+    "median": 4.55,
+    "min": 4.3,
+    "max": 4.8,
+    "n": 2
+   },
+   "event_offset_p50_ms": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
+   },
+   "event_offset_p95_ms": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
+   },
+   "recovery_max_ms": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
    },
    "touches_matched": {
-    "median": 25,
+    "median": 25.5,
     "min": 25,
-    "max": 25,
-    "n": 3
+    "max": 26,
+    "n": 2
    },
    "runs": [
-    "stn01",
-    "stn02",
-    "stn03"
-   ]
+    "sta8b8401",
+    "sta8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "bitkit": {
    "replay_coverage": {
-    "median": 0.9808,
-    "min": 0.9757,
-    "max": 0.9862,
-    "n": 3
+    "median": 0.9812,
+    "min": 0.9783,
+    "max": 0.9845,
+    "n": 5
    },
    "pixel_diff_motion": {
-    "median": 0.086,
-    "min": 0.084,
-    "max": 0.0886,
-    "n": 3
+    "median": 0.0851,
+    "min": 0.0829,
+    "max": 0.0872,
+    "n": 5
    },
    "pixel_diff_still": {
     "median": 0.1041,
     "min": 0.1041,
-    "max": 0.1041,
-    "n": 3
+    "max": 0.1054,
+    "n": 5
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.0612,
-    "min": 0.0604,
-    "max": 0.0613,
-    "n": 3
+    "median": 0.0611,
+    "min": 0.0586,
+    "max": 0.0612,
+    "n": 5
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0806,
-    "min": 0.0806,
-    "max": 0.0807,
-    "n": 3
+    "median": 0.081,
+    "min": 0.0805,
+    "max": 0.0843,
+    "n": 5
    },
    "text_recall": {
     "median": 0.9474,
     "min": 0.9474,
     "max": 0.9474,
-    "n": 3
+    "n": 5
    },
    "screen_agreement": {
-    "median": 0.6144,
-    "min": 0.6141,
-    "max": 0.6306,
-    "n": 3
+    "median": 0.6146,
+    "min": 0.6003,
+    "max": 0.6418,
+    "n": 5
    },
    "sdk_holes": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "sdk_gap_ms_max": {
-    "median": 881.0,
-    "min": 880.0,
-    "max": 883.4,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
     "median": 0,
     "min": 0,
-    "max": 1,
-    "n": 3
+    "max": 0,
+    "n": 5
    },
    "drift_p95_ms": {
-    "median": 4.9,
-    "min": 4.4,
-    "max": 5,
-    "n": 3
+    "median": 4.8,
+    "min": 4.6,
+    "max": 4.8,
+    "n": 5
    },
    "event_offset_p50_ms": {
-    "median": 69.7,
-    "min": 38.0,
-    "max": 148.0,
-    "n": 3
+    "median": 115.7,
+    "min": 39.6,
+    "max": 263.0,
+    "n": 5
    },
    "event_offset_p95_ms": {
-    "median": 263.2,
-    "min": 240.6,
-    "max": 409.1,
-    "n": 3
+    "median": 378.9,
+    "min": 280.5,
+    "max": 548.0,
+    "n": 5
    },
    "recovery_max_ms": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "touches_matched": {
     "median": 36,
     "min": 36,
-    "max": 36,
-    "n": 3
+    "max": 37,
+    "n": 5
    },
    "runs": [
-    "btk01",
-    "btk02",
-    "btk03"
-   ]
+    "bit176501",
+    "bit176502",
+    "bit176503",
+    "bit8b8401",
+    "bit8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "profitocracy": {
    "replay_coverage": {
@@ -1848,100 +1863,100 @@
   },
   "notesnook": {
    "replay_coverage": {
-    "median": 0.9844,
-    "min": 0.977,
-    "max": 0.9872,
-    "n": 3
+    "median": 0.9734,
+    "min": 0.9719,
+    "max": 0.9749,
+    "n": 2
    },
    "pixel_diff_motion": {
-    "median": 0.0454,
-    "min": 0.0446,
-    "max": 0.0457,
-    "n": 3
+    "median": 0.0646,
+    "min": 0.064,
+    "max": 0.0653,
+    "n": 2
    },
    "pixel_diff_still": {
-    "median": 0.0172,
-    "min": 0.017,
-    "max": 0.0173,
-    "n": 3
+    "median": 0.0197,
+    "min": 0.0192,
+    "max": 0.0203,
+    "n": 2
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.0109,
-    "min": 0.0105,
-    "max": 0.0114,
-    "n": 3
+    "median": 0.0175,
+    "min": 0.017,
+    "max": 0.0179,
+    "n": 2
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0037,
-    "min": 0.0037,
-    "max": 0.0037,
-    "n": 3
+    "median": 0.0047,
+    "min": 0.0047,
+    "max": 0.0047,
+    "n": 2
    },
    "text_recall": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
-    "n": 3
+    "median": 0.7386,
+    "min": 0.7273,
+    "max": 0.75,
+    "n": 2
    },
    "screen_agreement": {
-    "median": 0.0602,
-    "min": 0.0544,
-    "max": 0.0652,
-    "n": 3
+    "median": 0.6643,
+    "min": 0.6548,
+    "max": 0.6737,
+    "n": 2
    },
    "sdk_holes": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "sdk_gap_ms_max": {
-    "median": 881.0,
-    "min": 881.0,
-    "max": 882.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "drift_p95_ms": {
-    "median": 4,
-    "min": 3.8,
-    "max": 4.9,
-    "n": 3
+    "median": 4.85,
+    "min": 4.7,
+    "max": 5,
+    "n": 2
    },
    "event_offset_p50_ms": {
-    "median": 57.5,
-    "min": 8.5,
-    "max": 69.0,
-    "n": 3
+    "median": 59.15,
+    "min": 49.5,
+    "max": 68.8,
+    "n": 2
    },
    "event_offset_p95_ms": {
-    "median": 71.5,
-    "min": 16.1,
-    "max": 112.4,
-    "n": 3
+    "median": 236.65,
+    "min": 50.0,
+    "max": 423.3,
+    "n": 2
    },
    "recovery_max_ms": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "touches_matched": {
-    "median": 29,
-    "min": 29,
+    "median": 28.5,
+    "min": 28,
     "max": 29,
-    "n": 3
+    "n": 2
    },
    "runs": [
-    "nnk01",
-    "nnk02",
-    "nnk03"
-   ]
+    "not8b8401",
+    "not8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "firefox": {
    "replay_coverage": {
@@ -2042,45 +2057,45 @@
   },
   "swiftfin": {
    "replay_coverage": {
-    "median": 0.9718,
-    "min": 0.9669,
-    "max": 0.9745,
+    "median": 0.9722,
+    "min": 0.9673,
+    "max": 0.9754,
     "n": 3
    },
    "pixel_diff_motion": {
-    "median": 0.3136,
-    "min": 0.3126,
-    "max": 0.3325,
+    "median": 0.2838,
+    "min": 0.2601,
+    "max": 0.2853,
     "n": 3
    },
    "pixel_diff_still": {
-    "median": 0.2487,
-    "min": 0.2214,
-    "max": 0.2969,
+    "median": 0.2088,
+    "min": 0.2088,
+    "max": 0.2089,
     "n": 3
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.288,
-    "min": 0.2878,
-    "max": 0.3211,
+    "median": 0.2468,
+    "min": 0.2403,
+    "max": 0.2574,
     "n": 3
    },
    "pixel_diff_nontext_still": {
-    "median": 0.2202,
-    "min": 0.1975,
-    "max": 0.2636,
+    "median": 0.1864,
+    "min": 0.1856,
+    "max": 0.1869,
     "n": 3
    },
    "text_recall": {
-    "median": 0.9535,
+    "median": 0.9231,
     "min": 0.9231,
-    "max": 0.9535,
+    "max": 0.9231,
     "n": 3
    },
    "screen_agreement": {
-    "median": 0.8586,
-    "min": 0.8163,
-    "max": 0.8875,
+    "median": 0.8274,
+    "min": 0.8261,
+    "max": 0.8393,
     "n": 3
    },
    "sdk_holes": {
@@ -2090,10 +2105,10 @@
     "n": 3
    },
    "sdk_gap_ms_max": {
-    "median": 879.0,
-    "min": 879.0,
-    "max": 881.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
     "median": 0,
@@ -2103,20 +2118,20 @@
    },
    "drift_p95_ms": {
     "median": 4.5,
-    "min": 4.5,
-    "max": 4.6,
+    "min": 4.2,
+    "max": 4.9,
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 180.6,
-    "min": 108.0,
-    "max": 198.0,
+    "median": 226.0,
+    "min": 212.0,
+    "max": 328.0,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 995.6,
-    "min": 872.6,
-    "max": 1353.7,
+    "median": 1068.3,
+    "min": 608.8,
+    "max": 1420.1,
     "n": 3
    },
    "recovery_max_ms": {
@@ -2126,16 +2141,17 @@
     "n": 3
    },
    "touches_matched": {
-    "median": 20,
-    "min": 19,
+    "median": 21,
+    "min": 20,
     "max": 21,
     "n": 3
    },
    "runs": [
-    "swl02",
-    "swl03",
-    "swm02"
-   ]
+    "swi0bad01",
+    "swi0bad02",
+    "swi0bad03"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "organicmaps": {
    "replay_coverage": {
@@ -2236,264 +2252,270 @@
   },
   "pocketcasts": {
    "replay_coverage": {
-    "median": 0.967,
-    "min": 0.9654,
-    "max": 0.9693,
-    "n": 3
+    "median": 0.9666,
+    "min": 0.9636,
+    "max": 0.9694,
+    "n": 5
    },
    "pixel_diff_motion": {
-    "median": 0.1368,
-    "min": 0.1263,
-    "max": 0.1448,
-    "n": 3
+    "median": 0.1346,
+    "min": 0.1258,
+    "max": 0.1413,
+    "n": 5
    },
    "pixel_diff_still": {
-    "median": 0.0552,
-    "min": 0.0552,
-    "max": 0.0553,
-    "n": 3
+    "median": 0.0511,
+    "min": 0.051,
+    "max": 0.0546,
+    "n": 5
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.1022,
-    "min": 0.093,
-    "max": 0.1064,
-    "n": 3
+    "median": 0.0941,
+    "min": 0.088,
+    "max": 0.1063,
+    "n": 5
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0256,
-    "min": 0.0254,
-    "max": 0.0257,
-    "n": 3
+    "median": 0.0249,
+    "min": 0.0248,
+    "max": 0.0259,
+    "n": 5
    },
    "text_recall": {
     "median": 0.8571,
-    "min": 0.8571,
-    "max": 0.8611,
-    "n": 3
+    "min": 0.8557,
+    "max": 0.875,
+    "n": 5
    },
    "screen_agreement": {
-    "median": 0.9635,
-    "min": 0.955,
-    "max": 0.9751,
-    "n": 3
+    "median": 0.9747,
+    "min": 0.9653,
+    "max": 0.9768,
+    "n": 5
    },
    "sdk_holes": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "sdk_gap_ms_max": {
-    "median": 880.0,
-    "min": 879.0,
-    "max": 881.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "drift_p95_ms": {
-    "median": 4.6,
-    "min": 4.2,
-    "max": 4.9,
-    "n": 3
+    "median": 4.4,
+    "min": 3.9,
+    "max": 4.8,
+    "n": 5
    },
    "event_offset_p50_ms": {
-    "median": 165.4,
-    "min": 73.0,
-    "max": 167.5,
-    "n": 3
+    "median": 137.3,
+    "min": 108.0,
+    "max": 170.0,
+    "n": 5
    },
    "event_offset_p95_ms": {
-    "median": 409.3,
-    "min": 188.6,
-    "max": 605.5,
-    "n": 3
+    "median": 690.0,
+    "min": 358.3,
+    "max": 1293.0,
+    "n": 5
    },
    "recovery_max_ms": {
     "median": 0,
     "min": 0,
-    "max": 0,
-    "n": 3
+    "max": 1749,
+    "n": 5
    },
    "touches_matched": {
-    "median": 23,
-    "min": 22,
+    "median": 22,
+    "min": 21,
     "max": 23,
-    "n": 3
+    "n": 5
    },
    "runs": [
-    "poc01",
-    "poc02",
-    "poc03"
-   ]
+    "poc176501",
+    "poc176502",
+    "poc176503",
+    "poc8b8401",
+    "poc8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "bluewallet": {
    "replay_coverage": {
-    "median": 0.9781,
-    "min": 0.9778,
-    "max": 0.9862,
-    "n": 3
+    "median": 0.9703,
+    "min": 0.9617,
+    "max": 0.9762,
+    "n": 5
    },
    "pixel_diff_motion": {
-    "median": 0.0314,
-    "min": 0.0313,
-    "max": 0.0317,
-    "n": 3
+    "median": 0.0461,
+    "min": 0.0456,
+    "max": 0.0464,
+    "n": 5
    },
    "pixel_diff_still": {
-    "median": 0.0179,
-    "min": 0.0179,
-    "max": 0.0181,
-    "n": 3
+    "median": 0.0192,
+    "min": 0.0184,
+    "max": 0.0244,
+    "n": 5
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.005,
-    "min": 0.0049,
-    "max": 0.0054,
-    "n": 3
+    "median": 0.0118,
+    "min": 0.0112,
+    "max": 0.0123,
+    "n": 5
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0046,
-    "min": 0.0046,
-    "max": 0.0046,
-    "n": 3
+    "median": 0.0066,
+    "min": 0.0066,
+    "max": 0.0066,
+    "n": 5
    },
    "text_recall": {
-    "median": 0.0909,
-    "min": 0.0909,
-    "max": 0.0909,
-    "n": 3
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "n": 5
    },
    "screen_agreement": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
-    "n": 3
+    "median": 0.925,
+    "min": 0.9196,
+    "max": 0.9288,
+    "n": 5
    },
    "sdk_holes": {
     "median": 0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 5
    },
    "sdk_gap_ms_max": {
-    "median": 879.0,
-    "min": 879.0,
-    "max": 883.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 1,
-    "min": 1,
-    "max": 1,
-    "n": 3
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 5
    },
    "drift_p95_ms": {
-    "median": 4.5,
-    "min": 4.1,
-    "max": 4.8,
-    "n": 3
+    "median": 4.3,
+    "min": 3.9,
+    "max": 5,
+    "n": 5
    },
    "event_offset_p50_ms": {
-    "median": 66.8,
-    "min": 58.0,
-    "max": 184.0,
-    "n": 3
+    "median": 137.0,
+    "min": 96.2,
+    "max": 144.0,
+    "n": 5
    },
    "event_offset_p95_ms": {
-    "median": 172.8,
-    "min": 148.7,
-    "max": 330.5,
-    "n": 3
+    "median": 234.5,
+    "min": 139.8,
+    "max": 1086.5,
+    "n": 5
    },
    "recovery_max_ms": {
     "median": 0,
     "min": 0,
-    "max": 0,
-    "n": 3
+    "max": 2849,
+    "n": 5
    },
    "touches_matched": {
-    "median": 18,
+    "median": 17,
     "min": 17,
     "max": 18,
-    "n": 3
+    "n": 5
    },
    "runs": [
-    "blv01",
-    "blv02",
-    "blv03"
-   ]
+    "blu176501",
+    "blu176502",
+    "blu176503",
+    "blu8b8401",
+    "blu8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "voyager": {
    "replay_coverage": {
-    "median": 0.9426,
-    "min": 0.9293,
-    "max": 0.9607,
-    "n": 3
+    "median": 0.9515,
+    "min": 0.9398,
+    "max": 0.9632,
+    "n": 2
    },
    "pixel_diff_motion": {
-    "median": 0.089,
-    "min": 0.0862,
-    "max": 0.0913,
-    "n": 3
+    "median": 0.1278,
+    "min": 0.0899,
+    "max": 0.1656,
+    "n": 2
    },
    "pixel_diff_still": {
-    "median": 0.0721,
-    "min": 0.0426,
+    "median": 0.1686,
+    "min": 0.1686,
     "max": 0.1686,
-    "n": 3
+    "n": 2
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.0306,
-    "min": 0.025,
-    "max": 0.0663,
-    "n": 3
+    "median": 0.0937,
+    "min": 0.0306,
+    "max": 0.1568,
+    "n": 2
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0212,
-    "min": 0.0168,
-    "max": 0.152,
-    "n": 3
+    "median": 0.1522,
+    "min": 0.1521,
+    "max": 0.1523,
+    "n": 2
    },
    "text_recall": {
     "median": 0.0,
     "min": 0.0,
     "max": 0.0,
-    "n": 3
+    "n": 2
    },
    "screen_agreement": {
     "median": 0.0,
     "min": 0.0,
     "max": 0.0,
-    "n": 3
+    "n": 2
    },
    "sdk_holes": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "sdk_gap_ms_max": {
-    "median": 883.0,
-    "min": 880.0,
-    "max": 883.0,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "main_thread_gaps_over_1s": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
-    "max": 1,
-    "n": 3
+    "max": 0,
+    "n": 2
    },
    "drift_p95_ms": {
-    "median": 4.7,
-    "min": 4.7,
-    "max": 4.8,
-    "n": 3
+    "median": 4.75,
+    "min": 4.6,
+    "max": 4.9,
+    "n": 2
    },
    "event_offset_p50_ms": {
     "median": null,
@@ -2508,22 +2530,22 @@
     "n": 0
    },
    "recovery_max_ms": {
-    "median": 0,
+    "median": 0.0,
     "min": 0,
     "max": 0,
-    "n": 3
+    "n": 2
    },
    "touches_matched": {
-    "median": 16,
-    "min": 16,
+    "median": 15.0,
+    "min": 14,
     "max": 16,
-    "n": 3
+    "n": 2
    },
    "runs": [
-    "voy01",
-    "voy02",
-    "voy03"
-   ]
+    "voy8b8401",
+    "voy8b8402"
+   ],
+   "sdk": "7320da63ce155ad72f33e8b934f09f4e61f07707"
   },
   "vlc": {
    "replay_coverage": {
@@ -2623,5 +2645,6 @@
    ]
   }
  },
- "note": "Wave-1 to wave-5 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline)."
+ "note": "Wave-1 to wave-5 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline). 2026-12-09: the 15 apps the 2026-12-08 nightly flagged are re-baselined to SDK 7320da63 (apps[*].sdk), pooling that nightly's n=2 runs and a same-day n=3 run, all scored with viewer 9df897b5; triage found no SDK regression. Swiftfin uses only the 7320 rerun, because the demo server's Next Up rail moved the other runs' tour. The c614 baseline is kept in baseline-c614f6f2.json.",
+ "viewer": "9df897b5ef7f1cd73e996bcbd35601b16c91daa5"
 }

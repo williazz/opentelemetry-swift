@@ -75,7 +75,8 @@ It exits 0 when every app scored, 2 when any app failed to build, tour or score,
   - tesseract, ffmpeg and cloudflared;
   - a venv with `eval/requirements.txt`;
   - `npm ci` and Playwright's Chromium and WebKit;
-  - the V1 viewer, built from `dev/session-replay-viewer`.
+  - the V1 viewer at the commit `baseline.json` was scored with (its `viewer` field; override with
+    `VIEWER_REF`), so a nightly compares SDKs, not viewers.
 
   The script prints the `PY` and `V1_BIN` exports.
 

@@ -7,7 +7,7 @@ exec 3>&1 1>&2
 player=$(cd "$(dirname "$0")/../.." && pwd)
 repo=$(git -C "$player" rev-parse --show-toplevel)
 work=${1:-$HOME/.cache/replay-eval}
-viewer_ref=${VIEWER_REF:-origin/dev/session-replay-viewer}
+viewer_ref=${VIEWER_REF:-9df897b5ef7f1cd73e996bcbd35601b16c91daa5}
 mkdir -p "$work"
 need=()
 for tool in tesseract ffmpeg curl; do command -v $tool >/dev/null || need+=("$tool"); done
