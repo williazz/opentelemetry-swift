@@ -22,7 +22,7 @@ flowchart LR
 ```bash
 cd Examples/SessionReplayPlayer
 python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a,b] [--n 2]
-    [--baseline eval/ci/baseline.json] [--write-baseline <file>] [--sessions 2] [--builds 2]
+    [--baseline eval/ci/baseline.json] [--write-baseline <file>] [--sessions 2]
     [--score-workers N] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression]
 ```
 
@@ -43,10 +43,11 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
 - `--n` Optional
   - : Runs per app (2). Baselines are n = 3; a regression still has to leave the baseline's run
     range. Each app's runs are scored as soon as its tour ends, while later apps tour.
-- `--sessions`, `--builds`, `--score-workers` Optional
-  - : Revyl simulator sessions at once, never exceeded (2: one app tours at a time at n = 2), cloud
-    builds at once (2), and runs
-    scored at once (half the CPUs). Each run’s scoring takes about 20 CPU-minutes and about 1 GB of
+- `--sessions`, `--score-workers` Optional
+  - : Revyl simulator sessions and cloud builds at once, never exceeded (2). Each app builds, then
+    tours, then hands its runs to scoring, so at n = 2 one app holds Revyl at a time while earlier
+    apps score. `--builds` is accepted and ignored. `--score-workers` is the number of runs scored
+    at once (half the CPUs). Each run’s scoring takes about 20 CPU-minutes and about 1 GB of
     cache, which is deleted afterwards.
 - `--write-baseline` Optional
   - : Also writes this run's medians as a baseline file.
