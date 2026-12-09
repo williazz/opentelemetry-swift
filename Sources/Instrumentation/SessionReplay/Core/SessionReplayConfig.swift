@@ -124,9 +124,9 @@ public struct SessionReplayConfig: Sendable {
               maximumWireframes: Int = 1500,
               maximumImageDimension: Int = 96,
               recordsTouches: Bool = false,
-              walksOnChange: Bool = false,
-              capturesAnimations: Bool = false,
-              samplesScrolling: Bool = false,
+              walksOnChange: Bool = true,
+              capturesAnimations: Bool = true,
+              samplesScrolling: Bool = true,
               capturesWebViews: Bool = false,
               webViewBytesPerMinute: Int = 2_000_000) {
     self.sampleRate = max(0, min(1, sampleRate))
