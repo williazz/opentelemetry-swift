@@ -514,7 +514,7 @@
         }
       }
       append(.placeholder, id: id, frame: frame, clip: clip, opacity: opacity,
-             background: surfaceBackground(layer: layer, view: view), label: surface.label, map: map, video: video)
+             background: surfaceBackground(surface, layer: layer, view: view), label: surface.label, map: map, video: video)
     }
 
     /// The video as last sent while it plays on as that record said, so steady playback sends no
@@ -533,10 +533,11 @@
       return result
     }
 
-    /// The surface's own opaque background, or its view's or nearest enclosing view's, which shows
-    /// before the first frame and around a letterboxed picture.
-    private func surfaceBackground(layer: CALayer, view: UIView?) -> ReplayColor? {
-      let candidates = [layer.backgroundColor, view?.backgroundColor?.cgColor, viewStack.last(where: { $0 !== view })?.backgroundColor?.cgColor]
+    /// The colour the surface's renderer clears to, else the surface's own opaque background, or its
+    /// view's or nearest enclosing view's, which shows before the first frame and around a
+    /// letterboxed picture.
+    private func surfaceBackground(_ surface: ReplaySurface, layer: CALayer, view: UIView?) -> ReplayColor? {
+      let candidates = [ReplaySurfaces.rendererBackground(of: surface, view: view), layer.backgroundColor, view?.backgroundColor?.cgColor, viewStack.last(where: { $0 !== view })?.backgroundColor?.cgColor]
       for candidate in candidates {
         if let color = candidate.flatMap(Self.color), color.isVisible { return color }
       }

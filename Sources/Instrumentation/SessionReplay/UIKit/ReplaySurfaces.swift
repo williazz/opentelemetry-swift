@@ -128,6 +128,54 @@
       return Int64((seconds * 1000).rounded())
     }
 
+    // MARK: - Renderer background
+
+    private static let metalViewClass: AnyClass? = NSClassFromString("MTKView")
+
+    /// The colour a renderer fills its surface with before drawing, read through Key-Value Coding:
+    /// a SpriteKit scene's background, a SceneKit scene's background when it is a colour, or a
+    /// Metal view's clear colour when the app changed it from the default.
+    static func rendererBackground(of surface: ReplaySurface, view: UIView?) -> CGColor? {
+      guard let view else { return nil }
+      switch surface {
+      case .gpu("sprite"):
+        return (value(view, "scene") as? NSObject).flatMap { value($0, "backgroundColor") as? UIColor }?.cgColor
+      case .gpu("scene"):
+        let background = (value(view, "scene") as? NSObject).flatMap { value($0, "background") as? NSObject }
+        return background.flatMap { value($0, "contents") }.flatMap(cgColor)
+      case .gpu("metal"):
+        guard let metalViewClass, view.isKind(of: metalViewClass) else { return nil }
+        return (value(view, "clearColor") as? NSValue).flatMap(clearColor)
+      default:
+        return nil
+      }
+    }
+
+    private static func cgColor(_ contents: Any) -> CGColor? {
+      if let color = contents as? UIColor { return color.cgColor }
+      let object = contents as CFTypeRef
+      guard CFGetTypeID(object) == CGColor.typeID else { return nil }
+      return (object as! CGColor)
+    }
+
+    /// An `MTLClearColor` other than MetalKit's default opaque black. The layout is Metal's: red,
+    /// green, blue and alpha as doubles.
+    private static func clearColor(_ value: NSValue) -> CGColor? {
+      struct RawClearColor {
+        var red: Double = 0
+        var green: Double = 0
+        var blue: Double = 0
+        var alpha: Double = 1
+      }
+      guard size(of: value) == MemoryLayout<RawClearColor>.size else { return nil }
+      var clear = RawClearColor()
+      value.getValue(&clear, size: MemoryLayout<RawClearColor>.size)
+      let components = [clear.red, clear.green, clear.blue, clear.alpha]
+      guard components.allSatisfy(\.isFinite), components != [0, 0, 0, 1],
+            let srgb = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+      return CGColor(colorSpace: srgb, components: components.map { CGFloat(min(max($0, 0), 1)) })
+    }
+
     // MARK: - Key-Value Coding
 
     /// The value for `key`, or `nil` when the object has no such property, so a renamed private
