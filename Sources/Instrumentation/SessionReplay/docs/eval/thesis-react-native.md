@@ -751,3 +751,58 @@ notes and the other started the change monitor. The rest of the copy is unchange
 are published as `dev/session-replay-svg11-traced-<sha12>`, not under the eval-ci name, so the
 nightly can't mistake them for its own: before11 is b32bd4db and after11 is 9b50bfab. The patch is
 identical in both arms, and the walk and main-thread records it sends are unchanged.
+
+## Svg round on the current head: result
+
+All 60 runs finished. `tpx20` (before11) failed to connect and was rerun as `tpx20r`. No run met
+the exclusion rule, and no run is missing a screen. The builds were:
+
+| App | before11 and aa11 (b32bd4db) | after11 (9b50bfab) |
+| --- | --- | --- |
+| Pixy | 175d960d | 7b06c962 |
+| Leather | 798d90dc | 797add96 |
+
+**A/A (aa11 − before11), read first:**
+- **`text_recall_matched`:** Pixy +0.015 [−0.054, +0.054]; Leather −0.004 [−0.011, +0.004].
+- **Pixy `test_data`:** +0.85 pp [−1.10, +2.37], so guard 2 is reported-only.
+- **Lag:**
+  - Pixy +22 ms [−91, +131], so guard 3 is reported-only on Pixy.
+  - Leather −1 ms [−29, +25], so guard 3 is kept on Leather.
+- **Wire ratio:** Pixy 1.10 [0.92, 1.27]; Leather 1.01 [0.94, 1.06].
+
+| Rule | Effect (after11 − before11) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| Per-screen pixel diff, 29 census svg screens | −0.179 pp | [−0.390, −0.015] | upper < 0 | pass |
+| `text_recall_matched`, Pixy | +0.003 | [−0.029, +0.045] | lower ≥ −0.02 | **fail** |
+| `text_recall_matched`, Leather | +0.004 | [−0.010, +0.011] | lower ≥ −0.02 | pass |
+| Pixy `test_data` | +0.13 pp | [−0.88, +1.34] | upper ≤ +0.5 | reported-only |
+| Lag p50, Pixy | −36 ms | [−112, +86] | upper < +100 | reported-only |
+| Lag p50, Leather | +19 ms | [−7, +45] | upper < +100 | pass |
+| Wire KiB/min, Pixy | 107.2 → 128.5, ratio 1.1995 | [1.05, 1.38] | ≤ 1.20 | pass |
+| Wire KiB/min, Leather | 96.6 → 108.4, ratio 1.12 | [1.04, 1.20] | ≤ 1.20 | pass |
+| Same-Mac capture benchmark | not measured | | | — |
+
+Pixy's `text_recall_matched` guard fails, so after11 isn't merged. Its point effect is +0.003, but
+its lower bound is −0.029. The A/A interval on the same app at n = 10 is ±0.054, wider than the
+−0.02 bound itself, so this guard can't pass on Pixy at this n whatever the true effect.
+
+The benchmark (run 48350276983, two attempts) never timed a walk. Building the 7a6dde9b arm crashed
+`swift-frontend` while compiling swift-nio-ssl's NIOSSL target, in the Release configuration on the
+runner's Xcode 26.6. The fork has no `Package.resolved`, so the build takes the newest swift-nio-ssl.
+The eighth round's run of the same workflow built on the same Xcode. With guard 1 failing, the
+benchmark can't change the decision.
+
+Reported, not gated:
+- **Whole-run pixel diff:**
+  - Leather −0.865 pp [−1.244, −0.601].
+  - Pixy +0.239 [−0.170, +0.483].
+- **Run-median `text_recall`:** Pixy −0.026 [−0.086, +0.050]; Leather −0.030 [−0.031, +0.016].
+- **Mean frame recall:** Pixy −0.020 [−0.046, +0.014]; Leather −0.002 [−0.009, +0.003].
+- **Main-thread share:** Pixy +0.101 pp [+0.002, +0.204]; Leather +0.106 pp [+0.029, +0.288].
+
+The primary passes on Leather alone. Every Leather screen but `add-wallet` (+0.40) and
+`secure-skip` (+0.51) falls; the biggest drops are `browser` −1.99, `display` −1.18,
+`receive-select` −1.14 and `home` −1.06. Pixy reversed from the eighth round: `year_report` is
++1.31, `timeline` +0.95 and `calendar` +0.81. Only `day` (−0.30) and `statistics` (−0.18) fall.
+Against the current base, Pixy's svg wireframes now match the recording worse than the base's
+`drawn` placeholder does.
