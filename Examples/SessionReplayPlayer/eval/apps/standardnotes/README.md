@@ -29,7 +29,7 @@ flowchart LR
 - `sdk.patch`
   - : Adds `StandardNotes/ReplayTelemetry.swift`, an `@objc` class that reads
     `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `SESSION_REPLAY`,
-    `SESSION_REPLAY_TEXT_MASKING`, `SESSION_REPLAY_IMAGES`, `SESSION_REPLAY_TOUCHES` and `SESSION_REPLAY_WEB_VIEWS` (`on` turns on `capturesWebViews`; the scenario sets it) from the
+    `SESSION_REPLAY_TEXT_MASKING`, `SESSION_REPLAY_IMAGES`, and `SESSION_REPLAY_TOUCHES` from the
     environment, then from launch-argument `UserDefaults`, and starts OTLP logs, sessions and session
     replay; calls `[ReplayTelemetry start]` first in `application:didFinishLaunchingWithOptions:`
     (through `StandardNotes-Swift.h`; the target already has a bridging header); and adds the

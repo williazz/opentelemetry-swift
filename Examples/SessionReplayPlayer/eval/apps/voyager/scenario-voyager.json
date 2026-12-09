@@ -1,7 +1,6 @@
 {
   "name": "voyager-v1",
   "flush_wait": 8,
-  "launch_env": ["SESSION_REPLAY_WEB_VIEWS=on"],
   "steps": [
     {"name": "launch, guest All feed", "action": "wait", "screen": "feed", "wait": 8},
     {"name": "scroll feed", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "feed", "wait": 2},
