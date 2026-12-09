@@ -197,6 +197,48 @@
       XCTAssertEqual(fill, ReplayColor(red: 170, green: 170, blue: 170))
     }
 
+    @MainActor
+    func testGlassAcrossTheWindowsBottomEdgeIsAnEdgeEffectAndDrawsNothing() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let page = UIView(frame: window.bounds)
+      page.backgroundColor = .white
+      window.addSubview(page)
+      for frame in [CGRect(x: 0, y: 760, width: 390, height: 84), CGRect(x: 20, y: 100, width: 200, height: 60)] {
+        let backdrop = try XCTUnwrap((NSClassFromString("CABackdropLayer") as? CALayer.Type)?.init())
+        backdrop.frame = frame
+        backdrop.filters = [try Self.filter("glassBackground")]
+        window.layer.addSublayer(backdrop)
+      }
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let shapes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+        .filter { $0.kind == .shape && $0.background != nil }
+
+      XCTAssertTrue(shapes.contains { $0.frame.y == 100 && $0.frame.width == 200 })
+      XCTAssertFalse(shapes.contains { $0.frame.y == 760 })
+    }
+
+    @MainActor
+    func testDarkGlassVeilsADarkBackgroundLessThanLightGlass() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let sheet = UIView(frame: window.bounds)
+      sheet.backgroundColor = UIColor(red: 27 / 255, green: 26 / 255, blue: 29 / 255, alpha: 1)
+      window.addSubview(sheet)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+      _ = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+      let button = CGRect(x: 20, y: 80, width: 44, height: 44)
+
+      let dark = source.glassFill(over: button, below: Int.max, dark: true)
+      let light = source.glassFill(over: button, below: Int.max, dark: false)
+
+      XCTAssertEqual(dark, ReplayColor(red: 57, green: 56, blue: 59))
+      XCTAssertGreaterThan(light.red, dark.red + 20)
+    }
+
     private static func filter(_ name: String) throws -> NSObject {
       let type = try XCTUnwrap(NSClassFromString("CAFilter")) as AnyObject
       return try XCTUnwrap(type.perform(NSSelectorFromString("filterWithName:"), with: name)?.takeUnretainedValue() as? NSObject)
