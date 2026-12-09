@@ -1,0 +1,10 @@
+{
+  "repo": "https://github.com/mick-schroeder/PotatoGame",
+  "tag": "1.1",
+  "commit": "060c45bfe867d57ea4255bebafd3aafbf62c0b1a",
+  "architecture": "SwiftUI app lifecycle and screens over SpriteKit: a full-screen SpriteView background scene on Home and a 9:16 SpriteView game board, SwiftData store, no third-party packages",
+  "app_store_url": "https://apps.apple.com/us/app/potato-game/id6477922776",
+  "license": "MIT https://github.com/mick-schroeder/PotatoGame/blob/060c45bfe867d57ea4255bebafd3aafbf62c0b1a/LICENSE (art, audio, copy and level data under PotatoGame/Resources: CC BY-NC 4.0, https://github.com/mick-schroeder/PotatoGame/blob/060c45bfe867d57ea4255bebafd3aafbf62c0b1a/ASSET_LICENSE.md)",
+  "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+  "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+}

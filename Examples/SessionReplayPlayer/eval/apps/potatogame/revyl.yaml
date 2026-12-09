@@ -1,0 +1,23 @@
+# Build profile for .revyl/config.yaml in the Potato Game checkout made by apply.sh (.revyl/ is never
+# committed). Fill in project.id and app_id from your own
+# `revyl app create --name otel-replay-potatogame --platform ios`, then:
+#   revyl build --build-profile replay --platform ios --json
+# Potato Game 1.1 has no third-party packages, so the fork is the only package to resolve. The app is
+# signed to run locally (CODE_SIGN_IDENTITY=-), not left unsigned: its entitlements carry an iCloud
+# container, and an unsigned app has none, so CKContainer.default(), which the model container
+# calls at launch to pick a CloudKit or local store, raises "missing required entitlement" and the
+# app aborts. The widget extension builds with it; nothing in the tour uses it.
+project:
+  id: <revyl-project-id>
+build:
+  framework: ios
+  profiles:
+    replay:
+      ios:
+        app_id: <otel-replay-potatogame-app-id>
+        image: ios-macos-26-xcode-27.1
+        timeout_seconds: 3600
+        build_commands:
+          - xcodebuild -project PotatoGame.xcodeproj -scheme PotatoGame -configuration Release -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipMacroValidation -skipPackagePluginValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build
+          - cat PotatoGame.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+        output_path: build/Build/Products/Release-iphonesimulator/PotatoGame.app

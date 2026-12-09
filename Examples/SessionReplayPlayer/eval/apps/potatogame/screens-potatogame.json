@@ -1,0 +1,165 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Strings are the en values in PotatoGame/Resources/Localizable.xcstrings at the pinned commit. score_run.py drops tokens under three characters, so 'Level 1' matches only 'level', which also matches 'Levels': home, levels, collection, howto and settings therefore outrank game and use anchors the game screen lacks, and game needs only its header. The board is a SpriteKit view with no text. Checked against the OCR of the n=1 recordings. screen_names is left empty: the SDK's scr values were not recorded for this app.",
+ "screens": {
+  "home": {
+   "priority": 3,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Mick Schroeder's",
+     2
+    ],
+    [
+     "Level Packs",
+     1.5
+    ],
+    [
+     "Play next level",
+     0.5
+    ],
+    [
+     "Collection",
+     0.5
+    ]
+   ]
+  },
+  "game": {
+   "priority": 2,
+   "min_score": 1,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Potato Game",
+     1
+    ],
+    [
+     "Level 1",
+     1
+    ],
+    [
+     "Tap clusters to merge",
+     2
+    ],
+    [
+     "Got it, let's play",
+     2
+    ],
+    [
+     "Level Cleared",
+     1
+    ],
+    [
+     "Try Again",
+     1
+    ]
+   ]
+  },
+  "levels": {
+   "priority": 4,
+   "min_score": 2,
+   "screen_names": [],
+   "anchors": [
+    [
+     "completed",
+     2
+    ],
+    [
+     "Visit Level Store",
+     2
+    ],
+    [
+     "Progress",
+     1
+    ],
+    [
+     "New",
+     2
+    ]
+   ]
+  },
+  "collection": {
+   "priority": 4,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Emoji Collection",
+     3
+    ],
+    [
+     "unlocked",
+     1
+    ],
+    [
+     "Next unlock in",
+     2
+    ],
+    [
+     "Yellow",
+     1
+    ],
+    [
+     "Orange",
+     1
+    ],
+    [
+     "Green",
+     1
+    ]
+   ]
+  },
+  "howto": {
+   "priority": 5,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Goal",
+     1.5
+    ],
+    [
+     "Controls",
+     1.5
+    ],
+    [
+     "Tip",
+     1
+    ],
+    [
+     "Create a potato",
+     2
+    ]
+   ]
+  },
+  "settings": {
+   "priority": 5,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "Sound",
+     1.5
+    ],
+    [
+     "Haptics",
+     1.5
+    ],
+    [
+     "Game Center",
+     1.5
+    ],
+    [
+     "Review on App Store",
+     1
+    ],
+    [
+     "New Game",
+     1
+    ]
+   ]
+  }
+ }
+}

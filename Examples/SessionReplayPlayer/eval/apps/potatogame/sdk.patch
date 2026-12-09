@@ -1,0 +1,223 @@
+diff --git a/PotatoGame.xcodeproj/project.pbxproj b/PotatoGame.xcodeproj/project.pbxproj
+index e1a2083..e630435 100644
+--- a/PotatoGame.xcodeproj/project.pbxproj
++++ b/PotatoGame.xcodeproj/project.pbxproj
+@@ -7,6 +7,12 @@
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
++		0E7E5F100000000000000021 /* OpenTelemetryApi in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E5F100000000000000011 /* OpenTelemetryApi */; };
++		0E7E5F100000000000000022 /* OpenTelemetrySdk in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E5F100000000000000012 /* OpenTelemetrySdk */; };
++		0E7E5F100000000000000023 /* OpenTelemetryProtocolExporterHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E5F100000000000000013 /* OpenTelemetryProtocolExporterHTTP */; };
++		0E7E5F100000000000000024 /* Sessions in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E5F100000000000000014 /* Sessions */; };
++		0E7E5F100000000000000025 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = 0E7E5F100000000000000015 /* SessionReplay */; };
++		0E7E5F1000000000000000B1 /* SessionReplayTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E7E5F1000000000000000B2 /* SessionReplayTelemetry.swift */; };
+ 		00125F232EAEAF8800C7051D /* EmojiSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00125F222EAEAF8800C7051D /* EmojiSelection.swift */; };
+ 		00125F6F2EAEF78C00C7051D /* PotatoGameLevelProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00125F6E2EAEF78C00C7051D /* PotatoGameLevelProgress.swift */; };
+ 		00125F712EAEF79200C7051D /* PotatoGameLevelInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00125F702EAEF79200C7051D /* PotatoGameLevelInfo.swift */; };
+@@ -268,6 +274,7 @@
+ /* End PBXCopyFilesBuildPhase section */
+ 
+ /* Begin PBXFileReference section */
++		0E7E5F1000000000000000B2 /* SessionReplayTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionReplayTelemetry.swift; sourceTree = "<group>"; };
+ 		00125F222EAEAF8800C7051D /* EmojiSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiSelection.swift; sourceTree = "<group>"; };
+ 		00125F6E2EAEF78C00C7051D /* PotatoGameLevelProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PotatoGameLevelProgress.swift; sourceTree = "<group>"; };
+ 		00125F702EAEF79200C7051D /* PotatoGameLevelInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PotatoGameLevelInfo.swift; sourceTree = "<group>"; };
+@@ -539,6 +546,11 @@
+ 			isa = PBXFrameworksBuildPhase;
+ 			buildActionMask = 2147483647;
+ 			files = (
++				0E7E5F100000000000000021 /* OpenTelemetryApi in Frameworks */,
++				0E7E5F100000000000000022 /* OpenTelemetrySdk in Frameworks */,
++				0E7E5F100000000000000023 /* OpenTelemetryProtocolExporterHTTP in Frameworks */,
++				0E7E5F100000000000000024 /* Sessions in Frameworks */,
++				0E7E5F100000000000000025 /* SessionReplay in Frameworks */,
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 		};
+@@ -887,6 +899,7 @@
+ 				00F9F1B92EEFC5F3008D0DDA /* PreviewSupport */,
+ 				00A391E72B3C4C90005A0231 /* Info.plist */,
+ 				00A391DB2B3C4C8F005A0231 /* PotatoGameApp.swift */,
++				0E7E5F1000000000000000B2 /* SessionReplayTelemetry.swift */,
+ 				00166DF62EB62DC7003999E7 /* PotatoGame.entitlements */,
+ 				00E3C2182EC78152005220F8 /* Styling */,
+ 				0063BCE92ECD0D1600300CF2 /* Navigation */,
+@@ -995,6 +1008,11 @@
+ 			);
+ 			name = PotatoGame;
+ 			packageProductDependencies = (
++				0E7E5F100000000000000011 /* OpenTelemetryApi */,
++				0E7E5F100000000000000012 /* OpenTelemetrySdk */,
++				0E7E5F100000000000000013 /* OpenTelemetryProtocolExporterHTTP */,
++				0E7E5F100000000000000014 /* Sessions */,
++				0E7E5F100000000000000015 /* SessionReplay */,
+ 			);
+ 			productName = PotatoGame;
+ 			productReference = 00A391D82B3C4C8F005A0231 /* PotatoGame.app */;
+@@ -1029,6 +1047,7 @@
+ 			);
+ 			mainGroup = 00A391CF2B3C4C8F005A0231;
+ 			packageReferences = (
++				0E7E5F1000000000000000A1 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */,
+ 			);
+ 			preferredProjectObjectVersion = 77;
+ 			productRefGroup = 00A391D92B3C4C8F005A0231 /* Products */;
+@@ -1104,6 +1123,7 @@
+ 				0019873A2B69A54A00BE621B /* PotatoCountView.swift in Sources */,
+ 				00FCAFFD2B6FC32600E7527C /* Account+DataGeneration.swift in Sources */,
+ 				00A391DC2B3C4C8F005A0231 /* PotatoGameApp.swift in Sources */,
++				0E7E5F1000000000000000B1 /* SessionReplayTelemetry.swift in Sources */,
+ 				009AADFD2EA5BC8B00ED7F84 /* GameCenterManager.swift in Sources */,
+ 				00F059482D260A1500713AF7 /* HowToPlayView.swift in Sources */,
+ 				00E5D0012F10A5B100F5D4D1 /* CollectionSummaryCard.swift in Sources */,
+@@ -1661,6 +1681,45 @@
+ 			defaultConfigurationName = Release;
+ 		};
+ /* End XCConfigurationList section */
++
++/* Begin XCRemoteSwiftPackageReference section */
++		0E7E5F1000000000000000A1 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */ = {
++			isa = XCRemoteSwiftPackageReference;
++			repositoryURL = "https://github.com/williazz/opentelemetry-swift";
++			requirement = {
++				kind = revision;
++				revision = c614f6f2b480cf03f61834266440bb8ad2de5332;
++			};
++		};
++/* End XCRemoteSwiftPackageReference section */
++
++/* Begin XCSwiftPackageProductDependency section */
++		0E7E5F100000000000000011 /* OpenTelemetryApi */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E5F1000000000000000A1 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryApi;
++		};
++		0E7E5F100000000000000012 /* OpenTelemetrySdk */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E5F1000000000000000A1 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetrySdk;
++		};
++		0E7E5F100000000000000013 /* OpenTelemetryProtocolExporterHTTP */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E5F1000000000000000A1 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = OpenTelemetryProtocolExporterHTTP;
++		};
++		0E7E5F100000000000000014 /* Sessions */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E5F1000000000000000A1 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = Sessions;
++		};
++		0E7E5F100000000000000015 /* SessionReplay */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E7E5F1000000000000000A1 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = SessionReplay;
++		};
++/* End XCSwiftPackageProductDependency section */
+ 	};
+ 	rootObject = 00A391D02B3C4C8F005A0231 /* Project object */;
+ }
+diff --git a/PotatoGame/PotatoGameApp.swift b/PotatoGame/PotatoGameApp.swift
+index 86a5ce2..17501b4 100644
+--- a/PotatoGame/PotatoGameApp.swift
++++ b/PotatoGame/PotatoGameApp.swift
+@@ -13,6 +13,12 @@ struct PotatoGameApp: App {
+         @UIApplicationDelegateAdaptor(PotatoGameAppDelegate.self) private var appDelegate
+     #endif
+ 
++    init() {
++        #if os(iOS)
++            SessionReplayTelemetry.start()
++        #endif
++    }
++
+     var body: some Scene {
+         WindowGroup {
+             ContentView()
+diff --git a/PotatoGame/SessionReplayTelemetry.swift b/PotatoGame/SessionReplayTelemetry.swift
+new file mode 100644
+index 0000000..1258cc2
+--- /dev/null
++++ b/PotatoGame/SessionReplayTelemetry.swift
+@@ -0,0 +1,81 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2025 Mick Schroeder, LLC.
++
++#if os(iOS)
++    import Foundation
++    import OpenTelemetryApi
++    import OpenTelemetryProtocolExporterCommon
++    import OpenTelemetryProtocolExporterHttp
++    import OpenTelemetrySdk
++    import SessionReplay
++    import Sessions
++
++    /// OpenTelemetry session replay, configured like the SDK's HackerNewsDemo: each setting comes from
++    /// the environment first, then from a `-NAME value` launch argument, which iOS registers in
++    /// `UserDefaults`. Reads `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`,
++    /// `OTEL_SERVICE_NAME`, `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING`
++    /// (`all`, `inputs` or `none`), `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and
++    /// `SESSION_REPLAY_TOUCHES` (`on` or `off`).
++    enum SessionReplayTelemetry {
++        nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
++
++        static func setting(_ name: String) -> String? {
++            if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
++                return value
++            }
++            guard let value = UserDefaults.standard.string(forKey: name), !value.isEmpty else {
++                return nil
++            }
++            return value
++        }
++
++        static var collectorBaseURL: URL {
++            if let value = setting("OTEL_EXPORTER_OTLP_ENDPOINT"), let url = URL(string: value) {
++                return url
++            }
++            return URL(string: "http://localhost:4318")!
++        }
++
++        static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
++
++        static var replayConfig: SessionReplayConfig {
++            let text = setting("SESSION_REPLAY_TEXT_MASKING").flatMap(ReplayPrivacy.TextMasking.init(rawValue:)) ?? .all
++            let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
++            let touches = setting("SESSION_REPLAY_TOUCHES").map { $0 == "on" } ?? SessionReplayConfig().recordsTouches
++            return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images), recordsTouches: touches)
++        }
++
++        static func start() {
++            let resource = Resource().merging(other: Resource(attributes: [
++                ResourceAttributes.serviceName.rawValue: .string(setting("OTEL_SERVICE_NAME") ?? "PotatoGame"),
++                ResourceAttributes.serviceVersion.rawValue: .string(
++                    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"),
++            ]))
++
++            SessionManagerProvider.register(sessionManager: SessionManager(
++                configuration: SessionConfig.builder().with(sessionTimeout: 300).build()))
++
++            let logExporter = OtlpHttpLogExporter(
++                endpoint: collectorBaseURL.appendingPathComponent("v1/logs"),
++                envVarHeaders: EnvVarHeaders.attributes(for: setting("OTEL_EXPORTER_OTLP_HEADERS")))
++            OpenTelemetry.registerLoggerProvider(loggerProvider:
++                LoggerProviderBuilder()
++                    .with(resource: resource)
++                    .with(processors: [
++                        SessionLogRecordProcessor(nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)),
++                    ])
++                    .build()
++            )
++
++            SessionEventInstrumentation.install()
++
++            if replayEnabled {
++                MainActor.assumeIsolated {
++                    let replay = SessionReplayInstrumentation(config: replayConfig)
++                    replay.start()
++                    sessionReplay = replay
++                }
++            }
++        }
++    }
++#endif
