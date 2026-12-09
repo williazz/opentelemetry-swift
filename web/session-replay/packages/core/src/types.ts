@@ -18,6 +18,10 @@ export interface WireframeText {
   ff?: "serif" | "mono" | "rounded";
   /** Stretches in another colour than `c`, such as links: start and length in UTF-16 units of `v`, and `RRGGBB[AA]`. */
   sp?: [start: number, length: number, color: string][];
+  /** How far the app may shrink the font to fit the frame, 0...1, when it shrinks text at all. */
+  ms?: number;
+  /** Where text that still overflows is cut: head, middle or clip; absent for the default, an ellipsis at the end. */
+  tr?: "h" | "m" | "t" | "c";
   /** Set when the frame is the line's own width in the app's font: the line is drawn stretched to fill it. */
   fit?: 1;
 }
