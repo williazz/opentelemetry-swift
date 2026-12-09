@@ -14,8 +14,9 @@
   /// space) and the transform it drew it with (`ctm`, from its space into the canvas's points), and
   /// its brushes give the colours. A node inherits each paint attribute missing from its `propList`
   /// from its groups, as react-native-svg merges them only while drawing; `currentColor` resolves
-  /// to the nearest `color`. Groups add their opacity. Text, images, `use` references, gradients,
-  /// patterns, clips and masks are not read.
+  /// to the nearest `color`. Groups add their opacity. A `TSpan`'s string is sent as one text line
+  /// over the box its glyphs drew, in its fill and the nearest `fontSize`. Images, `use` references,
+  /// gradients, patterns, clips and masks are not read.
   @MainActor
   final class ReactNativeSvg {
     struct Shape {
@@ -23,12 +24,17 @@
       let node: UIView
       /// Where the shape draws, in the canvas's bounds.
       let frame: CGRect
-      let path: ReplayPath
+      let content: Content
       let opacity: Double
     }
 
+    enum Content {
+      case path(ReplayPath)
+      case text(ReplayText)
+    }
+
     private let canvasClass: AnyClass? = NSClassFromString("RNSVGSvgView")
-    private static let groupClasses: Set<String> = ["RNSVGGroup"]
+    private static let groupClasses: Set<String> = ["RNSVGGroup", "RNSVGText", "RNSVGTextPath", "RNSVGTSpan"]
     private static let shapeClasses: Set<String> = ["RNSVGPath", "RNSVGRect", "RNSVGCircle", "RNSVGEllipse", "RNSVGLine"]
     private static let pathSelector = NSSelectorFromString("path")
     private static let colorSelector = NSSelectorFromString("getColorWithOpacity:")
@@ -67,13 +73,14 @@
     func shapes(in canvas: UIView) -> [Shape] {
       var shapes: [Shape] = []
       canvas.traitCollection.performAsCurrent {
-        collect(canvas.subviews, opacity: 1, inherited: [:], currentColor: Self.value(canvas, "color") as? UIColor, into: &shapes)
+        collect(canvas.subviews, opacity: 1, inherited: [:], currentColor: Self.value(canvas, "color") as? UIColor,
+              fontSize: nil, into: &shapes)
       }
       return shapes
     }
 
     private func collect(_ nodes: [UIView], opacity: Double, inherited: Inherited, currentColor: UIColor?,
-                         into shapes: inout [Shape]) {
+                         fontSize: Double?, into shapes: inout [Shape]) {
       for node in nodes {
         let name = NSStringFromClass(type(of: node))
         let isGroup = Self.groupClasses.contains(name)
@@ -84,14 +91,22 @@
         let paint = Self.paint(of: node, inherited: inherited)
         let color = (Self.value(node, "color") as? UIColor) ?? currentColor
         if isGroup {
-          collect(node.subviews, opacity: nodeOpacity, inherited: paint, currentColor: color, into: &shapes)
+          let nodeFontSize = Self.fontSize(of: node) ?? fontSize
+          if let content = Self.value(node, "content") as? String, !content.isEmpty {
+            if let text = Self.text(content, of: node, paint: paint, currentColor: color, fontSize: nodeFontSize) {
+              shapes.append(Shape(node: node, frame: text.frame, content: .text(text.text), opacity: nodeOpacity))
+            }
+            continue
+          }
+          collect(node.subviews, opacity: nodeOpacity, inherited: paint, currentColor: color, fontSize: nodeFontSize,
+                  into: &shapes)
           continue
         }
         let key = ObjectIdentifier(node)
         guard let entry = read(node, paint: paint, currentColor: color, cached: current[key] ?? previous[key]) else { continue }
         current[key] = entry
         if let shape = entry.shape {
-          shapes.append(Shape(node: node, frame: shape.frame, path: shape.path, opacity: nodeOpacity))
+          shapes.append(Shape(node: node, frame: shape.frame, content: .path(shape.path), opacity: nodeOpacity))
         }
       }
     }
@@ -129,6 +144,34 @@
       guard box.width > 0, box.height > 0, box.width.isFinite, box.height.isFinite,
             let d = UIKitCaptureSource.svgPath(drawn, origin: box.origin, scaleX: 1, scaleY: 1) else { return nil }
       return (box, ReplayPath(d: d, fill: fill, stroke: stroke, lineWidth: Double(width), evenOdd: evenOdd))
+    }
+
+    /// A text span's string as one line over the box its glyph outlines cover in the canvas. The line's
+    /// height is the font's, centred on that box, and its width is the glyphs'.
+    private static func text(_ content: String, of node: UIView, paint: Inherited, currentColor: UIColor?,
+                             fontSize: Double?) -> (frame: CGRect, text: ReplayText)? {
+      guard let path = path(of: node), !path.isEmpty,
+            let ctm = (value(node, "ctm") as? NSValue)?.cgAffineTransformValue else { return nil }
+      var transform = ctm
+      guard let drawn = path.copy(using: &transform) else { return nil }
+      let box = drawn.boundingBoxOfPath
+      guard box.width > 0, box.height > 0, box.width.isFinite, box.height.isFinite else { return nil }
+      let scale = sqrt(abs(ctm.a * ctm.d - ctm.b * ctm.c))
+      let size = fontSize.map { $0 * Double(scale) } ?? Double(box.height) / 0.72
+      let fillValue = paint["fill"].map { $0 is NSNull ? nil : $0 } ?? value(node, "fill")
+      let opacity = (paint["fillOpacity"] as? NSNumber ?? value(node, "fillOpacity") as? NSNumber)?.doubleValue ?? 1
+      let color = Self.color(of: fillValue, opacity: opacity, currentColor: currentColor)
+      let height = CGFloat(size) * 1.2
+      let frame = CGRect(x: box.minX, y: box.midY - height / 2, width: box.width, height: height)
+      return (frame, ReplayText(value: content, color: color, fontSize: size, fitsFrameWidth: true))
+    }
+
+    /// The `fontSize` a node's `font` sets, in its own units.
+    private static func fontSize(of node: UIView) -> Double? {
+      guard let font = value(node, "font") as? [String: Any], let size = font["fontSize"] else { return nil }
+      if let number = size as? NSNumber { return number.doubleValue }
+      if let string = size as? String, let number = Double(string.trimmingCharacters(in: .letters)) { return number }
+      return nil
     }
 
     private static func path(of node: UIView) -> CGPath? {

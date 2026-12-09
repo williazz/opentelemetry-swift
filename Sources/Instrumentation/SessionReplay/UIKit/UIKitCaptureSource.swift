@@ -681,8 +681,14 @@
         if reactNativeSvg.isCanvas(view) {
           let canvasClip = clip.intersection(frame)
           for shape in reactNativeSvg.shapes(in: view) {
-            append(.shape, for: shape.node, slot: 6, frame: shape.frame.offsetBy(dx: frame.minX, dy: frame.minY),
-                   clip: canvasClip, opacity: opacity * shape.opacity, path: shape.path)
+            let shapeFrame = shape.frame.offsetBy(dx: frame.minX, dy: frame.minY)
+            switch shape.content {
+            case let .path(path):
+              append(.shape, for: shape.node, slot: 6, frame: shapeFrame, clip: canvasClip, opacity: opacity * shape.opacity, path: path)
+            case let .text(text):
+              append(.text, for: shape.node, slot: 1, frame: shapeFrame, clip: canvasClip, opacity: opacity * shape.opacity,
+                     text: text, role: .display)
+            }
           }
           return
         }

@@ -66,6 +66,21 @@
     }
   }
 
+  @objc(RNSVGTSpan)
+  private final class SvgTextSpan: UIView {
+    @objc var content: String?
+    @objc var path: CGPath?
+    @objc var ctm: CGAffineTransform = .identity
+    @objc var opacity: CGFloat = 1
+    @objc var display: String?
+    @objc var propList: [String]?
+    @objc var color: UIColor?
+    @objc var font: [String: Any]?
+    @objc var fill: NSObject?
+    @objc var fillOpacity: CGFloat = 1
+    @objc var stroke: NSObject?
+  }
+
   final class ReactNativeSvgTests: XCTestCase {
     @MainActor
     private func capture(_ canvas: UIView) -> [Wireframe] {
@@ -172,6 +187,33 @@
 
       XCTAssertEqual(shape.path?.stroke, ReplayColor(red: 0, green: 0, blue: 0))
       XCTAssertEqual(shape.path?.fill, ReplayColor(red: 0, green: 0, blue: 0))
+    }
+
+    @MainActor
+    func testAnSvgTextSpanIsSentAsATextLineOverItsGlyphs() throws {
+      let canvas = SvgCanvas(frame: CGRect(x: 10, y: 20, width: 200, height: 200))
+      let group = SvgGroup(frame: canvas.bounds)
+      group.propList = ["fill"]
+      group.fill = SvgBrush(.red)
+      let label = SvgTextSpan(frame: canvas.bounds)
+      label.content = "21x"
+      label.font = ["fontSize": 10]
+      label.path = CGPath(rect: CGRect(x: 0, y: 0, width: 15, height: 7), transform: nil)
+      label.ctm = CGAffineTransform(translationX: 30, y: 40).scaledBy(x: 2, y: 2)
+      label.propList = []
+      group.addSubview(label)
+      canvas.addSubview(group)
+
+      let text = try XCTUnwrap(capture(canvas).first { $0.kind == .text })
+
+      XCTAssertEqual(text.text?.value, "21x")
+      XCTAssertEqual(text.text?.fontSize, 20)
+      XCTAssertEqual(text.text?.color, ReplayColor(red: 255, green: 0, blue: 0))
+      XCTAssertEqual(text.text?.fitsFrameWidth, true)
+      XCTAssertEqual(text.frame.x, 40, accuracy: 0.5)
+      XCTAssertEqual(text.frame.width, 30, accuracy: 0.5)
+      XCTAssertEqual(text.frame.y + text.frame.height / 2, 67, accuracy: 0.5)
+      XCTAssertNil(text.path)
     }
 
     @MainActor
