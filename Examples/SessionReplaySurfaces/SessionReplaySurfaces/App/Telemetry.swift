@@ -46,10 +46,7 @@ enum Telemetry {
       video: Settings.setting("SESSION_REPLAY_VIDEO").flatMap(ReplayPrivacy.VideoCapture.init(rawValue:)) ?? .state)
     return SessionReplayConfig(privacy: privacy,
                                minimumInterval: Settings.setting("SESSION_REPLAY_MIN_INTERVAL").flatMap(Double.init) ?? defaults.minimumInterval,
-                               recordsTouches: flag("SESSION_REPLAY_TOUCHES", defaults.recordsTouches),
-                               walksOnChange: flag("SESSION_REPLAY_ON_CHANGE", defaults.walksOnChange),
-                               capturesAnimations: flag("SESSION_REPLAY_ANIMATIONS", defaults.capturesAnimations),
-                               samplesScrolling: flag("SESSION_REPLAY_SCROLL", defaults.samplesScrolling))
+                               recordsTouches: flag("SESSION_REPLAY_TOUCHES", defaults.recordsTouches))
   }
 
   static func start() {

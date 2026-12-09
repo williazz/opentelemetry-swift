@@ -36,12 +36,6 @@
   - : The most wireframes one frame keeps, topmost first. Default `1500`.
 - `maximumImageDimension`
   - : The longest edge of a captured image, in pixels, when `privacy.images` is `.content`. Default `96`.
-- `walksOnChange`
-  - : Whether a layer laying out, redrawing or gaining an animation brings the next walk forward, still no sooner than `minimumInterval` after the last walk and within `mainThreadBudget`. Default `false`.
-- `capturesAnimations`
-  - : Whether Core Animation animations in flight are declared in records (`an`) so a viewer can play them between walks. Default `false`.
-- `samplesScrolling`
-  - : Whether a scroll view's offset is sampled every display frame while it moves (`ss`), up to 600 samples per scroll. Default `false`.
 - `recordsTouches`
   - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `false`. See [Privacy](#privacy).
 - `capturesWebViews`
@@ -90,30 +84,15 @@ An animation in `an` is `{id, n, kp, b, d, from, to, kf, kt, tf, sp, rc, ar, o}`
 
 `sc` lists each scroll container's offset as `[containerId, first, last, x, y]`, where `first` through `last` are the wireframes it scrolls. `ss` holds samples `[containerId, epoch ms, x, y]` taken between walks; a viewer interpolates them and shifts the container's wireframes by the difference from the offset in `sc`.
 
+The UIKit capture source sends no `an`, `sc` or `ss`; a custom `ReplayCaptureSource` may, through `CapturedGroup` and `ReplayCapture.scrollSamples`.
+
 ## Description
 
 ### Capture
 
 On the main thread, the walk visits each window's `CALayer` tree through presentation layers, so animations are captured mid-flight. It reads frames, colours, corner radii and borders, and reads text from `UILabel`, `UITextField`, `UITextView` and `CATextLayer`. SwiftUI draws `Text` into bitmap layers, so for each hosting view the walk reads the display list SwiftUI last rendered, by reflection, and takes each text item's string, frame, font, colour and alignment. Text SwiftUI rasterizes under a filter, such as a sheet's vibrancy, comes from the glyph names in the RenderBox drawing's debug description. SwiftUI text is masked like any other text. Everything else runs on a serial background queue: masking, culling wireframes hidden behind opaque ones, de-duplication, diffing and JSON encoding.
 
-On iOS, a layer laying out, redrawing or gaining an animation requests a walk, as Datadog's recorder does ([`CALayerSwizzler`](https://github.com/DataDog/dd-sdk-ios/tree/1d2a2917482c61928b81a753046de0de6531bdc9/DatadogSessionReplay/Sources/Recorder/ScreenChangeMonitor)). The walk then reads each layer's animations and declares them once, and a display link samples a moving scroll view's offset each frame. A viewer that plays declared animations and samples, such as the example player's `composeAt`, draws motion between walks without more walks.
-
-These three switches are **experimental** and off by default. A 190-run experiment compared them against the default capture on five apps, n = 10 per arm, iPhone 18 Pro Max simulator, iOS 27. Edge SSIM against the recording in motion, change with 95 % CI:
-
-| App | Change |
-| --- | --- |
-| Ice Cubes (SwiftUI) | +0.044 [+0.031, +0.052] |
-| HackerNewsDemo | +0.004 [+0.001, +0.006] |
-| Wikipedia (UIKit) | +0.047 [−0.013, +0.071] |
-| Ignite (React Native) | +0.001 [−0.006, +0.007] |
-| Wonderous (Flutter) | −0.016 [−0.032, +0.000] |
-
-With all three on, cost stayed within about a point of the default:
-- Main-thread share rose by at most 0.07 points.
-- App CPU moved within ±1 point.
-- Replay bytes during motion rose 1.1–1.3×.
-
-Walking at the 0.05 s interval floor as well added 2.75 points of app CPU [1.85, 3.10] and 1.5× the motion bytes on HackerNewsDemo, without a measurable fidelity gain. A tweening viewer on default records recovered most of the gain at no device cost.
+The walk doesn't request walks on layer changes, declare Core Animation animations, or sample scroll offsets between walks. Two preregistered experiments tested all three and kept none: a 190-run study on five apps ([thesis-gap.md](docs/eval/thesis-gap.md)), and a 42-run round on Wikipedia ([thesis-motion-default.md](docs/eval/thesis-motion-default.md)). In that round, the replay came no closer to the recording, on motion or on changes the app made without a touch. The app's main thread also did about 6 % more work per minute.
 
 ### Web views
 

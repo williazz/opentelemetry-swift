@@ -98,15 +98,6 @@ public struct SessionReplayConfig: Sendable {
   /// such a pad from any other buttons. Even when on, touches are dropped while a secure or
   /// sensitive field is editing and on views hidden with `ReplayPrivacyOverride.hide`.
   public var recordsTouches: Bool
-  /// Whether a layer's layout, display or new animation brings the next walk forward, rather than
-  /// waiting for the next poll. Walks still keep `minimumInterval` apart and within the budget.
-  public var walksOnChange: Bool
-  /// Whether running Core Animation animations are sent as declarations a player can animate
-  /// between walks, rather than only sampled by walks.
-  public var capturesAnimations: Bool
-  /// Whether scroll views' content offsets are sampled at display rate while they move and sent
-  /// with the next record, so a player can scroll between walks.
-  public var samplesScrolling: Bool
   /// Whether pages in `WKWebView`s are recorded with rrweb, injected into each web view the walk
   /// meets, and sent as `session.replay.web` records. Off by default: the recorder runs inside the
   /// page. Masking follows `privacy` and the web view's `ReplayPrivacyOverride`.
@@ -124,9 +115,6 @@ public struct SessionReplayConfig: Sendable {
               maximumWireframes: Int = 1500,
               maximumImageDimension: Int = 96,
               recordsTouches: Bool = false,
-              walksOnChange: Bool = false,
-              capturesAnimations: Bool = false,
-              samplesScrolling: Bool = false,
               capturesWebViews: Bool = false,
               webViewBytesPerMinute: Int = 2_000_000) {
     self.sampleRate = max(0, min(1, sampleRate))
@@ -138,9 +126,6 @@ public struct SessionReplayConfig: Sendable {
     self.maximumWireframes = max(1, maximumWireframes)
     self.maximumImageDimension = max(8, maximumImageDimension)
     self.recordsTouches = recordsTouches
-    self.walksOnChange = walksOnChange
-    self.capturesAnimations = capturesAnimations
-    self.samplesScrolling = samplesScrolling
     self.capturesWebViews = capturesWebViews
     self.webViewBytesPerMinute = max(10000, webViewBytesPerMinute)
   }
