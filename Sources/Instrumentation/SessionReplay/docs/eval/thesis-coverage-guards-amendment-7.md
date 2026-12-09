@@ -50,3 +50,26 @@ at eb101dc2. Launch-screen exclusions and the Swiftfin 503 top-up rule of amendm
 - **Fix 2 passes:** it merges after fix 1, with the viewer change onto `dev/session-replay-viewer`.
 - **A gate fails:** the failing fix, guard and screen are reported. Fix 2 does not merge without fix 1;
   if only fix 1 fails, fix 2 is rebuilt on the base and needs the Captain's ruling before a new round.
+
+## Addendum: A/A result (g12a), committed before any F1 or F12 run
+
+A1 and A2 at 96072e22, 10 runs per arm per app, 0 exclusions, no Swiftfin 503 losses; Wikipedia infra
+retries wk10 (worker not ready) and wk13 (worker 503 on /input). Builds: Wikipedia 6670fa2d, Swiftfin
+820fd05d, Pocket Casts e9625d61. Effects are A2 − A1, pp, 95 % CI.
+
+| | Wikipedia | Swiftfin | Pocket Casts |
+|---|---|---|---|
+| App median | 0.00 [0.00, +0.01] | +0.01 [−0.01, +0.11] | 0.00 [0.00, 0.00] |
+| Lag p50 ms | +57.75 [−68.25, +155.5] | −2.75 [−68.0, +53.0] | −2.5 [−45.0, +25.5] |
+
+Reported-only, not gated, in round g12:
+
+- **Screens** (A/A CI upper above +0.5 pp): Wikipedia `article`, `results`; Swiftfin `home`, `item`,
+  `media`, `player`, `search`, `sign-in`; Pocket Casts `player`.
+- **Screens not estimable** (fewer than 3 runs per arm): Wikipedia search+keyboard, Swiftfin
+  movies+keyboard, Pocket Casts discover+keyboard.
+- **Lag:** Wikipedia.
+
+Every other screen, every app median and Swiftfin and Pocket Casts lag stay gated. Round g12 builds:
+F1 (5314008d) Wikipedia 748092e4, Swiftfin 1c9783f5, Pocket Casts 9b4f9f3b; F12 (4b37b6a6) Wikipedia
+5cb383ad, Swiftfin 6f9f04db, Pocket Casts f1afc055.
