@@ -51,6 +51,18 @@ export interface WireframePath {
   eo?: 1;
 }
 
+/** Where a player can fetch an animated image's encoded source, to animate it in place of the recorded frame. */
+export interface WireframeAsset {
+  /** Lowercase hex SHA-256 of the encoded bytes. */
+  h?: string;
+  /** The http(s) URL the app loaded the image from. */
+  u?: string;
+  /** The encoded format, such as `image/gif`. */
+  mt?: string;
+  /** Epoch milliseconds at which a loop of the animation started in the app. */
+  st?: number;
+}
+
 export interface Wireframe {
   id: number;
   k: WireframeKind;
@@ -68,6 +80,8 @@ export interface Wireframe {
   gr?: WireframeGradient;
   /** A path drawn instead of the rectangle; `bg` then only stands in for players that can't draw it. */
   pa?: WireframePath;
+  /** An animated image's source; players that load it draw the animation instead of `im`'s frame. */
+  ai?: WireframeAsset;
   /** Rotation in radians about the frame's centre, set by a declared `transform.rotation` animation. */
   rot?: number;
   /** The map a `map` placeholder stands for: its type, and its camera when that was recorded. */

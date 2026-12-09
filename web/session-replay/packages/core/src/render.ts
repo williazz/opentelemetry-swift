@@ -1,4 +1,5 @@
 import type { Animator } from "./animation.js";
+import { animationFrameAt, type Animation } from "./asset.js";
 import { drawMap, drawVideo, type MapTileSource } from "./surfaces.js";
 import { touchesNear } from "./timeline.js";
 import { playbackStateAt, type PlaybackState } from "./tween.js";
@@ -33,6 +34,8 @@ export interface RenderOptions {
    * the one reaching the last wireframe, draws touches.
    */
   range?: [from: number, to: number];
+  /** Decoded animated images by `animationKey`; an image showing one draws its frame at `nowMs` instead of `im`. */
+  animations?: ReadonlyMap<string, Animation>;
   /** Map tiles for `map` placeholders that carry a camera; without them a camera-aligned grid is drawn. */
   mapTiles?: MapTileSource;
 }
@@ -42,6 +45,8 @@ export interface DrawContext {
   /** Epoch milliseconds being drawn, which advances a playing video's time. */
   nowMs?: number;
   mapTiles?: MapTileSource;
+  /** Decoded animated images by `animationKey`; an image showing one draws its frame at `nowMs` instead of `im`. */
+  animations?: ReadonlyMap<string, Animation>;
 }
 
 /** Labels of GPU-drawn content; a placeholder for one fills with its recorded background when it has one. */
@@ -421,7 +426,9 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
     }
     drawText(ctx, wf, x, y, w, h);
   } else if (wf.k === "i") {
-    const image = wf.im ? images?.get(wf.im) : undefined;
+    const animationFrame = wf.ai && context.animations?.size && context.nowMs !== undefined
+      ? animationFrameAt(context.animations, wf.ai, context.nowMs) : undefined;
+    const image = animationFrame ?? (wf.im ? images?.get(wf.im) : undefined);
     if (image) drawImage(ctx, image, x, y, w, h, wf.lb);
     else if (wf.lb === "icon") {
       ctx.fillStyle = cssColor(wf.bg, "#8e8e93");
@@ -476,7 +483,7 @@ export function renderState(ctx: Canvas2D, state: Pick<PlaybackState, "viewport"
   ctx.beginPath();
   ctx.rect(0, 0, vp.width, vp.height);
   ctx.clip();
-  const context: DrawContext = { nowMs: options.nowMs, mapTiles: options.mapTiles };
+  const context: DrawContext = { nowMs: options.nowMs, mapTiles: options.mapTiles, animations: options.animations };
   for (const wf of wireframes) drawWireframe(ctx, wf, options.images, context);
   if (options.outlines) {
     ctx.strokeStyle = "rgba(213,94,0,0.6)";
@@ -503,6 +510,8 @@ export interface RenderAtOptions {
   /** Draw touch marks. Default `true`. */
   touches?: boolean;
   outlines?: boolean;
+  /** Decoded animated images by `animationKey`. */
+  animations?: ReadonlyMap<string, Animation>;
 }
 
 /**
@@ -521,6 +530,7 @@ export function renderAt(ctx: Canvas2D, timeline: Timeline, timeMs: number, opti
     touches: options.touches === false ? [] : touchesNear(timeline, timeMs, DEFAULT_TOUCH_MS),
     nowMs: timeMs,
     outlines: options.outlines,
+    animations: options.animations,
   });
   return state;
 }

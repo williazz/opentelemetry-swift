@@ -12,6 +12,19 @@ export {
   type PlaybackState,
   type TweenOptions,
 } from "./tween.js";
+export { decodeGif, isGif, type Gif, type GifFrame } from "./gif.js";
+export {
+  animationFrameAt,
+  animationFrameIndex,
+  animationKey,
+  animationSources,
+  decodeAnimation,
+  loadAnimation,
+  timelineAssets,
+  type Animation,
+  type AnimationOrigin,
+  type FrameMaker,
+} from "./asset.js";
 export { PlaybackClock, type PlaybackClockOptions } from "./clock.js";
 export {
   SESSION_FILE_FORMAT,

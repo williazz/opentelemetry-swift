@@ -1,3 +1,4 @@
+export type { AnimatedImageSource } from "./element.js";
 export {
   OtelSessionReplayElement,
   TAG_NAME,

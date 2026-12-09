@@ -38,10 +38,15 @@ flowchart LR
   - : Hides the built-in controls: the centre button and the control bar. Clicks on the replay then no longer play or pause; the keyboard still does.
 - `tween-ms` Optional
   - : The longest tween between two captured frames, in milliseconds. `0` steps from frame to frame. Default `450`.
+- `assets` Optional
+  - : Where to fetch animated images the app linked by content hash, with `{h}` for the SHA-256, such as `https://example.org/assets/{h}.gif`. Images the app linked by URL are fetched from that URL after the store. Fetches use CORS without credentials and decode into the element's own canvases, so the replay canvas stays readable; an image that can't be fetched or decoded keeps its recorded frame. `animatedImages` says which source each image used. Only GIF animates for now.
 - `map-tiles` Optional
   - : A raster tile URL template, such as `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, for drawing maps whose camera the app recorded. Without it no tile is fetched, so playing a replay never tells a tile server where its map looked; maps then draw as a land-coloured grid that moves with the camera. The server must allow cross-origin image loads.
 
 ## Properties
+
+- `animatedImages` Read only
+  - : For each animated image the session shows, its `key` (hash or URL) and `origin`: `store`, `url`, `recorded` or `loading`.
 
 - `source`
   - : A `ReplaySource`: a URL string or `URL`, a `File` or `Blob`, an `ArrayBuffer` or typed array, an array of `ReplayRecord`s, a session-file object, or a `ReplayLoader`. Setting it replaces `src` and reloads.
