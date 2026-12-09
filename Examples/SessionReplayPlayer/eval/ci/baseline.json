@@ -41,9 +41,9 @@
     "n": 2
    },
    "screen_agreement": {
-    "median": 0.8764,
-    "min": 0.8657,
-    "max": 0.8871,
+    "median": 0.8794,
+    "min": 0.8688,
+    "max": 0.8899,
     "n": 2
    },
    "sdk_holes": {
@@ -144,9 +144,9 @@
     "n": 5
    },
    "screen_agreement": {
-    "median": 0.5378,
-    "min": 0.515,
-    "max": 0.576,
+    "median": 0.532,
+    "min": 0.512,
+    "max": 0.5731,
     "n": 5
    },
    "sdk_holes": {
@@ -347,8 +347,8 @@
     "n": 5
    },
    "screen_agreement": {
-    "median": 0.6267,
-    "min": 0.6202,
+    "median": 0.6243,
+    "min": 0.6148,
     "max": 0.6429,
     "n": 5
    },
@@ -1253,9 +1253,9 @@
     "n": 2
    },
    "screen_agreement": {
-    "median": 0.9907,
+    "median": 0.9894,
     "min": 0.9867,
-    "max": 0.9948,
+    "max": 0.9921,
     "n": 2
    },
    "sdk_holes": {
@@ -1659,9 +1659,9 @@
     "n": 5
    },
    "screen_agreement": {
-    "median": 0.6146,
-    "min": 0.6003,
-    "max": 0.6418,
+    "median": 0.6163,
+    "min": 0.6021,
+    "max": 0.6436,
     "n": 5
    },
    "sdk_holes": {
@@ -1765,7 +1765,7 @@
     "n": 3
    },
    "screen_agreement": {
-    "median": 0.984,
+    "median": 0.9817,
     "min": 0.9778,
     "max": 0.9907,
     "n": 3
@@ -1959,9 +1959,9 @@
     "n": 2
    },
    "screen_agreement": {
-    "median": 0.6643,
-    "min": 0.6548,
-    "max": 0.6737,
+    "median": 0.6697,
+    "min": 0.6603,
+    "max": 0.679,
     "n": 2
    },
    "sdk_holes": {
@@ -2056,15 +2056,15 @@
     "n": 3
    },
    "text_recall": {
-    "median": 0.6154,
+    "median": 0.542,
     "min": 0.5385,
     "max": 0.6312,
     "n": 3
    },
    "screen_agreement": {
-    "median": 0.5261,
+    "median": 0.5224,
     "min": 0.5206,
-    "max": 0.5305,
+    "max": 0.5233,
     "n": 3
    },
    "sdk_holes": {
@@ -2153,9 +2153,9 @@
     "n": 3
    },
    "text_recall": {
-    "median": 0.9231,
-    "min": 0.9231,
-    "max": 0.9231,
+    "median": 0.9,
+    "min": 0.8846,
+    "max": 0.9091,
     "n": 3
    },
    "screen_agreement": {
@@ -2251,9 +2251,9 @@
     "n": 3
    },
    "text_recall": {
-    "median": 0.3953,
+    "median": 0.3864,
     "min": 0.3864,
-    "max": 0.4286,
+    "max": 0.3953,
     "n": 3
    },
    "screen_agreement": {
@@ -2766,9 +2766,9 @@
     "n": 3
    },
    "screen_agreement": {
-    "median": 0.9538,
-    "min": 0.9537,
-    "max": 0.9553,
+    "median": 0.959,
+    "min": 0.9589,
+    "max": 0.9603,
     "n": 3
    },
    "sdk_holes": {
@@ -2860,7 +2860,7 @@
    },
    "text_recall": {
     "median": 0.94,
-    "min": 0.9216,
+    "min": 0.8868,
     "max": 0.94,
     "n": 3
    },
@@ -2927,6 +2927,6 @@
    "sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332"
   }
  },
- "note": "Wave-1 to wave-5 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline). 2026-12-09: the 15 apps the 2026-12-08 nightly flagged are re-baselined to SDK 7320da63 (apps[*].sdk), pooling that nightly's n=2 runs and a same-day n=3 run, all scored with viewer 9df897b5; triage found no SDK regression. Swiftfin uses only the 7320 rerun, because the demo server's Next Up rail moved the other runs' tour. The c614 baseline is kept in baseline-c614f6f2.json. 2026-12-09: time-sync and walk-gap fields of 14 of those apps (not swiftfin) come from traced 7320 (56006d9d, n=3; apps[*].time_sync_runs), so they compare like with like with traced nightly builds.",
+ "note": "Wave-1 to wave-5 App Store apps, REVL-49673, 2026-12-08. netnewswire is absent: as shipped every run is no_replay (non-finite frames). mlem is as shipped: its first ~44 s have no replay (same defect). Wave-0 apps get a baseline from the first full run (--write-baseline). 2026-12-09: the 15 apps the 2026-12-08 nightly flagged are re-baselined to SDK 7320da63 (apps[*].sdk), pooling that nightly's n=2 runs and a same-day n=3 run, all scored with viewer 9df897b5; triage found no SDK regression. Swiftfin uses only the 7320 rerun, because the demo server's Next Up rail moved the other runs' tour. The c614 baseline is kept in baseline-c614f6f2.json. 2026-12-09: time-sync and walk-gap fields of 14 of those apps (not swiftfin) come from traced 7320 (56006d9d, n=3; apps[*].time_sync_runs), so they compare like with like with traced nightly builds. 2026-12-09: text_recall and screen_agreement of every app are rescored with 78fe6f6d, whose wireframes.js no longer counts text under later opaque wireframes as visible.",
  "viewer": "9df897b5ef7f1cd73e996bcbd35601b16c91daa5"
 }
