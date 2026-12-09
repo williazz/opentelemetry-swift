@@ -116,6 +116,12 @@ For each app, every metric is the median over its runs, with the run range [min,
 - **Text recall** (`summary.json` `per_screen.all.text_recall.p50`) and **screen agreement**
   (`per_screen.all.screen_agreement.rate`). Read them beside pixel diff, because pixel diff
   rewards blank replays on white screens.
+- **Matched text recall** (`summary.json` `text_recall_matched.mean`): text recall that doesn't depend
+  on dwell. Each recording sample gets a state, its screen label plus a scroll bucket of half a
+  viewport. The scroll offset is the accumulated median shift of OCR words shared with the screen's
+  previous sample. The value is the mean over states of each state's mean frame recall, so a run
+  that lingers on one screen weighs it no more than a run that passes through. Unknown frames are
+  left out. Reported, not gated, until it has baselines and an A/A bar.
 - **Walk gaps** (`trace_holes.json`): `sdk_holes` counts SDK gaps of 1 s or more, and
   `sdk_gap_ms_max` is the longest SDK gap.
 - **Time sync** (`live-sync.mjs --kind h2h --decode match`): each run is played as the h2h page's C0

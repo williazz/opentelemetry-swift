@@ -551,3 +551,61 @@ def group_by(rows: Iterable[dict[str, Any]], key: Callable[[dict[str, Any]], str
     for row in rows:
         out.setdefault(key(row), []).append(row)
     return out
+
+
+SCROLL_MIN_SHARED_WORDS: int = 3
+SCROLL_BUCKET_VIEWPORTS: float = 0.5
+
+
+def scroll_offsets(labels: Sequence[str], words: Sequence[Sequence[tuple[str, float, Sequence[float]]]], viewport_h: float,
+                   min_confidence: float = 60.0) -> list[float | None]:
+    """Each recording sample's scroll offset in points within its screen, from OCR words alone: the median vertical
+    shift of words found once in both this sample and the last sample of the same screen label, accumulated over a
+    visit. A visit starts at 0 unless it shares words with the label's last sample. With fewer than
+    SCROLL_MIN_SHARED_WORDS shared words the offset carries over, or jumps one viewport if both samples have enough
+    words of their own (a scroll too fast to match). Unknown labels get None."""
+    last: dict[str, tuple[dict[str, float], float]] = {}
+    previous_label: str | None = None
+    out: list[float | None] = []
+    for label, sample_words in zip(labels, words):
+        if label == UNKNOWN:
+            out.append(None)
+            continue
+        counts: dict[str, int] = {}
+        for text, conf, _ in sample_words:
+            if conf >= min_confidence and len(text) >= MIN_TOKEN_LENGTH:
+                counts[text] = counts.get(text, 0) + 1
+        here = {text: box[1] + box[3] / 2 for text, conf, box in sample_words if counts.get(text) == 1}
+        offset = 0.0
+        if label in last:
+            ref_words, ref_offset = last[label]
+            shared = [ref_words[t] - y for t, y in here.items() if t in ref_words]
+            if len(shared) >= SCROLL_MIN_SHARED_WORDS:
+                offset = ref_offset + float(np.median(shared))
+            elif label == previous_label:
+                big_enough = len(here) >= SCROLL_MIN_SHARED_WORDS and len(ref_words) >= SCROLL_MIN_SHARED_WORDS
+                offset = ref_offset + (viewport_h if big_enough else 0.0)
+        if here:
+            last[label] = (here, offset)
+        elif label in last:
+            last[label] = (last[label][0], offset)
+        out.append(offset)
+        previous_label = label
+    return out
+
+
+def scroll_state(label: str, offset: float | None, viewport_h: float) -> str | None:
+    if offset is None:
+        return None
+    return f"{label}@{int(round(offset / (viewport_h * SCROLL_BUCKET_VIEWPORTS)))}"
+
+
+def matched_recall(states: Sequence[str | None], recalls: Sequence[float | None]) -> dict[str, Any]:
+    """Text recall that ignores dwell: the mean over (screen, scroll bucket) states of each state's mean frame recall."""
+    by_state: dict[str, list[float]] = {}
+    for state, recall in zip(states, recalls):
+        if state is not None and recall is not None:
+            by_state.setdefault(state, []).append(recall)
+    per_state = {s: {"recall": round(float(np.mean(v)), 4), "frames": len(v)} for s, v in sorted(by_state.items())}
+    mean = float(np.mean([s["recall"] for s in per_state.values()])) if per_state else None
+    return {"mean": None if mean is None else round(mean, 4), "states": per_state}

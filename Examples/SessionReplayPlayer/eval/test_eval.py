@@ -269,3 +269,30 @@ def test_pixel_diff_counts_a_changed_block_and_ignores_an_anti_aliased_edge():
     softened[:, 20] = 128
     assert pixel_diff.mismatch(edge, softened).sum() == 0
     assert pixel_diff.scores(white, white)["pixel_diff"] == 0
+
+
+def _words(texts_at: dict[str, float]) -> list[tuple[str, float, list[float]]]:
+    return [(text, 90.0, [10.0, y, 40.0, 10.0]) for text, y in texts_at.items()]
+
+
+def test_scroll_offset_follows_shared_words_and_resets_on_a_new_visit():
+    top = {"alpha": 100.0, "bravo": 200.0, "charlie": 300.0, "delta": 400.0}
+    scrolled = {text: y - 150.0 for text, y in top.items()}
+    labels = ["list", "list", "detail", "list"]
+    words = [_words(top), _words(scrolled), _words({"other": 50.0}), _words({"fresh": 10.0, "words": 20.0, "only": 30.0})]
+    assert fx.scroll_offsets(labels, words, 900.0) == [0.0, 150.0, 0.0, 0.0]
+
+
+def test_scroll_offset_ignores_unknown_frames_and_jumps_a_viewport_when_nothing_is_shared():
+    labels = ["list", fx.UNKNOWN, "list"]
+    words = [_words({"alpha": 100.0, "bravo": 200.0, "charlie": 300.0}), [],
+             _words({"xray": 100.0, "yankee": 200.0, "zulu": 300.0})]
+    assert fx.scroll_offsets(labels, words, 900.0) == [0.0, None, 900.0]
+
+
+def test_matched_recall_weights_each_state_equally_whatever_its_dwell():
+    states = ["list@0"] * 9 + ["detail@0"] + [None]
+    recalls = [1.0] * 9 + [0.0] + [0.5]
+    result = fx.matched_recall(states, recalls)
+    assert result["mean"] == 0.5
+    assert result["states"] == {"detail@0": {"recall": 0.0, "frames": 1}, "list@0": {"recall": 1.0, "frames": 9}}

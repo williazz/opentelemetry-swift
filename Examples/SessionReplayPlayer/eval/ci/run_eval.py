@@ -297,13 +297,16 @@ def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Rece
            "--workers", str(min(n, workers, max_sessions)), "--prefix", prefix]
     if (out / "schedule.json").exists():
         cmd.append("--resume")
+    receiver_bytes_before_tour = {path: path.stat().st_size for path in receiver.out.glob("*/*.jsonl")}
     run(cmd, timeout=7200, check=False)
     ok = [json.loads(line)["run_id"] for line in (out / "batch.jsonl").read_text().splitlines() if json.loads(line)["exit"] == 0]
     for run_id in ok:
         for name in ("logs.jsonl", "requests.jsonl"):
             source = receiver.out / run_id / name
             if source.exists():
-                shutil.copy(source, out / run_id / name)
+                with source.open("rb") as received:
+                    received.seek(receiver_bytes_before_tour.get(source, 0))
+                    (out / run_id / name).write_bytes(received.read())
     runs = sorted(r for r in ok if (out / r / "logs.jsonl").stat().st_size > 0 and (out / r / "recording.mp4").exists())
     state.set({"seed": seed, "prefix": prefix}, "tours", slug)
     state.set(runs, "runs", slug)
@@ -414,7 +417,8 @@ def run_metrics(run_dir: Path, sync: dict[str, dict[str, Any]]) -> dict[str, flo
         "pixel_diff_motion": motion.get("pixel_diff_motion"), "pixel_diff_still": motion.get("pixel_diff_still"),
         "pixel_diff_nontext_motion": motion.get("pixel_diff_nontext_motion"),
         "pixel_diff_nontext_still": motion.get("pixel_diff_nontext_still"),
-        "text_recall": (every.get("text_recall") or {}).get("p50"), "screen_agreement": (every.get("screen_agreement") or {}).get("rate"),
+        "text_recall": (every.get("text_recall") or {}).get("p50"),
+        "text_recall_matched": (summary.get("text_recall_matched") or {}).get("mean"), "screen_agreement": (every.get("screen_agreement") or {}).get("rate"),
         "sdk_holes": holes.get("sdk_holes"), "sdk_gap_ms_max": holes.get("sdk_gap_ms_max"),
         "main_thread_gaps_over_1s": holes.get("main_thread_gaps_over_1s"),
         "drift_p95_ms": worst("driftReportedMs", "p95"), "event_offset_p50_ms": worst("eventOffsetOnsetMs", "p50"),
@@ -475,13 +479,13 @@ def write_report(out: Path, sdk: str, ref: str, current: dict[str, Any], changes
         lines.append("")
     lines += ["## Time-sync bar failures", ""]
     lines += [f"- {app} {metric}: {fmt(value)} > {bar}" for app, metric, value, bar in bar_failures(current)] or ["- none"]
-    lines += ["", "## Per app", "", "| App | Runs | Replay coverage | Pixel diff motion | Pixel diff still | Non-text pixel diff motion | Non-text pixel diff still | Text recall | Screen agree | SDK holes | Max SDK gap ms | Drift p95 | Event offset p50 / p95 | Recovery max |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines += ["", "## Per app", "", "| App | Runs | Replay coverage | Pixel diff motion | Pixel diff still | Non-text pixel diff motion | Non-text pixel diff still | Text recall | Matched text recall | Screen agree | SDK holes | Max SDK gap ms | Drift p95 | Event offset p50 / p95 | Recovery max |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     cell = lambda m: f"{fmt(m['median'])} [{fmt(m['min'])}–{fmt(m['max'])}]"
     for app, metrics in sorted(current.items()):
         lines.append(f"| {app} | {', '.join(metrics['runs'])} | {cell(metrics['replay_coverage'])} | {cell(metrics['pixel_diff_motion'])} | {cell(metrics['pixel_diff_still'])} | "
                      f"{cell(metrics['pixel_diff_nontext_motion'])} | {cell(metrics['pixel_diff_nontext_still'])} | "
-                     f"{cell(metrics['text_recall'])} | {cell(metrics['screen_agreement'])} | {fmt(metrics['sdk_holes']['max'])} | "
+                     f"{cell(metrics['text_recall'])} | {cell(metrics['text_recall_matched'])} | {cell(metrics['screen_agreement'])} | {fmt(metrics['sdk_holes']['max'])} | "
                      f"{fmt(metrics['sdk_gap_ms_max']['max'])} | {fmt(metrics['drift_p95_ms']['max'])} | "
                      f"{fmt(metrics['event_offset_p50_ms']['median'])} / {fmt(metrics['event_offset_p95_ms']['median'])} | {fmt(metrics['recovery_max_ms']['max'])} |")
     if failed:

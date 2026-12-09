@@ -52,7 +52,7 @@ FRAME_COLUMNS: list[str] = [
     "replay_frame_time_ms", "replay_scr", "video_label", "replay_label", "label_agree", "both_unknown",
     "n_replay_boxes", "n_detected_boxes", "mean_best_iou", "recall_iou50", "precision_iou50",
     "text_label_frame_iou", "n_ocr_tokens", "n_replay_tokens", "text_recall", "text_precision",
-    "ssim_gray", "ssim_edges", "align_ncc", "video_changing",
+    "ssim_gray", "ssim_edges", "align_ncc", "video_changing", "scroll_pt", "state",
 ]
 METRICS: list[str] = ["mean_best_iou", "recall_iou50", "precision_iou50", "text_label_frame_iou",
                       "text_recall", "text_precision", "ssim_gray", "ssim_edges"]
@@ -499,6 +499,12 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
         sample_details.append({"row": row, "color": color, "index": index, "detected": detected,
                                "scored": [b.scored_box for b in boxes]})
 
+    offsets = fx.scroll_offsets([r["video_label"] for r in rows], [s.words for s in samples], vp_h)
+    for row, scroll in zip(rows, offsets):
+        row["scroll_pt"] = None if scroll is None else round(scroll, 1)
+        row["state"] = fx.scroll_state(row["video_label"], scroll, vp_h)
+    recall_matched = fx.matched_recall([r["state"] for r in rows], [r.get("text_recall") for r in rows])
+
     with open(out / "frames.csv", "w", newline="") as fh:
         writer = csv.DictWriter(fh, FRAME_COLUMNS, lineterminator="\n")
         writer.writeheader()
@@ -601,6 +607,7 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
         "cost": cost_metrics(run_dir, run, session_id, frames, video_info),
         "samples": {"total": len(rows), "scored": len(scored_rows), "no_replay": len(rows) - len(scored_rows)},
         "per_screen": per_screen,
+        "text_recall_matched": recall_matched,
         "screen_confusion": confusion,
         "lag": {"events": lags, "stats_s": fx.spread(lag_values), "unmatched": sum(1 for l in lags if l["lag_ms"] is None),
                 "note": "lag_ms is on the scoring clock (V0 and D, or the image offset). lag_declared_ms = lag_ms + offset_ms "
