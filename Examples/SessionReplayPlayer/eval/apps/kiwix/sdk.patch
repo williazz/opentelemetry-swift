@@ -111,7 +111,7 @@ index 00000000..dd4547fc
 +}
 +#endif
 diff --git a/project.yml b/project.yml
-index 008cb61e..f31e1610 100644
+index 008cb61e..f53c66fd 100644
 --- a/project.yml
 +++ b/project.yml
 @@ -56,6 +56,9 @@ packages:
@@ -120,7 +120,7 @@ index 008cb61e..f31e1610 100644
      majorVersion: 1.8.1
 +  OpenTelemetrySwift:
 +    url: https://github.com/williazz/opentelemetry-swift
-+    revision: 0a664241d34cefbce74a12c2f253add9ce120ea4
++    revision: 39fdcd162ac4b4f4ca7151f065dc6fd9f8771530
  
  targetTemplates:
    ApplicationTemplate:
