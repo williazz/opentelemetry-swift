@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks out Medito at pin.json's commit in <app-dir>, adds the SDK with sdk.patch, applies the
-# mock-mode build changes in build.patch and pins the SDK package to <sdk-revision> (default:
-# pin.json's sdk_revision), and copies revylignore to .revylignore. Safe to run again; keeps .revyl/.
+# mock-mode build changes in build.patch, pins the SDK package to <sdk-revision> (default:
+# pin.json's sdk_revision), adds the fork's Flutter plugin at the same revision with
+# ../flutter_replay_plugin.py, and copies revylignore to .revylignore. Safe to run again; keeps .revyl/.
 #
 #   ./apply.sh <app-dir> [<sdk-revision>]
 set -euo pipefail
@@ -61,4 +62,5 @@ if count != 1:
     sys.exit(f"expected one opentelemetry-swift package reference in {path}, found {count}")
 open(path, "w").write(text)
 PY
+python3 "$here/../flutter_replay_plugin.py" "$app_dir" "$sdk_revision" "$app_dir/lib/main.dart"
 echo "Medito $commit (mock mode) with opentelemetry-swift $sdk_revision in $app_dir"

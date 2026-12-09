@@ -3,7 +3,7 @@
 **`eval/apps/medito`**, part of the replay-fidelity eval, pins Medito, a free meditation app
 ([meditohq/medito-app](https://github.com/meditohq/medito-app), AGPL-3.0,
 [App Store](https://apps.apple.com/us/app/medito-mindfulness-meditation/id1500780518)), and adds the
-`SessionReplay` SDK to its native Runner, so `drive/run.py` and `score_run.py` can score replay on a
+`SessionReplay` SDK to its native Runner and the fork's Flutter plugin to the app, so `drive/run.py` and `score_run.py` can score replay on a
 Flutter app with audio playback and image-heavy packs. It runs in the app's own **mock mode**, so its
 content is placeholder data, not Medito's (see Content).
 
@@ -22,7 +22,8 @@ flowchart LR
 - `pin.json`
   - : The app repository, release tag (`2612.5.0`, the newest tag at pin time) and commit, the
     architecture, the App Store link, the license, the content source, the Flutter version, and the
-    SDK revision and base.
+    default SDK revision, which must contain `flutter/opentelemetry_session_replay` (7320da63 or
+    later).
 - `sdk.patch`
   - : `git diff` against the pinned commit: adds `ios/Runner/Telemetry.swift`, calls
     `Telemetry.start()` from `AppDelegate`'s `willFinishLaunchingWithOptions`, and adds
@@ -42,7 +43,15 @@ flowchart LR
     revision (default `pin.json`'s), deletes `ios/Flutter/Dart-Defines.xcconfig`, copies
     `revylignore` to `.revylignore` and writes a placeholder `ios/ReplayEval/GoogleService-Info.plist`
     (the app calls `FirebaseApp.configure()` natively and the real file is a CI secret), which setup
-    copies to `ios/Runner/`. Rerunning it is safe; it keeps `.revyl/`.
+    copies to `ios/Runner/`. It then adds the Flutter plugin at the same SDK revision with
+    `../flutter_replay_plugin.py`, started after `runApp` in `lib/main.dart`. Rerunning it is safe;
+    it keeps `.revyl/`.
+- `../flutter_replay_plugin.py <package-dir> <sdk-revision> <dart-file>...`
+  - : Shared with the other Flutter apps. Vendors the fork's `flutter/opentelemetry_session_replay`
+    plugin at `<sdk-revision>` into `<package-dir>/third_party/`, rewrites its `Package.swift`
+    `opentelemetry-swift` revision to the same commit (the app's own package reference names it too,
+    or SwiftPM resolves two revisions of one package and fails), adds it to `pubspec.yaml` as a
+    `path:` dependency, and calls `SessionReplay.start()` after each `runApp(...)` in the given files.
 - `revylignore`
   - : Store art, docs, Android, widgetbook, fastlane and Maestro flows, left out of the source upload.
 - `revyl.yaml`
@@ -102,6 +111,10 @@ then 23 taps and swipes and one typed query, on a fresh install with no account.
 All 24 actions landed in the probe and all three measured runs (checked from recording frames).
 
 ## Known gaps
+
+The Flutter plugin draws Medito's widgets (text, shapes, icons, image boxes) in place of the Flutter
+view's Metal layer; a scratch run on SDK 7320da63 (traced, build `0b2158a1`) replays the home,
+pack, player, explore and search text. The rest of this section is from before the plugin.
 
 From three runs of `medito-v1` (seed 49673) on SDK `c614f6f2` with the V1 viewer `9df897b5`:
 
