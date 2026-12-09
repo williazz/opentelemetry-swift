@@ -806,3 +806,12 @@ The primary passes on Leather alone. Every Leather screen but `add-wallet` (+0.4
 +1.31, `timeline` +0.95 and `calendar` +0.81. Only `day` (−0.30) and `statistics` (−0.18) fall.
 Against the current base, Pixy's svg wireframes now match the recording worse than the base's
 `drawn` placeholder does.
+
+**Captain's ruling (2026-12-09 20:09Z): the standing A/A rule applies.** Under CREW.md, a guard
+whose A/A CI exceeds its bar is reported-only, and that rule predates this amendment. Pixy's aa11
+interval for `text_recall_matched`, ±0.054, exceeds the −0.02 bar. So that guard is reported-only on
+Pixy, with a point effect of +0.003. This applies the standing rule; it isn't a new decision. The
+primary passes, every remaining guard passes or is reported-only, and Pixy's whole-run pixel diff
+upper bound (+0.483) is inside +0.5. The same-Mac capture benchmark is the one open gate. It runs on
+the runner's Xcode 27, because swift-nio-ssl's NIOSSL target crashes Xcode 26.6's compiler in
+Release. The gate is unchanged.
