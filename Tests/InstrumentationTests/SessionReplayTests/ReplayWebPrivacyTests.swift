@@ -45,17 +45,19 @@
     document.getElementById("a").href = "/later?m=MUTHREFTOK";
     document.getElementById("i").alt = "MUTALTTOK";
     document.styleSheets[document.styleSheets.length - 1].insertRule(".r{background:url(/r.png?r=RULEQTOK)}", 0);
-    true
     """
 
-    private func record(text: ReplayPrivacy.TextMasking, until done: (String) -> Bool) async throws -> String {
+    private func record(text: ReplayPrivacy.TextMasking, until done: @escaping (String) -> Bool) -> String? {
       let config = SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: .content), capturesWebViews: true)
       let bridge = ReplayWebViewBridge(config: config)
       var wire = ""
-      bridge.onBatch = { wire += $0.events }
+      var batches = 0
+      bridge.onBatch = {
+        wire += $0.events
+        batches += 1
+      }
       let configuration = WKWebViewConfiguration()
-      let scheme = AssetScheme()
-      configuration.setURLSchemeHandler(scheme, forURLScheme: "otelasset")
+      configuration.setURLSchemeHandler(AssetScheme(), forURLScheme: "otelasset")
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
       let webView = WKWebView(frame: window.bounds, configuration: configuration)
@@ -63,26 +65,33 @@
       defer { window.isHidden = true }
       bridge.attach(webView, id: 83, privacy: nil)
       webView.loadHTMLString(Self.page, baseURL: URL(string: "https://example.test/page?t=PAGEQTOK#PAGEFRAGTOK"))
-      try await waitUntil({ wire.contains("otel.asset") }, "the page's snapshot and asset")
-      _ = try await webView.evaluateJavaScript(Self.mutate)
-      try await waitUntil({ done(wire) }, "the page's mutations")
+      let state = { "\(batches) batches, \(wire.utf8.count) bytes, loading \(webView.isLoading), url \(webView.url?.path ?? "nil")" }
+      guard runUntil({ wire.contains("otel.asset") }) else {
+        XCTFail("no snapshot and asset within 20 s: \(state())")
+        return nil
+      }
+      var scriptError: String?
+      webView.evaluateJavaScript(Self.mutate) { _, error in
+        scriptError = error.map { String(describing: $0).replacingOccurrences(of: "\n", with: " ") } ?? ""
+      }
+      guard runUntil({ scriptError != nil && done(wire) }) else {
+        XCTFail("no mutations within 20 s: script error \(scriptError ?? "pending"), \(state())")
+        return nil
+      }
+      XCTAssertEqual(scriptError, "")
       return wire
     }
 
-    private struct Timeout: Error, CustomStringConvertible {
-      let description: String
-    }
-
-    private func waitUntil(_ condition: () -> Bool, _ what: String) async throws {
+    private func runUntil(_ condition: () -> Bool) -> Bool {
       let deadline = Date().addingTimeInterval(20)
-      while !condition() {
-        guard Date() < deadline else { throw Timeout(description: "WebKit did not deliver \(what) within 20 s") }
-        try await Task.sleep(nanoseconds: 100_000_000)
+      while !condition(), Date() < deadline {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
       }
+      return condition()
     }
 
-    func testMaskedTextKeepsEveryTokenInAttributesAndUrlsOffTheWire() async throws {
-      let wire = try await record(text: .all) { $0.contains("/later") && $0.contains("/r.png") }
+    func testMaskedTextKeepsEveryTokenInAttributesAndUrlsOffTheWire() throws {
+      let wire = try XCTUnwrap(record(text: .all) { $0.contains("/later") && $0.contains("/r.png") })
 
       for token in Self.tokens { XCTAssertFalse(wire.contains(token), "\(token) reached the wire") }
       XCTAssertTrue(wire.contains("https://example.test/page"))
@@ -91,8 +100,8 @@
       XCTAssertTrue(wire.contains("width=device-width"))
     }
 
-    func testUnmaskedTextSendsAttributesAndUrlsWhole() async throws {
-      let wire = try await record(text: .none) { $0.contains("MUTHREFTOK") && $0.contains("RULEQTOK") }
+    func testUnmaskedTextSendsAttributesAndUrlsWhole() throws {
+      let wire = try XCTUnwrap(record(text: .none) { $0.contains("MUTHREFTOK") && $0.contains("RULEQTOK") })
 
       for token in ["PAGEQTOK", "HREFQTOK", "ALTTOK", "TITLETOK", "CSSQTOK", "STYLEQTOK", "ASSETQTOK", "TEXTTOK", "MUTALTTOK"] {
         XCTAssertTrue(wire.contains(token), "\(token) is missing")
