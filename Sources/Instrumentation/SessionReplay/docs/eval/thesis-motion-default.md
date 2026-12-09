@@ -78,3 +78,42 @@ Kept outside the repository and fixed by hash before the first run:
 | `budget-an/metrics.py` (used by `metrics_wmd.py`) | `a43a7af05180119df01bf213656e2129130530746108dfa45ed790543b7589f3` |
 | `bench_wmd.sh` (gate 4) | `59de9db7ad78f69eb21d8e155b1362b1c1d6ebf2299eefedfcdffd123797e4cc` |
 | `WalkBenchmarkTests.swift` (gate 4) | `d3b7ddcb88f67a138e93619456e2a0d169cd611c97d2412388107d9b8614b8a6` |
+
+## Result (batch `wmd`, seed 51700, 2026-12-09)
+
+**The round fails.** Neither primary improves, and two per-screen guards fail. Under the Captain's ruling the three switches and their code are deleted.
+
+Builds: `m0`/`m0a` 5c1b0994-09da-4eb7-a458-2469e9408b9a (1b4acc4c), `m1` 672685ef-8930-49fd-ad19-d8a299c43b56 (3032aedd). Runs went in order of the schedule.
+
+Departures, all before scoring:
+- **Receiver outage.** The OTLP receiver was down for the first three scheduled runs (`wmd01`–`wmd03`, all `m1`): no records arrived. They are marked void and were rerun by `batch.py --resume` as `wmd01r`–`wmd42r`. Every arm kept 14 runs.
+- **One `m1` run crashed.** In `wmd35r` (`m1`), Wikipedia quit to the home screen about 3 s after the tap to Topics. The recording shows the springboard from then on, the device's app metrics stop, and the logs hold only 6.7 s of replay. `untouched_lag.py` can't score it because no touches align, so it is listed as unscored. No `m0` or `m0a` run crashed (0 of 28). One crash in 14 runs can't be attributed at this n, and there is no crash report.
+- **Host-speed exclusion** (per arm, > 1.5 × the arm's median ms per walk) dropped `wmd05r` (8.50 against a cut of 7.55) and `wmd28r` (7.57), both `m1`. That leaves `m0` 14, `m0a` 14, `m1` 11.
+
+| Gate | A/A `m0a` − `m0` | `m1` − `m0` | Rule | Verdict |
+|---|---|---|---|---|
+| 1a. Untouched-change lag p50 | +16.7 ms [−33.4, +83.4] | **+33.3 ms [0.0, +133.4]** | upper < 0 | fail |
+| 1b. Per-screen motion pixel diff | +0.35 pp [−2.36, +2.58] | **+0.57 pp [−2.17, +2.98]** | upper < 0 | fail |
+| 2. Per screen: languages | −0.13 [−0.38, +0.04] | +0.39 [−0.20, **+0.62**] | upper ≤ +0.5 | fail |
+| 2. Per screen: topics | −0.28 [−0.84, −0.00] | +0.02 [−0.56, **+0.60**] | upper ≤ +0.5 | fail |
+| 2. Per screen: article | −0.23 [−0.53, +0.36] | −0.02 [−0.60, +0.51] | upper ≤ +0.5 | fail (by 0.007) |
+| 3. Bytes/min | ×0.995 [0.977, 1.012] | ×1.025 [0.999, 1.051] | ≤ 1.20 | pass |
+| 4. Same-Mac benchmark | n/a | mean ×1.078 [0.969, 1.201]; p99 12.6 → 18.8 ms | not > 1.10 with CI excluding 1 | pass |
+| 5. Lag p50 | −1.5 ms [−55.5, +43.0] | −17.0 ms [−46.0, +41.0] | upper < +100 | pass |
+| 6. Title loss | 0/14 vs 0/14 | 0/11 vs 0/14 | p ≥ 0.1 | pass |
+
+Per-screen guards that the A/A made reported-only, because their A/A upper is above +0.5 pp: welcome −3.61 [−16.51, +10.92], privacy +3.21 [−0.44, +6.33], explore +0.86 [−0.49, +1.62], search +0.74 [−2.70, +2.31], results −0.20 [−0.59, +0.57].
+
+Reported, not gated (`m1` − `m0`):
+- Walks per minute: +20.3 [+11.6, +24.4], from 184 to 204.
+- Main-thread ms per minute: +61.7 [+13.7, +146.5], from 971 to 1,033.
+- ms per walk: −0.36 [−0.41, +0.33].
+- Untouched onsets per run: 7 in both arms.
+
+Without the host-speed exclusion (`m1` 13 runs), the verdict is the same:
+- Untouched lag: +100 ms [+8.3, +183.3]. This is worse, with a CI excluding 0.
+- Motion pixel diff: −1.02 pp [−2.48, +2.39].
+- Languages: +0.41 [−0.14, +0.68]. Topics: +0.17 [−0.32, +0.64]. Both fail.
+- Article: −0.02 [−0.49, +0.50]. It passes.
+
+The switches make Wikipedia's main thread do about 6 % more work per minute, and the replay is no closer to the recording on changes the app makes on its own or on motion.
