@@ -26,7 +26,7 @@
   "puzzle": {
    "priority": 3, "min_score": 3,
    "screen_names": [],
-   "anchors": [["Daily Puzzle", 3], ["Your turn", 2], ["Find the best move", 2], ["Best move", 2], ["Keep going", 1], ["Puzzle complete", 2]]
+   "anchors": [["Daily Puzzle", 2], ["Your turn", 2], ["Find the best move", 2], ["Best move", 2], ["Keep going", 1], ["Puzzle complete", 2]]
   },
   "watch": {
    "priority": 2, "min_score": 3,

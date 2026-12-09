@@ -11,7 +11,7 @@
   "onboarding": {
    "priority": 2, "min_score": 3,
    "screen_names": [],
-   "anchors": [["The calendar view is your home at Pixy", 3], ["The statistics view helps you to identify", 3], ["The filters help you to find specific entries", 3], ["Set up a daily reminder", 3], ["Enable Reminder", 2], ["Maybe later", 1.5], ["Skip", 0.5], ["Next", 0.5]]
+   "anchors": [["The calendar view is your home at Pixy", 3], ["The statistics view helps you to identify", 3], ["The filters help you to find specific entries", 3], ["Set up a daily reminder", 3], ["Enable Reminder", 2], ["Maybe later", 1.5], ["Skip", 0.5], ["Next", 0.5], ["Skip Calendar", 3], ["Skip Statistics", 3], ["Skip Filters", 3], ["Skip Daily", 3]]
   },
   "privacy": {
    "priority": 2, "min_score": 3,
@@ -26,7 +26,7 @@
   "logger": {
    "priority": 2, "min_score": 2,
    "screen_names": [],
-   "anchors": [["How was your day?", 3], ["How did you sleep?", 3], ["Not at all", 1], ["Great", 0.5], ["How did you feel?", 3], ["Balanced", 0.5], ["Overwhelmed", 0.5], ["Add tags", 3], ["Edit Tags", 1], ["I don't use tags", 1], ["Write about your day", 3], ["Walk in the park with friends", 2]]
+   "anchors": [["How was your day?", 3], ["How did you sleep?", 3], ["Not at all", 1], ["Great", 0.5], ["How did you feel?", 3], ["Balanced", 0.5], ["Overwhelmed", 0.5], ["Add tags", 3], ["Edit Tags", 1], ["I don't use tags", 1], ["Write about your day", 3], ["Walk in the park with friends", 2], ["Great dinner with friends", 2]]
   },
   "first_pixel": {
    "priority": 3, "min_score": 3,
