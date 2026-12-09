@@ -917,7 +917,7 @@
 
     /// A Liquid Glass backdrop's shapes: each SDF element under it, which several glass views merged
     /// into one backdrop each keep, or else the backdrop rounded as the nearest ancestor of its size
-    /// rounds it. `nil` when the layer is no glass.
+    /// rounds it, or as a system platter. `nil` when the layer is no glass.
     private static func glassShapes(of layer: CALayer, frame: CGRect) -> [(owner: CALayer, frame: CGRect, cornerRadius: Double)]? {
       guard NSStringFromClass(type(of: layer)) == "CABackdropLayer",
             layer.filters?.contains(where: { String(describing: $0).contains("glass") }) == true else { return nil }
@@ -936,7 +936,7 @@
       }
       if let element = elements.first { return [(layer, frame, Double(element.cornerRadius))] }
       let rounded = backdropCornerRadius(of: layer)
-      return [(layer, frame, rounded > 0 ? rounded : Double(min(frame.width, frame.height) / 2))]
+      return [(layer, frame, rounded > 0 ? rounded : min(Double(min(frame.width, frame.height) / 2), Self.platterCornerRadius))]
     }
 
     /// The font's CSS weight from its weight trait, `nil` when regular or when the font has none.
@@ -1095,6 +1095,10 @@
       let name = (filter as? String) ?? ((filter as? NSObject)?.value(forKey: "name") as? String)
       return name == "sourceOver" || name == "normalBlendMode"
     }
+
+    /// The corner radius of the system's glass platters, alerts' and popovers', for glass whose
+    /// shape is drawn from an image rather than a radius: a capsule when it is smaller than that.
+    private static let platterCornerRadius = 34.0
 
     /// The layer whose content a portal beside a glass backdrop shows on the glass: content walked
     /// before the glass, which Core Animation draws again above it.
