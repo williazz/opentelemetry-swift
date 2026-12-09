@@ -30,8 +30,7 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
 
 - `--sdk-ref`
   - : A branch, tag or 40-hex commit on williazz/opentelemetry-swift. Every app's `apply.sh` pins its
-    Swift package to the resolved commit. The commit must carry the scheduler trace
-    (`SESSION_REPLAY_TRACE`, as on `dev/session-replay-eval-trace`), or walk gaps come out empty.
+    Swift package to the traced commit (see `--no-trace`).
 - `--out`
   - : The run directory. `state.json` there records finished builds and tours, so rerunning the same
     command resumes instead of rebuilding.
@@ -49,6 +48,14 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
     scoring as soon as its tour ends. `--builds` is accepted and ignored. `--score-workers` is the number of runs scored
     at once (half the CPUs). Each run’s scoring takes about 20 CPU-minutes and about 1 GB of
     cache, which is deleted afterwards.
+- `--no-trace` Optional
+  - : Builds `--sdk-ref` as is. By default the runner adds the eval's scheduler trace
+    (`SESSION_REPLAY_TRACE`, which walk gaps and the trace metrics need) with `eval/ci/trace/inject.py`,
+    commits it on top of the resolved commit and pushes that as `dev/session-replay-eval-traced-<sha12>`
+    on the fork, since apps fetch the SDK from GitHub; it reuses that branch if it exists, and needs
+    `GH_TOKEN` (or `WILLIAZZ_GITHUB_TOKEN`) with push access the first time. A commit that already has
+    `ReplayTrace.swift` is built as is. The trace lives only in eval builds, never in the SDK. If an
+    anchor line moved, the run stops before building, writes the reason to `report.md` and exits 4.
 - `--write-baseline` Optional
   - : Also writes this run's medians as a baseline file.
 - `--fail-on-regression` Optional
@@ -62,8 +69,8 @@ The script writes to `<out>`:
 - `results.json`: the same data, with per-run values.
 - `runs/<app>/<run>/`: each run, in the layout `score_run.py` reads.
 
-It exits 0 when every app scored, 2 when any app failed to build, tour or score, and 3 for
-`--fail-on-regression`.
+It exits 0 when every app scored, 2 when any app failed to build, tour or score, 3 for
+`--fail-on-regression`, and 4 when the scheduler trace doesn't apply to the SDK (an infra failure).
 
 ## Prerequisites
 

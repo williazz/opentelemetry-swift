@@ -4,7 +4,7 @@ Revyl, score the runs, and compare them with a stored baseline.
 
     eval/ci/run_eval.py --sdk-ref dev/session-replay --out ~/eval-runs/2026-12-08 \
         [--apps all|wikipedia,vlc] [--n 3] [--baseline eval/ci/baseline.json] [--write-baseline FILE]
-        [--sessions 2] [--score-workers 3] [--fail-on-regression]
+        [--sessions 2] [--score-workers 3] [--no-trace] [--fail-on-regression]
 
 Each phase records what it finished in <out>/state.json, so rerunning the same command resumes.
 See eval/ci/README.md for prerequisites, metrics and the comparison rule.
@@ -154,6 +154,58 @@ def write_revyl_config(slug: str, checkout: Path, app_id: str) -> None:
         text = f"project:\n  id: {PROJECT_ID}\n" + text
     (checkout / ".revyl").mkdir(exist_ok=True)
     (checkout / ".revyl" / "config.yaml").write_text(text)
+
+
+TRACED_BRANCH_PREFIX: str = "dev/session-replay-eval-traced-"
+
+
+class TraceError(RuntimeError):
+    pass
+
+
+def traced_sdk(sdk: str, work: Path) -> str:
+    """The SDK commit with eval/ci/trace/inject.py applied, published as dev/session-replay-eval-traced-<sha12> on the
+    fork (where every app's Swift package pin fetches from), or `sdk` itself if it already carries the trace."""
+    branch = f"{TRACED_BRANCH_PREFIX}{sdk[:12]}"
+    repo = work / "sdk-traced"
+
+    def published() -> str | None:
+        heads = run(["git", "ls-remote", FORK_URL, f"refs/heads/{branch}"]).stdout.split()
+        if not heads:
+            return None
+        run(["git", "-C", str(repo), "fetch", "-q", "--depth", "2", "origin", heads[0]])
+        if run(["git", "-C", str(repo), "rev-parse", f"{heads[0]}^"]).stdout.strip() != sdk:
+            raise TraceError(f"{branch} on the fork is not a child of {sdk}")
+        return heads[0]
+
+    if not (repo / ".git").exists():
+        run(["git", "init", "-q", str(repo)])
+        run(["git", "-C", str(repo), "remote", "add", "origin", FORK_URL])
+    run(["git", "-C", str(repo), "fetch", "-q", "--depth", "1", "origin", sdk])
+    if existing := published():
+        return existing
+    run(["git", "-C", str(repo), "checkout", "-q", "--force", "--detach", sdk])
+    run(["git", "-C", str(repo), "clean", "-q", "-fdx"])
+    if (repo / "Sources/Instrumentation/SessionReplay/Core/ReplayTrace.swift").exists():
+        return sdk
+    injected = run([sys.executable, str(CI_DIR / "trace" / "inject.py"), str(repo)], check=False)
+    if injected.returncode != 0:
+        raise TraceError((injected.stderr or injected.stdout).strip())
+    token = os.environ.get("GH_TOKEN") or os.environ.get("WILLIAZZ_GITHUB_TOKEN")
+    if not token:
+        raise TraceError(f"{branch} is not on the fork and neither GH_TOKEN nor WILLIAZZ_GITHUB_TOKEN is set to push it")
+    try:
+        run(["git", "-C", str(repo), "add", "-A", "Sources"])
+        run(["git", "-C", str(repo), "commit", "-q", "-m", "chore(sessionreplay): trace scheduler ticks for the app eval"])
+        run(["git", "-C", str(repo), "-c", "credential.helper=",
+             "-c", "credential.helper=!f() { echo username=x-access-token; echo \"password=$EVAL_PUSH_TOKEN\"; }; f",
+             "push", "-q", FORK_URL.replace("https://", "https://x-access-token@") + ".git", f"HEAD:refs/heads/{branch}"],
+            env={"EVAL_PUSH_TOKEN": token})
+    except RuntimeError as error:
+        if existing := published():
+            return existing
+        raise TraceError(f"could not publish {branch}: {error}") from error
+    return run(["git", "-C", str(repo), "rev-parse", "HEAD"]).stdout.strip()
 
 
 def build_app(slug: str, sdk: str, work: Path, state: State) -> str:
@@ -489,6 +541,7 @@ def main() -> None:
     p.add_argument("--score-workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     p.add_argument("--v1-bin", type=Path, default=Path(os.environ.get("V1_BIN", "")))
     p.add_argument("--fail-on-regression", action="store_true")
+    p.add_argument("--no-trace", action="store_true", help="build --sdk-ref as is, without eval/ci/trace")
     a = p.parse_args()
     if not a.v1_bin.is_file():
         raise SystemExit("--v1-bin (or V1_BIN) must point at the viewer's bin/otel-session-replay.mjs")
@@ -509,6 +562,19 @@ def main() -> None:
     apps = discover_apps(a.apps)
     log(f"SDK {a.sdk_ref} = {sdk}; apps: {', '.join(apps)}")
     failed: dict[str, str] = {}
+    build_sdk = sdk if a.no_trace else state.get("sdk_traced")
+    if not build_sdk:
+        try:
+            build_sdk = traced_sdk(sdk, out)
+        except TraceError as error:
+            message = f"infra: the eval's scheduler trace does not apply to {sdk}: {error}"
+            log(message)
+            (out / "report.md").write_text(f"# Session replay eval: {a.sdk_ref} ({sdk[:8]})\n\n## Infra failure\n\n{message}\n")
+            (out / "results.json").write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "infra_failure": message}, indent=1))
+            sys.exit(4)
+        state.set(build_sdk, "sdk_traced")
+    if build_sdk != sdk:
+        log(f"traced SDK {build_sdk}")
 
     runs_root = out / "runs"
     builds: dict[str, str] = {}
@@ -519,7 +585,7 @@ def main() -> None:
         def build_tour_score(slug: str) -> list[str]:
             try:
                 with slots.hold(1):
-                    builds[slug] = build_app(slug, sdk, out, state)
+                    builds[slug] = build_app(slug, build_sdk, out, state)
             except Exception as error:
                 failed[slug] = f"build: {error}"
                 raise
@@ -558,7 +624,7 @@ def main() -> None:
         current[slug]["build_version_id"] = builds[slug]
     baseline = json.loads(a.baseline.read_text()) if a.baseline and a.baseline.exists() else None
     changes = compare(current, baseline) if baseline else []
-    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "n": a.n, "apps": current, "changes": changes, "failed": failed,
+    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_built": build_sdk, "n": a.n, "apps": current, "changes": changes, "failed": failed,
                "bar_failures": bar_failures(current)}
     (out / "results.json").write_text(json.dumps(results, indent=1))
     write_report(out, sdk, a.sdk_ref, current, changes, baseline, failed)
