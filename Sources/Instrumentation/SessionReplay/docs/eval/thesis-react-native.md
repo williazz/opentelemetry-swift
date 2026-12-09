@@ -671,3 +671,75 @@ The per-screen differences repeat the eighth round's signs: `year_report` −3.6
 though after10 sends the svg text that neither arm sent before. So Pixy's recall gap isn't text the
 capture drops. Across 10-run arms, it moves with which frames the runs dwell on, and this guard
 can't tell that apart from a real loss.
+
+## Tenth amendment: the svg round on the current head, before any of its runs
+
+Two things changed after the ninth round, and the Captain ruled on a fresh round (2026-12-09
+16:26Z). 1b4acc4c keeps React Native paragraph views off the `drawn` path. Before it, both of the
+ninth round's arms covered every React Native text with a `drawn` placeholder. The scorer on
+`dev/session-replay-eval-ci` 042bccae now leaves text under a later opaque wireframe out of a line's
+visible fraction, and it adds `text_recall_matched`. That statistic averages recall per (screen,
+half-viewport scroll bucket) state, then over states, so dwell time no longer weights it. This
+branch now merges `dev/session-replay` 7a6dde9b (2b210e22). The merge was clean.
+
+**Arms.** Each SDK gets the eval's scheduler trace from `eval/ci/trace/inject.py` and is published
+as `dev/session-replay-eval-traced-<sha12>`. Each app is built from its pin with
+`eval/apps/<app>/apply.sh`, then `revyl build --build-profile replay`.
+- **before11** is `dev/session-replay` 7a6dde9b.
+- **aa11** is the same build as before11. It is an A/A twin interleaved in the same batch.
+- **after11** is the commit that adds this amendment: 2b210e22 plus this text.
+
+**Runs.** Pixy (`tpx`, seed 50010) and Leather (`tlx`, seed 50011) run 10 runs per arm, so 30 runs
+per app. They use `drive/batch.py` with one worker, one Revyl session at a time, and no staging. No
+earlier run is reused. A run with no recording or no batch row is rerun under `--resume` with an
+`r` suffix.
+
+**Scoring.** Every run is scored with `score_run.py` and `motion_score.py` from 042bccae. The
+renderer is the viewer core at `dev/session-replay-viewer` f5ba9094, label `v11`. Screens come from
+`eval/apps/<app>/screens-<app>.json`.
+
+**Exclusions.** The fifth amendment's rule applies.
+
+**Primary: per-screen pixel diff on the census svg screens.** These are the eighth amendment's phase
+1 list: Pixy's 12 screens (all but `test_data`) and Leather's 17. The statistic is the median of the
+29 per-screen differences (after11 − before11) of arm medians. Its CI is the eighth amendment's
+bootstrap: seed 49701 and 10,000 resamples of runs within each app and arm. **It passes if the upper
+bound is below 0.**
+
+**A/A calibration.** Each guard statistic is also computed for aa11 − before11. That is done before
+any after11 comparison is read, and it's reported.
+
+**Guards.** Each effect is after11 − before11 with the same bootstrap.
+1. **`text_recall_matched`**, per app. This is the median difference of each run's
+   `text_recall_matched.mean`. Its lower bound must be at least −0.02 on Pixy and on Leather.
+2. **Other screens' per-screen pixel diff.** Only Pixy `test_data` is off the census list. The
+   upper bound is at most +0.5 pp. It is reported-only if the A/A upper bound exceeds +0.5 pp.
+3. **Lag**, per app. This is the screen-transition lag p50, the `agg.py` effect. The upper bound
+   must be below +100 ms. It is reported-only if the A/A upper bound exceeds +100 ms.
+4. **Bytes/min**, per app. The ratio of medians of wire KiB/min, after11 / before11, must be at
+   most 1.20.
+5. **Same-Mac capture benchmark.** `CaptureWalkBenchmarkTests` runs on otel-ci-mac through
+   `dev/session-replay-svg-bench`, alternating 7a6dde9b and after11, 10 runs each. A ratio of means
+   above 1.10 with a CI excluding 1 blocks.
+
+Title loss doesn't apply, because neither app has the Data & Privacy title.
+
+**Reported, not gated.** The following are reported but don't gate the round:
+- run-median and mean `text_recall`;
+- whole-run pixel diff;
+- main-thread share;
+- per-screen differences;
+- every A/A effect.
+
+**Decision.**
+- **Pass:** the primary passes, and every guard passes or is reported-only. Then after11 is merged
+  onto `dev/session-replay` per CREW.md.
+- **Bytes only:** the primary passes and only guard 4 fails. The numbers go to the Captain, who
+  decides.
+- **Otherwise:** the result is reported, and nothing is merged.
+
+**Expected answer.** The base no longer covers React Native text, so the svg canvases are the main
+difference between the arms. Pixy `year_report` and Leather's `display`, `add-wallet` and `theme`
+should fall, as in the eighth round. The median over the 29 screens should land around −0.2 pp.
+Matched recall should move by less than 0.02: svg adds `TSpan` text, and the base's `drawn` svg
+placeholder hides nothing now that recall accounts for occlusion.
