@@ -9,14 +9,23 @@
   import WebKit
   import XCTest
 
-  /// Serves a 1×1 PNG for every `otelasset:` URL, so the page hashes it as a custom-scheme asset.
+  /// Serves the test page at `otelasset://store/page` and a 1×1 PNG at every other `otelasset:` URL, so the page's
+  /// images are same-origin custom-scheme assets that it fetches and hashes.
   private final class AssetScheme: NSObject, WKURLSchemeHandler {
     static let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==")!
+    let page: Data
+
+    init(page: String) {
+      self.page = Data(page.utf8)
+    }
 
     func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
       guard let url = task.request.url else { return }
-      task.didReceive(URLResponse(url: url, mimeType: "image/png", expectedContentLength: Self.png.count, textEncodingName: nil))
-      task.didReceive(Self.png)
+      let isPage = url.path == "/page"
+      let body = isPage ? page : Self.png
+      task.didReceive(URLResponse(url: url, mimeType: isPage ? "text/html" : "image/png", expectedContentLength: body.count,
+                                  textEncodingName: isPage ? "utf-8" : nil))
+      task.didReceive(body)
       task.didFinish()
     }
 
@@ -36,7 +45,7 @@
     <meta name="description" content="DESCTOK"><link rel="stylesheet" href="https://example.test/s.css?v=CSSQTOK">
     <style>@font-face{font-family:X;src:url(https://example.test/f.woff?f=FONTQTOK)}</style></head>
     <body><p>TEXTTOK</p><a id="a" href="/next?q=HREFQTOK#HREFFRAGTOK">link</a> <a href="mailto:MAILTOK@example.com">mail</a>
-    <img id="i" alt="ALTTOK" src="otelasset://store/pic.png?a=ASSETQTOK">
+    <img id="i" alt="ALTTOK" src="pic.png?a=ASSETQTOK">
     <div title="TITLETOK" aria-label="ARIATOK" style="background:url('https://example.test/x.png?s=STYLEQTOK')">box</div>
     <input placeholder="PLACEHOLDERTOK"><button value="VALUETOK">go</button>
     <svg width="10" height="10"><defs><g id="icon"><rect width="5" height="5"/></g></defs><use href="#icon"/></svg></body></html>
@@ -57,14 +66,14 @@
         batches += 1
       }
       let configuration = WKWebViewConfiguration()
-      configuration.setURLSchemeHandler(AssetScheme(), forURLScheme: "otelasset")
+      configuration.setURLSchemeHandler(AssetScheme(page: Self.page), forURLScheme: "otelasset")
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
       let webView = WKWebView(frame: window.bounds, configuration: configuration)
       window.addSubview(webView)
       defer { window.isHidden = true }
       bridge.attach(webView, id: 83, privacy: nil)
-      webView.loadHTMLString(Self.page, baseURL: URL(string: "https://example.test/page?t=PAGEQTOK#PAGEFRAGTOK"))
+      webView.load(URLRequest(url: URL(string: "otelasset://store/page?t=PAGEQTOK#PAGEFRAGTOK")!))
       let state = { "\(batches) batches, \(wire.utf8.count) bytes, loading \(webView.isLoading), url \(webView.url?.path ?? "nil")" }
       guard runUntil({ wire.contains("otel.asset") }) else {
         XCTFail("no snapshot and asset within 20 s: \(state())")
@@ -94,8 +103,8 @@
       let wire = try XCTUnwrap(record(text: .all) { $0.contains("/later") && $0.contains("/r.png") })
 
       for token in Self.tokens { XCTAssertFalse(wire.contains(token), "\(token) reached the wire") }
-      XCTAssertTrue(wire.contains("https://example.test/page"))
-      XCTAssertTrue(wire.contains("otelasset://store/pic.png"))
+      XCTAssertTrue(wire.contains("otelasset://store/page"))
+      XCTAssertTrue(wire.contains(#"["pic.png","#))
       XCTAssertTrue(wire.contains("#icon"))
       XCTAssertTrue(wire.contains("width=device-width"))
     }
