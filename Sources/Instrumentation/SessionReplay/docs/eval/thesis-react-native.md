@@ -574,3 +574,44 @@ screen. Five of the eight screens are reported-only, so guard 2 is the median ov
 | `search` | −0.043 | [−0.642, +0.839] | reported-only |
 | `results` | +0.002 | [−0.379, +0.551] | reported-only |
 | `article` | +0.274 | [−0.423, +1.438] | reported-only |
+
+## Svg-screen round result
+
+All 100 measured runs finished. `shp03` (before9) failed to connect to its device and was rerun
+as `shp03r`. The runs moved to one worker at 01:14Z under the crew's new one-session cap. Runs
+`shp12` and `shp13` were cut off by that switch; they have no batch row and were rerun as
+`shp12r` and `shp13r` under `--resume`. No run met the exclusion rule, and no run is missing a
+screen. The builds were:
+
+| App | before9 (cda9e7ca) | after9 (edf92aa1) |
+| --- | --- | --- |
+| Leather | 61dcd47b | 6a781fd2 |
+| Pixy | b6aff47b | a504ef0b |
+| NMF.earth | 760785c9 | 7c064b54 |
+| Wikipedia | 403df627 | 72284988 |
+
+| Rule | Effect (after9 − before9) | 95 % CI | Bound | Result |
+| --- | --- | --- | --- | --- |
+| Per-screen pixel diff, 32 svg-reachable screens | −0.247 pp | [−0.438, −0.091] | upper < 0 | pass |
+| Text recall, Leather (run mean) | −0.000 | [−0.007, +0.006] | lower ≥ −0.02 | pass |
+| Text recall, Pixy (run median) | −0.029 | [−0.082, 0] | lower ≥ −0.02 | **fail** |
+| Text recall, NMF.earth (run median) | 0 | [0, 0] | lower ≥ −0.02 | pass |
+| Wikipedia per-screen, `languages`/`topics`/`explore` | −0.005 pp | [−0.043, +0.049] | upper ≤ +0.5 | pass |
+| Same-Mac capture walk (48183771819), after/before | 1.007 | [0.988, 1.022] | not > 1.10 with CI > 1 | pass |
+
+Pixy's text recall guard fails, so after9 isn't merged.
+- Pixy's mean frame recall also falls, by −0.015 [−0.033, +0.001]. This is reported, not gated.
+- The drop is largest on `year_report` (−0.055) and `logger` (−0.034).
+
+Reported, not gated:
+- Whole-run pixel diff: Leather −0.705 [−1.143, −0.106], Pixy −0.305 [−0.629, −0.051] and
+  NMF.earth −0.180 [−0.261, −0.085]. Wikipedia: +0.036 [−0.486, +0.516].
+- Main-thread share: Leather +0.106 pp [+0.064, +0.205], Pixy −0.020, NMF.earth −0.021.
+- Median wire KiB/min: Leather 106.9 → 124.1, Pixy 132.2 → 143.1, NMF.earth 95.1 → 96.0.
+
+The largest per-screen gains are:
+- Leather: `display` −7.38, `add-wallet` −1.90, `theme` −1.14.
+- Pixy: `year_report` −3.04, `privacy` −2.05.
+- NMF.earth: `budget` −0.76.
+
+The largest losses are Leather `browser` +1.71 and Pixy `onboarding` +0.70.
