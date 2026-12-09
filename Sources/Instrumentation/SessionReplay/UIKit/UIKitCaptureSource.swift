@@ -409,7 +409,7 @@
                  cornerRadius: radius)
         } else if let shapes = Self.glassShapes(of: modelLayer, frame: frame) {
           let under = Self.portalSource(beside: modelLayer).flatMap { visited[ObjectIdentifier($0)] }
-          let fill = glassFill(of: modelLayer, frame: frame, below: under ?? wireframes.count)
+          let fill = glassFill(over: frame, below: under ?? wireframes.count)
           for shape in shapes {
             let index = append(.shape, for: shape.owner, slot: 0, frame: shape.frame, clip: clip, opacity: opacity, background: fill,
                                cornerRadius: shape.cornerRadius)
@@ -1120,14 +1120,15 @@
       })
     }
 
-    /// Liquid Glass: the colour matrix its vibrant layer applies to what is under it, applied to the
-    /// colour the wireframes already captured make there. Over an image, or with no matrix, a light
-    /// veil.
-    private func glassFill(of layer: CALayer, frame: CGRect, below limit: Int) -> ReplayColor {
-      let veil = ReplayColor(red: 255, green: 255, blue: 255, alpha: 64)
-      guard let matrix = (layer.superlayer?.sublayers ?? []).lazy.compactMap(Self.colorMatrix(of:)).first,
-            let under = colorUnder(frame, below: limit) else { return veil }
-      return Self.apply(matrix, to: under, mask: 1)
+    /// Liquid Glass: what is under it, lightened toward white the more the lighter it is, as glass
+    /// frosts light content and barely veils dark. The share, `0.2 + 0.5 × luminance`, is fitted to
+    /// recordings of glass over grey, colour and black; glass has no colour of its own to read. Over an
+    /// image, where what is under it is unknown, a light veil.
+    private func glassFill(over frame: CGRect, below limit: Int) -> ReplayColor {
+      guard let under = colorUnder(frame, below: limit) else { return ReplayColor(red: 255, green: 255, blue: 255, alpha: 102) }
+      let share = 0.2 + 0.5 * (0.2126 * under.0 + 0.7152 * under.1 + 0.0722 * under.2)
+      func byte(_ value: Float) -> UInt8 { UInt8(((value + share * (1 - value)) * 255).rounded()) }
+      return ReplayColor(red: byte(under.0), green: byte(under.1), blue: byte(under.2))
     }
 
     /// Views that draw a material: a sheet's card, a blur, or a floating bar's platter. They draw
