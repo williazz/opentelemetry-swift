@@ -11,6 +11,18 @@ const TIMING_DEFAULTS = { delay: 0, endDelay: 0, iterations: 1, iterationStart: 
 const WEB_SCHEMES = /^(https?|data|blob|about|javascript|wss?):$/;
 const ASSET_LIMITS = { perPage: 300, bytes: 8_000_000, scanMs: 500 };
 const ASSET_SELECTOR = "img[src],img[srcset],source[srcset],image[href],link[rel~=icon][href],[style*='url(']";
+const TEXT_ATTRIBUTES =
+  /^(alt|title|placeholder|label|value|abbr|summary|download|aria-(label|description|placeholder|roledescription|valuetext|braillelabel|brailleroledescription))$/;
+const URL_ATTRIBUTES = /^(href|src|rr_src|xlink:href|action|formaction|poster|cite|data|background|longdesc|ping|manifest)$/;
+const SRCSET_ATTRIBUTES = /^(srcset|imagesrcset)$/;
+const RENDERING_META = /^(viewport|color-scheme|supported-color-schemes|theme-color)$/i;
+const PERSONAL_SCHEMES = /^(mailto|tel|sms|facetime|facetime-audio):/i;
+const MASKED_INPUTS = Object.fromEntries(
+  "color date datetime-local email month number range search tel text time url week textarea select password hidden"
+    .split(" ")
+    .map((type) => [type, true]),
+);
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const SHA256_K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
   0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
@@ -83,6 +95,71 @@ function install() {
   const isSensitive = (element) =>
     !!element && (element.type === "password" || SENSITIVE_AUTOCOMPLETE.test(element.getAttribute("autocomplete") || ""));
   const mask = (text) => text.replace(/\S/g, "*");
+
+  function stripUrl(value) {
+    const url = value.trim();
+    if (/^(data|blob):/i.test(url)) return value;
+    const scheme = PERSONAL_SCHEMES.exec(url);
+    if (scheme) return scheme[0] + mask(url.slice(scheme[0].length));
+    const end = url.search(/[?#]/);
+    return end < 0 ? value : url.slice(0, end);
+  }
+
+  const stripCssUrls = (text) =>
+    text.includes("url(")
+      ? text.replace(/url\(\s*(['"]?)([^'")]*)\1\s*\)/g, (whole, quote, url) =>
+          url.trim().startsWith("#") ? whole : `url(${quote}${stripUrl(url)}${quote})`)
+      : text;
+
+  function stripCssUrlsDeep(value) {
+    if (typeof value === "string") return stripCssUrls(value);
+    if (value && typeof value === "object") for (const key in value) value[key] = stripCssUrlsDeep(value[key]);
+    return value;
+  }
+
+  function hideAttributes(attributes, tagName, svg) {
+    for (const name in attributes) {
+      const value = attributes[name];
+      if (typeof value !== "string") {
+        attributes[name] = stripCssUrlsDeep(value);
+      } else if (TEXT_ATTRIBUTES.test(name)) {
+        attributes[name] = mask(value);
+      } else if (name === "content" && tagName === "meta") {
+        if (!RENDERING_META.test(attributes.name || "")) attributes[name] = mask(value);
+      } else if (SRCSET_ATTRIBUTES.test(name)) {
+        attributes[name] = value.replace(/(^|,)(\s*)([^\s,]+)/g, (whole, comma, space, url) => comma + space + stripUrl(url));
+      } else if (URL_ATTRIBUTES.test(name)) {
+        if (!(svg && value.trim().startsWith("#"))) attributes[name] = stripUrl(value);
+      } else {
+        attributes[name] = stripCssUrls(value);
+      }
+    }
+  }
+
+  function hideNode(node) {
+    if (node.type === 2) hideAttributes(node.attributes, node.tagName, !!node.isSVG);
+    else if (node.type === 3 && node.isStyle && node.textContent) node.textContent = stripCssUrls(node.textContent);
+    if (node.childNodes) for (const child of node.childNodes) hideNode(child);
+  }
+
+  function hide(event) {
+    const data = event.data;
+    if (!data) return;
+    if (event.type === 4 && typeof data.href === "string") {
+      data.href = stripUrl(data.href);
+    } else if (event.type === 2) {
+      hideNode(data.node);
+    } else if (event.type === 3 && data.source === 0) {
+      for (const add of data.adds || []) hideNode(add.node);
+      for (const item of data.attributes || []) {
+        const element = record.mirror.getNode(item.id);
+        hideAttributes(item.attributes, element && element.localName, !!element && element.namespaceURI === SVG_NAMESPACE);
+      }
+      for (const text of data.texts || []) if (typeof text.value === "string") text.value = stripCssUrls(text.value);
+    } else if (event.type === 3 || event.type === 5) {
+      stripCssUrlsDeep(data);
+    }
+  }
   const utf8Bytes = (text) => {
     let bytes = text.length;
     for (let i = 0; i < text.length; i++) {
@@ -325,7 +402,8 @@ function install() {
           if (buffer.byteLength > ASSET_LIMITS.bytes) continue;
           const type = (response.headers.get("content-type") || "").split(";")[0].trim();
           const hash = await sha256(buffer);
-          if (stopRecording) assetsHashed.push([url.startsWith(assetOrigin) ? url.slice(assetOrigin.length) : url, hash, type]);
+          const sent = config.maskText ? stripUrl(url) : url;
+          if (stopRecording) assetsHashed.push([sent.startsWith(assetOrigin) ? sent.slice(assetOrigin.length) : sent, hash, type]);
         } catch (error) {}
       }
     } finally {
@@ -363,6 +441,7 @@ function install() {
       }, 0);
       for (const ms of SAFE_AREA_SETTLE_MS) setTimeout(() => emitSafeArea(false), ms);
     }
+    if (config.maskText) hide(event);
     buffer.push(event);
     if (event.type === 2 || buffer.length >= config.maximumBatchEvents) flush();
     else if (flushTimer === null) flushTimer = setTimeout(flush, config.flushMs);
@@ -391,8 +470,9 @@ function install() {
           headMetaHttpEquiv: true,
           headMetaVerification: true,
           headMetaAuthorship: true,
+          headMetaDescKeywords: !!config.maskText,
         },
-        maskAllInputs: true,
+        maskInputOptions: MASKED_INPUTS,
         maskInputFn: (text, element) => (isSensitive(element) ? "***" : config.maskInputs ? mask(text) : text),
         maskTextSelector: config.maskText ? "*" : null,
         blockSelector: config.blockImages ? IMAGES : null,
