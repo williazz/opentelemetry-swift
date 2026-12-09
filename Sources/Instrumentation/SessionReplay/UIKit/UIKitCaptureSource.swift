@@ -21,6 +21,8 @@
     private var keyboardFrame: CGRect?
     private var wireframes: [CapturedWireframe] = []
     private var images: [Int: UIImage] = [:]
+    private var animatedSources: [Int: ReplayAnimatedImage.Source] = [:]
+    private var walkStartMs: Int64 = 0
     /// The image last sent for each layer whose `contents` is an app-supplied `CGImage`.
     private var drawnImages: [ObjectIdentifier: DrawnImage] = [:]
     private static var drawsOwnContentByClass: [ObjectIdentifier: Bool] = [:]
@@ -280,6 +282,8 @@
       scrollViews.removeAll(keepingCapacity: true)
       privacyScopes.removeAll(keepingCapacity: true)
       images.removeAll(keepingCapacity: true)
+      animatedSources.removeAll(keepingCapacity: true)
+      walkStartMs = Int64((Date().timeIntervalSince1970 * 1000).rounded())
       visited.removeAll(keepingCapacity: true)
       mapFrames.removeAll(keepingCapacity: true)
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
@@ -321,8 +325,14 @@
       keptVideos.removeAll(keepingCapacity: true)
       if config.privacy.images == .content, !images.isEmpty {
         let images = images
+        let animatedSources = animatedSources
         let maximumDimension = config.maximumImageDimension
-        capture.finish = { wireframes in ReplayImageEncoder.resources(for: images, in: &wireframes, maximumDimension: maximumDimension) }
+        capture.finish = { wireframes in
+          for (index, source) in animatedSources where index < wireframes.count {
+            wireframes[index].wireframe.asset = ReplayAnimatedImage.asset(for: source)
+          }
+          return ReplayImageEncoder.resources(for: images, in: &wireframes, maximumDimension: maximumDimension)
+        }
       }
       return capture
     }
@@ -721,7 +731,10 @@
         let index = append(.image, for: view, slot: 2, frame: frame, clip: clip, opacity: opacity, background: tint,
                            label: image.isSymbolImage ? "icon" : Self.contentModeLabel(imageView.contentMode))
         let tinted = image.isSymbolImage || image.renderingMode == .alwaysTemplate
-        if config.privacy.images == .content, let index { images[index] = tinted ? image.withTintColor(imageView.tintColor) : image }
+        if config.privacy.images == .content, let index {
+          images[index] = tinted ? image.withTintColor(imageView.tintColor) : image
+          animatedSources[index] = ReplayAnimatedImage.source(of: imageView, image: image, nowMs: walkStartMs)
+        }
       case let effect as UIVisualEffectView where effect.effect != nil:
         append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
                background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),

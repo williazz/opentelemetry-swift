@@ -32,6 +32,7 @@ public struct WireframeMutation: Equatable, Sendable {
     public var label: String??
     public var gradient: ReplayGradient??
     public var path: ReplayPath??
+    public var asset: ReplayAsset??
     public var map: ReplayMap??
     public var video: ReplayVideo??
 
@@ -40,7 +41,7 @@ public struct WireframeMutation: Equatable, Sendable {
     var isEmpty: Bool {
       kind == nil && frame == nil && clip == nil && background == nil && borderColor == nil &&
         borderWidth == nil && cornerRadius == nil && opacity == nil && text == nil && imageId == nil && label == nil &&
-        gradient == nil && path == nil && map == nil && video == nil
+        gradient == nil && path == nil && asset == nil && map == nil && video == nil
     }
   }
 
@@ -110,6 +111,7 @@ enum WireframeDiff {
       if let label = update.label { wireframe.label = label }
       if let gradient = update.gradient { wireframe.gradient = gradient }
       if let path = update.path { wireframe.path = path }
+      if let asset = update.asset { wireframe.asset = asset }
       if let map = update.map { wireframe.map = map }
       if let video = update.video { wireframe.video = video }
       result[index] = wireframe
@@ -132,6 +134,7 @@ enum WireframeDiff {
     if old.label != new.label { update.label = .some(new.label) }
     if old.gradient != new.gradient { update.gradient = .some(new.gradient) }
     if old.path != new.path { update.path = .some(new.path) }
+    if old.asset != new.asset { update.asset = .some(new.asset) }
     if old.map != new.map { update.map = .some(new.map) }
     if old.video != new.video { update.video = .some(new.video) }
     return update

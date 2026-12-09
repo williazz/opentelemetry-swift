@@ -226,6 +226,25 @@ public struct ReplayPath: Equatable, Sendable {
   }
 }
 
+/// Where a player can fetch an animated image's encoded source, to animate it in place of the captured frame.
+public struct ReplayAsset: Equatable, Sendable {
+  /// Lowercase hex SHA-256 of the encoded bytes, for a player that holds the app's assets by content.
+  public var sha256: String?
+  /// The http(s) URL the image was loaded from; never one carrying credentials.
+  public var url: String?
+  /// The encoded format, such as `image/gif`.
+  public var mimeType: String?
+  /// Epoch milliseconds at which a loop of the animation started, so a player can match its phase.
+  public var loopStartMs: Int64?
+
+  public init(sha256: String? = nil, url: String? = nil, mimeType: String? = nil, loopStartMs: Int64? = nil) {
+    self.sha256 = sha256
+    self.url = url
+    self.mimeType = mimeType
+    self.loopStartMs = loopStartMs
+  }
+}
+
 /// What a map shows: its type, and where it looks when the camera was recorded.
 public struct ReplayMap: Equatable, Sendable {
   public enum MapType: String, Sendable {
@@ -333,6 +352,8 @@ public struct Wireframe: Equatable, Sendable {
   public var gradient: ReplayGradient?
   /// A path a shape draws; players that read it skip `background`, which stands in for older players.
   public var path: ReplayPath?
+  /// The source of an animated image; players that read it draw the animation instead of `imageId`'s frame.
+  public var asset: ReplayAsset?
   /// The map a `map` placeholder stands for.
   public var map: ReplayMap?
   /// The playback of a `video` placeholder.
@@ -342,7 +363,7 @@ public struct Wireframe: Equatable, Sendable {
               background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
               cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
               imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
-              map: ReplayMap? = nil, video: ReplayVideo? = nil) {
+              asset: ReplayAsset? = nil, map: ReplayMap? = nil, video: ReplayVideo? = nil) {
     self.id = id
     self.kind = kind
     self.frame = frame
@@ -357,6 +378,7 @@ public struct Wireframe: Equatable, Sendable {
     self.label = label
     self.gradient = gradient
     self.path = path
+    self.asset = asset
     self.map = map
     self.video = video
   }

@@ -50,6 +50,20 @@ final class ReplayFrameBuilderTests: XCTestCase {
     XCTAssertEqual(placeholder.map(\.path?.stroke), Array(repeating: ReplayColor(red: 0, green: 0, blue: 0), count: 3))
   }
 
+  func testAnAnimatedImageKeepsItsAssetOnlyWhereImageContentIsCaptured() {
+    func rock(_ id: Int64) -> Wireframe {
+      Wireframe(id: id, kind: .image, frame: ReplayRect(x: 10, y: Double(id) * 50, width: 40, height: 40), imageId: "a1",
+                asset: ReplayAsset(sha256: "ab12", mimeType: "image/gif"))
+    }
+    let captured = [CapturedWireframe(rock(1)), CapturedWireframe(rock(2), privacyOverride: .mask)]
+
+    let content = build(captured, privacy: ReplayPrivacy(text: .all, images: .content))
+    let placeholder = build(captured)
+
+    XCTAssertEqual(content.map(\.asset?.sha256), ["ab12", nil])
+    XCTAssertEqual(placeholder.map(\.asset?.sha256), [nil, nil])
+  }
+
   func testMaskedTextKeepsNoColorRuns() {
     var link = label(1, "Read our policy")
     link.text?.colorRuns = [ReplayText.ColorRun(start: 9, length: 6, color: ReplayColor(red: 51, green: 102, blue: 204))]
