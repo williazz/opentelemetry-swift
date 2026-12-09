@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Live sync check</title>
+  <style>
+    body { margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; font: 14px system-ui, sans-serif; }
+    main { display: flex; gap: 16px; }
+    main > video, otel-session-replay { height: 700px; width: 340px; }
+    otel-session-replay.beside { width: 720px; }
+  </style>
+</head>
+<body>
+  <header>
+    <button id="play" type="button">Play</button>
+    <input id="scrub" type="range" min="0" max="0" step="0.001" value="0" aria-label="Seek">
+    <select id="speed" aria-label="Speed"><option>1</option><option>2</option></select>
+  </header>
+  <main>
+    <video id="video" muted playsinline preload="auto" src="../../fixtures/sync/recording.webm"></video>
+    <otel-session-replay id="replay" src="../../fixtures/sync/logs.jsonl" tween-ms="0" hide-controls></otel-session-replay>
+  </main>
+  <script type="module">
+    // The page under test for e2e/sync.spec.ts: a replay beside its recording, played in step through
+    // syncTo(), or with ?mode=independent on two clocks started together, as the gallery's compare page did,
+    // or with ?mode=beside synced with the recording in the element's beside slot and its controls shown.
+    import "../../packages/element/dist/otel-session-replay.js";
+    const $ = (id) => document.getElementById(id);
+    const video = $("video"), replay = $("replay"), scrub = $("scrub");
+    const params = new URLSearchParams(location.search);
+    const independent = params.get("mode") === "independent";
+    if (params.get("mode") === "beside") {
+      video.slot = "beside";
+      replay.classList.add("beside");
+      replay.removeAttribute("hide-controls");
+      replay.append(video);
+    }
+    const [run] = await (await fetch(params.get("manifest") ?? "../../fixtures/sync/runs.json")).json();
+    await new Promise((done) => (video.readyState >= 1 ? done() : (video.onloadedmetadata = done)));
+    await new Promise((done) => (replay.duration > 0 ? done() : replay.addEventListener("loadedmetadata", done, { once: true })));
+    scrub.max = String(video.duration);
+    const sessionSeconds = (videoS) => (run.videoStartEpochMs + videoS * 1000 - replay.timeline.startMs) / 1000;
+    if (!independent) replay.syncTo(video, { startEpochMs: run.videoStartEpochMs });
+    const show = () => { scrub.value = String(video.currentTime); requestAnimationFrame(show); };
+    show();
+    scrub.oninput = () => {
+      video.currentTime = Number(scrub.value);
+      if (independent) replay.seek(sessionSeconds(Number(scrub.value)));
+    };
+    $("play").onclick = async () => {
+      if (!video.paused) { video.pause(); if (independent) replay.pause(); return; }
+      if (independent) await Promise.all([video.play(), replay.play()]);
+      else await replay.play();
+    };
+    $("speed").onchange = () => {
+      replay.playbackRate = Number($("speed").value);
+      if (independent) video.playbackRate = Number($("speed").value);
+    };
+  </script>
+</body>
+</html>

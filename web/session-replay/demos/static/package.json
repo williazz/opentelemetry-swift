@@ -1,0 +1,12 @@
+{
+  "name": "demo-static",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node prepare.mjs && node serve.mjs",
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "@otel-session-replay/element": "workspace:*"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@otel-session-replay/angular",
+  "version": "0.1.0",
+  "description": "Angular directive for <otel-session-replay>: plays OpenTelemetry session replay logs.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "publishConfig": {
+    "directory": "dist",
+    "linkDirectory": true
+  },
+  "scripts": {
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
+    "typecheck": "ngc -p tsconfig.lib.json --noEmit"
+  },
+  "dependencies": {
+    "@otel-session-replay/element": "workspace:*",
+    "tslib": "^2.8.1"
+  },
+  "peerDependencies": {
+    "@angular/core": "^22.0.0"
+  },
+  "devDependencies": {
+    "@angular/compiler": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.2",
+    "@angular/core": "^22.3.2",
+    "ng-packagr": "^22.3.0",
+    "rxjs": "^7.8.2",
+    "typescript": "~6.0.3"
+  }
+}
