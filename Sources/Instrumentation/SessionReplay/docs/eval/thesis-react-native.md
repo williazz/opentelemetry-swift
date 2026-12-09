@@ -559,3 +559,18 @@ step, because their tab bars and headers draw with svg.
 | Leather | all 17: `home-empty`, `add-wallet`, `backup`, `secure`, `secure-skip`, `home`, `receive-select`, `receive`, `send-select`, `send`, `activity`, `settings`, `display`, `theme`, `networks`, `collectibles`, `browser` | none |
 | Pixy | 12: `welcome`, `onboarding`, `privacy`, `calendar`, `logger`, `first_pixel`, `settings`, `flags`, `timeline`, `day`, `statistics`, `year_report` | `test_data` (0 of 5) |
 | NMF.earth | 3: `emissions`, `budget`, `monthly_budget` | the other 12 (0 of 5 each) |
+
+**Phase 2 result: the Wikipedia A/A round.** All 40 runs finished; none was excluded or missing a
+screen. Five of the eight screens are reported-only, so guard 2 is the median over `languages`,
+`topics` and `explore`.
+
+| Screen | b − a (pp) | 95 % CI | Guard 2 |
+| --- | --- | --- | --- |
+| `welcome` | +0.022 | [−1.520, +1.634] | reported-only |
+| `privacy` | −0.700 | [−2.090, +0.860] | reported-only |
+| `languages` | −0.032 | [−0.079, +0.007] | kept |
+| `topics` | −0.007 | [−0.039, +0.023] | kept |
+| `explore` | −0.108 | [−0.529, +0.499] | kept |
+| `search` | −0.043 | [−0.642, +0.839] | reported-only |
+| `results` | +0.002 | [−0.379, +0.551] | reported-only |
+| `article` | +0.274 | [−0.423, +1.438] | reported-only |
