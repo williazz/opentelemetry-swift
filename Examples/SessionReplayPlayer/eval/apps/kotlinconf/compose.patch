@@ -1,0 +1,171 @@
+diff --git a/app/iosApp/KotlinConf.xcodeproj/project.pbxproj b/app/iosApp/KotlinConf.xcodeproj/project.pbxproj
+index 0bf54a4..8250a5c 100644
+--- a/app/iosApp/KotlinConf.xcodeproj/project.pbxproj
++++ b/app/iosApp/KotlinConf.xcodeproj/project.pbxproj
+@@ -7,6 +7,7 @@
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
++		0E1A00000000000000000206 /* SessionReplayCompose in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000106 /* SessionReplayCompose */; };
+ 		0E1A00000000000000000201 /* OpenTelemetryApi in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000101 /* OpenTelemetryApi */; };
+ 		0E1A00000000000000000202 /* OpenTelemetrySdk in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000102 /* OpenTelemetrySdk */; };
+ 		0E1A00000000000000000203 /* OpenTelemetryProtocolExporterHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = 0E1A00000000000000000103 /* OpenTelemetryProtocolExporterHTTP */; };
+@@ -62,6 +63,7 @@
+ 				0E1A00000000000000000203 /* OpenTelemetryProtocolExporterHTTP in Frameworks */,
+ 				0E1A00000000000000000204 /* Sessions in Frameworks */,
+ 				0E1A00000000000000000205 /* SessionReplay in Frameworks */,
++				0E1A00000000000000000206 /* SessionReplayCompose in Frameworks */,
+ 				EB0C46412D7B1B6A008B2EB1 /* FirebaseMessaging in Frameworks */,
+ 				EB0C463F2D7B1B6A008B2EB1 /* FirebaseCore in Frameworks */,
+ 				1ADB02C2B23A0EB7DFE4831C /* KotlinMultiplatformLinkedPackage in Frameworks */,
+@@ -144,6 +146,7 @@
+ 				0E1A00000000000000000103 /* OpenTelemetryProtocolExporterHTTP */,
+ 				0E1A00000000000000000104 /* Sessions */,
+ 				0E1A00000000000000000105 /* SessionReplay */,
++				0E1A00000000000000000106 /* SessionReplayCompose */,
+ 				5B823C86A1BA58948C34329F /* KotlinMultiplatformLinkedPackage */,
+ 			);
+ 			productName = iosApp;
+@@ -495,6 +498,11 @@
+ /* End XCRemoteSwiftPackageReference section */
+ 
+ /* Begin XCSwiftPackageProductDependency section */
++		0E1A00000000000000000106 /* SessionReplayCompose */ = {
++			isa = XCSwiftPackageProductDependency;
++			package = 0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
++			productName = SessionReplayCompose;
++		};
+ 		0E1A00000000000000000101 /* OpenTelemetryApi */ = {
+ 			isa = XCSwiftPackageProductDependency;
+ 			package = 0E1A00000000000000000001 /* XCRemoteSwiftPackageReference "opentelemetry-swift" */;
+diff --git a/app/iosApp/iosApp/ReplayTelemetry.swift b/app/iosApp/iosApp/ReplayTelemetry.swift
+index 04eabef..133ed5c 100644
+--- a/app/iosApp/iosApp/ReplayTelemetry.swift
++++ b/app/iosApp/iosApp/ReplayTelemetry.swift
+@@ -3,6 +3,7 @@ import OpenTelemetryApi
+ import OpenTelemetryProtocolExporterHttp
+ import OpenTelemetrySdk
+ import SessionReplay
++import SessionReplayCompose
+ import Sessions
+ 
+ /// OpenTelemetry logs, sessions and session replay for the replay eval, configured like
+@@ -12,6 +13,8 @@ import Sessions
+ /// `UserDefaults` as `-NAME value` pairs: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`,
+ /// `SESSION_REPLAY` (`on` or `off`), `SESSION_REPLAY_TEXT_MASKING` (`all`, `inputs` or `none`),
+ /// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or `off`).
++/// `SESSION_REPLAY_COMPOSE` (`on` or `off`), read the same way by `main.ios.kt`, switches the
++/// Compose walk that `ComposeSessionReplay` draws in place of Compose's Metal layer.
+ enum ReplayTelemetry {
+   private static var sessionReplay: SessionReplayInstrumentation?
+ 
+@@ -65,6 +68,52 @@ enum ReplayTelemetry {
+       let replay = SessionReplayInstrumentation(config: replayConfig)
+       replay.start()
+       sessionReplay = replay
++      ComposeSessionReplay.install()
++      observeComposeWalks()
+     }
+   }
++
++  // Eval only: totals of the Kotlin walks posted to the Compose bridge, emitted every 5 s as
++  // `eval.compose.walks` log records, which the eval keeps with the run's logs.
++  private static var walkObserver: NSObjectProtocol?
++  private static var walks = 0
++  private static var walkMicros = 0
++  private static var slowestWalkMicros = 0
++  private static var firstWalk: Date?
++  private static var lastEmit = Date()
++
++  private static func observeComposeWalks() {
++    walkObserver = NotificationCenter.default.addObserver(forName: ComposeSessionReplay.frameNotification, object: nil,
++                                                          queue: nil) { note in
++      guard let data = note.userInfo?["data"] as? Data, data.count >= 5 else { return }
++      let bytes = [UInt8](data.prefix(5))
++      let micros = Int(bytes[1]) | Int(bytes[2]) << 8 | Int(bytes[3]) << 16 | Int(bytes[4]) << 24
++      MainActor.assumeIsolated { recordWalk(micros: micros) }
++    }
++  }
++
++  @MainActor
++  private static func recordWalk(micros: Int) {
++    let now = Date()
++    if firstWalk == nil {
++      firstWalk = now
++      lastEmit = now
++    }
++    walks += 1
++    walkMicros += micros
++    slowestWalkMicros = max(slowestWalkMicros, micros)
++    guard now.timeIntervalSince(lastEmit) >= 5, let firstWalk else { return }
++    lastEmit = now
++    OpenTelemetry.instance.loggerProvider.get(instrumentationScopeName: "replay.eval")
++      .logRecordBuilder()
++      .setEventName("eval.compose.walks")
++      .setAttributes([
++        "eval.start_ms": .int(Int(firstWalk.timeIntervalSince1970 * 1000)),
++        "eval.end_ms": .int(Int(now.timeIntervalSince1970 * 1000)),
++        "eval.walks": .int(walks),
++        "eval.walk_us": .int(walkMicros),
++        "eval.walk_slowest_us": .int(slowestWalkMicros),
++      ])
++      .emit()
++  }
+ }
+diff --git a/app/shared/build.gradle.kts b/app/shared/build.gradle.kts
+index c7a2d3e..ea3a286 100644
+--- a/app/shared/build.gradle.kts
++++ b/app/shared/build.gradle.kts
+@@ -129,6 +129,7 @@ kotlin {
+         iosMain.dependencies {
+             implementation(libs.kotlinx.coroutines.core)
+             implementation(libs.ktor.client.darwin)
++            implementation("io.opentelemetry.swift:opentelemetry-session-replay-compose:0.1.0")
+         }
+ 
+         jvmMain.dependencies {
+diff --git a/app/shared/src/iosMain/kotlin/org/jetbrains/kotlinconf/main.ios.kt b/app/shared/src/iosMain/kotlin/org/jetbrains/kotlinconf/main.ios.kt
+index bb9844d..06a3f7f 100644
+--- a/app/shared/src/iosMain/kotlin/org/jetbrains/kotlinconf/main.ios.kt
++++ b/app/shared/src/iosMain/kotlin/org/jetbrains/kotlinconf/main.ios.kt
+@@ -3,10 +3,13 @@ package org.jetbrains.kotlinconf
+ import androidx.compose.ui.uikit.OnFocusBehavior
+ import androidx.compose.ui.window.ComposeUIViewController
+ import dev.zacsweers.metro.createGraphFactory
++import io.opentelemetry.sessionreplay.compose.SessionReplayCapture
+ import org.jetbrains.kotlinconf.di.IosAppGraph
+ import org.jetbrains.kotlinconf.flags.Flags
+ import org.jetbrains.kotlinconf.utils.Logger
+ import platform.Foundation.NSLog
++import platform.Foundation.NSProcessInfo
++import platform.Foundation.NSUserDefaults
+ import platform.UIKit.UIViewController
+ 
+ @Suppress("unused") // Called from Swift
+@@ -34,5 +37,12 @@ private val appGraph = createGraphFactory<IosAppGraph.Factory>()
+ fun MainViewController(): UIViewController = ComposeUIViewController(
+     configure = { onFocusBehavior = OnFocusBehavior.DoNothing },
+ ) {
+-    App(appGraph)
++    SessionReplayCapture(enabled = replaySetting("SESSION_REPLAY") != "off" && replaySetting("SESSION_REPLAY_COMPOSE") != "off") {
++        App(appGraph)
++    }
+ }
++
++/** A replay setting from the environment, then launch arguments, as ReplayTelemetry.swift reads them. */
++private fun replaySetting(name: String): String? =
++    (NSProcessInfo.processInfo.environment[name] as? String)?.takeIf { it.isNotEmpty() }
++        ?: NSUserDefaults.standardUserDefaults.stringForKey(name)?.takeIf { it.isNotEmpty() }
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index ec1322a..d602c70 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -32,6 +32,8 @@ dependencyResolutionManagement {
+     }
+ }
+ 
++includeBuild("third_party/opentelemetry-session-replay-compose")
++
+ include(":core")
+ 
+ include(":backend")

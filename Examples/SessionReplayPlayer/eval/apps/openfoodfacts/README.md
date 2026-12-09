@@ -3,7 +3,7 @@
 **`eval/apps/openfoodfacts`**, part of the replay-fidelity eval, pins Open Food Facts, a published
 App Store product-database app ([App Store](https://apps.apple.com/us/app/open-food-facts-product-scan/id588797948),
 [openfoodfacts/smooth-app](https://github.com/openfoodfacts/smooth-app), Apache-2.0), and adds the
-`SessionReplay` SDK to it. The app is Flutter: Dart draws every screen into one `FlutterView`
+`SessionReplay` SDK and the fork's Flutter plugin to it. The app is Flutter: Dart draws every screen into one `FlutterView`
 Metal layer, and the native side is a Swift `FlutterAppDelegate` with plugins. It tests replay of
 an image- and text-heavy product catalog (search results with photos, nutrition panels, a photo
 grid and a full-screen photo viewer). Logged out, it reads the public Open Food Facts API; search
@@ -24,7 +24,8 @@ flowchart LR
 - `pin.json`
   - : The app repository, release tag `v4.24.0` (the App Store version, 4.24) and commit, the
     architecture, the license with a permalink to it, the Flutter version upstream pins
-    (`flutter-version.txt`), and the SDK revision and its base.
+    (`flutter-version.txt`), and the default SDK revision, which must contain
+    `flutter/opentelemetry_session_replay` (7320da63 or later).
 - `sdk.patch`
   - : `git diff` against the pinned commit, all under `packages/smooth_app/ios`. It adds the fork
     as a Swift package pinned by revision (products `OpenTelemetryApi`, `OpenTelemetrySdk`,
@@ -39,8 +40,17 @@ flowchart LR
     `Examples/HackerNewsDemo/HackerNewsDemo/Telemetry.swift` does, so `drive/run.py` works
     unchanged. `SESSION_REPLAY_TRACE` is read by the SDK itself.
 - `apply.sh <app-dir> [sdk-revision]`
-  - : Clones the app at the pin, resets the files the patch touches, applies the patch and sets
-    the SDK revision in `project.pbxproj`. `.revyl/` is kept. Rerunning it is safe.
+  - : Clones the app at the pin, resets the files the patch and the plugin touch, applies the patch,
+    sets the SDK revision in `project.pbxproj` and adds the Flutter plugin at the same revision to
+    `packages/smooth_app` with `../flutter_replay_plugin.py`, started after `runApp` in
+    `lib/main.dart`'s `launchSmoothApp`, which the App Store entry point
+    `lib/entrypoints/ios/main_ios.dart` calls. `.revyl/` is kept. Rerunning it is safe.
+- `../flutter_replay_plugin.py <package-dir> <sdk-revision> <dart-file>...`
+  - : Shared with the other Flutter apps. Vendors the fork's `flutter/opentelemetry_session_replay`
+    plugin at `<sdk-revision>` into `<package-dir>/third_party/`, rewrites its `Package.swift`
+    `opentelemetry-swift` revision to the same commit (the app's own package reference names it too,
+    or SwiftPM resolves two revisions of one package and fails), adds it to `pubspec.yaml` as a
+    `path:` dependency, and calls `SessionReplay.start()` after each `runApp(...)` in the given files.
 - `revyl.yaml`
   - : The `replay` build profile for the checkout's `.revyl/config.yaml`.
 - `scenario-openfoodfacts.json`, `screens-openfoodfacts.json`
@@ -91,7 +101,12 @@ runs, but the Nutella entry is old and stable. Nothing is edited, priced, or log
 
 ## Known gaps
 
-From three runs on build `8e951991` (seed 20261208, n = 3, medians):
+The Flutter plugin walks the widget tree and draws text, shapes, icons and image boxes in place of
+the Flutter view's Metal layer; a scratch run on SDK 7320da63 (traced, build `3e606560`) recovered
+the onboarding, search, product and Nutri-Score text (matched text recall 0.76). See the plugin's
+README for what it doesn't draw (`CustomPaint`, shaders, platform views).
+
+Before the plugin, from three runs on build `8e951991` (SDK c614f6f2, seed 20261208, n = 3, medians):
 
 - Flutter draws every screen into one `CAMetalLayer` in `FlutterView`, so each snapshot is a single
   full-screen `metal` placeholder, every record's screen is `FlutterViewController`, and mutations

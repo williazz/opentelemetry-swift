@@ -66,27 +66,32 @@ The Release build takes about three to five minutes on Revyl's cloud runners.
 
 ## Scenario
 
-`swiftfin-v1`, 22 steps over about 87 s (run window, flush included) on an iPhone 18 Pro Max
-(440 × 956 pt, iOS 27.0): a launch wait, 14 taps, 5 swipes and 3 typed fields.
+`swiftfin-v2`, 22 steps over about 88 s (run window, flush included) on an iPhone 18 Pro Max
+(440 × 956 pt, iOS 27.0): a launch wait, 13 taps, 5 swipes and 3 typed fields.
 
 1. Launch on the connect prompt, open the Connect sheet, type the demo server URL and connect. The
    user picker shows over the server's poster wall once it loads.
 2. Add user, type `demo` (empty password) and sign in. Home shows the Continue, Recently Added and
    Latest Movies rows.
 3. Swipe the Continue and Recently Added rows left (horizontal poster scrolls).
-4. Open Sahara from Latest Movies, scroll its detail page down and back to the top.
+4. Open the Search tab, type `dracula` and open the one result, Dracula (1931). Scroll its detail
+   page down and back to the top.
 5. Play it for about 11 s, tap to show the player controls, then tap the close button twice. A tap
    toggles the controls, so if they were already up the first tap hides them and the second
    closes the player (the run ends this step on the detail page); otherwise the first closes the
-   player and the second goes back to Home. Both paths continue from the tab bar.
-6. Open the Media tab, the Movies library grid, and scroll the grid.
-7. Open the Search tab, type `dracula` and open the result's detail page.
+   player and the second goes back to the search results.
+6. Tap the search bar's cancel button. Back on the results the search field takes focus again and
+   the keyboard lifts the tab bar above it; cancel drops the keyboard and shows the search
+   suggestions, so the tab bar is back at the bottom on either path (on the detail page the tap
+   lands on empty header).
+7. Open the Media tab, the Movies library grid, and scroll the grid.
 
-The demo server is shared and slows down when three runs hit it at once, so the waits after sign
-in, opening the movie, starting playback and opening Media are long; shorter ones made runs miss
+The movie is reached through search because the home rows follow the shared demo server's
+contents, which change, so a fixed tap on a home poster doesn't always open the same movie. The
+demo server is shared and slows down when three runs hit it at once, so the waits after sign in,
+opening the movie, starting playback and opening Media are long; shorter ones made runs miss
 playback or the Movies grid. Continue and the favourite and watched badges follow other visitors,
-and playback resumes where the last visitor stopped. Latest Movies keeps its order, so the movie
-tap is stable.
+and playback resumes where the last visitor stopped.
 
 ## Known gaps
 

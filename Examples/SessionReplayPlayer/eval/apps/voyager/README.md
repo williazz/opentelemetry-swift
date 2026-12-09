@@ -31,7 +31,7 @@ flowchart LR
     `ReplayTelemetry` enum in `ios/App/App/AppDelegate.swift`, called first in
     `application(_:didFinishLaunchingWithOptions:)`. It reads `OTEL_EXPORTER_OTLP_ENDPOINT`,
     `SESSION_REPLAY`, `SESSION_REPLAY_TEXT_MASKING`, `SESSION_REPLAY_IMAGES` and
-    `SESSION_REPLAY_TOUCHES` from the environment, then from launch-argument `UserDefaults`, as
+    `SESSION_REPLAY_TOUCHES` and `SESSION_REPLAY_WEB_VIEWS` (`on` turns on `capturesWebViews`; the scenario sets it) from the environment, then from launch-argument `UserDefaults`, as
     `Examples/HackerNewsDemo/HackerNewsDemo/Telemetry.swift` does, so `drive/run.py` works
     unchanged. `SESSION_REPLAY_TRACE` is read by the SDK itself.
 - `apply.sh <app-dir> [sdk-revision]`

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Checks out Lichess at pin.json's commit in <app-dir>, adds the SDK with sdk.patch and pins the
-# SDK package to <sdk-revision> (default: pin.json's sdk_revision). Safe to run again.
+# Checks out Lichess at pin.json's commit in <app-dir>, adds the SDK with sdk.patch, pins the SDK
+# package to <sdk-revision> (default: pin.json's sdk_revision) and adds the fork's Flutter plugin at
+# the same revision with ../flutter_replay_plugin.py. Safe to run again.
 #
 #   ./apply.sh <app-dir> [<sdk-revision>]
 set -euo pipefail
@@ -33,4 +34,5 @@ if count != 1:
     sys.exit(f"expected one opentelemetry-swift package reference in {path}, found {count}")
 open(path, "w").write(text)
 PY
+python3 "$here/../flutter_replay_plugin.py" "$app_dir" "$sdk_revision" "$app_dir/lib/src/bootstrap.dart"
 echo "Lichess $commit with opentelemetry-swift $sdk_revision in $app_dir"

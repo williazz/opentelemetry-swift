@@ -1,14 +1,11 @@
 {
- "repo": "https://github.com/JetBrains/kotlinconf-app.git",
- "tag": null,
- "release": "40.0.4 (72)",
- "commit": "3fa62abdd72fcb9d280f617881b2c7012f8b61d4",
- "architecture": "Compose Multiplatform 1.11.0-beta03 (Kotlin 2.4.0-Beta2): the whole UI is a Compose scene drawn by Skia/Skiko into one Metal view, hosted by a SwiftUI App with a UIApplicationDelegateAdaptor; Gradle builds the shared Kotlin/Native framework from an Xcode run-script phase",
- "app_store_url": "https://apps.apple.com/us/app/kotlinconf/id1299196584",
- "license": {
-  "spdx": "Apache-2.0",
-  "url": "https://github.com/JetBrains/kotlinconf-app/blob/3fa62abdd72fcb9d280f617881b2c7012f8b61d4/LICENSE"
- },
- "sdk_revision": "c614f6f2b480cf03f61834266440bb8ad2de5332",
- "sdk_base": "83bc52c01914e6c61ee92f760a12b8449916c021"
+ "repo": "https://github.com/JetBrains/kotlinconf-app",
+ "commit": "2e543d696f2916d1de652fd6df1772d370f7c65d",
+ "architecture": "compose-multiplatform",
+ "sdk_revision": "6d1f1fa0633eaef43f3028fb21e7f82ddab6d9cc",
+ "kotlin_version": "2.5.0",
+ "compose_multiplatform_version": "1.13.0",
+ "app_store": "https://apps.apple.com/us/app/kotlinconf/id1299196584",
+ "license": "Apache-2.0",
+ "note": "The repository has no release tags; commit is main's head on 2026-12-08 (app MARKETING_VERSION 40.0.5)."
 }

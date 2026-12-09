@@ -1,6 +1,6 @@
 # Lichess
 
-**`eval/apps/lichess`**, part of the replay-fidelity eval, pins **Lichess** ([lichess-org/mobile](https://github.com/lichess-org/mobile), [App Store](https://apps.apple.com/us/app/lichess/id1662361230), GPL-3.0-or-later) at the App Store release and adds the `SessionReplay` SDK to its native Runner, so `drive/run.py` and `score_run.py` can score replay on a Flutter game whose chessboard is custom-drawn and animated.
+**`eval/apps/lichess`**, part of the replay-fidelity eval, pins **Lichess** ([lichess-org/mobile](https://github.com/lichess-org/mobile), [App Store](https://apps.apple.com/us/app/lichess/id1662361230), GPL-3.0-or-later) at the App Store release and adds the `SessionReplay` SDK to its native Runner and the fork's Flutter plugin to the app, so `drive/run.py` and `score_run.py` can score replay on a Flutter game whose chessboard is custom-drawn and animated.
 
 ```mermaid
 flowchart LR
@@ -15,11 +15,17 @@ flowchart LR
 ## Files
 
 - `pin.json`
-  - : The app repository, the `v0.31.10` tag and commit (App Store version 0.31.10), the architecture, the license with its permalink, the Flutter version, and the SDK revision and its base.
+  - : The app repository, the `v0.31.10` tag and commit (App Store version 0.31.10), the architecture, the license with its permalink, the Flutter version, and the default SDK revision, which must contain `flutter/opentelemetry_session_replay` (7320da63 or later).
 - `sdk.patch`
   - : `git diff` against the pinned commit: adds `ios/Runner/Telemetry.swift`, calls `Telemetry.start()` from `AppDelegate`'s `willFinishLaunchingWithOptions`, and adds `williazz/opentelemetry-swift` to `Runner.xcodeproj` pinned by revision, with products `OpenTelemetryApi`, `OpenTelemetrySdk`, `OpenTelemetryProtocolExporterHTTP`, `Sessions` and `SessionReplay`.
 - `apply.sh <app-dir> [<sdk-revision>]`
-  - : Checks out the pinned commit in `<app-dir>`, applies the patch and sets the package revision, by default `pin.json`'s. Running it again resets the checkout to the same state; it keeps `.revyl/`.
+  - : Checks out the pinned commit in `<app-dir>`, applies the patch, sets the package revision, by default `pin.json`'s, and adds the Flutter plugin at the same revision with `../flutter_replay_plugin.py`, started after `runApp` in `lib/src/bootstrap.dart`. Running it again resets the checkout to the same state; it keeps `.revyl/`.
+- `../flutter_replay_plugin.py <package-dir> <sdk-revision> <dart-file>...`
+  - : Shared with the other Flutter apps. Vendors the fork's `flutter/opentelemetry_session_replay`
+    plugin at `<sdk-revision>` into `<package-dir>/third_party/`, rewrites its `Package.swift`
+    `opentelemetry-swift` revision to the same commit (the app's own package reference names it too,
+    or SwiftPM resolves two revisions of one package and fails), adds it to `pubspec.yaml` as a
+    `path:` dependency, and calls `SessionReplay.start()` after each `runApp(...)` in the given files.
 - `revyl.yaml`
   - : The `replay` build profile for the checkout's `.revyl/config.yaml`, with `app_id: <revyl-app-id>` as the placeholder.
 - `scenario-lichess.json`, `screens-lichess.json`
@@ -48,6 +54,8 @@ The profile turns Xcode's compilation cache off (`REVYL_XCODE_COMPILATION_CACHE_
 Bullet TV and the home tournaments list are live, so their content differs per run. The daily puzzle changes every day; the move steps are the only ones that depend on it.
 
 ### Known gaps
+
+The Flutter plugin draws Lichess's widgets (text, shapes, icons, image boxes) in place of the Flutter view's Metal layer; a scratch run on SDK 7320da63 (traced, build `07c621e0`) replays the tab labels, menus and settings text. The rest of this section and the Results below are from before the plugin, on SDK c614f6f2.
 
 Flutter draws every screen into one `CAMetalLayer` in `FlutterView`, with no UIKit view tree below it. Each replay snapshot is a single full-screen placeholder (`k: "p"`, `lb: "metal"`), every record's screen is `FlutterViewController`, and mutations carry only touch samples. So text recall, box precision and screen agreement are 0, every video change is missing in the replay, the V1 and step viewers score the same, and edge SSIM (about 0.65) comes from a blank replay against the recording's edges. Piece animations, the live TV board and its clocks, and the board theme change are all absent. The notification permission alert is a system window over the Flutter splash and is not in the replay either.
 
