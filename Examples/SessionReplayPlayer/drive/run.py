@@ -10,6 +10,12 @@ device performance, stops the session, and downloads the Revyl recording and act
 A scenario may list app-specific launch settings as "launch_env": ["KEY=VALUE", ...], such as a
 flag that keeps a seasonal modal from covering the scripted taps; they go before --launch-env.
 
+A step may check that it landed: "expect": {"words": [...]} (any of them on screen) or {"screen": label}
+(the screen classifier of the scenario's "screens" file, a path beside the scenario), with "retry": n.
+After the step's wait the device screen is OCRed up to EXPECT_POLLS times; if the expectation is unmet,
+the step's action runs again, up to n times. run.json records each such step's "expect_met" and
+"attempts"; a step whose expectation stayed unmet is marked "unreached".
+
 Outputs in runs/<run-id>/: logs.jsonl and requests.jsonl (from the receiver), run.json (steps with
 host times), perf.jsonl, revyl/timeline.json and recording.mp4.
 """
@@ -35,6 +41,24 @@ def now_ms():
     return int(time.time() * 1000)
 
 
+EXPECT_POLLS = 3
+EXPECT_POLL_S = 0.7
+
+
+def screen_text(sid, path):
+    revyl("device", "screenshot", "--session-id", sid, "--out", path, "--json")
+    return subprocess.run(["tesseract", path, "stdout", "--psm", "11"], capture_output=True, text=True, timeout=60).stdout
+
+
+def expectation_met(expect, text, screens):
+    if "words" in expect:
+        lowered = " ".join(text.split()).lower()
+        return any(word.lower() in lowered for word in expect["words"])
+    sys.path.insert(0, os.path.join(HERE, "..", "eval"))
+    import fidelity
+    return fidelity.classify_screen(fidelity.tokens(text), screens)[0] == expect["screen"]
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--build-version-id", required=True)
@@ -56,6 +80,8 @@ def main():
     run_dir = os.path.abspath(os.path.join(a.out, a.run_id))
     os.makedirs(run_dir, exist_ok=True)
     scenario = json.load(open(a.scenario))
+    screens = (json.load(open(os.path.join(os.path.dirname(a.scenario), scenario["screens"])))["screens"]
+               if "screens" in scenario else None)
 
     env = [f"OTEL_EXPORTER_OTLP_ENDPOINT={a.endpoint.rstrip('/')}/r/{a.run_id}", f"SESSION_REPLAY_TEXT_MASKING={a.masking}",
            f"SESSION_REPLAY_IMAGES={a.images}", f"SESSION_REPLAY={'off' if a.arm == 'off' else 'on'}",
@@ -79,8 +105,7 @@ def main():
     perf = subprocess.Popen(["revyl", "device", "perf", "--session-id", sid, "--interval", "1s", "--json"],
                             stdout=perf_file, stderr=subprocess.DEVNULL)
     try:
-        for step in scenario["steps"]:
-            t0 = now_ms()
+        def act(step):
             action = step["action"]
             if action == "tap":
                 revyl("device", "tap", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]), "--json")
@@ -90,14 +115,37 @@ def main():
             elif action == "type":
                 revyl("device", "type", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]),
                       "--text", step["text"], "--json")
-            elif action == "wait":
-                pass
-            else:
+            elif action != "wait":
                 raise ValueError(action)
+
+        def landed(expect):
+            for poll in range(EXPECT_POLLS):
+                if expectation_met(expect, screen_text(sid, os.path.join(run_dir, "expect.png")), screens):
+                    return True
+                if poll + 1 < EXPECT_POLLS:
+                    time.sleep(EXPECT_POLL_S)
+            return False
+
+        for step in scenario["steps"]:
+            t0 = now_ms()
+            act(step)
             t1 = now_ms()
-            record["steps"].append({"t_epoch_ms": t0, "done_epoch_ms": t1, "action": action, "name": step["name"],
-                                    "screen_label": step["screen"]})
+            entry = {"t_epoch_ms": t0, "done_epoch_ms": t1, "action": step["action"], "name": step["name"],
+                     "screen_label": step["screen"]}
+            record["steps"].append(entry)
             time.sleep(step.get("wait", 2))
+            expect = step.get("expect")
+            if expect:
+                entry["attempts"] = 1
+                entry["expect_met"] = landed(expect)
+                while not entry["expect_met"] and entry["attempts"] <= expect.get("retry", 0):
+                    entry["attempts"] += 1
+                    entry.setdefault("retry_epoch_ms", []).append(now_ms())
+                    act(step)
+                    time.sleep(step.get("wait", 2))
+                    entry["expect_met"] = landed(expect)
+                if not entry["expect_met"]:
+                    entry["unreached"] = True
         time.sleep(scenario.get("flush_wait", 8))
         record["end_epoch_ms"] = now_ms()
     finally:
@@ -111,6 +159,8 @@ def main():
                 print("stop failed:", e, file=sys.stderr)
             time.sleep(5)
         json.dump(record, open(os.path.join(run_dir, "run.json"), "w"), indent=1)
+        if os.path.exists(os.path.join(run_dir, "expect.png")):
+            os.remove(os.path.join(run_dir, "expect.png"))
         open(os.path.join(run_dir, "logs.jsonl"), "a").close()
 
     out = os.path.join(run_dir, "revyl")
