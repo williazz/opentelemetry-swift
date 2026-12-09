@@ -23,8 +23,9 @@
       guard let url = task.request.url else { return }
       let isPage = url.path == "/page"
       let body = isPage ? page : Self.png
-      task.didReceive(URLResponse(url: url, mimeType: isPage ? "text/html" : "image/png", expectedContentLength: body.count,
-                                  textEncodingName: isPage ? "utf-8" : nil))
+      let type = isPage ? "text/html; charset=utf-8" : "image/png"
+      task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                      headerFields: ["Content-Type": type, "Content-Length": "\(body.count)"])!)
       task.didReceive(body)
       task.didFinish()
     }
