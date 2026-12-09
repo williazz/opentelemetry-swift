@@ -80,9 +80,23 @@ describe("text fitting", () => {
     return right;
   };
 
-  it("draws a record without ms or tr exactly as before", () => {
-    const old = text({});
-    expect(inkRight(old)).toBeGreaterThan(110);
+  const inkHeight = (t: Record<string, unknown>) => {
+    const r = render([{ id: 1, k: "t", f: [0, 0, 100, 20], t: { c: "000000", s: 17, ...t } }], 140, 20);
+    let top = 20;
+    let bottom = -1;
+    for (let x = 0; x < 140; x++) for (let y = 0; y < 20; y++) if (r.at(x, y)[0]! < 128) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+    return bottom - top;
+  };
+
+  it("ellipsizes a line-limited record without ms or tr at its own size when shrinking can't fit it", () => {
+    expect(inkRight(text({}))).toBeLessThanOrEqual(101);
+    expect(inkRight(text({ ln: 1 }))).toBeLessThanOrEqual(101);
+    expect(inkHeight({ v: "H".repeat(30) })).toBe(inkHeight({ v: "HH" }));
+  });
+
+  it("still shrinks a record without ms or tr that shrinking fits, and spills one without a line limit", () => {
+    expect(inkHeight({ v: "H".repeat(10) })).toBeLessThan(inkHeight({ v: "HH" }));
+    expect(inkRight(text({ ln: 0 }))).toBeGreaterThan(110);
   });
 
   it("shrinks to the floor ms allows and then ellipsizes inside the frame", () => {
@@ -91,13 +105,6 @@ describe("text fitting", () => {
   });
 
   it("truncates without shrinking when the record says how it truncates but not that it shrinks", () => {
-    const inkHeight = (t: Record<string, unknown>) => {
-      const r = render([{ id: 1, k: "t", f: [0, 0, 100, 20], t: { c: "000000", s: 17, ...t } }], 140, 20);
-      let top = 20;
-      let bottom = -1;
-      for (let x = 0; x < 140; x++) for (let y = 0; y < 20; y++) if (r.at(x, y)[0]! < 128) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
-      return bottom - top;
-    };
     expect(inkHeight({ v: "H".repeat(30), tr: "c" })).toBe(inkHeight({ v: "HH" }));
   });
 

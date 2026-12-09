@@ -295,7 +295,9 @@ function layoutText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h:
 /**
  * Lays text out in its frame, shrinking the font when the viewer's font draws it larger than the app's did:
  * wider than the frame on one line, or with more lines than the frame is tall. The frame is the app's own
- * layout, so text that spills past it would cover its neighbours.
+ * layout, so text that spills past it would cover its neighbours. Text with a line limit that still
+ * overflows was cut by the app, so it is drawn at its own size and truncated as `tr` says, by default with
+ * an ellipsis at the end.
  */
 function fitText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: number): { lines: string[]; size: number; lineHeight: number } {
   const overflows = (layout: { lines: string[]; size: number; lineHeight: number }) =>
@@ -306,8 +308,9 @@ function fitText(ctx: Canvas2D, t: WireframeText, size: number, w: number, h: nu
   let layout = layoutText(ctx, t, size, w, h);
   while (overflows(layout) && layout.size * 0.92 >= size * floor) layout = layoutText(ctx, t, layout.size * 0.92, w, h);
   if (!overflows(layout)) return layout;
-  if (!fitsToFrame) return layoutText(ctx, t, size, w, h);
-  return truncateLayout(ctx, t, layout, w);
+  if (fitsToFrame) return truncateLayout(ctx, t, layout, w);
+  const unshrunk = layoutText(ctx, t, size, w, h);
+  return t.ln === 0 ? unshrunk : truncateLayout(ctx, t, unshrunk, w);
 }
 
 /**
