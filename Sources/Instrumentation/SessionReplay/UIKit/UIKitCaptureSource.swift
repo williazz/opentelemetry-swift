@@ -152,8 +152,8 @@
     /// it is sent again.
     private static let videoDriftMilliseconds: Double = 250
     #if canImport(WebKit)
-      /// Records pages in web views, when `capturesWebViews` is on.
-      let webViews: ReplayWebViewBridge?
+      /// Records pages in web views.
+      let webViews: ReplayWebViewBridge
     #endif
     private let reactNativeText = ReactNativeText()
 
@@ -164,10 +164,10 @@
       self.clicks = clicks
       opaqueClasses = Self.opaqueContent.compactMap { entry in NSClassFromString(entry.name).map { ($0, entry.label) } }
       #if canImport(WebKit)
-        webViews = config.capturesWebViews ? ReplayWebViewBridge(config: config) : nil
+        webViews = ReplayWebViewBridge(config: config)
       #endif
       #if canImport(SafariServices) && canImport(AuthenticationServices)
-        if config.capturesWebViews { ReplaySystemBrowsers.rememberHosts() }
+        ReplaySystemBrowsers.rememberHosts()
       #endif
       let center = NotificationCenter.default
       for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
@@ -335,7 +335,7 @@
             return
           }
           #if canImport(WebKit)
-            if let webViews, let webView = view as? WKWebView {
+            if let webView = view as? WKWebView {
               webViews.attach(webView, id: identifier(of: view) * 8 + 3, privacy: privacyScopes.last?.override)
             }
           #endif

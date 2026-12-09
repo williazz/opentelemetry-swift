@@ -14,8 +14,23 @@ final class ReplayWebTests: XCTestCase {
     ReplayWebBatch(viewId: viewId, timestamp: start.addingTimeInterval(seconds), events: events, insets: [100, 0, 34, 0])
   }
 
-  private func recorder(_ logs: RecordedLogs, _ config: SessionReplayConfig = SessionReplayConfig(capturesWebViews: true)) -> ReplayRecorder {
+  private func recorder(_ logs: RecordedLogs, _ config: SessionReplayConfig = SessionReplayConfig()) -> ReplayRecorder {
     ReplayRecorder(config: config, logger: logs.logger, currentSession: { ReplaySession(id: "session-a", isSampled: true) })
+  }
+
+  @available(*, deprecated)
+  func testWebEventsAreRecordedByDefaultAndWhenAnOldCallSiteTurnsCaptureOff() {
+    var config = SessionReplayConfig(capturesWebViews: false)
+    config.capturesWebViews = false
+    let events = #"[{"type":4,"data":{"width":390,"height":700},"timestamp":1700000000000}]"#
+
+    for config in [SessionReplayConfig(), config, SessionReplayConfig(privacy: ReplayPrivacy(text: .none), walksOnChange: true,
+                                                                       capturesWebViews: false)] {
+      let logs = RecordedLogs()
+      XCTAssertTrue(recorder(logs, config).recordWeb(batch(events)))
+      XCTAssertEqual(logs.eventNames, [ReplayConstants.webEvent])
+    }
+    XCTAssertTrue(config.capturesWebViews)
   }
 
   func testWebEventsCountInTheirOwnSequenceAndCarryTheirFormat() throws {
@@ -42,10 +57,9 @@ final class ReplayWebTests: XCTestCase {
     XCTAssertEqual((body["ev"] as? [[String: Any]])?.first?["type"] as? Int, 4)
   }
 
-  func testWebEventsAreDroppedWhenCaptureIsOffOrTheSessionIsNotReplayed() {
+  func testWebEventsAreDroppedWhenTheSessionIsNotReplayed() {
     let logs = RecordedLogs()
-    XCTAssertFalse(recorder(logs, SessionReplayConfig()).recordWeb(batch("[]")))
-    let unsampled = ReplayRecorder(config: SessionReplayConfig(capturesWebViews: true), logger: logs.logger,
+    let unsampled = ReplayRecorder(config: SessionReplayConfig(), logger: logs.logger,
                                    currentSession: { ReplaySession(id: "session-b", isSampled: false) })
     XCTAssertFalse(unsampled.recordWeb(batch("[]")))
     XCTAssertTrue(logs.records.isEmpty)
@@ -88,7 +102,7 @@ final class ReplayWebTests: XCTestCase {
 
   func testTheBudgetDropsPastTwiceTheCapAndReportsTheDropInTheNextBody() throws {
     let logs = RecordedLogs()
-    let recorder = recorder(logs, SessionReplayConfig(capturesWebViews: true, webViewBytesPerMinute: 10000))
+    let recorder = recorder(logs, SessionReplayConfig(webViewBytesPerMinute: 10000))
     let event = #"[{"type":3,"timestamp":1,"data":{"p":""# + String(repeating: "x", count: 9000) + #""}}]"#
 
     recorder.recordWeb(batch(event), receivedAt: start)

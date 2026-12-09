@@ -58,7 +58,7 @@
     """
 
     private func record(text: ReplayPrivacy.TextMasking, until done: @escaping (String) -> Bool) -> String? {
-      let config = SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: .content), capturesWebViews: true)
+      let config = SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: .content))
       let bridge = ReplayWebViewBridge(config: config)
       var wire = ""
       var batches = 0
@@ -98,6 +98,27 @@
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
       }
       return condition()
+    }
+
+    @available(*, deprecated)
+    func testTheWalkRecordsAWebViewWithTheDefaultConfigAndWithCaptureTurnedOff() throws {
+      for config in [SessionReplayConfig(), SessionReplayConfig(capturesWebViews: false)] {
+        let source = UIKitCaptureSource(config: config, touches: { _ in }, clicks: { _ in })
+        var wire = ""
+        source.webViews.onBatch = { wire += $0.events }
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(AssetScheme(page: Self.page), forURLScheme: "otelasset")
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let webView = WKWebView(frame: window.bounds, configuration: configuration)
+        window.addSubview(webView)
+        webView.load(URLRequest(url: URL(string: "otelasset://store/page")!))
+        _ = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+
+        XCTAssertTrue(runUntil { wire.contains(#""type":2"#) }, "no full snapshot within 20 s")
+        XCTAssertFalse(wire.contains("TEXTTOK"))
+      }
     }
 
     func testMaskedTextKeepsEveryTokenInAttributesAndUrlsOffTheWire() throws {

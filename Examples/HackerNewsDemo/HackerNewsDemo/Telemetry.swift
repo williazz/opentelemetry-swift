@@ -91,7 +91,6 @@ enum TelemetryConfig {
   /// `SESSION_REPLAY_IMAGES` (`placeholder` or `content`) and `SESSION_REPLAY_TOUCHES` (`on` or
   /// `off`). The eval's ablations also read `SESSION_REPLAY_ON_CHANGE`, `SESSION_REPLAY_ANIMATIONS`
   /// and `SESSION_REPLAY_SCROLL` (`on` or `off`) and `SESSION_REPLAY_MIN_INTERVAL` (seconds).
-  /// `SESSION_REPLAY_WEB_VIEWS` (`on` or `off`) records web view pages with rrweb.
   /// Replay is on, with the instrumentation's defaults, unless they say otherwise.
   static var replayEnabled: Bool { setting("SESSION_REPLAY") != "off" }
 
@@ -102,8 +101,7 @@ enum TelemetryConfig {
     let images = setting("SESSION_REPLAY_IMAGES").flatMap(ReplayPrivacy.ImageCapture.init(rawValue:)) ?? .placeholder
     return SessionReplayConfig(privacy: ReplayPrivacy(text: text, images: images),
                                minimumInterval: setting("SESSION_REPLAY_MIN_INTERVAL").flatMap(Double.init) ?? defaults.minimumInterval,
-                               recordsTouches: flag("SESSION_REPLAY_TOUCHES", defaults.recordsTouches),
-                               capturesWebViews: flag("SESSION_REPLAY_WEB_VIEWS", defaults.capturesWebViews))
+                               recordsTouches: flag("SESSION_REPLAY_TOUCHES", defaults.recordsTouches))
   }
 
   static var httpSemanticConvention: HTTPSemanticConvention {

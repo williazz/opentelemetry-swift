@@ -40,8 +40,8 @@
   - : No effect. They're kept so existing call sites compile. The motion capture they switched on was removed after it failed eval `wmd`; see [Capture](#capture).
 - `recordsTouches`
   - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `false`. See [Privacy](#privacy).
-- `capturesWebViews`
-  - : Whether the pages inside `WKWebView`s are recorded with rrweb and sent as `session.replay.web` records. Default `false`. See [Web views](#web-views).
+- `capturesWebViews` (deprecated)
+  - : No effect; web views are always captured. It's kept so existing call sites compile, and setting it to `false` changes nothing. To keep a page's content out of replay, use the [privacy settings](#privacy) or `.hide` on the web view. See [Web views](#web-views).
 - `webViewBytesPerMinute`
   - : The most bytes of page events each web view sends per minute, at least `10000`. Default `2_000_000`. See [Web views](#web-views).
 
@@ -71,7 +71,7 @@ Each record is an OpenTelemetry log record with an event name, emitted under the
 - `session.replay.resource`
   - : One image, only when `privacy.images` is `.content`: `id` (content hash), `mt`, `w`, `h` and `d` (base64). Each image is sent once per session; wireframes reference it by `im`.
 - `session.replay.web`
-  - : Page events from one web view, only when `capturesWebViews` is on: `v` (format version), `ts` (epoch ms of the first event), `wv` (the id of the web view's placeholder wireframe), `in` (`[top, left, bottom, right]` content insets in points) and `ev`, a JSON string holding an array of [rrweb](https://github.com/rrweb-io/rrweb/blob/f992c038f96f9321c03ba6ae1b256a8a6cd238ee/packages/types/src/index.ts) 2.4.0 events. A batch over 128 KB is split into chunks that carry `ck` (`[index, count]`) and `ep`, a piece of the same string; joining the pieces in index order gives `ev`. `dr` (`[batches, bytes]`) reports what the SDK dropped for this view since its last record. No `app.screen.name`.
+  - : Page events from one web view: `v` (format version), `ts` (epoch ms of the first event), `wv` (the id of the web view's placeholder wireframe), `in` (`[top, left, bottom, right]` content insets in points) and `ev`, a JSON string holding an array of [rrweb](https://github.com/rrweb-io/rrweb/blob/f992c038f96f9321c03ba6ae1b256a8a6cd238ee/packages/types/src/index.ts) 2.4.0 events. A batch over 128 KB is split into chunks that carry `ck` (`[index, count]`) and `ep`, a piece of the same string; joining the pieces in index order gives `ev`. `dr` (`[batches, bytes]`) reports what the SDK dropped for this view since its last record. No `app.screen.name`.
 - `app.screen.click`
   - : A completed tap, a touch that ends within 10 points of where it began, with no body. Attributes: `session.id`, `app.screen.coordinate.x` and `app.screen.coordinate.y` in absolute screen pixels, and `app.screen.name` when known. Emitted only while touches are recorded and the session is replayed.
 - `app.widget.click`
@@ -98,7 +98,7 @@ The walk doesn't request walks on layer changes, declare Core Animation animatio
 
 ### Web views
 
-With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by class, so web views the app doesn't own count too. It adds a user script to the view's `configuration.userContentController` that starts rrweb's recorder at document start in every frame, plus a script message handler, and runs the script in the page already loaded. The page batches events for up to a second and posts them; the SDK stamps them with the placeholder's id and content insets and emits them through the same pipeline. A viewer draws the page over the placeholder, at its frame, clip and opacity. The page restores itself from a full snapshot after the app returns to the foreground, after a back-forward cache restore, and every `fullSnapshotInterval`. After each full snapshot and on resize, it sends its `env(safe-area-inset-*)` values as an `otel.safe-area` rrweb custom event, which a viewer needs to lay out a page padded by the safe area.
+The walk attaches every `WKWebView` it meets, by class, so web views the app doesn't own count too. It adds a user script to the view's `configuration.userContentController` that starts rrweb's recorder at document start in every frame, plus a script message handler, and runs the script in the page already loaded. The page batches events for up to a second and posts them; the SDK stamps them with the placeholder's id and content insets and emits them through the same pipeline. A viewer draws the page over the placeholder, at its frame, clip and opacity. The page restores itself from a full snapshot after the app returns to the foreground, after a back-forward cache restore, and every `fullSnapshotInterval`. After each full snapshot and on resize, it sends its `env(safe-area-inset-*)` values as an `otel.safe-area` rrweb custom event, which a viewer needs to lay out a page padded by the safe area.
 
 | Surface | Replay |
 | --- | --- |
@@ -110,7 +110,7 @@ With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by cla
 | `SFSafariViewController` | A placeholder labelled `safari`, with the host of the URL it opened as display text |
 | `ASWebAuthenticationSession` | A placeholder labelled `sign-in`, with the host of its URL as display text |
 
-`SFSafariViewController` and the sign-in sheet render in another process and take no script. Neither exposes its URL, so with `capturesWebViews` on the SDK wraps their initializers to keep the host.
+`SFSafariViewController` and the sign-in sheet render in another process and take no script. Neither exposes its URL, so the SDK wraps their initializers to keep the host, which `.all` text masking masks.
 
 **Byte cap.** Each web view has a bucket of `webViewBytesPerMinute` bytes that refills continuously. A batch is sent while the bucket holds any bytes and may overdraw it, so a large full snapshot always gets through. Once the bucket is overdrawn, batches are dropped until the refill repays it; then the page sends an `otel.replay.dropped` custom event with the events and bytes lost and a full snapshot, so the replay resumes whole. The SDK enforces a second bucket of twice the cap on what pages post. Pages measured in the eval sent up to 1.5 MB per minute raw (a Reddit client loading 210 comments); a 1 MB cap froze its replay for 40 s.
 
@@ -124,7 +124,7 @@ With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by cla
 ### What replay can't see
 
 - SwiftUI's display list is private. When its shape differs from what the reader expects, as it may in a future iOS, SwiftUI text falls back to sized bars labelled `lb: "drawn"`, as do SwiftUI drawings that aren't text, such as `Canvas` and chevrons. Glyph names the reader doesn't know become `?`.
-- The software keyboard, `SFSafariViewController` and other remote views render out of process. Replay draws their frames as placeholders. So does `WKWebView` unless `capturesWebViews` is on.
+- The software keyboard, `SFSafariViewController` and other remote views render out of process. Replay draws their frames as placeholders.
 - GPU surfaces have no view tree. See [GPU surfaces](#gpu-surfaces).
 - Custom `draw(_:)` content, Liquid Glass and other materials, shadows and attributed-string styling are approximated or absent.
 
@@ -172,7 +172,7 @@ Measured over scripted runs on a Revyl iPhone 18 Pro Max simulator, iOS 27.0, wi
 | Defaults (masked, placeholders) | 6 | 34 KB/min [32–36] | 119 KB/min [112–130] | 2.1 % [1.4–4.8] | 298 ms/min [287–408] |
 | Replay off | 10 | 452 B/min [444–455] | none | 1.9 % [1.5–3.1] | none |
 
-With `capturesWebViews` on, the HackerNewsDemo web lab, a page with a ticking banner, a list and a form, sent 35.8 KB/min of OTLP logs against 24.5 KB/min off: +11.4 KB/min [10.9–12.0], from about 86 KB/min of raw page events. App CPU did not change (+0.0 points [−0.9–0.7]), nor did main-thread time (−37 ms/min [−88–14]); n = 10 per arm, text and images shown.
+With web view capture on, the HackerNewsDemo web lab, a page with a ticking banner, a list and a form, sent 35.8 KB/min of OTLP logs against 24.5 KB/min off: +11.4 KB/min [10.9–12.0], from about 86 KB/min of raw page events. App CPU did not change (+0.0 points [−0.9–0.7]), nor did main-thread time (−37 ms/min [−88–14]); n = 10 per arm, text and images shown.
 
 A walk takes a p50 of 2.12 ms [1.91–2.66], and walking uses 0.55 % of main-thread time. Reading SwiftUI display lists added 0.81 ms per walk [0.60–1.08] over the 1.31 ms before it. Most of that is reflection metadata SwiftUI's private types build once per process, 35–64 ms each the first time a type is read; after that, reads cost about 0.27 ms per walk in a pilot run with timing counters. The 83-second scripted runs amortize it poorly. A walk reads SwiftUI text for at most 6 ms and resumes the rest on the next walk, so text deferred this way appears one walk later. With that cap, the slowest single walk in a Wikipedia run fell from a p50 of 101 ms to 32 ms (n = 10 per arm). It still exceeds a 16.7 ms frame, because the first reflection of a SwiftUI type, 10 to 16 ms, cannot be split. The Revyl H.264 recording of the same runs is 20.0 MB/min [19.6–20.4]. The [eval](../../../Examples/SessionReplayPlayer/eval/README.md) scores replay fidelity against that recording, frame by frame.
 
@@ -202,10 +202,11 @@ cardView.sessionReplayPrivacy = .hide
 Text(account.number).sessionReplayPrivacy(.hide)
 ```
 
-### Record web views
+### Keep a web view out of replay
+
+Web views are always recorded, under the same privacy settings as native views. To send nothing from one, hide it: replay draws its placeholder and attaches no recorder.
 
 ```swift
-let replay = SessionReplayInstrumentation(config: SessionReplayConfig(capturesWebViews: true))
 checkoutWebView.sessionReplayPrivacy = .hide
 ```
 

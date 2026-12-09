@@ -58,7 +58,7 @@ final class ReplayRecorder: @unchecked Sendable {
   /// Returns whether the current session is replayed.
   @discardableResult
   func recordWeb(_ batch: ReplayWebBatch, receivedAt now: Date = Date()) -> Bool {
-    guard config.capturesWebViews, let session = activeSession() else { return false }
+    guard let session = activeSession() else { return false }
     guard webBudget.admit(viewId: batch.viewId, bytes: batch.events.utf8.count, at: now) else { return true }
     let dropped = webBudget.takeDropped(viewId: batch.viewId)
     for body in ReplayWebEncoder.bodies(batch, dropped: dropped) {

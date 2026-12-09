@@ -68,6 +68,12 @@ public struct ReplayPrivacy: Equatable, Sendable {
     self.video = video
   }
 
+  @available(*, deprecated, message: "No effect; web views are always captured")
+  public var capturesWebViews: Bool {
+    get { true }
+    set {}
+  }
+
   public static let `default` = ReplayPrivacy()
 }
 
@@ -98,10 +104,6 @@ public struct SessionReplayConfig: Sendable {
   /// such a pad from any other buttons. Even when on, touches are dropped while a secure or
   /// sensitive field is editing and on views hidden with `ReplayPrivacyOverride.hide`.
   public var recordsTouches: Bool
-  /// Whether pages in `WKWebView`s are recorded with rrweb, injected into each web view the walk
-  /// meets, and sent as `session.replay.web` records. Off by default: the recorder runs inside the
-  /// page. Masking follows `privacy` and the web view's `ReplayPrivacyOverride`.
-  public var capturesWebViews: Bool
   /// The most bytes of rrweb events each web view sends per minute. Past it, the page drops events
   /// until its budget refills and then sends a full snapshot.
   public var webViewBytesPerMinute: Int
@@ -115,7 +117,6 @@ public struct SessionReplayConfig: Sendable {
               maximumWireframes: Int = 1500,
               maximumImageDimension: Int = 96,
               recordsTouches: Bool = false,
-              capturesWebViews: Bool = false,
               webViewBytesPerMinute: Int = 2_000_000) {
     self.sampleRate = max(0, min(1, sampleRate))
     self.privacy = privacy
@@ -126,11 +127,10 @@ public struct SessionReplayConfig: Sendable {
     self.maximumWireframes = max(1, maximumWireframes)
     self.maximumImageDimension = max(8, maximumImageDimension)
     self.recordsTouches = recordsTouches
-    self.capturesWebViews = capturesWebViews
     self.webViewBytesPerMinute = max(10000, webViewBytesPerMinute)
   }
 
-  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  @available(*, deprecated, message: "No effect: the motion switches were removed after eval wmd, and web views are always captured")
   public init(sampleRate: Double = 1,
               privacy: ReplayPrivacy = .default,
               minimumInterval: TimeInterval = 0.25,
@@ -148,8 +148,7 @@ public struct SessionReplayConfig: Sendable {
     self.init(sampleRate: sampleRate, privacy: privacy, minimumInterval: minimumInterval, maximumInterval: maximumInterval,
               mainThreadBudget: mainThreadBudget, fullSnapshotInterval: fullSnapshotInterval,
               maximumWireframes: maximumWireframes, maximumImageDimension: maximumImageDimension,
-              recordsTouches: recordsTouches, capturesWebViews: capturesWebViews,
-              webViewBytesPerMinute: webViewBytesPerMinute)
+              recordsTouches: recordsTouches, webViewBytesPerMinute: webViewBytesPerMinute)
   }
 
   @available(*, deprecated, message: "No effect; removed after eval wmd")
@@ -167,6 +166,12 @@ public struct SessionReplayConfig: Sendable {
   @available(*, deprecated, message: "No effect; removed after eval wmd")
   public var samplesScrolling: Bool {
     get { false }
+    set {}
+  }
+
+  @available(*, deprecated, message: "No effect; web views are always captured")
+  public var capturesWebViews: Bool {
+    get { true }
     set {}
   }
 
