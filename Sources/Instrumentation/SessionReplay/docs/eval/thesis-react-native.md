@@ -815,3 +815,12 @@ primary passes, every remaining guard passes or is reported-only, and Pixy's who
 upper bound (+0.483) is inside +0.5. The same-Mac capture benchmark is the one open gate. It runs on
 the runner's Xcode 27, because swift-nio-ssl's NIOSSL target crashes Xcode 26.6's compiler in
 Release. The gate is unchanged.
+
+**Same-Mac capture benchmark** (run 48394783812 on `dev/session-replay-svg-bench` 2eee9933): pass.
+- **Setup.** The benchmark package, and only it, pins its dependencies to the eighth round's
+  resolution (swift-nio-ssl 2.37.8, swift-nio 2.105.3). The runner has no Xcode 27.
+- **Result.** 10 alternations, 7a6dde9b → fbff3020: mean walk 0.348 → 0.347 ms, ratio 0.998
+  [0.986, 1.025].
+
+Every gate now passes or is reported-only, so after11 is merged onto `dev/session-replay` per
+CREW.md.
