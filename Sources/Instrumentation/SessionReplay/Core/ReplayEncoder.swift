@@ -205,6 +205,7 @@ enum ReplayEncoder {
     if let gradient = wireframe.gradient { json.key("gr"); write(gradient, to: &json) }
     if let path = wireframe.path { json.key("pa"); write(path, to: &json) }
     if let map = wireframe.map { json.key("mp"); write(map, to: &json) }
+    if let video = wireframe.video { json.key("vd"); write(video, to: &json) }
     json.close()
   }
 
@@ -243,6 +244,9 @@ enum ReplayEncoder {
     if let map = update.map {
       json.key("mp"); if let map { write(map, to: &json) } else { json.null() }
     }
+    if let video = update.video {
+      json.key("vd"); if let video { write(video, to: &json) } else { json.null() }
+    }
     json.close()
   }
 
@@ -268,6 +272,18 @@ enum ReplayEncoder {
     }
     json.key("ty"); json.string(map.mapType.rawValue)
     if map.isDark { json.key("dk"); json.int(1) }
+    json.close()
+  }
+
+  private static func write(_ video: ReplayVideo, to json: inout JSONWriter) {
+    json.open()
+    json.key("st"); json.string(video.state.rawValue)
+    if let time = video.time { json.key("t"); json.int(time) }
+    if let anchor = video.anchor { json.key("at"); json.int(anchor) }
+    if let duration = video.duration { json.key("d"); json.int(duration) }
+    json.key("r"); json.number(video.rate, places: 2)
+    if let videoRect = video.videoRect { json.key("vr"); json.rect(videoRect) }
+    if let url = video.url { json.key("u"); json.string(url) }
     json.close()
   }
 

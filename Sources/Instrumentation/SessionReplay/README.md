@@ -25,7 +25,7 @@
 - `sampleRate`
   - : A `Double` in 0...1: the fraction of sessions replayed, decided once per `session.id`. Default `1`.
 - `privacy`
-  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`), `images` (`.placeholder` or `.content`) and `maps` (`.placeholder` or `.camera`). Default `.all`, `.placeholder` and `.placeholder`. Secure text entry is always masked. See [Privacy](#privacy).
+  - : A `ReplayPrivacy` with `text` (`.all`, `.inputs` or `.none`), `images` (`.placeholder` or `.content`), `maps` (`.placeholder` or `.camera`) and `video` (`.state` or `.source`). Default `.all`, `.placeholder`, `.placeholder` and `.state`. Secure text entry is always masked. See [Privacy](#privacy) and [GPU surfaces](#gpu-surfaces).
 - `minimumInterval`, `maximumInterval`
   - : The shortest and longest time between walks, in seconds. Default `0.25` and `0.8`. The interval grows by 1.5× while the screen stays unchanged and resets on a change or a touch. A change no touch announces, such as content arriving from the network, waits at most `maximumInterval` for a walk.
 - `mainThreadBudget`
@@ -81,11 +81,12 @@ Each record is an OpenTelemetry log record with an event name, emitted under the
 - `app.widget.click`
   - : The same, instead of `app.screen.click`, when the tapped view, or the `UIControl` that contains it, has an `accessibilityIdentifier`, which becomes `app.widget.id`. `app.widget.name` is not set, because it would carry the view's visible text past masking.
 
-A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb, mp}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit.
+A wireframe is `{id, k, f, cl, bg, bc, bw, cr, op, t, im, lb, mp, vd}`. Kind `k` is `s` (shape), `t` (text), `i` (image), `p` (placeholder for content the SDK can't see into) or `k` (keyboard). `f` and `cl` are frame and clip in screen points, colours are hex, and `t` holds the text (`v`, or its masked length `m`), colour, size, weight, alignment and line limit. A placeholder's `lb` says what it stands for: `web`, `remote`, `hidden`, or a GPU surface, `map`, `video`, `metal`, `opengl`, `sprite`, `scene`, `reality` or `camera`; its `bg` is the surface's own background, which shows around a letterboxed picture.
+
+- `mp`, on a `map`: `{c: [latitude, longitude], span: [latitude delta, longitude delta], hd, pt, ty, dk}`. `ty` is always sent, one of `standard`, `satellite`, `hybrid` or `muted`, with `dk` for dark appearance. The camera, `c` and `span` with heading `hd` and pitch `pt` in degrees, is sent only with `maps` set to `.camera`; without `c` a viewer draws a plain map of that type.
+- `vd`, on a `video`: the playback, `{st, t, at, d, r, vr, u}`. `st` is `play`, `pause` or `wait`; `t` is the media time in ms at epoch ms `at`, so a viewer shows `t + r × (now − at)`; `d` is the length in ms; `vr` is the picture's rectangle in screen points; `u` is the media's address. While the video plays on schedule, `t` and `at` are not resent.
 
 An animation in `an` is `{id, n, kp, b, d, from, to, kf, kt, tf, sp, rc, ar, o}`. It moves wireframes `id` through `n` in paint order. `kp` is `position`, `translation`, `scale`, `opacity`, `bounds.size`, `backgroundColor` or `cornerRadius`; `b` is its begin in epoch ms and `d` its duration in ms. Values come as `from` and `to`, or keyframes `kf` at times `kt`, eased by a cubic Bézier `tf` or a spring `sp` (`[mass, stiffness, damping, velocity]`). `rc` is the repeat count, `-1` for forever, `ar` marks autoreverse and `o` is the point `scale` scales about. The frame `f` of each wireframe is where the walk saw it at `ts`, so a viewer applies the change since `ts`: position and translation add `value(t) − value(ts)`, opacity and scale multiply by `value(t) / value(ts)`, and size, colour and radius change only the animated layer's own wireframes. Clips inside the animated layer move with it.
-
-With `privacy.maps` set to `.camera`, an `MKMapView` (also behind SwiftUI's `Map`) becomes a placeholder labelled `map` whose `mp` holds `c` (`[latitude, longitude]`), `span` (`[latitude, longitude]` degrees), `hd` (heading, degrees clockwise from north, when not 0), `pt` (pitch, degrees from straight down, when not 0), `ty` (`standard`, `satellite`, `hybrid` or `muted`) and `dk` (`1` in dark mode). Its tiles are skipped and its annotation views and controls draw over it. `mp` is dropped wherever text is masked, because a camera tells where the user is looking. A viewer draws the map at that camera, and an `mp` without `c` as a plain map of its type.
 
 `sc` lists each scroll container's offset as `[containerId, first, last, x, y]`, where `first` through `last` are the wireframes it scrolls. `ss` holds samples `[containerId, epoch ms, x, y]` taken between walks; a viewer interpolates them and shifts the container's wireframes by the difference from the offset in `sc`.
 
@@ -143,7 +144,16 @@ With `capturesWebViews` on, the walk attaches every `WKWebView` it meets, by cla
 
 - SwiftUI's display list is private. When its shape differs from what the reader expects, as it may in a future iOS, SwiftUI text falls back to sized bars labelled `lb: "drawn"`, as do SwiftUI drawings that aren't text, such as `Canvas` and chevrons. Glyph names the reader doesn't know become `?`.
 - The software keyboard, `SFSafariViewController` and other remote views render out of process. Replay draws their frames as placeholders. So does `WKWebView` unless `capturesWebViews` is on.
+- GPU surfaces have no view tree. See [GPU surfaces](#gpu-surfaces).
 - Custom `draw(_:)` content, Liquid Glass and other materials, shadows and attributed-string styling are approximated or absent.
+
+### GPU surfaces
+
+Maps, video, Metal, OpenGL ES, SpriteKit, SceneKit and RealityKit views draw pixels the view tree doesn't describe. The walk finds them by class name, so apps that don't link MapKit, AVFoundation, SpriteKit or SceneKit don't load them, and draws each as a placeholder labelled with what it is, with the surface's background or its nearest enclosing view's, over which their UIKit controls draw as usual. A map's placeholder also sends its type in `mp` (`ty`, and `dk` in dark mode), so a viewer can fill it with imagery's tone for satellite and hybrid maps and with land otherwise. Two settings send more:
+
+- **Maps** (`privacy.maps = .camera`). An `MKMapView`, which SwiftUI's `Map` hosts, adds its camera to `mp`; its own tile layers and backdrop are skipped, and its annotation views draw as usual. A viewer draws a map of the same place from any raster tile server.
+- **Video** (`privacy.video`). An `AVPlayerLayer`, alone or in `AVPlayerViewController` or SwiftUI's `VideoPlayer`, sends its playback in `vd`, read by Key-Value Coding. `.source` adds the media's scheme, host and path, only for `http` and `https`; never a query, user or fragment, which may hold a token, and never a file path.
+Libraries that draw their own video into a Metal or OpenGL ES layer, such as libVLC, are Metal or OpenGL ES surfaces: their playback state isn't read.
 
 ### Privacy
 
@@ -169,6 +179,7 @@ Masking happens on the device, on the capture queue, before a record is emitted.
 - Email addresses, phone numbers and postal addresses are not secure. Default masking covers them; `.inputs` and `.none` send them as typed. Datadog treats them as sensitive ([`UIView+SessionReplay.swift`][dd-sensitive]).
 - Screen names, view-controller class names and accessibility identifiers are sent as they are.
 - With `.content`, images are downscaled to `maximumImageDimension` and sent once per session, unmasked.
+- A map's camera says where the user is looking, which may be where they are; a video's address may name what they watch. Both are opt-in and dropped wherever text is masked: under `.mask` or `.hide`, and everywhere while `text` is `.all`, unless a view sets `.unmask`. Video playback state follows the same rule.
 
 ### Cost
 

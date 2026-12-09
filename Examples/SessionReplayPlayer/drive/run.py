@@ -35,6 +35,49 @@ def now_ms():
     return int(time.time() * 1000)
 
 
+def hierarchy_elements(sid):
+    """(type, label, enabled, frame) for every labelled element in the device's UI hierarchy."""
+    path = os.path.join("/tmp", f"hierarchy-{sid}.json")
+    revyl("device", "hierarchy", "--session-id", sid, "--out", path, timeout=60)
+    found = []
+
+    def walk(node):
+        if isinstance(node, list):
+            for child in node:
+                walk(child)
+        elif isinstance(node, dict):
+            if node.get("AXLabel"):
+                enabled = node.get("enabled", True) and "NotEnabled" not in (node.get("traits") or [])
+                found.append((node.get("type"), node["AXLabel"], enabled, node.get("frame") or {}))
+            walk(node.get("children") or [])
+
+    walk(json.load(open(path)))
+    return found
+
+
+def element_ready(sid, spec, point=None):
+    for kind, label, enabled, frame in hierarchy_elements(sid):
+        if label != spec["label"] or (spec.get("type") and kind != spec["type"]) or not enabled:
+            continue
+        if point is None or (frame.get("x", 0) <= point[0] <= frame.get("x", 0) + frame.get("width", 0)
+                             and frame.get("y", 0) <= point[1] <= frame.get("y", 0) + frame.get("height", 0)):
+            return True
+    return False
+
+
+def wait_until(predicate, timeout_s, interval_s=0.5):
+    deadline = time.time() + timeout_s
+    while True:
+        try:
+            if predicate():
+                return True
+        except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as e:
+            print("hierarchy check failed:", e, file=sys.stderr)
+        if time.time() >= deadline:
+            return False
+        time.sleep(interval_s)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--build-version-id", required=True)
@@ -80,10 +123,21 @@ def main():
                             stdout=perf_file, stderr=subprocess.DEVNULL)
     try:
         for step in scenario["steps"]:
-            t0 = now_ms()
             action = step["action"]
+            waited = None
+            if step.get("wait_for"):
+                spec = step["wait_for"]
+                waited = wait_until(lambda: element_ready(sid, spec, (step["x"], step["y"])), spec.get("timeout", 20))
+            t0 = now_ms()
             if action == "tap":
                 revyl("device", "tap", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]), "--json")
+                confirm = step.get("confirm")
+                if confirm and not wait_until(lambda: element_ready(sid, confirm), confirm.get("timeout", 4)):
+                    record["steps"].append({"t_epoch_ms": t0, "done_epoch_ms": now_ms(), "action": action,
+                                            "name": step["name"], "screen_label": step["screen"], "unconfirmed": True})
+                    t0 = now_ms()
+                    revyl("device", "tap", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]), "--json")
+                    record.setdefault("retried_steps", []).append(step["name"])
             elif action == "swipe":
                 revyl("device", "swipe", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]),
                       "--direction", step["direction"], "--duration", str(step.get("duration", 400)), "--json")
@@ -96,7 +150,8 @@ def main():
                 raise ValueError(action)
             t1 = now_ms()
             record["steps"].append({"t_epoch_ms": t0, "done_epoch_ms": t1, "action": action, "name": step["name"],
-                                    "screen_label": step["screen"]})
+                                    "screen_label": step["screen"],
+                                    **({"wait_for_found": waited} if waited is not None else {})})
             time.sleep(step.get("wait", 2))
         time.sleep(scenario.get("flush_wait", 8))
         record["end_epoch_ms"] = now_ms()

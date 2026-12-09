@@ -39,21 +39,33 @@ public struct ReplayPrivacy: Equatable, Sendable {
 
   /// What replay sends about a map view, such as `MKMapView` or SwiftUI's `Map`.
   public enum MapCapture: String, Sendable {
-    /// The map as its views draw. The default.
+    /// A box labelled `map`, with the app's annotation views drawn over it. The default.
     case placeholder
-    /// A box labelled `map` with the map's centre, span, heading, pitch and type, which say where
-    /// the user is looking, and the app's annotation views drawn over it. Dropped where text is masked.
+    /// Also the map's centre, span, heading, pitch and type, which say where the user is looking.
+    /// Dropped where text is masked.
     case camera
+  }
+
+  /// What replay sends about an `AVPlayerLayer`.
+  public enum VideoCapture: String, Sendable {
+    /// Playback state, time, rate and length, where text is shown. The default.
+    case state
+    /// Also the media's scheme, host and path, never its query, user or fragment, and only for
+    /// `http` and `https` media.
+    case source
   }
 
   public var text: TextMasking
   public var images: ImageCapture
   public var maps: MapCapture
+  public var video: VideoCapture
 
-  public init(text: TextMasking = .all, images: ImageCapture = .placeholder, maps: MapCapture = .placeholder) {
+  public init(text: TextMasking = .all, images: ImageCapture = .placeholder, maps: MapCapture = .placeholder,
+              video: VideoCapture = .state) {
     self.text = text
     self.images = images
     self.maps = maps
+    self.video = video
   }
 
   public static let `default` = ReplayPrivacy()
