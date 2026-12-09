@@ -4,7 +4,7 @@ Revyl, score the runs, and compare them with a stored baseline.
 
     eval/ci/run_eval.py --sdk-ref dev/session-replay --out ~/eval-runs/2026-12-08 \
         [--apps all|wikipedia,vlc] [--n 3] [--baseline eval/ci/baseline.json] [--write-baseline FILE]
-        [--sessions 3] [--builds 3] [--score-workers 3] [--fail-on-regression]
+        [--sessions 2] [--builds 2] [--score-workers 3] [--fail-on-regression]
 
 Each phase records what it finished in <out>/state.json, so rerunning the same command resumes.
 See eval/ci/README.md for prerequisites, metrics and the comparison rule.
@@ -459,8 +459,8 @@ def main() -> None:
     p.add_argument("--n", type=int, default=2, help="runs per app (2 keeps all apps inside a 6 h nightly on 8 CPUs)")
     p.add_argument("--baseline", type=Path, default=CI_DIR / "baseline.json")
     p.add_argument("--write-baseline", type=Path)
-    p.add_argument("--sessions", type=int, default=3, help="Revyl simulator sessions at once (up to 3 per app)")
-    p.add_argument("--builds", type=int, default=3, help="cloud builds at once")
+    p.add_argument("--sessions", type=int, default=2, help="Revyl simulator sessions at once (up to 3 per app)")
+    p.add_argument("--builds", type=int, default=2, help="cloud builds at once")
     p.add_argument("--score-workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     p.add_argument("--v1-bin", type=Path, default=Path(os.environ.get("V1_BIN", "")))
     p.add_argument("--fail-on-regression", action="store_true")
