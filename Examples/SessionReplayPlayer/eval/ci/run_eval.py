@@ -437,6 +437,31 @@ def write_report(out: Path, sdk: str, ref: str, current: dict[str, Any], changes
     (out / "report.md").write_text("\n".join(lines) + "\n")
 
 
+class Slots:
+    """Revyl sessions and builds share one budget: a build holds one slot, a tour one per parallel run."""
+
+    def __init__(self, total: int) -> None:
+        self.free = total
+        self.cond = threading.Condition()
+
+    def hold(self, count: int) -> "Slots._Held":
+        return Slots._Held(self, count)
+
+    class _Held:
+        def __init__(self, slots: "Slots", count: int) -> None:
+            self.slots, self.count = slots, count
+
+        def __enter__(self) -> None:
+            with self.slots.cond:
+                self.slots.cond.wait_for(lambda: self.slots.free >= self.count)
+                self.slots.free -= self.count
+
+        def __exit__(self, *exc: object) -> None:
+            with self.slots.cond:
+                self.slots.free += self.count
+                self.slots.cond.notify_all()
+
+
 def parallel(fn: Callable[..., Any], items: list[Any], workers: int) -> dict[Any, Any]:
     results: dict[Any, Any] = {}
     with cf.ThreadPoolExecutor(max(1, workers)) as pool:
@@ -487,22 +512,26 @@ def main() -> None:
 
     runs_root = out / "runs"
     builds: dict[str, str] = {}
+    slots = Slots(max(1, a.sessions))
+    tour_sessions = max(1, min(a.n, 3, a.sessions))
     scoring: dict[tuple[str, str, Path], cf.Future[None]] = {}
     with cf.ThreadPoolExecutor(max(1, a.score_workers)) as scorer:
         def build_tour_score(slug: str) -> list[str]:
             try:
-                builds[slug] = build_app(slug, sdk, out, state)
+                with slots.hold(1):
+                    builds[slug] = build_app(slug, sdk, out, state)
             except Exception as error:
                 failed[slug] = f"build: {error}"
                 raise
-            runs = tour_app(slug, builds[slug], a.n, a.sessions, receiver, runs_root, stamp, state)
+            with slots.hold(tour_sessions):
+                runs = tour_app(slug, builds[slug], a.n, tour_sessions, receiver, runs_root, stamp, state)
             for run_id in runs:
                 entry = (slug, run_id, runs_root / slug / run_id)
                 scoring[entry] = scorer.submit(score_run, slug, entry[2], a.v1_bin)
             return runs
 
         with Receiver(out / "receiver") as receiver:
-            tours = parallel(build_tour_score, apps, max(1, a.sessions // min(a.n, 3, a.sessions)))
+            tours = parallel(build_tour_score, apps, max(1, a.sessions))
     for slug, result in tours.items():
         if slug not in failed and (isinstance(result, Exception) or not result):
             failed[slug] = f"tour: {result or 'no usable run'}"
