@@ -402,7 +402,7 @@ function install() {
           if (buffer.byteLength > ASSET_LIMITS.bytes) continue;
           const type = (response.headers.get("content-type") || "").split(";")[0].trim();
           const hash = await sha256(buffer);
-          const sent = config.maskText ? stripUrl(url) : url;
+          const sent = config.maskText && !config.keepsWhole ? stripUrl(url) : url;
           if (stopRecording) assetsHashed.push([sent.startsWith(assetOrigin) ? sent.slice(assetOrigin.length) : sent, hash, type]);
         } catch (error) {}
       }
@@ -441,7 +441,7 @@ function install() {
       }, 0);
       for (const ms of SAFE_AREA_SETTLE_MS) setTimeout(() => emitSafeArea(false), ms);
     }
-    if (config.maskText) hide(event);
+    if (config.maskText && !config.keepsWhole) hide(event);
     buffer.push(event);
     if (event.type === 2 || buffer.length >= config.maximumBatchEvents) flush();
     else if (flushTimer === null) flushTimer = setTimeout(flush, config.flushMs);
@@ -470,7 +470,7 @@ function install() {
           headMetaHttpEquiv: true,
           headMetaVerification: true,
           headMetaAuthorship: true,
-          headMetaDescKeywords: !!config.maskText,
+          headMetaDescKeywords: !!config.maskText && !config.keepsWhole,
         },
         maskInputOptions: MASKED_INPUTS,
         maskInputFn: (text, element) => (isSensitive(element) ? "***" : config.maskInputs ? mask(text) : text),

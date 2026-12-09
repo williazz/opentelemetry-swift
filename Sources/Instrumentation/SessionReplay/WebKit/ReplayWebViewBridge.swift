@@ -96,8 +96,10 @@
       let maskText = privacy == .mask || (privacy == nil && text == .all)
       let maskInputs = privacy != nil || text != .none
       let blockImages = privacy == .mask || config.privacy.images == .placeholder
+      let keepsWhole = ProcessInfo.processInfo.environment["SESSION_REPLAY_WEB_KEEP_WHOLE"] == "on"
+        || UserDefaults.standard.string(forKey: "SESSION_REPLAY_WEB_KEEP_WHOLE") == "on"
       let settings = """
-      {"handler":"\(Self.handlerName)","maskText":\(maskText),"maskInputs":\(maskInputs),"blockImages":\(blockImages),\
+      {"handler":"\(Self.handlerName)","maskText":\(maskText),"keepsWhole":\(keepsWhole),"maskInputs":\(maskInputs),"blockImages":\(blockImages),\
       "bytesPerMinute":\(config.webViewBytesPerMinute),"checkoutMs":\(Int(config.fullSnapshotInterval * 1000)),\
       "flushMs":1000,"maximumBatchEvents":500}
       """
