@@ -130,5 +130,45 @@ public struct SessionReplayConfig: Sendable {
     self.webViewBytesPerMinute = max(10000, webViewBytesPerMinute)
   }
 
+  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  public init(sampleRate: Double = 1,
+              privacy: ReplayPrivacy = .default,
+              minimumInterval: TimeInterval = 0.25,
+              maximumInterval: TimeInterval = 0.8,
+              mainThreadBudget: Double = 0.02,
+              fullSnapshotInterval: TimeInterval = 60,
+              maximumWireframes: Int = 1500,
+              maximumImageDimension: Int = 96,
+              recordsTouches: Bool = false,
+              walksOnChange: Bool = false,
+              capturesAnimations: Bool = false,
+              samplesScrolling: Bool = false,
+              capturesWebViews: Bool = false,
+              webViewBytesPerMinute: Int = 2_000_000) {
+    self.init(sampleRate: sampleRate, privacy: privacy, minimumInterval: minimumInterval, maximumInterval: maximumInterval,
+              mainThreadBudget: mainThreadBudget, fullSnapshotInterval: fullSnapshotInterval,
+              maximumWireframes: maximumWireframes, maximumImageDimension: maximumImageDimension,
+              recordsTouches: recordsTouches, capturesWebViews: capturesWebViews,
+              webViewBytesPerMinute: webViewBytesPerMinute)
+  }
+
+  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  public var walksOnChange: Bool {
+    get { false }
+    set {}
+  }
+
+  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  public var capturesAnimations: Bool {
+    get { false }
+    set {}
+  }
+
+  @available(*, deprecated, message: "No effect; removed after eval wmd")
+  public var samplesScrolling: Bool {
+    get { false }
+    set {}
+  }
+
   public static let `default` = SessionReplayConfig()
 }

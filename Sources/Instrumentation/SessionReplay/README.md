@@ -36,6 +36,8 @@
   - : The most wireframes one frame keeps, topmost first. Default `1500`.
 - `maximumImageDimension`
   - : The longest edge of a captured image, in pixels, when `privacy.images` is `.content`. Default `96`.
+- `walksOnChange`, `capturesAnimations`, `samplesScrolling` (deprecated)
+  - : No effect. They're kept so existing call sites compile. The motion capture they switched on was removed after it failed eval `wmd`; see [Capture](#capture).
 - `recordsTouches`
   - : Whether touch samples ride along in records and completed taps become `app.screen.click` or `app.widget.click` events. Default `false`. See [Privacy](#privacy).
 - `capturesWebViews`
