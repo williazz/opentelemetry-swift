@@ -250,6 +250,19 @@ def test_text_line_visible_fraction_excludes_later_opaque_wireframes_only():
     assert 0.2 < fractions["half under a fill"] < 0.8
 
 
+def test_text_line_visible_fraction_follows_the_viewers_layout_and_clip():
+    fractions = _replay_line_visible_fractions([
+        {"id": 1, "k": "t", "f": [20, 100, 200, 17], "t": {"v": "top aligned in a tight frame", "s": 14, "top": 1, "ln": 0}},
+        {"id": 2, "k": "t", "f": [20, 200, 60, 17], "t": {"v": "a line far wider than its frame", "s": 14}},
+        {"id": 3, "k": "t", "f": [20, 300, 60, 17], "cl": [20, 300, 60, 17], "t": {"v": "a clipped line far wider than its frame", "s": 14}},
+        {"id": 4, "k": "t", "f": [20, 400, 300, 17], "t": {"v": "two colour runs", "s": 14, "sp": [[0, 3, "ff0000"]]}},
+    ])
+    assert fractions["top aligned in a tight frame"] == 1
+    assert fractions["a line far wider than its frame"] == 1
+    assert fractions["a clipped line far wider than its frame"] < 0.5
+    assert fractions["two colour runs"] == 1
+
+
 def test_gap_cost_splits_bytes_by_motion_and_takes_the_walk_tail_per_interval():
     bodies = [{"v": 1, "ts": 1000, "st": [1, 2000, 2000]}, {"v": 1, "ts": 1100, "st": [2, 3000, 1000], "up": []},
               {"v": 1, "ts": 2000, "st": [4, 23000, 17000]}]

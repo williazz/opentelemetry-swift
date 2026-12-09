@@ -57,7 +57,8 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
     `ReplayTrace.swift` is built as is. The trace lives only in eval builds, never in the SDK. If an
     anchor line moved, the run stops before building, writes the reason to `report.md` and exits 4.
 - `--write-baseline` Optional
-  - : Also writes this run's medians as a baseline file.
+  - : Also writes this run's medians, and the viewer commit that scored them, as a baseline file.
+    The viewer check is skipped.
 - `--fail-on-regression` Optional
   - : Exits 3 if any regression is found.
 
@@ -70,7 +71,8 @@ The script writes to `<out>`:
 - `runs/<app>/<run>/`: each run, in the layout `score_run.py` reads.
 
 It exits 0 when every app scored, 2 when any app failed to build, tour or score, 3 for
-`--fail-on-regression`, and 4 when the scheduler trace doesn't apply to the SDK (an infra failure).
+`--fail-on-regression`, 4 when the scheduler trace doesn't apply to the SDK (an infra failure), and 5
+when the viewer differs from the baseline's (see Prerequisites).
 
 ## Prerequisites
 
@@ -83,10 +85,15 @@ It exits 0 when every app scored, 2 when any app failed to build, tour or score,
   - tesseract, ffmpeg and cloudflared;
   - a venv with `eval/requirements.txt`;
   - `npm ci` and Playwright's Chromium and WebKit;
-  - the V1 viewer at the commit `baseline.json` was scored with (its `viewer` field; override with
-    `VIEWER_REF`), so a nightly compares SDKs, not viewers.
+  - the viewer, built from the head of `dev/session-replay-viewer` (or `VIEWER_REF`) and rebuilt
+    whenever that head moves: its `@otel-session-replay/core` renderer (`V1_BIN`) draws the replay
+    frames and lays out native text, and its embed (`WEB_EMBED`) lays out web view pages, so the
+    scorer reads text where the live player draws it.
 
-  The script prints the `PY` and `V1_BIN` exports.
+  The script prints the `PY`, `V1_BIN`, `WEB_EMBED` and `VIEWER_SHA` exports. `run_eval.py` stops
+  with exit 5 before touring when that viewer isn't the commit `baseline.json` was scored with (its
+  `viewer` field), since metrics would then move with the viewer, not the SDK: re-baseline with
+  `--write-baseline`, or set `VIEWER_REF` to the baseline's viewer.
 
 ```bash
 git clone --branch dev/session-replay-eval-ci https://github.com/williazz/opentelemetry-swift.git
@@ -116,8 +123,9 @@ For each app, every metric is the median over its runs, with the run range [min,
 - **Text recall** (`summary.json` `per_screen.all.text_recall.p50`) and **screen agreement**
   (`per_screen.all.screen_agreement.rate`). Read them beside pixel diff, because pixel diff
   rewards blank replays on white screens. Replay text is every native text line at least half
-  visible, plus the words of recorded web view pages: `eval/web_text.mjs` seeks the live viewer
-  element (`WEB_EMBED`, built by `setup.sh` from `dev/session-replay-viewer` at a pinned commit) to
+  visible as the viewer's renderer lays it out (`eval/wireframes.js` records its `drawWireframe`
+  calls; visible means inside the clip it draws in and the viewport, not painted over), plus the words of recorded web view pages: `eval/web_text.mjs` seeks the live viewer
+  element (`WEB_EMBED`, built by `setup.sh` from `dev/session-replay-viewer`) to
   each sample and reads each word's box from the page's DOM, inside the page's clips; native
   wireframes painted over the web view cover it by the same rule as native text. **Native text
   recall** (`text_recall_native`) leaves web view words out, as text recall did before they

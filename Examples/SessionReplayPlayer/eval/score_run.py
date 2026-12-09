@@ -410,7 +410,11 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
     if renders.exists():
         shutil.rmtree(renders)
     session_id = timeline["sessionId"]
-    run_node([str(PLAYER_DIR / "render.js"), str(run_dir / "logs.jsonl"), str(renders), "--no-touches", "--session", session_id])
+    v1_bin = os.environ.get("V1_BIN")
+    if not v1_bin:
+        raise SystemExit("set V1_BIN to the viewer's bin/otel-session-replay.mjs (eval/ci/setup.sh): replay frames are drawn by the viewer")
+    run_node([v1_bin, "render", str(run_dir / "logs.jsonl"), "--output", str(renders), "--session", session_id, "--no-touches",
+              "--at", ",".join(str(f["timeMs"]) for f in frames)])
     render_index = json.loads((renders / "frames.json").read_text())["frames"]
     replay_png = [str(renders / entry["file"]) for entry in render_index]
 

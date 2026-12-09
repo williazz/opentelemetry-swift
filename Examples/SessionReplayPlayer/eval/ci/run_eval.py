@@ -314,11 +314,17 @@ def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Rece
     return runs
 
 
+def checkout_commit(path: Path) -> str:
+    """The commit checked out where `path` lives: for V1_BIN and WEB_EMBED, the dev/session-replay-viewer commit."""
+    path = path.resolve()
+    return run(["git", "-C", str(path if path.is_dir() else path.parent), "rev-parse", "HEAD"]).stdout.strip()
+
+
 def score_run(slug: str, run_dir: Path, v1_bin: Path) -> None:
     if (run_dir / "eval" / "trace_holes.json").exists() and (run_dir / "eval" / "motion-v1.json").exists():
         return
     screens = str(APPS_DIR / slug / f"screens-{slug}.json")
-    env = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+    env = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "V1_BIN": str(v1_bin)}
     run([sys.executable, str(EVAL_DIR / "score_run.py"), str(run_dir), "--screens", screens], timeout=5400, env=env)
     run([sys.executable, str(EVAL_DIR / "motion_score.py"), str(run_dir), "--viewer", "step", "--viewer", "v1",
          "--v1-bin", str(v1_bin), "--screens", screens], timeout=5400, env=env)
@@ -465,10 +471,11 @@ def fmt(value: Any) -> str:
     return "–" if value is None else f"{value:.3f}".rstrip("0").rstrip(".") if isinstance(value, float) else str(value)
 
 
-def write_report(out: Path, sdk: str, ref: str, current: dict[str, Any], changes: list[dict[str, Any]], baseline: dict[str, Any] | None,
-                 failed: dict[str, str]) -> None:
+def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, Any], changes: list[dict[str, Any]],
+                 baseline: dict[str, Any] | None, failed: dict[str, str]) -> None:
     lines = [f"# Session replay eval: {ref} ({sdk[:8]})", "",
-             f"Baseline: {baseline.get('sdk', '?')[:8] if baseline else 'none'}. n per app: runs listed below. Medians [min–max].", ""]
+             f"Baseline: {baseline.get('sdk', '?')[:8] if baseline else 'none'}. Viewer: {viewer[:8]}. "
+             "n per app: runs listed below. Medians [min–max].", ""]
     regressions = [c for c in changes if c["kind"] == "regression"]
     improvements = [c for c in changes if c["kind"] == "improvement"]
     for title, rows in (("Regressions", regressions), ("Improvements", improvements)):
@@ -558,6 +565,19 @@ def main() -> None:
 
     out = a.out.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
+    viewer = checkout_commit(a.v1_bin)
+    embed = os.environ.get("WEB_EMBED")
+    if not embed or checkout_commit(Path(embed)) != viewer:
+        raise SystemExit(f"WEB_EMBED must be the embed built from the same viewer commit as --v1-bin ({viewer}): eval/ci/setup.sh")
+    baseline = json.loads(a.baseline.read_text()) if a.baseline and a.baseline.exists() else None
+    if baseline and not a.write_baseline and baseline.get("viewer") != viewer:
+        message = (f"the viewer that scores this run ({viewer}) is not the one {a.baseline.name} was scored with "
+                   f"({baseline.get('viewer')}): metrics would move with the viewer, not the SDK. Re-baseline with "
+                   f"--write-baseline, or pin VIEWER_REF={baseline.get('viewer')} for eval/ci/setup.sh.")
+        log(f"viewer mismatch: {message}")
+        (out / "report.md").write_text(f"# Session replay eval: {a.sdk_ref}\n\n## Viewer mismatch\n\n{message}\n")
+        (out / "results.json").write_text(json.dumps({"sdk_ref": a.sdk_ref, "viewer": viewer, "viewer_mismatch": message}, indent=1))
+        sys.exit(5)
     state = State(out / "state.json")
     sdk = state.get("sdk") or resolve_sdk(a.sdk_ref)
     state.set(sdk, "sdk")
@@ -627,14 +647,13 @@ def main() -> None:
         current[slug]["runs"] = sorted(per_run)
         current[slug]["per_run"] = per_run
         current[slug]["build_version_id"] = builds[slug]
-    baseline = json.loads(a.baseline.read_text()) if a.baseline and a.baseline.exists() else None
     changes = compare(current, baseline) if baseline else []
-    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_built": build_sdk, "n": a.n, "apps": current, "changes": changes, "failed": failed,
+    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_built": build_sdk, "viewer": viewer, "n": a.n, "apps": current, "changes": changes, "failed": failed,
                "bar_failures": bar_failures(current)}
     (out / "results.json").write_text(json.dumps(results, indent=1))
-    write_report(out, sdk, a.sdk_ref, current, changes, baseline, failed)
+    write_report(out, sdk, a.sdk_ref, viewer, current, changes, baseline, failed)
     if a.write_baseline:
-        a.write_baseline.write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "n": a.n,
+        a.write_baseline.write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "viewer": viewer, "n": a.n,
                                                 "apps": {k: {m: v for m, v in d.items() if m != "per_run"} for k, d in current.items()}}, indent=1))
     log(f"report: {out / 'report.md'}")
     if failed:

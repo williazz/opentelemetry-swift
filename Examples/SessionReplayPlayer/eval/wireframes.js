@@ -1,27 +1,25 @@
 #!/usr/bin/env node
-// Dumps replay wireframes as JSON for the Python scorer, reusing replay-player.js.
+// Dumps replay wireframes as JSON for the Python scorer, laid out by the viewer's own renderer: the
+// @otel-session-replay/core build next to $V1_BIN (eval/ci/setup.sh), at the commit baseline.json names.
 //
 //   node eval/wireframes.js logs.jsonl --all              every frame of the timeline
 //   node eval/wireframes.js logs.jsonl --at t1,t2,...     the frame shown at each epoch-ms time
 //   options: --session id, --out file.json (default stdout)
 //
 // Each wireframe carries kind k, frame f=[x,y,w,h] in points, clip cl, the visible rect vis
-// (frame ∩ clip ∩ viewport), text t.v, and for text the lines replay draws with their glyph
-// boxes as ReplayPlayer.render lays them out. A line's visible fraction vf excludes the parts that
-// later opaque wireframes in paint order paint over; oq marks a visible wireframe that paints its rect opaque.
+// (frame ∩ clip ∩ viewport), text t.v, and for text the lines the viewer draws with their glyph
+// boxes. A line's visible fraction vf is the part of its box inside the clip the viewer draws it in
+// (clip ∩ viewport, not the frame: text that overflows its frame is painted past it) that later
+// opaque wireframes in paint order don't paint over; oq marks a visible wireframe that paints its rect opaque.
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { createCanvas } = require("@napi-rs/canvas");
+const { createCanvas, GlobalFonts } = require("@napi-rs/canvas");
 const Player = require(path.join(__dirname, "..", "replay-player.js"));
 
-// Text layout comes from ReplayPlayer.render itself: each text wireframe is drawn alone on a 1x1
-// canvas whose fillText records the string, position, font and glyph metrics instead of painting.
-const ctx = createCanvas(1, 1).getContext("2d");
-let recorded = null;
-ctx.fillText = (text, x, y) => {
-  if (recorded) recorded.push({ text: String(text), x, y, m: ctx.measureText(text) });
-};
+for (const dir of ["/usr/share/fonts/opentype/inter", "/usr/share/fonts/truetype/inter"]) {
+  if (fs.existsSync(dir)) GlobalFonts.loadFontsFromDir(dir);
+}
 
 function intersect(a, b) {
   if (!a || !b) return null;
@@ -61,29 +59,72 @@ function coveredArea(box, covers) {
   return total;
 }
 
-function textLines(frame, wf, visible, covers) {
-  if (!wf.t || wf.t.v === undefined || wf.t.v === null) return [];
-  recorded = [];
-  Player.render(ctx, Object.assign({}, frame, { wireframes: [wf] }), { scale: 1, touches: [] });
-  const calls = recorded;
-  recorded = null;
-  return calls.filter((c) => c.text.trim()).map(({ text, x, y, m }) => {
-    const box = [x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent,
-                 m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent];
-    const shownPart = intersect(box, visible);
-    const shown = shownPart ? area(shownPart) - coveredArea(shownPart, covers) : 0;
-    return { s: text, b: box.map((v) => +v.toFixed(2)), vf: area(box) ? +(shown / area(box)).toFixed(3) : 0 };
-  });
-}
-
 function union(boxes) {
   if (!boxes.length) return null;
   const x0 = Math.min(...boxes.map((b) => b[0])), y0 = Math.min(...boxes.map((b) => b[1]));
   const x1 = Math.max(...boxes.map((b) => b[0] + b[2])), y1 = Math.max(...boxes.map((b) => b[1] + b[3]));
-  return [x0, y0, x1 - x0, y1 - y0].map((v) => +v.toFixed(2));
+  return [x0, y0, x1 - x0, y1 - y0];
 }
 
-function describe(frame, index) {
+function transformed(rect, m) {
+  const [x, y, w, h] = rect;
+  const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]
+    .map(([px, py]) => [m.a * px + m.c * py + m.e, m.b * px + m.d * py + m.f]);
+  const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+}
+
+// A canvas that records, instead of painting, every string the viewer's drawWireframe draws: its glyph
+// box in screen points after the current transform, and the clip rect in force.
+function recordingCanvas() {
+  const ctx = createCanvas(1, 1).getContext("2d");
+  const original = { save: ctx.save.bind(ctx), restore: ctx.restore.bind(ctx), beginPath: ctx.beginPath.bind(ctx),
+                     rect: ctx.rect.bind(ctx), clip: ctx.clip.bind(ctx) };
+  const state = { clip: null, stack: [], path: [], calls: [] };
+  ctx.save = () => { state.stack.push(state.clip); original.save(); };
+  ctx.restore = () => { state.clip = state.stack.pop(); original.restore(); };
+  ctx.beginPath = () => { state.path = []; original.beginPath(); };
+  ctx.rect = (x, y, w, h) => { state.path.push(transformed([x, y, w, h], ctx.getTransform())); original.rect(x, y, w, h); };
+  ctx.clip = (...args) => { state.clip = intersect(state.clip, union(state.path)); original.clip(...args); };
+  ctx.fillText = (text, x, y) => {
+    const m = ctx.measureText(text);
+    const box = [x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent,
+                 m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent];
+    const t = ctx.getTransform();
+    state.calls.push({ text: String(text), box: transformed(box, t), clip: state.clip, baseline: t.b * x + t.d * y + t.f });
+  };
+  return { ctx, state };
+}
+
+let core, drawWireframe, canvas;
+
+// The lines the viewer draws for one text wireframe: drawWireframe's fillText calls, with a line's
+// colour-run pieces joined back into one line.
+function textLines(wf, screen, covers) {
+  if (!wf.t || wf.t.v === undefined || wf.t.v === null) return [];
+  const { ctx, state } = canvas;
+  ctx.resetTransform();
+  state.clip = screen;
+  state.stack = [];
+  state.calls = [];
+  drawWireframe(ctx, wf, undefined, {});
+  const lines = [];
+  for (const call of state.calls) {
+    const last = lines[lines.length - 1];
+    if (last && Math.abs(last.baseline - call.baseline) < 0.5 && last.clip === call.clip && call.box[0] >= last.box[0] + last.box[2] - 1) {
+      last.text += call.text;
+      last.box = union([last.box, call.box]);
+    } else lines.push(Object.assign({}, call));
+  }
+  return lines.filter((l) => l.text.trim()).map(({ text, box, clip }) => {
+    const shownPart = intersect(box, clip);
+    const shown = shownPart ? area(shownPart) - coveredArea(shownPart, covers) : 0;
+    return { s: text, b: box.map((v) => +v.toFixed(2)), vf: area(box) ? +(shown / area(box)).toFixed(3) : 0,
+             shown: shownPart };
+  });
+}
+
+function describe(frame, index, records) {
   const vp = frame.viewport;
   const screen = [0, 0, vp.width, vp.height];
   const visible = frame.wireframes.map((wf) => intersect(intersect(wf.f, wf.cl || wf.f), screen));
@@ -96,51 +137,69 @@ function describe(frame, index) {
     for (const key of ["bg", "bw", "bc", "op", "lb", "im"]) if (wf[key] !== undefined) out[key] = wf[key];
     if (wf.k === "t" && wf.t) {
       out.t = { v: wf.t.v, s: wf.t.s, m: wf.t.m };
-      out.lines = vis ? textLines(frame, wf, vis, opaque.slice(index + 1).filter((r) => r && intersect(r, vis))) : [];
-      out.tb = union(out.lines.filter((l) => l.vf >= 0.5).map((l) => intersect(l.b, vis)).filter(Boolean));
+      const lines = textLines(wf, screen, opaque.slice(index + 1).filter(Boolean));
+      out.tb = union(lines.filter((l) => l.vf >= 0.5 && l.shown).map((l) => l.shown));
+      if (out.tb) out.tb = out.tb.map((v) => +v.toFixed(2));
+      out.lines = lines.map(({ shown, ...line }) => line);
     }
     return out;
   });
   const sig = crypto.createHash("md5")
     .update(JSON.stringify([frame.screen, vp, frame.wireframes])).digest("hex").slice(0, 16);
+  const raw = records.get(`${frame.timeMs}|${frame.sequence}`) || {};
   return { index, timeMs: frame.timeMs, sequence: frame.sequence, kind: frame.kind, screen: frame.screen,
-           viewport: [vp.width, vp.height, vp.scale], touches: frame.touches || [], stats: frame.stats, sig, wireframes };
+           viewport: [vp.width, vp.height, vp.scale], touches: raw.touches || [], stats: raw.stats || null, sig, wireframes };
 }
 
-function main() {
+function coreDist() {
+  const bin = process.env.V1_BIN;
+  if (!bin || !fs.existsSync(bin)) {
+    console.error("wireframes.js lays text out with the viewer's renderer: set V1_BIN to its bin/otel-session-replay.mjs (eval/ci/setup.sh)");
+    process.exit(2);
+  }
+  return path.join(path.dirname(fs.realpathSync(bin)), "..", "dist");
+}
+
+async function main() {
   const [input, ...rest] = process.argv.slice(2);
   const option = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
   if (!input || (!rest.includes("--all") && !option("--at"))) {
     console.error("usage: wireframes.js <logs.jsonl> (--all | --at t1,t2,...) [--session id] [--out file]");
     process.exit(2);
   }
-  const records = Player.parseOtlpLogs(fs.readFileSync(input, "utf8"));
-  const sessions = Player.sessions(records);
+  const dist = coreDist();
+  core = await import(path.join(dist, "index.js"));
+  ({ drawWireframe } = await import(path.join(dist, "render.js")));
+  canvas = recordingCanvas();
+  const text = fs.readFileSync(input, "utf8");
+  const records = core.toReplayRecords(core.parseOtlpJson(text));
+  const sessions = core.listSessions(records);
   let result;
   if (!sessions.length) result = { sessionId: null, sessions: [], frames: [] };
   else {
     const sessionId = option("--session") || sessions[sessions.length - 1].id;
-    const timeline = Player.buildTimeline(records, sessionId);
-    const indexOf = new Map(timeline.frames.map((f, i) => [f, i]));
+    const timeline = core.buildTimeline(records, sessionId);
+    const playerFrames = Player.buildTimeline(Player.parseOtlpLogs(text), sessionId).frames;
+    const raw = new Map(playerFrames.map((f) => [`${f.timeMs}|${f.sequence}`, f]));
     let frames;
     if (rest.includes("--all")) {
       let previous = null;
       frames = timeline.frames.map((f, i) => {
-        const d = describe(f, i);
+        const d = describe(f, i, raw);
         d.changed = d.sig !== previous;
         previous = d.sig;
         return d;
       });
     } else {
       frames = option("--at").split(",").map(Number).map((t) => {
-        const f = Player.frameAt(timeline, t);
-        return f ? Object.assign({ atMs: t }, describe(f, indexOf.get(f))) : { atMs: t, index: null };
+        const i = core.frameIndexAt(timeline, t);
+        return i >= 0 ? Object.assign({ atMs: t }, describe(timeline.frames[i], i, raw)) : { atMs: t, index: null };
       });
     }
     result = { sessionId, sessions, gaps: timeline.gaps, frames };
   }
-  const text = JSON.stringify(result);
-  if (option("--out")) fs.writeFileSync(option("--out"), text); else process.stdout.write(text + "\n");
+  const out = JSON.stringify(result);
+  if (option("--out")) fs.writeFileSync(option("--out"), out); else process.stdout.write(out + "\n");
 }
 
 main();

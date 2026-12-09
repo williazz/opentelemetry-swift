@@ -13,7 +13,7 @@ flowchart LR
     R[run.json + revyl/timeline.json]:::y
   end
   L -->|wireframes.js --all| W[wireframes per record]:::b
-  L -->|render.js --no-touches| P[replay PNGs]:::b
+  L -->|viewer render --no-touches| P[replay PNGs]:::b
   V -->|4 fps samples, change bursts| S[video samples]:::b
   S -->|tesseract| O[OCR words]:::b
   W & R -->|touch-downs vs action times| A["V0, then D = p10 touch→pixel − 1 frame"]:::p
@@ -32,7 +32,7 @@ flowchart LR
 
 ```bash
 cd Examples/SessionReplayPlayer          # npm ci once, for @napi-rs/canvas
-PY=python3   # with eval/requirements.txt installed, plus tesseract and ffmpeg
+eval "$(eval/ci/setup.sh)"   # PY, and V1_BIN and WEB_EMBED: the viewer that lays out and draws the replay
 $PY eval/score_run.py <run_dir> [--screens eval/screens.json] [--align auto|touch|image]
                      [--fps 4] [--search-ms 3000] [--step-ms 50] [--workers 4] [--session id] [--keep-cache]
 $PY eval/aggregate.py <runs_root> [--out DIR]
