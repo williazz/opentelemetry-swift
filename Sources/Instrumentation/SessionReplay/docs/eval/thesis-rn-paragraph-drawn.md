@@ -41,3 +41,23 @@ per-arm medians with 95 % bootstrap CIs (10,000 resamples).
 
 Recall rises on every screen with Fabric text, most on `year_report`; `drawn` wireframes fall to near 0;
 pixel diff falls where placeholders covered text.
+
+## Result (post-merge, round `rnpb`)
+
+Merged as a fix-forward before this check (Captain's ruling, 08:46Z); 1b4acc4c on `dev/session-replay`.
+Builds: base 91b2f17b (f386f53c), new c1ceb34c (1b4acc4c). 5 runs per arm, 0 exclusions; the first pass
+`rnp01–10` was void (the receiver's URL had expired, every run `no_replay`).
+
+| Metric | Effect [95 % CI] |
+|---|---|
+| Text recall, run median (primary) | −0.057 [−0.098, +0.034]: fails, CI spans 0 |
+| App median per-screen pixel diff | −0.32 pp [−0.69, −0.07] |
+| Lag p50 | −144.5 ms [−216, +4] |
+| `drawn` wireframes per run | 2,084 → 781 |
+| Bytes per minute | −85,387 [−129,314, −29,126] |
+
+The primary was the wrong metric for this change. Replay text tokens are the viewer's drawn lines with
+\`vf ≥ 0.5\`, and \`vf\` (\`eval/wireframes.js\`) counts only clip and viewport, not wireframes painted over
+the line, so text under a \`drawn\` placeholder already counted as recalled in the base (0.875). The
+change cannot move recall; the measured effect spans 0. Pixel diff, which sees the placeholders, falls.
+Per-screen \`timeline\` rose +2.55 pp [+2.54, +2.55] (reported only, no A/A).
