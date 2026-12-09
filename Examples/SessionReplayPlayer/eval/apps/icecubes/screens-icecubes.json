@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Strings are the en values in IceCubesApp/Resources/Localization/Localizable.xcstrings at the pinned commit (timeline.trending, status.post-from-%@, account.add.navigation-title, instance.url, instance.suggestions, settings.*). Logged out, the timeline tab shows mastodon.social's trending posts and presents the Add Account sheet on each appearance. Settings outranks Add Account because the settings list has an Add Account row; its min_score needs settings-only rows. Every pushed SwiftUI screen shares one hosting controller, so scr (abbreviated here) names the sheet but not the screen.",
+ "screens": {
+  "trending": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<…AppView…>, RootModifier>>"],
+   "anchors": [["Trending", 3], ["mastodon social", 2], ["Timeline", 0.5]]
+  },
+  "post": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<…AppView…>, RootModifier>>"],
+   "anchors": [["Post from", 3], ["favorites", 1.5], ["boosts", 1.5], ["quote", 1]]
+  },
+  "add-account": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["PresentationHostingController<AnyView>"],
+   "anchors": [["Add Account", 2], ["Instance URL", 2], ["Suggestions", 2], ["users", 0.5], ["posts", 0.5]]
+  },
+  "settings": {
+   "priority": 3, "min_score": 4,
+   "screen_names": ["UIHostingController<ModifiedContent<LazyView<…AppView…>, RootModifier>>"],
+   "anchors": [["App Icon", 1.5], ["Source GitHub", 1.5], ["Support the App", 1.5], ["Rate Ice Cubes", 1.5],
+               ["Feature Requests", 1], ["Instance Information", 1.5], ["Display Settings", 1.5],
+               ["Remote Local Timelines", 1], ["Tag Groups", 1], ["Content Settings", 1], ["Swipe Actions", 1],
+               ["Haptic", 1], ["Translation", 1], ["Cache", 1]]
+  }
+ }
+}
