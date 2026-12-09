@@ -18,7 +18,7 @@ jobs:
         persist-credentials: false
     - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
       with:
-        xcode-version: '27'
+        xcode-version: latest-stable
     - name: Build each revision and alternate base and fix
       run: |
         ./Scripts/bench/capture-walk-bench.sh . "$RUNNER_TEMP/bench" \

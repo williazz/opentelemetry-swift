@@ -40,6 +40,7 @@ for sha in $(printf '%s\n' "${SHAS[@]}" | awk '!seen[$0]++'); do
     git -C "$REPO" worktree add --detach "$WORK/src-$sha" "$sha" >/dev/null
   fi
   cp "$BENCH_SWIFT" "$WORK/src-$sha/Tests/InstrumentationTests/SessionReplayTests/"
+  if [ -f "$REPO/Scripts/bench/round8-pins.json" ]; then cp "$REPO/Scripts/bench/round8-pins.json" "$WORK/src-$sha/Package.resolved"; fi
   if [ ! -f "$WORK/dd-$sha/.built" ]; then
     start=$(date +%s)
     xcodebuild_for "$sha" build-for-testing >"$WORK/logs/build-$sha.log" 2>&1 \
