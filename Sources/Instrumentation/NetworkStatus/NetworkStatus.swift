@@ -7,6 +7,7 @@
   import CoreTelephony
   import Foundation
   import Network
+  import OpenTelemetryApi
 
   public class NetworkStatus {
     public private(set) var networkInfo: CTTelephonyNetworkInfo
@@ -18,6 +19,7 @@
     private var cachedRadioTech: [String: String]?
     private var cachedProviders: [String: CTCarrier]?
     private var delegateProxy: AnyObject?
+    private var cellularObservers: [() -> Void] = []
 
     public convenience init() throws {
       try self.init(with: NetworkMonitor())
@@ -77,7 +79,50 @@
       cachedServiceId = serviceId
       cachedRadioTech = radioTech
       cachedProviders = providers
+      let observers = cellularObservers
       lock.unlock()
+      observers.forEach { $0() }
+    }
+
+    /// Calls `observer` after the data service, its radio technology or its carrier may have changed.
+    func addCellularObserver(_ observer: @escaping () -> Void) {
+      lock.withLock { cellularObservers.append(observer) }
+    }
+
+    /// The data service's radio technology as a `network.connection.subtype` value, and its carrier.
+    func cellularDetails() -> (subtype: String?, carrier: CTCarrier?) {
+      let (serviceId, radioTech, providers) = lock.withLock { (cachedServiceId, cachedRadioTech, cachedProviders) }
+      guard let serviceId else { return (nil, nil) }
+      return (radioTech?[serviceId].flatMap(Self.connectionSubtype(radioAccessTechnology:)), providers?[serviceId])
+    }
+
+    static func connectionSubtype(radioAccessTechnology: String) -> String? {
+      typealias Subtype = SemanticConventions.Network.ConnectionSubtypeValues
+      let subtype: Subtype? = switch radioAccessTechnology {
+      case CTRadioAccessTechnologyGPRS: .gprs
+      case CTRadioAccessTechnologyEdge: .edge
+      case CTRadioAccessTechnologyWCDMA: .umts
+      case CTRadioAccessTechnologyHSDPA: .hsdpa
+      case CTRadioAccessTechnologyHSUPA: .hsupa
+      case CTRadioAccessTechnologyCDMA1x: .cdma20001xrtt
+      case CTRadioAccessTechnologyCDMAEVDORev0: .evdo0
+      case CTRadioAccessTechnologyCDMAEVDORevA: .evdoA
+      case CTRadioAccessTechnologyCDMAEVDORevB: .evdoB
+      case CTRadioAccessTechnologyeHRPD: .ehrpd
+      case CTRadioAccessTechnologyLTE: .lte
+      default: nil
+      }
+      if let subtype {
+        return subtype.description
+      }
+      if #available(iOS 14.1, *) {
+        switch radioAccessTechnology {
+        case CTRadioAccessTechnologyNRNSA: return Subtype.nrnsa.description
+        case CTRadioAccessTechnologyNR: return Subtype.nr.description
+        default: break
+        }
+      }
+      return nil
     }
 
     func simpleConnectionName(connectionType: String) -> String {
