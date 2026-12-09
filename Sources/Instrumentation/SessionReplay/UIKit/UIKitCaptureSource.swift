@@ -746,7 +746,7 @@
                background: Self.color(track.cgColor), cornerRadius: Double(frame.height / 2))
       default:
         guard let paragraph = reactNativeText.paragraph(of: view) else {
-          if Self.drawsOwnContent(view) {
+          if Self.drawsOwnContent(view), !reactNativeText.drawsParagraph(of: view) {
             appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity,
                         background: view.backgroundColor.flatMap { Self.color($0.cgColor) },
                         sendsContents: !Self.paintsItself(type(of: view)))

@@ -15,6 +15,14 @@
     @objc var attributedText: NSAttributedString?
   }
 
+  /// Stands in for `RCTParagraphTextView`, the subview a Fabric paragraph draws its text in.
+  private final class ParagraphTextView: UIView {
+    override func draw(_ rect: CGRect) {
+      UIColor.black.setFill()
+      UIRectFill(bounds.insetBy(dx: 2, dy: 4))
+    }
+  }
+
   /// Registers a stand-in for React Native's legacy `RCTTextView`, whose text lives in Objective-C
   /// instance variables as it does in React Native.
   private let legacyTextViewClass: AnyClass = {
@@ -71,6 +79,28 @@
       XCTAssertEqual(text.text?.isBold, true)
       XCTAssertEqual(text.text?.color, ReplayColor(red: 255, green: 0, blue: 0))
       XCTAssertEqual(text.text?.maximumLines, 1)
+    }
+
+    @MainActor
+    func testAFabricParagraphsDrawingSubviewIsNotAPlaceholderOverItsText() throws {
+      let window = window()
+      let paragraph = FabricParagraphView(frame: CGRect(x: 16, y: 120, width: 300, height: 24))
+      paragraph.attributedText = NSAttributedString(string: "Year in Pixels", attributes: [.font: UIFont.boldSystemFont(ofSize: 20)])
+      let drawing = ParagraphTextView(frame: paragraph.bounds)
+      paragraph.addSubview(drawing)
+      window.addSubview(paragraph)
+      drawing.layer.displayIfNeeded()
+      XCTAssertNotNil(drawing.layer.contents)
+      let unread = FabricParagraphView(frame: CGRect(x: 16, y: 200, width: 300, height: 24))
+      let unreadDrawing = ParagraphTextView(frame: unread.bounds)
+      unread.addSubview(unreadDrawing)
+      window.addSubview(unread)
+      unreadDrawing.layer.displayIfNeeded()
+
+      let result = replayed(window, ReplayPrivacy(text: .none))
+
+      XCTAssertNotNil(result.first { $0.text?.value == "Year in Pixels" })
+      XCTAssertEqual(result.filter { $0.label == "drawn" }.map(\.frame.y), [200])
     }
 
     @MainActor
