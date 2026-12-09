@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -216,6 +217,38 @@ def test_privacy_check_fails_on_a_sent_secret_and_a_touch_in_a_quiet_step():
     assert result["never_sent_found"] == ["hunter2"]
     assert result["touches_during_quiet_steps"]["pin"] == {"samples": 1, "clicks": 1}
     assert "control step recorded no touch: focus" in result["failures"]
+
+def _replay_line_visible_fractions(wireframes: list[dict]) -> dict[str, float]:
+    body = json.dumps({"v": 1, "ts": 1000, "vp": [390, 844, 3], "wf": wireframes})
+    record = {"timeUnixNano": "1000000000", "eventName": "session.replay.snapshot", "body": {"stringValue": body},
+              "attributes": [{"key": "session.id", "value": {"stringValue": "s"}}]}
+    with tempfile.TemporaryDirectory() as directory:
+        logs = Path(directory) / "logs.jsonl"
+        logs.write_text(json.dumps({"resourceLogs": [{"scopeLogs": [{"logRecords": [record]}]}]}) + "\n")
+        result = subprocess.run(["node", str(Path(__file__).resolve().parent / "wireframes.js"), str(logs), "--all"],
+                                check=True, capture_output=True, text=True)
+    frame = json.loads(result.stdout)["frames"][0]
+    return {line["s"]: line["vf"] for wf in frame["wireframes"] for line in wf.get("lines", [])}
+
+
+def test_text_line_visible_fraction_excludes_later_opaque_wireframes_only():
+    text = lambda wid, y, value: {"id": wid, "k": "t", "f": [20, y, 300, 30], "t": {"v": value, "s": 17}}
+    cover = lambda wid, y, **extra: dict({"id": wid, "f": [0, y - 10, 390, 50]}, **extra)
+    fractions = _replay_line_visible_fractions([
+        cover(1, 100, k="s", bg="000000"), text(2, 100, "under an earlier fill"),
+        text(3, 200, "under a drawn placeholder"), cover(4, 200, k="i", lb="drawn"),
+        text(5, 300, "under a metal placeholder"), cover(6, 300, k="p", lb="metal"),
+        text(7, 400, "under an opaque fill"), cover(8, 400, k="s", bg="ffffffff"),
+        text(9, 500, "under a translucent fill"), cover(10, 500, k="s", bg="ffffff80"),
+        text(11, 600, "under a faded fill"), cover(12, 600, k="s", bg="ffffff", op=0.5),
+        text(13, 700, "half under a fill"), {"id": 14, "k": "s", "f": [0, 715, 390, 100], "bg": "ffffff"},
+    ])
+    assert fractions["under an earlier fill"] == 1
+    assert fractions["under a drawn placeholder"] == fractions["under a metal placeholder"] == 0
+    assert fractions["under an opaque fill"] == 0
+    assert fractions["under a translucent fill"] == fractions["under a faded fill"] == 1
+    assert 0.2 < fractions["half under a fill"] < 0.8
+
 
 def test_gap_cost_splits_bytes_by_motion_and_takes_the_walk_tail_per_interval():
     bodies = [{"v": 1, "ts": 1000, "st": [1, 2000, 2000]}, {"v": 1, "ts": 1100, "st": [2, 3000, 1000], "up": []},

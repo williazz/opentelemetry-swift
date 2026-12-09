@@ -7,7 +7,8 @@
 //
 // Each wireframe carries kind k, frame f=[x,y,w,h] in points, clip cl, the visible rect vis
 // (frame ∩ clip ∩ viewport), text t.v, and for text the lines replay draws with their glyph
-// boxes as ReplayPlayer.render lays them out.
+// boxes as ReplayPlayer.render lays them out. A line's visible fraction vf excludes the parts that
+// later opaque wireframes in paint order paint over.
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
@@ -31,7 +32,36 @@ function intersect(a, b) {
 
 function area(r) { return r ? r[2] * r[3] : 0; }
 
-function textLines(frame, wf, visible) {
+function alpha(color) {
+  return color.length === 8 ? parseInt(color.slice(6, 8), 16) / 255 : 1;
+}
+
+function paintsOpaque(wf) {
+  if ((wf.op === undefined ? 1 : wf.op) < 0.99 || wf.rot) return false;
+  if (wf.k === "p" || wf.k === "k") return true;
+  if (wf.k === "i") return !wf.im && wf.lb !== "icon";
+  return wf.k === "s" && !!wf.bg && alpha(wf.bg) >= 0.99 && !wf.gr && !wf.pa;
+}
+
+function coveredArea(box, covers) {
+  const parts = covers.map((c) => intersect(box, c)).filter(Boolean);
+  if (!parts.length) return 0;
+  const xs = [...new Set(parts.flatMap((r) => [r[0], r[0] + r[2]]))].sort((a, b) => a - b);
+  let total = 0;
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const spans = parts.filter((r) => r[0] <= xs[i] && r[0] + r[2] >= xs[i + 1])
+      .map((r) => [r[1], r[1] + r[3]]).sort((a, b) => a[0] - b[0]);
+    let height = 0, bottom = -Infinity;
+    for (const [y0, y1] of spans) {
+      const top = Math.max(y0, bottom);
+      if (y1 > top) { height += y1 - top; bottom = y1; }
+    }
+    total += (xs[i + 1] - xs[i]) * height;
+  }
+  return total;
+}
+
+function textLines(frame, wf, visible, covers) {
   if (!wf.t || wf.t.v === undefined || wf.t.v === null) return [];
   recorded = [];
   Player.render(ctx, Object.assign({}, frame, { wireframes: [wf] }), { scale: 1, touches: [] });
@@ -41,7 +71,8 @@ function textLines(frame, wf, visible) {
     const box = [x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent,
                  m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent];
     const shownPart = intersect(box, visible);
-    return { s: text, b: box.map((v) => +v.toFixed(2)), vf: area(box) ? +(area(shownPart) / area(box)).toFixed(3) : 0 };
+    const shown = shownPart ? area(shownPart) - coveredArea(shownPart, covers) : 0;
+    return { s: text, b: box.map((v) => +v.toFixed(2)), vf: area(box) ? +(shown / area(box)).toFixed(3) : 0 };
   });
 }
 
@@ -55,14 +86,16 @@ function union(boxes) {
 function describe(frame, index) {
   const vp = frame.viewport;
   const screen = [0, 0, vp.width, vp.height];
-  const wireframes = frame.wireframes.map((wf) => {
-    const vis = intersect(intersect(wf.f, wf.cl || wf.f), screen);
+  const visible = frame.wireframes.map((wf) => intersect(intersect(wf.f, wf.cl || wf.f), screen));
+  const opaque = frame.wireframes.map((wf, i) => (visible[i] && paintsOpaque(wf) ? visible[i] : null));
+  const wireframes = frame.wireframes.map((wf, index) => {
+    const vis = visible[index];
     const out = { id: wf.id, k: wf.k, f: wf.f, vis };
     if (wf.cl) out.cl = wf.cl;
     for (const key of ["bg", "bw", "bc", "op", "lb", "im"]) if (wf[key] !== undefined) out[key] = wf[key];
     if (wf.k === "t" && wf.t) {
       out.t = { v: wf.t.v, s: wf.t.s, m: wf.t.m };
-      out.lines = vis ? textLines(frame, wf, vis) : [];
+      out.lines = vis ? textLines(frame, wf, vis, opaque.slice(index + 1).filter((r) => r && intersect(r, vis))) : [];
       out.tb = union(out.lines.filter((l) => l.vf >= 0.5).map((l) => intersect(l.b, vis)).filter(Boolean));
     }
     return out;
