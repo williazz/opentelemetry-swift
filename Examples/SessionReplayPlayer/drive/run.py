@@ -13,8 +13,9 @@ flag that keeps a seasonal modal from covering the scripted taps; they go before
 A step may check that it landed: "expect": {"words": [...]} (any of them on screen) or {"screen": label}
 (the screen classifier of the scenario's "screens" file, a path beside the scenario), with "retry": n.
 After the step's wait the device screen is OCRed up to EXPECT_POLLS times; if the expectation is unmet,
-the step's action runs again, up to n times. run.json records each such step's "expect_met" and
-"attempts"; a step whose expectation stayed unmet is marked "unreached".
+the step's action runs again, up to n times. run.json records each such step's "expect_met" (null when
+no screenshot could be read, which never retries) and "attempts"; a step whose expectation stayed unmet
+is marked "unreached".
 
 Outputs in runs/<run-id>/: logs.jsonl and requests.jsonl (from the receiver), run.json (steps with
 host times), perf.jsonl, revyl/timeline.json and recording.mp4.
@@ -46,8 +47,13 @@ EXPECT_POLL_S = 0.7
 
 
 def screen_text(sid, path):
-    revyl("device", "screenshot", "--session-id", sid, "--out", path, "--json")
-    return subprocess.run(["tesseract", path, "stdout", "--psm", "11"], capture_output=True, text=True, timeout=60).stdout
+    """The device screen's OCR text, or None when the screenshot or OCR fails."""
+    try:
+        revyl("device", "screenshot", "--session-id", sid, "--out", path, "--json")
+        return subprocess.run(["tesseract", path, "stdout", "--psm", "11"], capture_output=True, text=True, timeout=90).stdout
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
+        print(f"expect check failed: {error}", file=sys.stderr)
+        return None
 
 
 def expectation_met(expect, text, screens):
@@ -119,12 +125,17 @@ def main():
                 raise ValueError(action)
 
         def landed(expect):
+            """True or False from the screen, or None when no check could read it, which never retries."""
+            seen = False
             for poll in range(EXPECT_POLLS):
-                if expectation_met(expect, screen_text(sid, os.path.join(run_dir, "expect.png")), screens):
-                    return True
+                text = screen_text(sid, os.path.join(run_dir, "expect.png"))
+                if text is not None:
+                    seen = True
+                    if expectation_met(expect, text, screens):
+                        return True
                 if poll + 1 < EXPECT_POLLS:
                     time.sleep(EXPECT_POLL_S)
-            return False
+            return False if seen else None
 
         for step in scenario["steps"]:
             t0 = now_ms()
@@ -138,13 +149,13 @@ def main():
             if expect:
                 entry["attempts"] = 1
                 entry["expect_met"] = landed(expect)
-                while not entry["expect_met"] and entry["attempts"] <= expect.get("retry", 0):
+                while entry["expect_met"] is False and entry["attempts"] <= expect.get("retry", 0):
                     entry["attempts"] += 1
                     entry.setdefault("retry_epoch_ms", []).append(now_ms())
                     act(step)
                     time.sleep(step.get("wait", 2))
                     entry["expect_met"] = landed(expect)
-                if not entry["expect_met"]:
+                if entry["expect_met"] is False:
                     entry["unreached"] = True
         time.sleep(scenario.get("flush_wait", 8))
         record["end_epoch_ms"] = now_ms()
