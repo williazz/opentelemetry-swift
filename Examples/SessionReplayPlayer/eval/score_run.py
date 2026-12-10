@@ -52,7 +52,7 @@ FRAME_COLUMNS: list[str] = [
     "replay_frame_time_ms", "replay_scr", "video_label", "replay_label", "label_agree", "both_unknown",
     "n_replay_boxes", "n_detected_boxes", "mean_best_iou", "recall_iou50", "precision_iou50",
     "text_label_frame_iou", "n_ocr_tokens", "n_replay_tokens", "text_recall", "text_precision",
-    "ssim_gray", "ssim_edges", "align_ncc", "video_changing",
+    "ssim_gray", "ssim_edges", "align_ncc", "video_changing", "video_keyboard",
 ]
 METRICS: list[str] = ["mean_best_iou", "recall_iou50", "precision_iou50", "text_label_frame_iou",
                       "text_recall", "text_precision", "ssim_gray", "ssim_edges"]
@@ -262,6 +262,19 @@ def replay_text_tokens(frame: dict[str, Any], ignore_top_pt: float) -> list[str]
     return out
 
 
+KEYBOARD_KEYS: frozenset[str] = frozenset("qwertyuiopasdfghjklzxcvbnm")
+KEYBOARD_MIN_KEYS: int = 8
+KEYBOARD_TOP_SHARE: float = 0.55
+
+
+def shows_keyboard(words: list[tuple[str, float, list[float]]], viewport_height_pt: float) -> bool:
+    """Whether the frame shows a software keyboard: at least KEYBOARD_MIN_KEYS distinct letter keycaps
+    read as single-letter words in the lower part of the screen."""
+    keys = {text.lower() for text, _, box in words
+            if text.lower() in KEYBOARD_KEYS and box[1] + box[3] / 2 >= KEYBOARD_TOP_SHARE * viewport_height_pt}
+    return len(keys) >= KEYBOARD_MIN_KEYS
+
+
 def video_tokens(words: list[tuple[str, float, list[float]]]) -> list[str]:
     return [t for text, conf, _ in words if conf >= OCR_MIN_CONFIDENCE for t in fx.tokens(text)]
 
@@ -463,7 +476,8 @@ def score(run_dir: Path, screens_path: Path, fps: float, search_ms: int, step_ms
         row: dict[str, Any] = {"sample": sample.index, "video_pts_ms": round(sample.pts_ms, 1),
                                "video_epoch_ms": round(base + sample.pts_ms), "replay_time_ms": round(replay_time),
                                "video_label": video_label, "n_ocr_tokens": len(set(o_tokens)),
-                               "video_changing": int(changing)}
+                               "video_changing": int(changing),
+                               "video_keyboard": int(shows_keyboard(sample.words, geo.vp_h))}
         if index is None:
             rows.append(row)
             continue
