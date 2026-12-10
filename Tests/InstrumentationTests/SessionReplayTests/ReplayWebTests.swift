@@ -14,8 +14,23 @@ final class ReplayWebTests: XCTestCase {
     ReplayWebBatch(viewId: viewId, timestamp: start.addingTimeInterval(seconds), events: events, insets: [100, 0, 34, 0])
   }
 
-  private func recorder(_ logs: RecordedLogs, _ config: SessionReplayConfig = SessionReplayConfig(capturesWebViews: true)) -> ReplayRecorder {
+  private func recorder(_ logs: RecordedLogs, _ config: SessionReplayConfig = SessionReplayConfig()) -> ReplayRecorder {
     ReplayRecorder(config: config, logger: logs.logger, currentSession: { ReplaySession(id: "session-a", isSampled: true) })
+  }
+
+  @available(*, deprecated)
+  func testWebEventsAreRecordedByDefaultAndWhenAnOldCallSiteTurnsCaptureOff() {
+    var config = SessionReplayConfig(capturesWebViews: false)
+    config.capturesWebViews = false
+    let events = #"[{"type":4,"data":{"width":390,"height":700},"timestamp":1700000000000}]"#
+
+    for config in [SessionReplayConfig(), config, SessionReplayConfig(privacy: ReplayPrivacy(text: .none), walksOnChange: true,
+                                                                       capturesWebViews: false)] {
+      let logs = RecordedLogs()
+      XCTAssertTrue(recorder(logs, config).recordWeb(batch(events)))
+      XCTAssertEqual(logs.eventNames, [ReplayConstants.webEvent])
+    }
+    XCTAssertTrue(config.capturesWebViews)
   }
 
   func testWebEventsCountInTheirOwnSequenceAndCarryTheirFormat() throws {
@@ -42,10 +57,9 @@ final class ReplayWebTests: XCTestCase {
     XCTAssertEqual((body["ev"] as? [[String: Any]])?.first?["type"] as? Int, 4)
   }
 
-  func testWebEventsAreDroppedWhenCaptureIsOffOrTheSessionIsNotReplayed() {
+  func testWebEventsAreDroppedWhenTheSessionIsNotReplayed() {
     let logs = RecordedLogs()
-    XCTAssertFalse(recorder(logs, SessionReplayConfig()).recordWeb(batch("[]")))
-    let unsampled = ReplayRecorder(config: SessionReplayConfig(capturesWebViews: true), logger: logs.logger,
+    let unsampled = ReplayRecorder(config: SessionReplayConfig(), logger: logs.logger,
                                    currentSession: { ReplaySession(id: "session-b", isSampled: false) })
     XCTAssertFalse(unsampled.recordWeb(batch("[]")))
     XCTAssertTrue(logs.records.isEmpty)
@@ -88,7 +102,7 @@ final class ReplayWebTests: XCTestCase {
 
   func testTheBudgetDropsPastTwiceTheCapAndReportsTheDropInTheNextBody() throws {
     let logs = RecordedLogs()
-    let recorder = recorder(logs, SessionReplayConfig(capturesWebViews: true, webViewBytesPerMinute: 10000))
+    let recorder = recorder(logs, SessionReplayConfig(webViewBytesPerMinute: 10000))
     let event = #"[{"type":3,"timestamp":1,"data":{"p":""# + String(repeating: "x", count: 9000) + #""}}]"#
 
     recorder.recordWeb(batch(event), receivedAt: start)
@@ -125,5 +139,31 @@ final class ReplayWebTests: XCTestCase {
     XCTAssertTrue(budget.admit(viewId: 2, bytes: 50, at: start))
     XCTAssertEqual(budget.takeDropped(viewId: 1)?.batches, 1)
     XCTAssertNil(budget.takeDropped(viewId: 2))
+  }
+
+  func testAssetLogAppendsEachAssetOnceAsOneCustomEvent() throws {
+    var log = ReplayWebAssetLog()
+    let origin = "zim://F215C060/"
+    let icon = ["_assets_/a/icon.svg", String(repeating: "a", count: 64), "image/svg+xml"]
+    let photo = ["_assets_/b/photo.webp", String(repeating: "b", count: 64), "image/webp"]
+
+    let first = log.appending([icon, photo], origin: origin, timestampMs: 1_700_000_000_500,
+                              to: #"[{"type":3,"timestamp":1700000000400}]"#)
+    let second = log.appending([icon], origin: origin, timestampMs: 1_700_000_001_000, to: "[]")
+    let third = log.appending([icon, ["_assets_/c/new.png", String(repeating: "c", count: 64), "image/png"]],
+                              origin: origin, timestampMs: 1_700_000_002_000, to: "[]")
+
+    let events = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(first.utf8)) as? [[String: Any]])
+    XCTAssertEqual(events.count, 2)
+    XCTAssertEqual(events[1]["timestamp"] as? Int, 1_700_000_000_500)
+    let data = try XCTUnwrap(events[1]["data"] as? [String: Any])
+    XCTAssertEqual(data["tag"] as? String, "otel.asset")
+    let payload = try XCTUnwrap(data["payload"] as? [String: Any])
+    XCTAssertEqual(payload["o"] as? String, origin)
+    XCTAssertEqual(payload["a"] as? [[String]], [icon, photo])
+    XCTAssertEqual(second, "[]")
+    let added = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(third.utf8)) as? [[String: Any]])
+    let addedAssets = ((added[0]["data"] as? [String: Any])?["payload"] as? [String: Any])?["a"] as? [[String]]
+    XCTAssertEqual(addedAssets?.map { $0[0] }, ["_assets_/c/new.png"])
   }
 }

@@ -81,7 +81,7 @@ final class ReplayMapWireTests: XCTestCase {
     }
 
     @MainActor
-    func testAMapSendsItsCameraAndTypeOnlyWhenOptedInAndShownText() {
+    func testAMapSendsItsTypeAndItsCameraOnlyWhenOptedInWhereTextShows() {
       let region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 48.8584, longitude: 2.2945),
                                       span: MKCoordinateSpan(latitudeDelta: 0.03, longitudeDelta: 0.03))
       let build: (UIWindow) -> Void = { window in
@@ -102,7 +102,9 @@ final class ReplayMapWireTests: XCTestCase {
       XCTAssertEqual(map?.map?.camera?.longitude ?? 0, 2.2945, accuracy: 0.01)
       XCTAssertGreaterThan(map?.map?.camera?.longitudeSpan ?? 0, 0)
       XCTAssertFalse(opted.contains { $0.label == "metal" })
-      XCTAssertFalse(byDefault.contains { $0.map != nil })
+      let plain = byDefault.first { $0.label == "map" }
+      XCTAssertEqual(plain?.map?.mapType, .satellite)
+      XCTAssertNil(plain?.map?.camera)
       XCTAssertNotNil(masked.first { $0.label == "map" })
       XCTAssertNil(masked.first { $0.label == "map" }?.map)
     }

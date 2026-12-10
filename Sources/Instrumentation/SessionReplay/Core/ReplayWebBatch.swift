@@ -119,3 +119,27 @@ struct ReplayWebBudget {
     dropped.removeAll()
   }
 }
+
+/// The custom-scheme assets one web view's pages reported this session. A page hashes the images
+/// it loads through schemes like `zim:` and posts them with a batch; each URL is sent once.
+struct ReplayWebAssetLog {
+  static let limit = 4096
+  private var reported: Set<String> = []
+
+  /// Returns `events`, a JSON array, with the `assets` not reported before appended as one
+  /// `otel.asset` custom event at `timestampMs`: `{o, a: [[url relative to o, sha-256, media type]]}`.
+  mutating func appending(_ assets: [[String]], origin: String, timestampMs: Int64, to events: String) -> String {
+    let fresh = assets.filter { asset in
+      guard asset.count == 3, !reported.contains(origin + asset[0]) else { return false }
+      if reported.count < Self.limit { reported.insert(origin + asset[0]) }
+      return true
+    }
+    let event: [String: Any] = ["type": 5, "timestamp": timestampMs,
+                                "data": ["tag": "otel.asset", "payload": ["o": origin, "a": fresh]]]
+    guard !fresh.isEmpty, events.hasPrefix("["), events.hasSuffix("]"),
+          let data = try? JSONSerialization.data(withJSONObject: event, options: [.sortedKeys, .withoutEscapingSlashes])
+    else { return events }
+    let json = String(decoding: data, as: UTF8.self)
+    return events.dropLast().trimmingCharacters(in: .whitespaces) == "[" ? "[\(json)]" : "\(events.dropLast()),\(json)]"
+  }
+}

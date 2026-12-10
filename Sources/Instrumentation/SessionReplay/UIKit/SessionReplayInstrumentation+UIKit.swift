@@ -21,12 +21,11 @@
       relay.instrumentation = self
       source.onChange = { [weak self] in self?.pipeline.changed() }
       #if canImport(WebKit)
-        if let webViews = source.webViews {
-          let pipeline = pipeline
-          webViews.onBatch = { batch in pipeline.web(batch) }
-          webViews.replaysSession = { pipeline.replaysSession }
-          pipeline.onReplayStart = { [weak webViews] in webViews?.checkoutAll() }
-        }
+        let webViews = source.webViews
+        let pipeline = pipeline
+        webViews.onBatch = { batch in pipeline.web(batch) }
+        webViews.replaysSession = { pipeline.replaysSession }
+        pipeline.onReplayStart = { [weak webViews] in webViews?.checkoutAll() }
       #endif
       let center = NotificationCenter.default
       addObserver(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
@@ -35,7 +34,7 @@
       addObserver(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self, weak source] _ in
         self?.resume()
         #if canImport(WebKit)
-          MainActor.assumeIsolated { source?.webViews?.checkoutAll() }
+          MainActor.assumeIsolated { source?.webViews.checkoutAll() }
         #endif
       })
       addObserver(center.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak source] note in

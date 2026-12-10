@@ -204,8 +204,10 @@ enum ReplayEncoder {
     if let label = wireframe.label { json.key("lb"); json.string(label) }
     if let gradient = wireframe.gradient { json.key("gr"); write(gradient, to: &json) }
     if let path = wireframe.path { json.key("pa"); write(path, to: &json) }
+    if let asset = wireframe.asset { json.key("ai"); write(asset, to: &json) }
     if let map = wireframe.map { json.key("mp"); write(map, to: &json) }
     if let clipPath = wireframe.clipPath { json.key("cp"); write(clipPath, to: &json) }
+    if let video = wireframe.video { json.key("vd"); write(video, to: &json) }
     json.close()
   }
 
@@ -241,11 +243,17 @@ enum ReplayEncoder {
     if let path = update.path {
       json.key("pa"); if let path { write(path, to: &json) } else { json.null() }
     }
+    if let asset = update.asset {
+      json.key("ai"); if let asset { write(asset, to: &json) } else { json.null() }
+    }
     if let map = update.map {
       json.key("mp"); if let map { write(map, to: &json) } else { json.null() }
     }
     if let clipPath = update.clipPath {
       json.key("cp"); if let clipPath { write(clipPath, to: &json) } else { json.null() }
+    }
+    if let video = update.video {
+      json.key("vd"); if let video { write(video, to: &json) } else { json.null() }
     }
     json.close()
   }
@@ -259,6 +267,15 @@ enum ReplayEncoder {
     json.closeArray()
     json.key("l"); json.numbers(gradient.locations, places: 3)
     json.key("p"); json.numbers([gradient.startX, gradient.startY, gradient.endX, gradient.endY], places: 3)
+    json.close()
+  }
+
+  private static func write(_ asset: ReplayAsset, to json: inout JSONWriter) {
+    json.open()
+    if let sha256 = asset.sha256 { json.key("h"); json.string(sha256) }
+    if let url = asset.url { json.key("u"); json.string(url) }
+    if let mimeType = asset.mimeType { json.key("mt"); json.string(mimeType) }
+    if let loopStartMs = asset.loopStartMs { json.key("st"); json.int(loopStartMs) }
     json.close()
   }
 
@@ -280,6 +297,18 @@ enum ReplayEncoder {
     json.key("o"); json.numbers([clipPath.originX, clipPath.originY])
     json.key("d"); json.string(clipPath.d)
     if clipPath.evenOdd { json.key("eo"); json.int(1) }
+    json.close()
+  }
+
+  private static func write(_ video: ReplayVideo, to json: inout JSONWriter) {
+    json.open()
+    json.key("st"); json.string(video.state.rawValue)
+    if let time = video.time { json.key("t"); json.int(time) }
+    if let anchor = video.anchor { json.key("at"); json.int(anchor) }
+    if let duration = video.duration { json.key("d"); json.int(duration) }
+    json.key("r"); json.number(video.rate, places: 2)
+    if let videoRect = video.videoRect { json.key("vr"); json.rect(videoRect) }
+    if let url = video.url { json.key("u"); json.string(url) }
     json.close()
   }
 

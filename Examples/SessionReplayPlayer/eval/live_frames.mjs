@@ -3,12 +3,13 @@
 // this mounts the element in headless Chromium, seeks it to each time and screenshots the replay.
 //
 //   node eval/live_frames.mjs <run_dir> --embed <dir with otel-session-replay.js> [--fps 30] [--out dir]
-//       [--browser chromium|webkit]
+//       [--browser chromium|webkit] [--assets <asset store dir>]
 //
 // Times run every 1000/fps ms across the replay span score_run.py wrote to <run_dir>/eval/summary.json.
 // The element is sized so its canvas is the viewport in points at 1 CSS pixel per point, with controls hidden.
 // Writes <out>/frames.json, {frames: [{timeMs, file}]}, and one PNG per time; out defaults to
-// <run_dir>/eval/cache/live-frames-<fps>.
+// <run_dir>/eval/cache/live-frames-<fps>. With --assets, the store (asset_store.py) is served beside the page and
+// the element's assets attribute points at it, so images linked by hash load from it.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -26,6 +27,7 @@ const option = (name, fallback) => {
 const fps = Number(option("fps", "30"));
 const embed = path.resolve(option("embed"));
 const browserName = option("browser", "chromium");
+const assets = option("assets") && path.resolve(option("assets"));
 const out = path.resolve(option("out", path.join(runDir, "eval", "cache", `live-frames-${fps}`)));
 const summary = JSON.parse(fs.readFileSync(path.join(runDir, "eval", "summary.json"), "utf8"));
 const [firstMs, lastMs] = summary.replay.span_ms;
@@ -34,11 +36,12 @@ const { width, height } = summary.viewport;
 const site = fs.mkdtempSync(path.join(fs.mkdtempSync("/tmp/live-frames-"), "site-"));
 for (const file of fs.readdirSync(embed).filter((f) => f.endsWith(".js"))) fs.copyFileSync(path.join(embed, file), path.join(site, file));
 fs.copyFileSync(path.join(runDir, "logs.jsonl"), path.join(site, "logs.jsonl"));
+if (assets) fs.symlinkSync(assets, path.join(site, "assets"));
 fs.writeFileSync(path.join(site, "index.html"), `<!doctype html><meta charset="utf-8">
 <style>body{margin:0;background:#000}otel-session-replay{width:${width + 24}px;height:${height + 24}px;
 --otel-replay-device-radius:0;--otel-replay-background:#000}</style>
 <script type="module" src="otel-session-replay.js"></script>
-<otel-session-replay hide-controls src="logs.jsonl" session-id="${summary.session_id}"></otel-session-replay>
+<otel-session-replay hide-controls src="logs.jsonl" session-id="${summary.session_id}"${assets ? ' assets="assets/{h}"' : ""}></otel-session-replay>
 <script type="module">
 const el = document.querySelector("otel-session-replay");
 el.addEventListener("loadedmetadata", () => { window.replayReady = true; });
