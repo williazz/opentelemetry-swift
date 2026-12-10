@@ -1,0 +1,690 @@
+component,framework,category,family,ios,covered,grade,pixel_diff,defect,doc
+AVPlayerLayer,AVFoundation,layer,UIKitMedia,4.0,yes,C,0.6946,position,https://developer.apple.com/documentation/avfoundation/avplayerlayer
+AVPlayerViewController,AVKit,view controller,UIKitMedia,8.0,yes,D,0.9516,placeholder,https://developer.apple.com/documentation/avkit/avplayerviewcontroller
+MKMapView,MapKit,view,UIKitMedia,3.0,yes,D,0.033,text,https://developer.apple.com/documentation/mapkit/mkmapview
+PHPickerViewController,PhotosUI,view controller,UIKitMedia,14.0,yes,D,0.2205,text,https://developer.apple.com/documentation/photosui/phpickerviewcontroller
+CAEmitterLayer,QuartzCore,layer,UIKitGraphics,5.0,yes,D,0.2044,missing,https://developer.apple.com/documentation/quartzcore/caemitterlayer
+CAGradientLayer,QuartzCore,layer,UIKitGraphics,3.0,yes,D,0.9746,missing,https://developer.apple.com/documentation/quartzcore/cagradientlayer
+CALayer,QuartzCore,layer,UIKitGraphics,2.0,yes,A,0.0,,https://developer.apple.com/documentation/quartzcore/calayer
+CAReplicatorLayer,QuartzCore,layer,UIKitGraphics,3.0,yes,D,0.2626,missing,https://developer.apple.com/documentation/quartzcore/careplicatorlayer
+CAShapeLayer,QuartzCore,layer,UIKitGraphics,3.0,yes,D,0.2202,text,https://developer.apple.com/documentation/quartzcore/cashapelayer
+CATextLayer,QuartzCore,layer,UIKitGraphics,2.0,yes,C,0.0408,position,https://developer.apple.com/documentation/quartzcore/catextlayer
+CATransformLayer,QuartzCore,layer,UIKitGraphics,3.0,yes,B,0.1424,colour,https://developer.apple.com/documentation/quartzcore/catransformlayer
+alert,SwiftUI,modifier,SwiftUIPresentation,16.0,yes,C,0.7983,position,https://developer.apple.com/documentation/swiftui/view/alert(_:ispresented:actions:)
+allowsTightening,SwiftUI,modifier,SwiftUIText,13.0,yes,D,0.0913,text,https://developer.apple.com/documentation/swiftui/view/allowstightening(_:)
+animation,SwiftUI,modifier,SwiftUIAnimation,15.0,yes,D,0.0221,missing,https://developer.apple.com/documentation/swiftui/view/animation(_:)
+aspectRatio,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,C,0.1449,position,https://developer.apple.com/documentation/swiftui/view/aspectratio(_:contentmode:)
+background,SwiftUI,modifier,SwiftUICollections,15.0,yes,D,0.1009,text,https://developer.apple.com/documentation/swiftui/view/background(_:ignoressafeareaedges:)
+backgroundStyle,SwiftUI,modifier,SwiftUIGraphics,16.0,yes,D,0.3796,missing,https://developer.apple.com/documentation/swiftui/view/backgroundstyle(_:)
+badge,SwiftUI,modifier,SwiftUICollections,16.0,yes,D,0.0413,text,https://developer.apple.com/documentation/swiftui/view/badge(_:)
+badgeProminence,SwiftUI,modifier,SwiftUICollections,17.0,yes,A,0.0464,,https://developer.apple.com/documentation/swiftui/view/badgeprominence(_:)
+baselineOffset,SwiftUI,modifier,SwiftUIText,16.0,yes,D,0.0147,text,https://developer.apple.com/documentation/swiftui/view/baselineoffset(_:)
+blendMode,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,D,0.967,text,https://developer.apple.com/documentation/swiftui/view/blendmode(_:)
+blur,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,B,0.1567,colour,https://developer.apple.com/documentation/swiftui/view/blur(radius:opaque:)
+bold,SwiftUI,modifier,SwiftUIText,16.0,yes,A,0.0416,,https://developer.apple.com/documentation/swiftui/view/bold(_:)
+border,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,C,0.139,size,https://developer.apple.com/documentation/swiftui/view/border(_:width:)
+brightness,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,B,0.9657,colour,https://developer.apple.com/documentation/swiftui/view/brightness(_:)
+buttonBorderShape,SwiftUI,modifier,SwiftUIControls,15.0,yes,D,0.0328,text,https://developer.apple.com/documentation/swiftui/view/buttonbordershape(_:)
+buttonRepeatBehavior,SwiftUI,modifier,SwiftUIControls,17.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/buttonrepeatbehavior(_:)
+buttonSizing,SwiftUI,modifier,SwiftUIStyles,26.0,yes,C,0.0302,position,https://developer.apple.com/documentation/swiftui/view/buttonsizing(_:)
+buttonStyle,SwiftUI,modifier,SwiftUIStyles,13.0,yes,C,0.091,position,https://developer.apple.com/documentation/swiftui/view/buttonstyle(_:)
+clipShape,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,B,0.3769,appearance,https://developer.apple.com/documentation/swiftui/view/clipshape(_:style:)
+clipped,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,A,0.1085,,https://developer.apple.com/documentation/swiftui/view/clipped(antialiased:)
+colorEffect,SwiftUI,modifier,SwiftUIGraphics,17.0,yes,C,0.2953,position,https://developer.apple.com/documentation/swiftui/view/coloreffect(_:isenabled:)
+colorInvert,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,C,0.9683,position,https://developer.apple.com/documentation/swiftui/view/colorinvert()
+colorMultiply,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,B,0.9664,colour,https://developer.apple.com/documentation/swiftui/view/colormultiply(_:)
+compositingGroup,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,A,0.0812,,https://developer.apple.com/documentation/swiftui/view/compositinggroup()
+confirmationDialog,SwiftUI,modifier,SwiftUIPresentation,16.0,yes,C,0.0656,position,https://developer.apple.com/documentation/swiftui/view/confirmationdialog(_:ispresented:titlevisibility:actions:)
+containerBackground,SwiftUI,modifier,SwiftUICollections,17.0,yes,C,0.4845,position,https://developer.apple.com/documentation/swiftui/view/containerbackground(_:for:)
+contentTransition,SwiftUI,modifier,SwiftUIAnimation,16.0,yes,C,0.0199,position,https://developer.apple.com/documentation/swiftui/view/contenttransition(_:)
+contextMenu,SwiftUI,modifier,SwiftUIPresentation,16.0,yes,D,0.1975,text,https://developer.apple.com/documentation/swiftui/view/contextmenu(forselectiontype:menu:primaryaction:)
+contrast,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,B,0.726,colour,https://developer.apple.com/documentation/swiftui/view/contrast(_:)
+controlGroupStyle,SwiftUI,modifier,SwiftUIStyles,15.0,yes,D,0.0956,text,https://developer.apple.com/documentation/swiftui/view/controlgroupstyle(_:)
+controlSize,SwiftUI,modifier,SwiftUIControls,15.0,yes,D,0.0246,text,https://developer.apple.com/documentation/swiftui/view/controlsize(_:)
+coordinateSpace,SwiftUI,modifier,SwiftUIGraphics,17.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/view/coordinatespace(_:)
+datePickerStyle,SwiftUI,modifier,SwiftUIStyles,13.0,yes,A,0.0933,,https://developer.apple.com/documentation/swiftui/view/datepickerstyle(_:)
+defaultAdaptableTabBarPlacement,SwiftUI,modifier,SwiftUINavigation,18.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/defaultadaptabletabbarplacement(_:)
+defaultScrollAnchor,SwiftUI,modifier,SwiftUICollections,17.0,yes,D,0.0875,text,https://developer.apple.com/documentation/swiftui/view/defaultscrollanchor(_:)
+defaultTabBarPlacement,SwiftUI,modifier,SwiftUINavigation,27.0,yes,A,0.0484,,https://developer.apple.com/documentation/swiftui/view/defaulttabbarplacement(_:)
+dialogIcon,SwiftUI,modifier,SwiftUIPresentation,17.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/dialogicon(_:)
+dialogSuppressionToggle,SwiftUI,modifier,SwiftUIPresentation,17.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/dialogsuppressiontoggle(_:issuppressed:)
+disclosureGroupStyle,SwiftUI,modifier,SwiftUIStyles,16.0,yes,A,0.1132,,https://developer.apple.com/documentation/swiftui/view/disclosuregroupstyle(_:)
+dismissalConfirmationDialog,SwiftUI,modifier,SwiftUIPresentation,27.0,yes,C,0.0187,position,https://developer.apple.com/documentation/swiftui/view/dismissalconfirmationdialog(_:shouldpresent:actions:)
+distortionEffect,SwiftUI,modifier,SwiftUIGraphics,17.0,yes,D,0.1005,missing,https://developer.apple.com/documentation/swiftui/view/distortioneffect(_:maxsampleoffset:isenabled:)
+drawingGroup,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,D,0.2968,missing,https://developer.apple.com/documentation/swiftui/view/drawinggroup(opaque:colormode:)
+dynamicTypeSize,SwiftUI,modifier,SwiftUIText,15.0,yes,A,0.0814,,https://developer.apple.com/documentation/swiftui/view/dynamictypesize(_:)
+findDisabled,SwiftUI,modifier,SwiftUINavigation,16.0,yes,A,0.0391,,https://developer.apple.com/documentation/swiftui/view/finddisabled(_:)
+findNavigator,SwiftUI,modifier,SwiftUINavigation,16.0,yes,C,0.1669,position,https://developer.apple.com/documentation/swiftui/view/findnavigator(ispresented:)
+flipsForRightToLeftLayoutDirection,SwiftUI,modifier,SwiftUIText,13.0,yes,D,0.1751,text,https://developer.apple.com/documentation/swiftui/view/flipsforrighttoleftlayoutdirection(_:)
+font,SwiftUI,modifier,SwiftUIText,13.0,yes,D,0.0633,text,https://developer.apple.com/documentation/swiftui/view/font(_:)
+fontDesign,SwiftUI,modifier,SwiftUIText,16.1,yes,C,0.0727,position,https://developer.apple.com/documentation/swiftui/view/fontdesign(_:)
+fontWeight,SwiftUI,modifier,SwiftUIText,16.0,yes,B,0.0598,colour,https://developer.apple.com/documentation/swiftui/view/fontweight(_:)
+fontWidth,SwiftUI,modifier,SwiftUIText,16.0,yes,D,0.1174,text,https://developer.apple.com/documentation/swiftui/view/fontwidth(_:)
+foregroundStyle,SwiftUI,modifier,SwiftUIGraphics,15.0,yes,C,0.117,position,https://developer.apple.com/documentation/swiftui/view/foregroundstyle(_:)
+formStyle,SwiftUI,modifier,SwiftUIStyles,16.0,yes,A,0.0324,,https://developer.apple.com/documentation/swiftui/view/formstyle(_:)
+fullScreenCover,SwiftUI,modifier,SwiftUIPresentation,14.0,yes,D,0.5009,text,https://developer.apple.com/documentation/swiftui/view/fullscreencover(ispresented:ondismiss:content:)
+gaugeStyle,SwiftUI,modifier,SwiftUIStyles,16.0,yes,C,0.0146,position,https://developer.apple.com/documentation/swiftui/view/gaugestyle(_:)
+geometryGroup,SwiftUI,modifier,SwiftUIAnimation,17.0,yes,A,0.0268,,https://developer.apple.com/documentation/swiftui/view/geometrygroup()
+glassEffect,SwiftUI,modifier,SwiftUIStyles,26.0,yes,D,0.7212,text,https://developer.apple.com/documentation/swiftui/view/glasseffect(_:in:)
+glassEffectID,SwiftUI,modifier,SwiftUIStyles,26.0,yes,D,0.8606,text,https://developer.apple.com/documentation/swiftui/view/glasseffectid(_:in:)
+glassEffectTransition,SwiftUI,modifier,SwiftUIStyles,26.0,yes,C,0.8628,position,https://developer.apple.com/documentation/swiftui/view/glasseffecttransition(_:)
+glassEffectUnion,SwiftUI,modifier,SwiftUIStyles,26.0,yes,C,0.8701,position,https://developer.apple.com/documentation/swiftui/view/glasseffectunion(id:namespace:)
+grayscale,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,D,0.5087,text,https://developer.apple.com/documentation/swiftui/view/grayscale(_:)
+groupBoxStyle,SwiftUI,modifier,SwiftUIStyles,14.0,yes,D,0.8272,text,https://developer.apple.com/documentation/swiftui/view/groupboxstyle(_:)
+headerProminence,SwiftUI,modifier,SwiftUICollections,15.0,yes,B,0.2065,appearance,https://developer.apple.com/documentation/swiftui/view/headerprominence(_:)
+hidden,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,A,0.0051,,https://developer.apple.com/documentation/swiftui/view/hidden()
+hueRotation,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,D,0.927,missing,https://developer.apple.com/documentation/swiftui/view/huerotation(_:)
+ignoresSafeArea,SwiftUI,modifier,SwiftUICollections,14.0,yes,D,0.0725,text,https://developer.apple.com/documentation/swiftui/view/ignoressafearea(_:edges:)
+imageScale,SwiftUI,modifier,SwiftUIMedia,13.0,yes,A,0.0002,,https://developer.apple.com/documentation/swiftui/view/imagescale(_:)
+indexViewStyle,SwiftUI,modifier,SwiftUIStyles,14.0,excluded: other-family,,,,https://developer.apple.com/documentation/swiftui/view/indexviewstyle(_:)
+inspector,SwiftUI,modifier,SwiftUIPresentation,17.0,yes,D,0.9214,text,https://developer.apple.com/documentation/swiftui/view/inspector(ispresented:content:)
+inspectorColumnWidth,SwiftUI,modifier,SwiftUIPresentation,17.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/inspectorcolumnwidth(_:)
+interactive,SwiftUI,modifier,SwiftUIStyles,26.0,yes,C,0.9509,position,https://developer.apple.com/documentation/swiftui/glass/interactive(_:)
+italic,SwiftUI,modifier,SwiftUIText,16.0,yes,A,0.0806,,https://developer.apple.com/documentation/swiftui/view/italic(_:)
+kerning,SwiftUI,modifier,SwiftUIText,16.0,yes,C,0.0513,position,https://developer.apple.com/documentation/swiftui/view/kerning(_:)
+keyframeAnimator,SwiftUI,modifier,SwiftUIAnimation,17.0,yes,A,0.0284,,https://developer.apple.com/documentation/swiftui/view/keyframeanimator(initialvalue:repeating:content:keyframes:)
+labelStyle,SwiftUI,modifier,SwiftUIStyles,14.0,yes,A,0.1416,,https://developer.apple.com/documentation/swiftui/view/labelstyle(_:)
+labeledContentStyle,SwiftUI,modifier,SwiftUIStyles,16.0,yes,C,0.1081,position,https://developer.apple.com/documentation/swiftui/view/labeledcontentstyle(_:)
+labelsHidden,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,A,0.021,,https://developer.apple.com/documentation/swiftui/view/labelshidden()
+labelsVisibility,SwiftUI,modifier,SwiftUIGraphics,18.0,yes,A,0.0152,,https://developer.apple.com/documentation/swiftui/view/labelsvisibility(_:)
+layerEffect,SwiftUI,modifier,SwiftUIGraphics,17.0,yes,A,0.0607,,https://developer.apple.com/documentation/swiftui/view/layereffect(_:maxsampleoffset:isenabled:)
+lineLimit,SwiftUI,modifier,SwiftUIText,16.0,yes,D,0.0847,text,https://developer.apple.com/documentation/swiftui/view/linelimit(_:)
+lineSpacing,SwiftUI,modifier,SwiftUIText,13.0,yes,D,0.0251,text,https://developer.apple.com/documentation/swiftui/view/linespacing(_:)
+listItemTint,SwiftUI,modifier,SwiftUICollections,14.0,yes,B,0.1975,appearance,https://developer.apple.com/documentation/swiftui/view/listitemtint(_:)
+listRowBackground,SwiftUI,modifier,SwiftUICollections,13.0,yes,B,0.2596,appearance,https://developer.apple.com/documentation/swiftui/view/listrowbackground(_:)
+listRowInsets,SwiftUI,modifier,SwiftUICollections,13.0,yes,B,0.2306,appearance,https://developer.apple.com/documentation/swiftui/view/listrowinsets(_:)
+listRowSeparator,SwiftUI,modifier,SwiftUICollections,15.0,yes,B,0.2309,appearance,https://developer.apple.com/documentation/swiftui/view/listrowseparator(_:edges:)
+listRowSeparatorTint,SwiftUI,modifier,SwiftUICollections,15.0,yes,B,0.2662,appearance,https://developer.apple.com/documentation/swiftui/view/listrowseparatortint(_:edges:)
+listRowSpacing,SwiftUI,modifier,SwiftUICollections,15.0,yes,A,0.0225,,https://developer.apple.com/documentation/swiftui/view/listrowspacing(_:)
+listSectionIndexVisibility,SwiftUI,modifier,SwiftUICollections,26.0,yes,C,0.0083,position,https://developer.apple.com/documentation/swiftui/view/listsectionindexvisibility(_:)
+listSectionMargins,SwiftUI,modifier,SwiftUICollections,26.0,yes,B,0.2122,appearance,https://developer.apple.com/documentation/swiftui/view/listsectionmargins(_:_:)
+listSectionSeparator,SwiftUI,modifier,SwiftUICollections,15.0,yes,C,0.0297,position,https://developer.apple.com/documentation/swiftui/view/listsectionseparator(_:edges:)
+listSectionSeparatorTint,SwiftUI,modifier,SwiftUICollections,15.0,yes,C,0.0297,position,https://developer.apple.com/documentation/swiftui/view/listsectionseparatortint(_:edges:)
+listSectionSpacing,SwiftUI,modifier,SwiftUICollections,17.0,yes,A,0.0225,,https://developer.apple.com/documentation/swiftui/view/listsectionspacing(_:)
+listStyle,SwiftUI,modifier,SwiftUIStyles,13.0,yes,C,0.0138,position,https://developer.apple.com/documentation/swiftui/view/liststyle(_:)
+lookAroundViewer,SwiftUI,modifier,SwiftUIMedia,17.0,excluded: system-process,,,,https://developer.apple.com/documentation/swiftui/view/lookaroundviewer(ispresented:initialscene:allowsnavigation:showsroadlabels:pointsofinterest:ondismiss:)
+luminanceToAlpha,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,B,0.856,colour,https://developer.apple.com/documentation/swiftui/view/luminancetoalpha()
+mapCameraKeyframeAnimator,SwiftUI,modifier,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/swiftui/view/mapcamerakeyframeanimator(trigger:keyframes:)
+mapControlVisibility,SwiftUI,modifier,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/swiftui/view/mapcontrolvisibility(_:)
+mapControls,SwiftUI,modifier,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/swiftui/view/mapcontrols(_:)
+mapFeatureSelectionAccessory,SwiftUI,modifier,SwiftUIMedia,18.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/mapfeatureselectionaccessory(_:)
+mapFeatureSelectionContent,SwiftUI,modifier,SwiftUIMedia,17.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/mapfeatureselectioncontent(content:)
+mapFeatureSelectionDisabled,SwiftUI,modifier,SwiftUIMedia,17.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/mapfeatureselectiondisabled(_:)
+mapItemDetailPopover,SwiftUI,modifier,SwiftUIMedia,18.0,yes,D,0.0185,text,https://developer.apple.com/documentation/swiftui/view/mapitemdetailpopover(ispresented:item:displaysmap:attachmentanchor:)
+mapItemDetailSheet,SwiftUI,modifier,SwiftUIMedia,18.0,yes,D,0.0185,text,https://developer.apple.com/documentation/swiftui/view/mapitemdetailsheet(ispresented:item:displaysmap:)
+mapScope,SwiftUI,modifier,SwiftUIMedia,17.0,yes,C,0.0113,position,https://developer.apple.com/documentation/swiftui/view/mapscope(_:)
+mapStyle,SwiftUI,modifier,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/swiftui/view/mapstyle(_:)
+mask,SwiftUI,modifier,SwiftUIGraphics,15.0,yes,D,0.5096,missing,https://developer.apple.com/documentation/swiftui/view/mask(alignment:_:)
+matchedGeometryEffect,SwiftUI,modifier,SwiftUIAnimation,14.0,yes,D,0.0324,text,https://developer.apple.com/documentation/swiftui/view/matchedgeometryeffect(id:in:properties:anchor:issource:)
+matchedTransitionSource,SwiftUI,modifier,SwiftUIAnimation,18.0,yes,D,0.8969,missing,https://developer.apple.com/documentation/swiftui/view/matchedtransitionsource(id:in:)
+materialActiveAppearance,SwiftUI,modifier,SwiftUIGraphics,18.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/materialactiveappearance(_:)
+menuIndicator,SwiftUI,modifier,SwiftUIGraphics,15.0,yes,C,0.0094,position,https://developer.apple.com/documentation/swiftui/view/menuindicator(_:)
+menuStyle,SwiftUI,modifier,SwiftUIStyles,14.0,yes,B,0.0866,colour,https://developer.apple.com/documentation/swiftui/view/menustyle(_:)
+minimumScaleFactor,SwiftUI,modifier,SwiftUIText,13.0,yes,D,0.1622,text,https://developer.apple.com/documentation/swiftui/view/minimumscalefactor(_:)
+monospaced,SwiftUI,modifier,SwiftUIText,16.0,yes,C,0.0561,position,https://developer.apple.com/documentation/swiftui/view/monospaced(_:)
+monospacedDigit,SwiftUI,modifier,SwiftUIText,15.0,yes,D,0.064,text,https://developer.apple.com/documentation/swiftui/view/monospaceddigit()
+multilineTextAlignment,SwiftUI,modifier,SwiftUIText,13.0,yes,D,0.1465,text,https://developer.apple.com/documentation/swiftui/view/multilinetextalignment(_:)
+navigationBarBackButtonHidden,SwiftUI,modifier,SwiftUINavigation,13.0,yes,D,0.0599,text,https://developer.apple.com/documentation/swiftui/view/navigationbarbackbuttonhidden(_:)
+navigationBarTitleDisplayMode,SwiftUI,modifier,SwiftUINavigation,14.0,yes,C,0.0101,position,https://developer.apple.com/documentation/swiftui/view/navigationbartitledisplaymode(_:)
+navigationDestination,SwiftUI,modifier,SwiftUINavigation,16.0,yes,C,0.0094,position,https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)
+navigationDocument,SwiftUI,modifier,SwiftUINavigation,16.0,yes,D,0.06,text,https://developer.apple.com/documentation/swiftui/view/navigationdocument(_:)
+navigationSplitViewColumnWidth,SwiftUI,modifier,SwiftUINavigation,16.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/navigationsplitviewcolumnwidth(_:)
+navigationSplitViewStyle,SwiftUI,modifier,SwiftUIStyles,16.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/navigationsplitviewstyle(_:)
+navigationSubtitle,SwiftUI,modifier,SwiftUINavigation,26.0,yes,C,0.0103,position,https://developer.apple.com/documentation/swiftui/view/navigationsubtitle(_:)
+navigationTitle,SwiftUI,modifier,SwiftUINavigation,16.0,yes,C,0.0101,position,https://developer.apple.com/documentation/swiftui/view/navigationtitle(_:)
+navigationTransition,SwiftUI,modifier,SwiftUIAnimation,18.0,yes,C,0.4339,position,https://developer.apple.com/documentation/swiftui/view/navigationtransition(_:)
+onGeometryChange,SwiftUI,modifier,SwiftUIGraphics,16.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/ongeometrychange(for:of:action:)
+onMapCameraChange,SwiftUI,modifier,SwiftUIMedia,17.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/onmapcamerachange(frequency:_:)
+onScrollGeometryChange,SwiftUI,modifier,SwiftUICollections,18.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/onscrollgeometrychange(for:of:action:)
+onScrollPhaseChange,SwiftUI,modifier,SwiftUICollections,18.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/onscrollphasechange(_:)
+onScrollTargetVisibilityChange,SwiftUI,modifier,SwiftUICollections,18.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/onscrolltargetvisibilitychange(idtype:threshold:_:)
+onScrollVisibilityChange,SwiftUI,modifier,SwiftUICollections,18.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/onscrollvisibilitychange(threshold:_:)
+opacity,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,A,0.0003,,https://developer.apple.com/documentation/swiftui/view/opacity(_:)
+overlay,SwiftUI,modifier,SwiftUICollections,15.0,yes,C,0.0388,position,https://developer.apple.com/documentation/swiftui/view/overlay(_:ignoressafeareaedges:)
+paletteSelectionEffect,SwiftUI,modifier,SwiftUIControls,17.0,yes,D,0.0079,text,https://developer.apple.com/documentation/swiftui/view/paletteselectioneffect(_:)
+persistentSystemOverlays,SwiftUI,modifier,SwiftUIGraphics,16.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/persistentsystemoverlays(_:)
+phaseAnimator,SwiftUI,modifier,SwiftUIAnimation,17.0,yes,A,0.0263,,https://developer.apple.com/documentation/swiftui/view/phaseanimator(_:content:animation:)
+pickerStyle,SwiftUI,modifier,SwiftUIStyles,13.0,yes,A,0.0762,,https://developer.apple.com/documentation/swiftui/view/pickerstyle(_:)
+popover,SwiftUI,modifier,SwiftUIPresentation,13.0,yes,B,0.0695,colour,https://developer.apple.com/documentation/swiftui/view/popover(ispresented:attachmentanchor:arrowedge:content:)
+preferredColorScheme,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,D,0.9299,text,https://developer.apple.com/documentation/swiftui/view/preferredcolorscheme(_:)
+presentationBackground,SwiftUI,modifier,SwiftUIPresentation,16.4,yes,B,0.5325,colour,https://developer.apple.com/documentation/swiftui/view/presentationbackground(_:)
+presentationBackgroundInteraction,SwiftUI,modifier,SwiftUIPresentation,16.4,yes,A,0.1146,,https://developer.apple.com/documentation/swiftui/view/presentationbackgroundinteraction(_:)
+presentationCompactAdaptation,SwiftUI,modifier,SwiftUIPresentation,16.4,yes,D,0.1159,text,https://developer.apple.com/documentation/swiftui/view/presentationcompactadaptation(_:)
+presentationContentInteraction,SwiftUI,modifier,SwiftUIPresentation,16.4,yes,A,0.1146,,https://developer.apple.com/documentation/swiftui/view/presentationcontentinteraction(_:)
+presentationCornerRadius,SwiftUI,modifier,SwiftUIPresentation,16.4,yes,A,0.1146,,https://developer.apple.com/documentation/swiftui/view/presentationcornerradius(_:)
+presentationDetents,SwiftUI,modifier,SwiftUIPresentation,16.0,yes,D,0.1431,text,https://developer.apple.com/documentation/swiftui/view/presentationdetents(_:)
+presentationDragIndicator,SwiftUI,modifier,SwiftUIPresentation,16.0,yes,D,0.1431,text,https://developer.apple.com/documentation/swiftui/view/presentationdragindicator(_:)
+presentationPlacement,SwiftUI,modifier,SwiftUIPresentation,27.0,yes,C,0.0174,position,https://developer.apple.com/documentation/swiftui/view/presentationplacement(_:)
+presentationSizing,SwiftUI,modifier,SwiftUIPresentation,18.0,yes,C,0.0174,position,https://developer.apple.com/documentation/swiftui/view/presentationsizing(_:)
+privacySensitive,SwiftUI,modifier,SwiftUIGraphics,15.0,yes,C,0.1608,size,https://developer.apple.com/documentation/swiftui/view/privacysensitive(_:)
+progressViewStyle,SwiftUI,modifier,SwiftUIStyles,14.0,yes,A,0.0911,,https://developer.apple.com/documentation/swiftui/view/progressviewstyle(_:)
+projectionEffect,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,C,0.6639,position,https://developer.apple.com/documentation/swiftui/view/projectioneffect(_:)
+redacted,SwiftUI,modifier,SwiftUIGraphics,14.0,yes,C,0.0722,position,https://developer.apple.com/documentation/swiftui/view/redacted(reason:)
+refreshable,SwiftUI,modifier,SwiftUICollections,15.0,yes,C,0.0083,position,https://developer.apple.com/documentation/swiftui/view/refreshable(action:)
+replaceDisabled,SwiftUI,modifier,SwiftUINavigation,16.0,yes,C,0.9205,position,https://developer.apple.com/documentation/swiftui/view/replacedisabled(_:)
+reservedRegions,SwiftUI,modifier,SwiftUIGraphics,27.1,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/geometryproxy/reservedregions(kind:options:layoutdirectionbehavior:)
+rotation3DEffect,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,D,0.2777,missing,https://developer.apple.com/documentation/swiftui/view/rotation3deffect(_:axis:anchor:anchorz:perspective:)
+rotationEffect,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,C,0.3679,position,https://developer.apple.com/documentation/swiftui/view/rotationeffect(_:anchor:)
+safeAreaBar,SwiftUI,modifier,SwiftUICollections,26.0,yes,A,0.0718,,https://developer.apple.com/documentation/swiftui/view/safeareabar(edge:alignment:spacing:content:)
+safeAreaInset,SwiftUI,modifier,SwiftUICollections,15.0,yes,A,0.0819,,https://developer.apple.com/documentation/swiftui/view/safeareainset(edge:alignment:spacing:content:)
+safeAreaPadding,SwiftUI,modifier,SwiftUICollections,17.0,yes,D,0.0757,text,https://developer.apple.com/documentation/swiftui/view/safeareapadding(_:)
+saturation,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,D,0.5774,text,https://developer.apple.com/documentation/swiftui/view/saturation(_:)
+scaleEffect,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,D,0.3389,text,https://developer.apple.com/documentation/swiftui/view/scaleeffect(x:y:anchor:)
+scaledToFill,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,A,0.1926,,https://developer.apple.com/documentation/swiftui/view/scaledtofill()
+scaledToFit,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,B,0.1949,colour,https://developer.apple.com/documentation/swiftui/view/scaledtofit()
+scrollBounceBehavior,SwiftUI,modifier,SwiftUICollections,16.4,yes,C,0.0867,position,https://developer.apple.com/documentation/swiftui/view/scrollbouncebehavior(_:axes:)
+scrollClipDisabled,SwiftUI,modifier,SwiftUICollections,17.0,yes,C,0.2512,position,https://developer.apple.com/documentation/swiftui/view/scrollclipdisabled(_:)
+scrollContentBackground,SwiftUI,modifier,SwiftUICollections,16.0,yes,C,0.2895,position,https://developer.apple.com/documentation/swiftui/view/scrollcontentbackground(_:)
+scrollDisabled,SwiftUI,modifier,SwiftUICollections,16.0,yes,D,0.078,text,https://developer.apple.com/documentation/swiftui/view/scrolldisabled(_:)
+scrollDismissesKeyboard,SwiftUI,modifier,SwiftUICollections,16.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/scrolldismisseskeyboard(_:)
+scrollEdgeEffectHidden,SwiftUI,modifier,SwiftUICollections,26.0,yes,C,0.6741,position,https://developer.apple.com/documentation/swiftui/view/scrolledgeeffecthidden(_:for:)
+scrollEdgeEffectStyle,SwiftUI,modifier,SwiftUICollections,26.0,yes,D,0.6787,text,https://developer.apple.com/documentation/swiftui/view/scrolledgeeffectstyle(_:for:)
+scrollIndicators,SwiftUI,modifier,SwiftUICollections,16.0,yes,D,0.0587,text,https://developer.apple.com/documentation/swiftui/view/scrollindicators(_:axes:)
+scrollIndicatorsFlash,SwiftUI,modifier,SwiftUICollections,17.0,yes,D,0.0554,text,https://developer.apple.com/documentation/swiftui/view/scrollindicatorsflash(onappear:)
+scrollInputBehavior,SwiftUI,modifier,SwiftUICollections,18.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/scrollinputbehavior(_:for:)
+scrollPosition,SwiftUI,modifier,SwiftUICollections,18.0,yes,D,0.0285,text,https://developer.apple.com/documentation/swiftui/view/scrollposition(_:anchor:)
+scrollTargetBehavior,SwiftUI,modifier,SwiftUICollections,17.0,yes,C,0.4231,position,https://developer.apple.com/documentation/swiftui/view/scrolltargetbehavior(_:)
+scrollTargetLayout,SwiftUI,modifier,SwiftUICollections,17.0,yes,C,0.0106,position,https://developer.apple.com/documentation/swiftui/view/scrolltargetlayout(isenabled:)
+scrollTransition,SwiftUI,modifier,SwiftUICollections,17.0,yes,D,0.8137,missing,https://developer.apple.com/documentation/swiftui/view/scrolltransition(_:axis:transition:)
+searchCompletion,SwiftUI,modifier,SwiftUINavigation,15.0,yes,A,0.1843,,https://developer.apple.com/documentation/swiftui/view/searchcompletion(_:)
+searchPresentationToolbarBehavior,SwiftUI,modifier,SwiftUINavigation,17.1,yes,C,0.0133,position,https://developer.apple.com/documentation/swiftui/view/searchpresentationtoolbarbehavior(_:)
+searchScopes,SwiftUI,modifier,SwiftUINavigation,16.4,yes,C,0.031,position,https://developer.apple.com/documentation/swiftui/view/searchscopes(_:activation:_:)
+searchSuggestions,SwiftUI,modifier,SwiftUINavigation,16.0,yes,A,0.1684,,https://developer.apple.com/documentation/swiftui/view/searchsuggestions(_:)
+searchable,SwiftUI,modifier,SwiftUINavigation,17.0,yes,C,0.0161,position,https://developer.apple.com/documentation/swiftui/view/searchable(text:editabletokens:ispresented:placement:prompt:token:)
+sectionActions,SwiftUI,modifier,SwiftUINavigation,18.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/sectionactions(content:)
+sectionIndexLabel,SwiftUI,modifier,SwiftUICollections,26.0,yes,C,0.0083,position,https://developer.apple.com/documentation/swiftui/view/sectionindexlabel(_:)
+sensoryFeedback,SwiftUI,modifier,SwiftUIControls,17.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/sensoryfeedback(_:trigger:)
+shadow,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,C,0.12,position,https://developer.apple.com/documentation/swiftui/view/shadow(color:radius:x:y:)
+sheet,SwiftUI,modifier,SwiftUIPresentation,13.0,yes,C,0.0195,position,https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)
+signInWithAppleButtonStyle,SwiftUI,modifier,SwiftUIStyles,14.0,yes,D,0.5767,missing,https://developer.apple.com/documentation/swiftui/view/signinwithapplebuttonstyle(_:)
+strikethrough,SwiftUI,modifier,SwiftUIText,16.0,yes,A,0.055,,https://developer.apple.com/documentation/swiftui/view/strikethrough(_:pattern:color:)
+symbolEffect,SwiftUI,modifier,SwiftUIMedia,17.0,yes,C,0.0468,animation,https://developer.apple.com/documentation/swiftui/view/symboleffect(_:options:isactive:)
+symbolEffectsRemoved,SwiftUI,modifier,SwiftUIMedia,17.0,yes,A,0.0243,,https://developer.apple.com/documentation/swiftui/view/symboleffectsremoved(_:)
+symbolRenderingMode,SwiftUI,modifier,SwiftUIMedia,15.0,yes,D,0.196,text,https://developer.apple.com/documentation/swiftui/view/symbolrenderingmode(_:)
+symbolVariant,SwiftUI,modifier,SwiftUIMedia,15.0,yes,C,0.1105,position,https://developer.apple.com/documentation/swiftui/view/symbolvariant(_:)
+tabBarMinimizeBehavior,SwiftUI,modifier,SwiftUINavigation,26.0,yes,A,0.0651,,https://developer.apple.com/documentation/swiftui/view/tabbarminimizebehavior(_:)
+tabViewSidebarBottomBar,SwiftUI,modifier,SwiftUINavigation,18.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/tabviewsidebarbottombar(content:)
+tabViewSidebarFooter,SwiftUI,modifier,SwiftUINavigation,18.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/tabviewsidebarfooter(content:)
+tabViewSidebarHeader,SwiftUI,modifier,SwiftUINavigation,18.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/tabviewsidebarheader(content:)
+tabViewStyle,SwiftUI,modifier,SwiftUIStyles,14.0,excluded: other-family,,,,https://developer.apple.com/documentation/swiftui/view/tabviewstyle(_:)
+tableColumnHeaders,SwiftUI,modifier,SwiftUICollections,17.0,yes,A,0.0054,,https://developer.apple.com/documentation/swiftui/view/tablecolumnheaders(_:)
+tableStyle,SwiftUI,modifier,SwiftUIStyles,16.0,yes,A,0.0057,,https://developer.apple.com/documentation/swiftui/view/tablestyle(_:)
+textCase,SwiftUI,modifier,SwiftUIText,14.0,yes,A,0.064,,https://developer.apple.com/documentation/swiftui/view/textcase(_:)
+textEditorStyle,SwiftUI,modifier,SwiftUIStyles,17.0,yes,C,0.0964,position,https://developer.apple.com/documentation/swiftui/view/texteditorstyle(_:)
+textFieldStyle,SwiftUI,modifier,SwiftUIStyles,13.0,yes,A,0.0548,,https://developer.apple.com/documentation/swiftui/view/textfieldstyle(_:)
+textRenderer,SwiftUI,modifier,SwiftUIText,18.0,yes,C,0.1152,position,https://developer.apple.com/documentation/swiftui/view/textrenderer(_:)
+textScale,SwiftUI,modifier,SwiftUIText,17.0,yes,A,0.0743,,https://developer.apple.com/documentation/swiftui/view/textscale(_:isenabled:)
+tint,SwiftUI,modifier,SwiftUIGraphics,15.0,yes,C,0.0217,position,https://developer.apple.com/documentation/swiftui/view/tint(_:)
+toggleStyle,SwiftUI,modifier,SwiftUIStyles,13.0,yes,A,0.0586,,https://developer.apple.com/documentation/swiftui/view/togglestyle(_:)
+toolbar,SwiftUI,modifier,SwiftUINavigation,16.0,yes,D,0.6162,text,https://developer.apple.com/documentation/swiftui/view/toolbar(_:for:)
+toolbarBackground,SwiftUI,modifier,SwiftUINavigation,16.0,yes,D,0.2507,text,https://developer.apple.com/documentation/swiftui/view/toolbarbackground(_:for:)
+toolbarBackgroundVisibility,SwiftUI,modifier,SwiftUINavigation,18.0,yes,D,0.2507,text,https://developer.apple.com/documentation/swiftui/view/toolbarbackgroundvisibility(_:for:)
+toolbarColorScheme,SwiftUI,modifier,SwiftUINavigation,16.0,yes,D,0.2507,text,https://developer.apple.com/documentation/swiftui/view/toolbarcolorscheme(_:for:)
+toolbarContainerBehavior,SwiftUI,modifier,SwiftUINavigation,27.3,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/toolbarcontainerbehavior(_:)
+toolbarMinimizationBehavior,SwiftUI,modifier,SwiftUINavigation,27.0,yes,D,0.6052,text,https://developer.apple.com/documentation/swiftui/view/toolbarminimizationbehavior(_:for:)
+toolbarMinimizationRestoration,SwiftUI,modifier,SwiftUINavigation,27.0,yes,D,0.6052,text,https://developer.apple.com/documentation/swiftui/view/toolbarminimizationrestoration(_:for:)
+toolbarMinimizationSafeAreaAdjustment,SwiftUI,modifier,SwiftUINavigation,27.0,yes,D,0.6052,text,https://developer.apple.com/documentation/swiftui/view/toolbarminimizationsafeareaadjustment(_:for:)
+toolbarOverflowMenu,SwiftUI,modifier,SwiftUINavigation,27.0,yes,D,0.038,text,https://developer.apple.com/documentation/swiftui/view/toolbaroverflowmenu(content:)
+toolbarTitleAlignment,SwiftUI,modifier,SwiftUINavigation,27.2,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/toolbartitlealignment(_:)
+toolbarTitleDisplayMode,SwiftUI,modifier,SwiftUINavigation,17.0,yes,D,0.0599,text,https://developer.apple.com/documentation/swiftui/view/toolbartitledisplaymode(_:)
+toolbarTitleMenu,SwiftUI,modifier,SwiftUINavigation,16.0,yes,D,0.06,text,https://developer.apple.com/documentation/swiftui/view/toolbartitlemenu(content:)
+toolbarVerticalBehavior,SwiftUI,modifier,SwiftUINavigation,27.1,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/toolbarverticalbehavior(_:)
+toolbarVerticalCompressionBehavior,SwiftUI,modifier,SwiftUINavigation,27.1,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/view/toolbarverticalcompressionbehavior(_:)
+toolbarVisibility,SwiftUI,modifier,SwiftUINavigation,18.0,yes,C,0.6162,position,https://developer.apple.com/documentation/swiftui/view/toolbarvisibility(_:for:)
+tracking,SwiftUI,modifier,SwiftUIText,16.0,yes,C,0.0466,position,https://developer.apple.com/documentation/swiftui/view/tracking(_:)
+transaction,SwiftUI,modifier,SwiftUIAnimation,13.0,yes,C,0.0182,animation,https://developer.apple.com/documentation/swiftui/view/transaction(_:)
+transformEffect,SwiftUI,modifier,SwiftUIGraphics,13.0,yes,C,0.4112,position,https://developer.apple.com/documentation/swiftui/view/transformeffect(_:)
+transition,SwiftUI,modifier,SwiftUIAnimation,17.0,yes,D,0.4339,text,https://developer.apple.com/documentation/swiftui/view/transition(_:)
+truncationMode,SwiftUI,modifier,SwiftUIText,13.0,yes,D,0.175,text,https://developer.apple.com/documentation/swiftui/view/truncationmode(_:)
+underline,SwiftUI,modifier,SwiftUIText,16.0,yes,A,0.0697,,https://developer.apple.com/documentation/swiftui/view/underline(_:pattern:color:)
+unredacted,SwiftUI,modifier,SwiftUIGraphics,14.0,yes,C,0.2409,position,https://developer.apple.com/documentation/swiftui/view/unredacted()
+visualEffect,SwiftUI,modifier,SwiftUIGraphics,17.0,yes,C,0.9233,position,https://developer.apple.com/documentation/swiftui/view/visualeffect(_:)
+webViewBackForwardNavigationGestures,SwiftUI,modifier,SwiftUIMedia,26.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/webviewbackforwardnavigationgestures(_:)
+webViewContentBackground,SwiftUI,modifier,SwiftUIMedia,26.0,yes,D,0.8523,placeholder,https://developer.apple.com/documentation/swiftui/view/webviewcontentbackground(_:)
+webViewElementFullscreenBehavior,SwiftUI,modifier,SwiftUIMedia,26.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/webviewelementfullscreenbehavior(_:)
+webViewLinkPreviews,SwiftUI,modifier,SwiftUIMedia,26.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/webviewlinkpreviews(_:)
+webViewMagnificationGestures,SwiftUI,modifier,SwiftUIMedia,26.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/webviewmagnificationgestures(_:)
+webViewOnScrollGeometryChange,SwiftUI,modifier,SwiftUIMedia,26.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/webviewonscrollgeometrychange(for:of:action:)
+webViewScrollInputBehavior,SwiftUI,modifier,SwiftUIMedia,26.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/webviewscrollinputbehavior(_:for:)
+webViewScrollPosition,SwiftUI,modifier,SwiftUIMedia,26.0,yes,D,0.0784,placeholder,https://developer.apple.com/documentation/swiftui/view/webviewscrollposition(_:)
+webViewTextSelection,SwiftUI,modifier,SwiftUIMedia,26.0,excluded: non-rendering,,,,https://developer.apple.com/documentation/swiftui/view/webviewtextselection(_:)
+withAnimation,SwiftUI,modifier,SwiftUIAnimation,13.0,yes,A,0.0003,,https://developer.apple.com/documentation/swiftui/withanimation(_:_:)
+withTransaction,SwiftUI,modifier,SwiftUIAnimation,13.0,yes,A,0.0,,https://developer.apple.com/documentation/swiftui/withtransaction(_:_:)
+zIndex,SwiftUI,modifier,SwiftUICollections,13.0,yes,A,0.0031,,https://developer.apple.com/documentation/swiftui/view/zindex(_:)
+AnyShape,SwiftUI,shape,SwiftUIGraphics,16.0,yes,A,0.0011,,https://developer.apple.com/documentation/swiftui/anyshape
+ButtonBorderShape,SwiftUI,shape,SwiftUIGraphics,15.0,yes,C,0.002,position,https://developer.apple.com/documentation/swiftui/buttonbordershape
+Capsule,SwiftUI,shape,SwiftUIGraphics,13.0,yes,A,0.0026,,https://developer.apple.com/documentation/swiftui/capsule
+Circle,SwiftUI,shape,SwiftUIGraphics,13.0,yes,C,0.2286,position,https://developer.apple.com/documentation/swiftui/circle
+ConcentricRectangle,SwiftUI,shape,SwiftUIGraphics,26.0,yes,A,0.0007,,https://developer.apple.com/documentation/swiftui/concentricrectangle
+ContainerRelativeShape,SwiftUI,shape,SwiftUIGraphics,14.0,yes,A,0.0011,,https://developer.apple.com/documentation/swiftui/containerrelativeshape
+DefaultGlassEffectShape,SwiftUI,shape,SwiftUIGraphics,26.0,yes,A,0.0003,,https://developer.apple.com/documentation/swiftui/defaultglasseffectshape
+Ellipse,SwiftUI,shape,SwiftUIGraphics,13.0,yes,B,0.2006,appearance,https://developer.apple.com/documentation/swiftui/ellipse
+OffsetShape,SwiftUI,shape,SwiftUIGraphics,13.0,yes,A,0.0018,,https://developer.apple.com/documentation/swiftui/offsetshape
+Path,SwiftUI,shape,SwiftUIGraphics,13.0,yes,C,0.7743,position,https://developer.apple.com/documentation/swiftui/path
+Rectangle,SwiftUI,shape,SwiftUIGraphics,13.0,yes,A,0.0,,https://developer.apple.com/documentation/swiftui/rectangle
+RotatedShape,SwiftUI,shape,SwiftUIGraphics,13.0,yes,C,0.1864,position,https://developer.apple.com/documentation/swiftui/rotatedshape
+RoundedRectangle,SwiftUI,shape,SwiftUIGraphics,13.0,yes,A,0.0021,,https://developer.apple.com/documentation/swiftui/roundedrectangle
+ScaledShape,SwiftUI,shape,SwiftUIGraphics,13.0,yes,A,0.0003,,https://developer.apple.com/documentation/swiftui/scaledshape
+TextInputBorderShape,SwiftUI,shape,SwiftUIGraphics,27.0,yes,A,0.0567,,https://developer.apple.com/documentation/swiftui/textinputbordershape
+TransformedShape,SwiftUI,shape,SwiftUIGraphics,13.0,yes,C,0.2698,position,https://developer.apple.com/documentation/swiftui/transformedshape
+UnevenRoundedRectangle,SwiftUI,shape,SwiftUIGraphics,16.0,yes,A,0.0401,,https://developer.apple.com/documentation/swiftui/unevenroundedrectangle
+AnyGradient,SwiftUI,shape style,SwiftUIGraphics,16.0,yes,D,0.8387,missing,https://developer.apple.com/documentation/swiftui/anygradient
+AnyShapeStyle,SwiftUI,shape style,SwiftUIGraphics,15.0,yes,A,0.0016,,https://developer.apple.com/documentation/swiftui/anyshapestyle
+Gradient,SwiftUI,shape style,SwiftUIGraphics,13.0,yes,D,0.9893,missing,https://developer.apple.com/documentation/swiftui/gradient
+Shader,SwiftUI,shape style,SwiftUIGraphics,17.0,yes,D,0.7175,missing,https://developer.apple.com/documentation/swiftui/shader
+AccessoryCircularCapacityGaugeStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,D,0.2026,text,https://developer.apple.com/documentation/swiftui/accessorycircularcapacitygaugestyle
+AccessoryCircularGaugeStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,D,0.1031,text,https://developer.apple.com/documentation/swiftui/accessorycirculargaugestyle
+AccessoryLinearCapacityGaugeStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,D,0.0144,text,https://developer.apple.com/documentation/swiftui/accessorylinearcapacitygaugestyle
+AccessoryLinearGaugeStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0084,,https://developer.apple.com/documentation/swiftui/accessorylineargaugestyle
+AutomaticArrangementViewStyle,SwiftUI,style,SwiftUIStyles,27.1,yes,D,0.01,text,https://developer.apple.com/documentation/swiftui/automaticarrangementviewstyle
+AutomaticControlGroupStyle,SwiftUI,style,SwiftUIStyles,15.0,yes,C,0.0556,position,https://developer.apple.com/documentation/swiftui/automaticcontrolgroupstyle
+AutomaticDisclosureGroupStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0404,,https://developer.apple.com/documentation/swiftui/automaticdisclosuregroupstyle
+AutomaticFormStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0331,,https://developer.apple.com/documentation/swiftui/automaticformstyle
+AutomaticLabeledContentStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0331,,https://developer.apple.com/documentation/swiftui/automaticlabeledcontentstyle
+AutomaticNavigationSplitViewStyle,SwiftUI,style,SwiftUIStyles,16.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/automaticnavigationsplitviewstyle
+AutomaticTableStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0057,,https://developer.apple.com/documentation/swiftui/automatictablestyle
+AutomaticTextEditorStyle,SwiftUI,style,SwiftUIStyles,17.0,yes,C,0.0941,position,https://developer.apple.com/documentation/swiftui/automatictexteditorstyle
+BalancedNavigationSplitViewStyle,SwiftUI,style,SwiftUIStyles,16.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/balancednavigationsplitviewstyle
+BorderedButtonStyle,SwiftUI,style,SwiftUIStyles,15.0,yes,C,0.038,position,https://developer.apple.com/documentation/swiftui/borderedbuttonstyle
+BorderedProminentButtonStyle,SwiftUI,style,SwiftUIStyles,15.0,yes,C,0.0314,position,https://developer.apple.com/documentation/swiftui/borderedprominentbuttonstyle
+BorderedTextFieldStyle,SwiftUI,style,SwiftUIStyles,27.0,yes,A,0.046,,https://developer.apple.com/documentation/swiftui/borderedtextfieldstyle
+BorderlessButtonMenuStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.043,,https://developer.apple.com/documentation/swiftui/borderlessbuttonmenustyle
+BorderlessButtonStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0404,,https://developer.apple.com/documentation/swiftui/borderlessbuttonstyle
+ButtonMenuStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,B,0.0315,colour,https://developer.apple.com/documentation/swiftui/buttonmenustyle
+ButtonToggleStyle,SwiftUI,style,SwiftUIStyles,15.0,yes,D,0.0159,text,https://developer.apple.com/documentation/swiftui/buttontogglestyle
+CircularProgressViewStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,D,0.0043,text,https://developer.apple.com/documentation/swiftui/circularprogressviewstyle
+ColumnsFormStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0097,,https://developer.apple.com/documentation/swiftui/columnsformstyle
+CompactDatePickerStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0391,,https://developer.apple.com/documentation/swiftui/compactdatepickerstyle
+CompactMenuControlGroupStyle,SwiftUI,style,SwiftUIStyles,16.4,yes,A,0.032,,https://developer.apple.com/documentation/swiftui/compactmenucontrolgroupstyle
+DefaultButtonStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0461,,https://developer.apple.com/documentation/swiftui/defaultbuttonstyle
+DefaultDatePickerStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0441,,https://developer.apple.com/documentation/swiftui/defaultdatepickerstyle
+DefaultGaugeStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0126,,https://developer.apple.com/documentation/swiftui/defaultgaugestyle
+DefaultGroupBoxStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0438,,https://developer.apple.com/documentation/swiftui/defaultgroupboxstyle
+DefaultLabelStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0461,,https://developer.apple.com/documentation/swiftui/defaultlabelstyle
+DefaultListStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0228,,https://developer.apple.com/documentation/swiftui/defaultliststyle
+DefaultMenuStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0477,,https://developer.apple.com/documentation/swiftui/defaultmenustyle
+DefaultPickerStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0662,,https://developer.apple.com/documentation/swiftui/defaultpickerstyle
+DefaultProgressViewStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0097,,https://developer.apple.com/documentation/swiftui/defaultprogressviewstyle
+DefaultTabViewStyle,SwiftUI,style,SwiftUIStyles,14.0,excluded: other-family,,,,https://developer.apple.com/documentation/swiftui/defaulttabviewstyle
+DefaultTextFieldStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0623,,https://developer.apple.com/documentation/swiftui/defaulttextfieldstyle
+DefaultToggleStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0607,,https://developer.apple.com/documentation/swiftui/defaulttogglestyle
+GlassButtonStyle,SwiftUI,style,SwiftUIStyles,26.0,yes,C,0.9628,position,https://developer.apple.com/documentation/swiftui/glassbuttonstyle
+GlassProminentButtonStyle,SwiftUI,style,SwiftUIStyles,26.0,yes,D,0.406,text,https://developer.apple.com/documentation/swiftui/glassprominentbuttonstyle
+GraphicalDatePickerStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,D,0.0143,text,https://developer.apple.com/documentation/swiftui/graphicaldatepickerstyle
+GroupedFormStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0324,,https://developer.apple.com/documentation/swiftui/groupedformstyle
+GroupedListStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,D,0.0145,text,https://developer.apple.com/documentation/swiftui/groupedliststyle
+IconOnlyLabelStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0022,,https://developer.apple.com/documentation/swiftui/icononlylabelstyle
+InlinePickerStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0314,,https://developer.apple.com/documentation/swiftui/inlinepickerstyle
+InsetGroupedListStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0228,,https://developer.apple.com/documentation/swiftui/insetgroupedliststyle
+InsetListStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,C,0.0143,position,https://developer.apple.com/documentation/swiftui/insetliststyle
+InsetTableStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0057,,https://developer.apple.com/documentation/swiftui/insettablestyle
+LinearCapacityGaugeStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.0128,,https://developer.apple.com/documentation/swiftui/linearcapacitygaugestyle
+LinearProgressViewStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,C,0.0166,position,https://developer.apple.com/documentation/swiftui/linearprogressviewstyle
+MenuControlGroupStyle,SwiftUI,style,SwiftUIStyles,16.4,yes,A,0.0306,,https://developer.apple.com/documentation/swiftui/menucontrolgroupstyle
+MenuPickerStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0365,,https://developer.apple.com/documentation/swiftui/menupickerstyle
+NavigationControlGroupStyle,SwiftUI,style,SwiftUIStyles,15.0,yes,D,0.0822,text,https://developer.apple.com/documentation/swiftui/navigationcontrolgroupstyle
+NavigationLinkPickerStyle,SwiftUI,style,SwiftUIStyles,16.0,yes,A,0.011,,https://developer.apple.com/documentation/swiftui/navigationlinkpickerstyle
+OverlayArrangementViewStyle,SwiftUI,style,SwiftUIStyles,27.1,yes,D,0.0103,text,https://developer.apple.com/documentation/swiftui/overlayarrangementviewstyle
+PageIndexViewStyle,SwiftUI,style,SwiftUIStyles,14.0,excluded: other-family,,,,https://developer.apple.com/documentation/swiftui/pageindexviewstyle
+PageTabViewStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,D,0.9089,text,https://developer.apple.com/documentation/swiftui/pagetabviewstyle
+PaletteControlGroupStyle,SwiftUI,style,SwiftUIStyles,17.0,yes,A,0.0292,,https://developer.apple.com/documentation/swiftui/palettecontrolgroupstyle
+PalettePickerStyle,SwiftUI,style,SwiftUIStyles,17.0,yes,C,0.0799,position,https://developer.apple.com/documentation/swiftui/palettepickerstyle
+PlainButtonStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0119,,https://developer.apple.com/documentation/swiftui/plainbuttonstyle
+PlainListStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,C,0.0138,position,https://developer.apple.com/documentation/swiftui/plainliststyle
+PlainTextEditorStyle,SwiftUI,style,SwiftUIStyles,17.0,yes,C,0.0964,position,https://developer.apple.com/documentation/swiftui/plaintexteditorstyle
+PlainTextFieldStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0272,,https://developer.apple.com/documentation/swiftui/plaintextfieldstyle
+ProminentDetailNavigationSplitViewStyle,SwiftUI,style,SwiftUIStyles,16.0,excluded: not-iphone,,,,https://developer.apple.com/documentation/swiftui/prominentdetailnavigationsplitviewstyle
+RoundedBorderTextFieldStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.0437,,https://developer.apple.com/documentation/swiftui/roundedbordertextfieldstyle
+SegmentedPickerStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,A,0.1099,,https://developer.apple.com/documentation/swiftui/segmentedpickerstyle
+SidebarAdaptableTabViewStyle,SwiftUI,style,SwiftUIStyles,18.0,excluded: other-family,,,,https://developer.apple.com/documentation/swiftui/sidebaradaptabletabviewstyle
+SidebarListStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0235,,https://developer.apple.com/documentation/swiftui/sidebarliststyle
+SplitArrangementViewStyle,SwiftUI,style,SwiftUIStyles,27.1,yes,D,0.0089,text,https://developer.apple.com/documentation/swiftui/splitarrangementviewstyle
+SwitchToggleStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,B,0.0328,colour,https://developer.apple.com/documentation/swiftui/switchtogglestyle
+TabBarOnlyTabViewStyle,SwiftUI,style,SwiftUIStyles,18.0,excluded: other-family,,,,https://developer.apple.com/documentation/swiftui/tabbaronlytabviewstyle
+TabsPickerStyle,SwiftUI,style,SwiftUIStyles,27.0,yes,D,0.1226,text,https://developer.apple.com/documentation/swiftui/tabspickerstyle
+TitleAndIconLabelStyle,SwiftUI,style,SwiftUIStyles,14.5,yes,A,0.0548,,https://developer.apple.com/documentation/swiftui/titleandiconlabelstyle
+TitleOnlyLabelStyle,SwiftUI,style,SwiftUIStyles,14.0,yes,A,0.0261,,https://developer.apple.com/documentation/swiftui/titleonlylabelstyle
+WheelDatePickerStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,D,0.1021,text,https://developer.apple.com/documentation/swiftui/wheeldatepickerstyle
+WheelPickerStyle,SwiftUI,style,SwiftUIStyles,13.0,yes,D,0.1162,text,https://developer.apple.com/documentation/swiftui/wheelpickerstyle
+AddPassToWalletButton,SwiftUI,view,SwiftUIMedia,16.0,yes,D,0.0394,text,https://developer.apple.com/documentation/passkit/addpasstowalletbutton
+AnyView,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/anyview
+ArrangementView,SwiftUI,view,SwiftUICollections,27.1,yes,D,0.2041,text,https://developer.apple.com/documentation/swiftui/arrangementview
+AsyncImage,SwiftUI,view,SwiftUIMedia,15.0,yes,C,0.1568,position,https://developer.apple.com/documentation/swiftui/asyncimage
+AsyncShareablePassConfiguration,SwiftUI,view,SwiftUIMedia,16.0,excluded: needs-account-or-hardware,,,,https://developer.apple.com/documentation/passkit/asyncshareablepassconfiguration
+Button,SwiftUI,view,SwiftUIControls,13.0,yes,D,0.0327,text,https://developer.apple.com/documentation/swiftui/button
+CameraView,SwiftUI,view,SwiftUIMedia,14.0,excluded: needs-account-or-hardware,,,,https://developer.apple.com/documentation/homekit/cameraview
+Canvas,SwiftUI,view,SwiftUIGraphics,15.0,yes,D,0.3112,missing,https://developer.apple.com/documentation/swiftui/canvas
+Color,SwiftUI,view,SwiftUIGraphics,13.0,yes,C,0.0171,position,https://developer.apple.com/documentation/swiftui/color
+ColorPicker,SwiftUI,view,SwiftUIGraphics,14.0,yes,D,0.0253,text,https://developer.apple.com/documentation/swiftui/colorpicker
+ContentUnavailableView,SwiftUI,view,SwiftUIMedia,17.0,yes,C,0.0484,position,https://developer.apple.com/documentation/swiftui/contentunavailableview
+ControlGroup,SwiftUI,view,SwiftUIControls,15.0,yes,C,0.0161,position,https://developer.apple.com/documentation/swiftui/controlgroup
+DatePicker,SwiftUI,view,SwiftUIControls,13.0,yes,D,0.0354,text,https://developer.apple.com/documentation/swiftui/datepicker
+DefaultButtonLabel,SwiftUI,view,SwiftUIControls,26.0,yes,A,0.0163,,https://developer.apple.com/documentation/swiftui/defaultbuttonlabel
+DefaultDateProgressLabel,SwiftUI,view,SwiftUIControls,16.0,yes,A,0.0327,,https://developer.apple.com/documentation/swiftui/defaultdateprogresslabel
+DeviceActivityReport,SwiftUI,view,SwiftUIMedia,16.0,excluded: needs-account-or-hardware,,,,https://developer.apple.com/documentation/deviceactivity/deviceactivityreport
+DevicePicker,SwiftUI,view,SwiftUIMedia,26.0,excluded: needs-account-or-hardware,,,,https://developer.apple.com/documentation/devicediscoveryui/devicepicker
+DisclosureGroup,SwiftUI,view,SwiftUICollections,14.0,yes,A,0.0412,,https://developer.apple.com/documentation/swiftui/disclosuregroup
+Divider,SwiftUI,view,SwiftUIGraphics,13.0,yes,A,0.0386,,https://developer.apple.com/documentation/swiftui/divider
+EditButton,SwiftUI,view,SwiftUINavigation,13.0,yes,D,0.0,missing,https://developer.apple.com/documentation/swiftui/editbutton
+EditableCollectionContent,SwiftUI,view,SwiftUICollections,16.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/editablecollectioncontent
+EmptyView,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/emptyview
+EquatableView,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/equatableview
+FamilyActivityPicker,SwiftUI,view,SwiftUIMedia,15.0,excluded: needs-account-or-hardware,,,,https://developer.apple.com/documentation/familycontrols/familyactivitypicker
+FillShapeView,SwiftUI,view,SwiftUIGraphics,17.0,yes,A,0.0882,,https://developer.apple.com/documentation/swiftui/fillshapeview
+ForEach,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/foreach
+Form,SwiftUI,view,SwiftUICollections,13.0,yes,A,0.0176,,https://developer.apple.com/documentation/swiftui/form
+Gauge,SwiftUI,view,SwiftUIControls,16.0,yes,C,0.0277,position,https://developer.apple.com/documentation/swiftui/gauge
+GeometryReader,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/geometryreader
+GlassEffectContainer,SwiftUI,view,SwiftUIGraphics,26.0,yes,C,0.5852,position,https://developer.apple.com/documentation/swiftui/glasseffectcontainer
+Grid,SwiftUI,view,SwiftUICollections,16.0,yes,A,0.0206,,https://developer.apple.com/documentation/swiftui/grid
+GridRow,SwiftUI,view,SwiftUICollections,16.0,yes,A,0.1126,,https://developer.apple.com/documentation/swiftui/gridrow
+Group,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/group
+GroupBox,SwiftUI,view,SwiftUICollections,14.0,yes,D,0.041,text,https://developer.apple.com/documentation/swiftui/groupbox
+GroupElementsOfContent,SwiftUI,view,SwiftUICollections,18.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/groupelementsofcontent
+GroupSectionsOfContent,SwiftUI,view,SwiftUICollections,18.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/groupsectionsofcontent
+HStack,SwiftUI,view,SwiftUICollections,13.0,yes,A,0.0004,,https://developer.apple.com/documentation/swiftui/hstack
+Image,SwiftUI,view,SwiftUIMedia,13.0,yes,D,0.0979,text,https://developer.apple.com/documentation/swiftui/image
+KeyframeAnimator,SwiftUI,view,SwiftUIAnimation,17.0,yes,A,0.0703,,https://developer.apple.com/documentation/swiftui/keyframeanimator
+Label,SwiftUI,view,SwiftUIText,14.0,yes,D,0.0689,text,https://developer.apple.com/documentation/swiftui/label
+LabeledContent,SwiftUI,view,SwiftUICollections,16.0,yes,A,0.0366,,https://developer.apple.com/documentation/swiftui/labeledcontent
+LazyHGrid,SwiftUI,view,SwiftUICollections,14.0,yes,D,0.009,text,https://developer.apple.com/documentation/swiftui/lazyhgrid
+LazyHStack,SwiftUI,view,SwiftUICollections,14.0,yes,D,0.7643,missing,https://developer.apple.com/documentation/swiftui/lazyhstack
+LazyVGrid,SwiftUI,view,SwiftUICollections,14.0,yes,B,0.054,colour,https://developer.apple.com/documentation/swiftui/lazyvgrid
+LazyVStack,SwiftUI,view,SwiftUICollections,14.0,yes,A,0.056,,https://developer.apple.com/documentation/swiftui/lazyvstack
+Link,SwiftUI,view,SwiftUIText,14.0,yes,D,0.0726,text,https://developer.apple.com/documentation/swiftui/link
+List,SwiftUI,view,SwiftUICollections,13.0,yes,A,0.1939,,https://developer.apple.com/documentation/swiftui/list
+LocationButton,SwiftUI,view,SwiftUIMedia,15.0,yes,D,0.4377,missing,https://developer.apple.com/documentation/corelocationui/locationbutton
+Map,SwiftUI,view,SwiftUIMedia,14.0,yes,D,0.5061,text,https://developer.apple.com/documentation/mapkit/map
+Menu,SwiftUI,view,SwiftUIControls,14.0,yes,D,0.0293,text,https://developer.apple.com/documentation/swiftui/menu
+MeshGradient,SwiftUI,view,SwiftUIGraphics,18.0,yes,D,0.9511,missing,https://developer.apple.com/documentation/swiftui/meshgradient
+ModifiedContent,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/modifiedcontent
+MultiDatePicker,SwiftUI,view,SwiftUIControls,16.0,yes,D,0.0145,text,https://developer.apple.com/documentation/swiftui/multidatepicker
+NavigationLink,SwiftUI,view,SwiftUINavigation,13.0,yes,D,0.0625,text,https://developer.apple.com/documentation/swiftui/navigationlink
+NavigationSplitView,SwiftUI,view,SwiftUINavigation,16.0,yes,D,0.0227,text,https://developer.apple.com/documentation/swiftui/navigationsplitview
+NavigationStack,SwiftUI,view,SwiftUINavigation,16.0,yes,C,0.0282,position,https://developer.apple.com/documentation/swiftui/navigationstack
+OutlineGroup,SwiftUI,view,SwiftUICollections,14.0,yes,D,0.018,text,https://developer.apple.com/documentation/swiftui/outlinegroup
+PasteButton,SwiftUI,view,SwiftUIControls,16.0,yes,D,0.1852,missing,https://developer.apple.com/documentation/swiftui/pastebutton
+PayWithApplePayButton,SwiftUI,view,SwiftUIMedia,16.0,yes,D,0.4688,missing,https://developer.apple.com/documentation/passkit/paywithapplepaybutton
+PhaseAnimator,SwiftUI,view,SwiftUIAnimation,17.0,yes,A,0.0015,,https://developer.apple.com/documentation/swiftui/phaseanimator
+PhotosPicker,SwiftUI,view,SwiftUIMedia,16.0,yes,C,0.0761,position,https://developer.apple.com/documentation/photosui/photospicker
+Picker,SwiftUI,view,SwiftUIControls,13.0,yes,D,0.0472,text,https://developer.apple.com/documentation/swiftui/picker
+PlaceholderContentView,SwiftUI,view,SwiftUICollections,17.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/placeholdercontentview
+ProgressView,SwiftUI,view,SwiftUIControls,14.0,yes,D,0.0138,text,https://developer.apple.com/documentation/swiftui/progressview
+RenameButton,SwiftUI,view,SwiftUIControls,16.0,yes,B,0.0392,colour,https://developer.apple.com/documentation/swiftui/renamebutton
+ScrollView,SwiftUI,view,SwiftUICollections,13.0,yes,C,0.0439,position,https://developer.apple.com/documentation/swiftui/scrollview
+ScrollViewReader,SwiftUI,view,SwiftUICollections,14.0,yes,C,0.1192,position,https://developer.apple.com/documentation/swiftui/scrollviewreader
+Section,SwiftUI,view,SwiftUICollections,13.0,yes,B,0.1379,appearance,https://developer.apple.com/documentation/swiftui/section
+SecureField,SwiftUI,view,SwiftUIText,13.0,yes,D,0.0471,text,https://developer.apple.com/documentation/swiftui/securefield
+ShareLink,SwiftUI,view,SwiftUIControls,16.0,yes,B,0.0319,colour,https://developer.apple.com/documentation/swiftui/sharelink
+SignInWithAppleButton,SwiftUI,view,SwiftUIMedia,14.0,yes,D,0.6339,missing,https://developer.apple.com/documentation/authenticationservices/signinwithapplebutton
+Slider,SwiftUI,view,SwiftUIControls,13.0,yes,C,0.0034,position,https://developer.apple.com/documentation/swiftui/slider
+Spacer,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/spacer
+SpriteView,SwiftUI,view,SwiftUIMedia,14.0,yes,D,0.8874,placeholder,https://developer.apple.com/documentation/spritekit/spriteview
+Stepper,SwiftUI,view,SwiftUIControls,13.0,yes,B,0.0249,colour,https://developer.apple.com/documentation/swiftui/stepper
+StrokeBorderShapeView,SwiftUI,view,SwiftUIGraphics,17.0,yes,A,0.135,,https://developer.apple.com/documentation/swiftui/strokebordershapeview
+StrokeShapeView,SwiftUI,view,SwiftUIGraphics,17.0,yes,A,0.099,,https://developer.apple.com/documentation/swiftui/strokeshapeview
+SubscriptionView,SwiftUI,view,SwiftUIMedia,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/subscriptionview
+Subview,SwiftUI,view,SwiftUICollections,18.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/subview
+SubviewsCollection,SwiftUI,view,SwiftUICollections,18.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/subviewscollection
+SubviewsCollectionSlice,SwiftUI,view,SwiftUICollections,18.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/subviewscollectionslice
+TabView,SwiftUI,view,SwiftUINavigation,13.0,yes,C,0.0578,position,https://developer.apple.com/documentation/swiftui/tabview
+Table,SwiftUI,view,SwiftUICollections,16.0,yes,A,0.0053,,https://developer.apple.com/documentation/swiftui/table
+Text,SwiftUI,view,SwiftUIText,13.0,yes,C,0.0992,position,https://developer.apple.com/documentation/swiftui/text
+TextEditor,SwiftUI,view,SwiftUIText,14.0,yes,C,0.1709,position,https://developer.apple.com/documentation/swiftui/texteditor
+TextField,SwiftUI,view,SwiftUIText,13.0,yes,C,0.1012,position,https://developer.apple.com/documentation/swiftui/textfield
+TimelineView,SwiftUI,view,SwiftUIAnimation,15.0,yes,C,0.0975,position,https://developer.apple.com/documentation/swiftui/timelineview
+Toggle,SwiftUI,view,SwiftUIControls,13.0,yes,B,0.0472,colour,https://developer.apple.com/documentation/swiftui/toggle
+TupleContent,SwiftUI,view,SwiftUICollections,26.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/tuplecontent
+TupleView,SwiftUI,view,SwiftUICollections,13.0,excluded: structural,,,,https://developer.apple.com/documentation/swiftui/tupleview
+VStack,SwiftUI,view,SwiftUICollections,13.0,yes,A,0.0289,,https://developer.apple.com/documentation/swiftui/vstack
+VerifyIdentityWithWalletButton,SwiftUI,view,SwiftUIMedia,16.0,yes,A,0.0644,,https://developer.apple.com/documentation/passkit/verifyidentitywithwalletbutton
+VideoPlayer,SwiftUI,view,SwiftUIMedia,14.0,yes,D,0.9493,placeholder,https://developer.apple.com/documentation/avkit/videoplayer
+ViewThatFits,SwiftUI,view,SwiftUICollections,16.0,yes,B,0.0342,colour,https://developer.apple.com/documentation/swiftui/viewthatfits
+WebView,SwiftUI,view,SwiftUIMedia,26.0,yes,D,0.0784,placeholder,https://developer.apple.com/documentation/webkit/webview-swift.struct
+ZStack,SwiftUI,view,SwiftUICollections,13.0,yes,A,0.004,,https://developer.apple.com/documentation/swiftui/zstack
+UIHostingController,SwiftUI,view controller,SwiftUICollections,13.0,yes,A,0.0552,,https://developer.apple.com/documentation/swiftui/uihostingcontroller
+UIAction,UIKit,bar item / effect,UIKitPresentation,13.0,yes,D,0.0635,text,https://developer.apple.com/documentation/uikit/uiaction
+UIBarButtonItem,UIKit,bar item / effect,UIKitNavigation,2.0,yes,B,0.1231,colour,https://developer.apple.com/documentation/uikit/uibarbuttonitem
+UIBlurEffect,UIKit,bar item / effect,UIKitGraphics,8.0,yes,B,0.3103,colour,https://developer.apple.com/documentation/uikit/uiblureffect
+UIColor,UIKit,bar item / effect,UIKitImages,2.0,yes,D,0.0008,text,https://developer.apple.com/documentation/uikit/uicolor
+UIColorEffect,UIKit,bar item / effect,UIKitImages,11.0,yes,D,0.4123,text,https://developer.apple.com/documentation/uikit/uicoloreffect
+UIFont,UIKit,bar item / effect,UIKitText,2.0,yes,C,0.1247,position,https://developer.apple.com/documentation/uikit/uifont
+UIGlassContainerEffect,UIKit,bar item / effect,UIKitGraphics,26.0,yes,D,0.9638,text,https://developer.apple.com/documentation/uikit/uiglasscontainereffect
+UIGlassEffect,UIKit,bar item / effect,UIKitGraphics,26.0,yes,B,0.7913,colour,https://developer.apple.com/documentation/uikit/uiglasseffect
+UIImage,UIKit,bar item / effect,UIKitImages,2.0,yes,C,0.0457,position,https://developer.apple.com/documentation/uikit/uiimage
+UIMenu,UIKit,bar item / effect,UIKitPresentation,13.0,yes,D,0.0417,text,https://developer.apple.com/documentation/uikit/uimenu
+UITabBarItem,UIKit,bar item / effect,UIKitNavigation,2.0,yes,D,0.0741,text,https://developer.apple.com/documentation/uikit/uitabbaritem
+UIVibrancyEffect,UIKit,bar item / effect,UIKitGraphics,8.0,yes,B,0.0686,colour,https://developer.apple.com/documentation/uikit/uivibrancyeffect
+UIVisualEffect,UIKit,bar item / effect,UIKitGraphics,8.0,yes,C,0.5314,animation,https://developer.apple.com/documentation/uikit/uivisualeffect
+UIBackgroundConfiguration,UIKit,configuration,UIKitCollections,14.0,yes,D,0.072,text,https://developer.apple.com/documentation/uikit/uibackgroundconfiguration-swift.struct
+UIContentUnavailableConfiguration,UIKit,configuration,UIKitCollections,17.0,yes,C,0.0118,position,https://developer.apple.com/documentation/uikit/uicontentunavailableconfiguration-swift.struct
+UIListContentConfiguration,UIKit,configuration,UIKitCollections,14.0,yes,D,0.0228,text,https://developer.apple.com/documentation/uikit/uilistcontentconfiguration-swift.struct
+UIButton,UIKit,control,UIKitControls,2.0,yes,D,0.1449,text,https://developer.apple.com/documentation/uikit/uibutton
+UIColorWell,UIKit,control,UIKitControls,14.0,yes,B,0.2181,appearance,https://developer.apple.com/documentation/uikit/uicolorwell
+UIDatePicker,UIKit,control,UIKitControls,2.0,yes,D,0.0904,text,https://developer.apple.com/documentation/uikit/uidatepicker
+UIPageControl,UIKit,control,UIKitControls,2.0,yes,A,0.0039,,https://developer.apple.com/documentation/uikit/uipagecontrol
+UIRefreshControl,UIKit,control,UIKitControls,6.0,yes,C,0.0257,position,https://developer.apple.com/documentation/uikit/uirefreshcontrol
+UISearchTextField,UIKit,control,UIKitText,13.0,yes,A,0.0466,,https://developer.apple.com/documentation/uikit/uisearchtextfield
+UISegmentedControl,UIKit,control,UIKitControls,2.0,yes,D,0.0547,text,https://developer.apple.com/documentation/uikit/uisegmentedcontrol
+UISlider,UIKit,control,UIKitControls,2.0,yes,C,0.0076,position,https://developer.apple.com/documentation/uikit/uislider
+UIStepper,UIKit,control,UIKitControls,5.0,yes,B,0.0396,colour,https://developer.apple.com/documentation/uikit/uistepper
+UISwitch,UIKit,control,UIKitControls,2.0,yes,C,0.0819,position,https://developer.apple.com/documentation/uikit/uiswitch
+UITextField,UIKit,control,UIKitText,2.0,yes,D,0.0592,text,https://developer.apple.com/documentation/uikit/uitextfield
+UIActivityIndicatorView,UIKit,view,UIKitControls,2.0,yes,C,0.1385,position,https://developer.apple.com/documentation/uikit/uiactivityindicatorview
+UIBackgroundExtensionView,UIKit,view,UIKitGraphics,26.0,yes,C,0.2479,position,https://developer.apple.com/documentation/uikit/uibackgroundextensionview
+UICalendarView,UIKit,view,UIKitMedia,16.0,yes,D,0.0081,text,https://developer.apple.com/documentation/uikit/uicalendarview
+UICollectionReusableView,UIKit,view,UIKitCollections,6.0,yes,C,0.0211,position,https://developer.apple.com/documentation/uikit/uicollectionreusableview
+UICollectionView,UIKit,view,UIKitCollections,6.0,yes,C,0.0209,position,https://developer.apple.com/documentation/uikit/uicollectionview
+UICollectionViewCell,UIKit,view,UIKitCollections,6.0,yes,A,0.0124,,https://developer.apple.com/documentation/uikit/uicollectionviewcell
+UICollectionViewListCell,UIKit,view,UIKitCollections,14.0,yes,C,0.0255,position,https://developer.apple.com/documentation/uikit/uicollectionviewlistcell
+UIContentUnavailableView,UIKit,view,UIKitMedia,17.0,yes,D,0.0248,text,https://developer.apple.com/documentation/uikit/uicontentunavailableview
+UIControl,UIKit,view,UIKitGraphics,2.0,yes,D,0.0214,text,https://developer.apple.com/documentation/uikit/uicontrol
+UIEventAttributionView,UIKit,view,UIKitMedia,14.5,excluded: non-rendering,,,,https://developer.apple.com/documentation/uikit/uieventattributionview
+UIImageView,UIKit,view,UIKitImages,2.0,yes,D,0.1564,text,https://developer.apple.com/documentation/uikit/uiimageview
+UIInputView,UIKit,view,UIKitText,7.0,yes,A,0.0035,,https://developer.apple.com/documentation/uikit/uiinputview
+UILabel,UIKit,view,UIKitText,2.0,yes,D,0.0978,text,https://developer.apple.com/documentation/uikit/uilabel
+UIListContentView,UIKit,view,UIKitCollections,14.0,yes,A,0.0366,,https://developer.apple.com/documentation/uikit/uilistcontentview
+UINavigationBar,UIKit,view,UIKitNavigation,2.0,yes,C,0.0267,position,https://developer.apple.com/documentation/uikit/uinavigationbar
+UIPickerView,UIKit,view,UIKitControls,2.0,yes,D,0.1557,text,https://developer.apple.com/documentation/uikit/uipickerview
+UIProgressView,UIKit,view,UIKitControls,2.0,yes,B,0.1779,appearance,https://developer.apple.com/documentation/uikit/uiprogressview
+UIScrollView,UIKit,view,UIKitCollections,2.0,yes,A,0.0154,,https://developer.apple.com/documentation/uikit/uiscrollview
+UISearchBar,UIKit,view,UIKitNavigation,2.0,yes,B,0.0318,colour,https://developer.apple.com/documentation/uikit/uisearchbar
+UIStackView,UIKit,view,UIKitCollections,9.0,yes,D,0.9016,text,https://developer.apple.com/documentation/uikit/uistackview
+UIStandardTextCursorView,UIKit,view,UIKitText,17.4,yes,D,0.0804,text,https://developer.apple.com/documentation/uikit/uistandardtextcursorview
+UITabBar,UIKit,view,UIKitNavigation,2.0,yes,D,0.0356,text,https://developer.apple.com/documentation/uikit/uitabbar
+UITableView,UIKit,view,UIKitCollections,2.0,yes,C,0.0263,position,https://developer.apple.com/documentation/uikit/uitableview
+UITableViewCell,UIKit,view,UIKitCollections,2.0,yes,C,0.0322,position,https://developer.apple.com/documentation/uikit/uitableviewcell
+UITableViewHeaderFooterView,UIKit,view,UIKitCollections,6.0,yes,C,0.0248,position,https://developer.apple.com/documentation/uikit/uitableviewheaderfooterview
+UITextView,UIKit,view,UIKitText,2.0,yes,D,0.0761,text,https://developer.apple.com/documentation/uikit/uitextview
+UIToolbar,UIKit,view,UIKitNavigation,2.0,yes,D,0.0301,text,https://developer.apple.com/documentation/uikit/uitoolbar
+UIView,UIKit,view,UIKitGraphics,2.0,yes,C,0.0001,position,https://developer.apple.com/documentation/uikit/uiview
+UIVisualEffectView,UIKit,view,UIKitGraphics,8.0,yes,B,0.9282,appearance,https://developer.apple.com/documentation/uikit/uivisualeffectview
+UIActivityViewController,UIKit,view controller,UIKitPresentation,6.0,no,,,,https://developer.apple.com/documentation/uikit/uiactivityviewcontroller
+UIArrangementViewController,UIKit,view controller,UIKitNavigation,27.1,no,,,,https://developer.apple.com/documentation/uikit/uiarrangementviewcontroller
+UICloudSharingController,UIKit,view controller,UIKitPresentation,10.0,excluded: needs-account-or-hardware,,,,https://developer.apple.com/documentation/uikit/uicloudsharingcontroller
+UICollectionViewController,UIKit,view controller,UIKitCollections,6.0,yes,C,0.0209,position,https://developer.apple.com/documentation/uikit/uicollectionviewcontroller
+UIColorPickerViewController,UIKit,view controller,UIKitPresentation,14.0,yes,D,0.8679,text,https://developer.apple.com/documentation/uikit/uicolorpickerviewcontroller
+UIDocumentBrowserViewController,UIKit,view controller,UIKitPresentation,11.0,yes,D,0.0282,text,https://developer.apple.com/documentation/uikit/uidocumentbrowserviewcontroller
+UIDocumentPickerViewController,UIKit,view controller,UIKitPresentation,8.0,no,,,,https://developer.apple.com/documentation/uikit/uidocumentpickerviewcontroller
+UIDocumentViewController,UIKit,view controller,UIKitPresentation,17.0,yes,D,0.0309,text,https://developer.apple.com/documentation/uikit/uidocumentviewcontroller
+UIFontPickerViewController,UIKit,view controller,UIKitText,13.0,yes,D,0.9034,text,https://developer.apple.com/documentation/uikit/uifontpickerviewcontroller
+UIImagePickerController,UIKit,view controller,UIKitPresentation,2.0,no,,,,https://developer.apple.com/documentation/uikit/uiimagepickercontroller
+UIInputViewController,UIKit,view controller,UIKitText,8.0,yes,C,0.0354,position,https://developer.apple.com/documentation/uikit/uiinputviewcontroller
+UINavigationController,UIKit,view controller,UIKitNavigation,2.0,yes,A,0.0158,,https://developer.apple.com/documentation/uikit/uinavigationcontroller
+UIPageViewController,UIKit,view controller,UIKitNavigation,5.0,yes,A,0.0026,,https://developer.apple.com/documentation/uikit/uipageviewcontroller
+UIReferenceLibraryViewController,UIKit,view controller,UIKitPresentation,5.0,yes,D,0.0116,text,https://developer.apple.com/documentation/uikit/uireferencelibraryviewcontroller
+UISearchContainerViewController,UIKit,view controller,UIKitNavigation,9.1,no,,,,https://developer.apple.com/documentation/uikit/uisearchcontainerviewcontroller
+UISearchController,UIKit,view controller,UIKitNavigation,8.0,yes,D,0.0335,text,https://developer.apple.com/documentation/uikit/uisearchcontroller
+UISplitViewController,UIKit,view controller,UIKitNavigation,3.2,yes,D,0.0165,text,https://developer.apple.com/documentation/uikit/uisplitviewcontroller
+UITabBarController,UIKit,view controller,UIKitNavigation,2.0,yes,C,0.0648,position,https://developer.apple.com/documentation/uikit/uitabbarcontroller
+UITableViewController,UIKit,view controller,UIKitCollections,2.0,yes,C,0.0263,position,https://developer.apple.com/documentation/uikit/uitableviewcontroller
+UITextFormattingViewController,UIKit,view controller,UIKitText,18.0,yes,C,0.0319,position,https://developer.apple.com/documentation/uikit/uitextformattingviewcontroller
+UIVideoEditorController,UIKit,view controller,UIKitPresentation,3.1,excluded: needs-account-or-hardware,,,,https://developer.apple.com/documentation/uikit/uivideoeditorcontroller
+UIViewController,UIKit,view controller,UIKitPresentation,2.0,yes,C,0.0362,position,https://developer.apple.com/documentation/uikit/uiviewcontroller
+WKWebView,WebKit,view,UIKitMedia,8.0,yes,D,0.0631,placeholder,https://developer.apple.com/documentation/webkit/wkwebview
+AreaMark,charts,chart mark,SwiftUIMedia,16.0,yes,D,0.3678,text,https://developer.apple.com/documentation/charts/areamark
+AreaPlot,charts,chart mark,SwiftUIMedia,18.0,yes,C,0.2526,position,https://developer.apple.com/documentation/charts/areaplot
+BarMark,charts,chart mark,SwiftUIMedia,16.0,yes,D,0.154,text,https://developer.apple.com/documentation/charts/barmark
+BarPlot,charts,chart mark,SwiftUIMedia,18.0,yes,D,0.2388,text,https://developer.apple.com/documentation/charts/barplot
+LineMark,charts,chart mark,SwiftUIMedia,16.0,yes,D,0.0734,text,https://developer.apple.com/documentation/charts/linemark
+LinePlot,charts,chart mark,SwiftUIMedia,18.0,yes,D,0.051,text,https://developer.apple.com/documentation/charts/lineplot
+Plot,charts,chart mark,SwiftUIMedia,16.0,yes,D,0.0357,text,https://developer.apple.com/documentation/charts/plot
+PointMark,charts,chart mark,SwiftUIMedia,16.0,yes,D,0.0724,text,https://developer.apple.com/documentation/charts/pointmark
+PointPlot,charts,chart mark,SwiftUIMedia,18.0,yes,C,0.0304,position,https://developer.apple.com/documentation/charts/pointplot
+RectangleMark,charts,chart mark,SwiftUIMedia,16.0,yes,D,0.1996,text,https://developer.apple.com/documentation/charts/rectanglemark
+RectanglePlot,charts,chart mark,SwiftUIMedia,18.0,yes,D,0.204,text,https://developer.apple.com/documentation/charts/rectangleplot
+RuleMark,charts,chart mark,SwiftUIMedia,16.0,yes,D,0.375,text,https://developer.apple.com/documentation/charts/rulemark
+RulePlot,charts,chart mark,SwiftUIMedia,18.0,yes,C,0.0735,position,https://developer.apple.com/documentation/charts/ruleplot
+SectorMark,charts,chart mark,SwiftUIMedia,17.0,yes,D,0.2274,text,https://developer.apple.com/documentation/charts/sectormark
+SectorPlot,charts,chart mark,SwiftUIMedia,18.0,yes,D,0.3491,text,https://developer.apple.com/documentation/charts/sectorplot
+AnyChartSymbolShape,charts,shape,SwiftUIMedia,16.0,yes,C,0.0285,position,https://developer.apple.com/documentation/charts/anychartsymbolshape
+BasicChartSymbolShape,charts,shape,SwiftUIMedia,16.0,yes,C,0.0449,position,https://developer.apple.com/documentation/charts/basicchartsymbolshape
+Chart,charts,view,SwiftUIMedia,16.0,yes,D,0.2145,text,https://developer.apple.com/documentation/charts/chart
+Chart3D,charts,view,SwiftUIMedia,26.0,excluded: simulator-crash,,,,https://developer.apple.com/documentation/charts/chart3d
+ChartAxisContent,charts,view,SwiftUIMedia,17.0,yes,D,0.0481,text,https://developer.apple.com/documentation/charts/chartaxiscontent
+ChartPlotContent,charts,view,SwiftUIMedia,16.0,yes,C,0.3423,position,https://developer.apple.com/documentation/charts/chartplotcontent
+swipeActions,SwiftUI,feature,SwiftUICollections,15.0,yes,A,0.0388,,https://developer.apple.com/documentation/swiftui/view/swipeactions(edge:allowsfullswipe:content:)
+contentMargins,SwiftUI,feature,SwiftUICollections,17.0,yes,C,0.0234,position,https://developer.apple.com/documentation/swiftui/view/contentmargins(_:_:for:)
+EditMode,SwiftUI,feature,SwiftUICollections,13.0,yes,A,0.0477,,https://developer.apple.com/documentation/swiftui/editmode
+ButtonRole,SwiftUI,feature,SwiftUIControls,15.0,yes,C,0.0242,position,https://developer.apple.com/documentation/swiftui/buttonrole
+disabled,SwiftUI,feature,SwiftUIControls,13.0,yes,C,0.0043,position,https://developer.apple.com/documentation/swiftui/view/disabled(_:)
+LinearGradient,SwiftUI,feature,SwiftUIGraphics,13.0,yes,D,0.4508,text,https://developer.apple.com/documentation/swiftui/lineargradient
+RadialGradient,SwiftUI,feature,SwiftUIGraphics,13.0,yes,D,0.7537,missing,https://developer.apple.com/documentation/swiftui/radialgradient
+AngularGradient,SwiftUI,feature,SwiftUIGraphics,13.0,yes,D,0.2093,missing,https://developer.apple.com/documentation/swiftui/angulargradient
+EllipticalGradient,SwiftUI,feature,SwiftUIGraphics,15.0,yes,D,0.9511,missing,https://developer.apple.com/documentation/swiftui/ellipticalgradient
+ImagePaint,SwiftUI,feature,SwiftUIGraphics,13.0,yes,D,0.9508,missing,https://developer.apple.com/documentation/swiftui/imagepaint
+Material,SwiftUI,feature,SwiftUIGraphics,15.0,yes,D,0.3292,text,https://developer.apple.com/documentation/swiftui/material
+ShadowStyle,SwiftUI,feature,SwiftUIGraphics,16.0,yes,D,0.4206,missing,https://developer.apple.com/documentation/swiftui/shadowstyle
+Shape,SwiftUI,feature,SwiftUIGraphics,13.0,yes,D,0.4569,missing,https://developer.apple.com/documentation/swiftui/shape
+stroke,SwiftUI,feature,SwiftUIGraphics,17.0,yes,D,0.094,missing,https://developer.apple.com/documentation/swiftui/shape/stroke(_:linewidth:antialiased:)
+strokeBorder,SwiftUI,feature,SwiftUIGraphics,17.0,yes,D,0.0708,missing,https://developer.apple.com/documentation/swiftui/insettableshape/strokeborder(_:linewidth:antialiased:)
+trim,SwiftUI,feature,SwiftUIGraphics,13.0,yes,D,0.1516,missing,https://developer.apple.com/documentation/swiftui/shape/trim(from:to:)
+offset,SwiftUI,feature,SwiftUIGraphics,13.0,yes,C,0.3795,position,https://developer.apple.com/documentation/swiftui/view/offset(x:y:)
+containerShape,SwiftUI,feature,SwiftUIGraphics,15.0,yes,A,0.0003,,https://developer.apple.com/documentation/swiftui/view/containershape(_:)
+backgroundExtensionEffect,SwiftUI,feature,SwiftUIGraphics,26.0,yes,C,0.5684,position,https://developer.apple.com/documentation/swiftui/view/backgroundextensioneffect()
+resizable,SwiftUI,feature,SwiftUIMedia,13.0,yes,C,0.5075,position,https://developer.apple.com/documentation/swiftui/image/resizable(capinsets:resizingmode:)
+interpolation,SwiftUI,feature,SwiftUIMedia,13.0,yes,A,0.0148,,https://developer.apple.com/documentation/swiftui/image/interpolation(_:)
+renderingMode,SwiftUI,feature,SwiftUIMedia,13.0,yes,A,0.0079,,https://developer.apple.com/documentation/swiftui/image/renderingmode(_:)
+antialiased,SwiftUI,feature,SwiftUIMedia,13.0,yes,B,0.2759,appearance,https://developer.apple.com/documentation/swiftui/image/antialiased(_:)
+Marker,MapKit,feature,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/mapkit/marker
+Annotation,MapKit,feature,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/mapkit/annotation
+MapPolyline,MapKit,feature,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/mapkit/mappolyline
+MapCircle,MapKit,feature,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/mapkit/mapcircle
+MapPolygon,MapKit,feature,SwiftUIMedia,17.0,yes,D,0.52,text,https://developer.apple.com/documentation/mapkit/mappolygon
+MapCompass,MapKit,feature,SwiftUIMedia,17.0,yes,C,0.0113,position,https://developer.apple.com/documentation/mapkit/mapcompass
+MapScaleView,MapKit,feature,SwiftUIMedia,17.0,yes,C,0.0113,position,https://developer.apple.com/documentation/mapkit/mapscaleview
+MapPitchToggle,MapKit,feature,SwiftUIMedia,17.0,yes,C,0.0113,position,https://developer.apple.com/documentation/mapkit/mappitchtoggle
+chartLegend,charts,feature,SwiftUIMedia,16.0,yes,D,0.3191,text,https://developer.apple.com/documentation/charts/view/chartlegend(position:alignment:spacing:)
+annotation,charts,feature,SwiftUIMedia,16.0,yes,C,0.247,position,https://developer.apple.com/documentation/charts/chartcontent/annotation(position:alignment:spacing:content:)
+SurfacePlot,charts,feature,SwiftUIMedia,26.0,excluded: simulator-crash,,,,https://developer.apple.com/documentation/charts/surfaceplot
+NavigationView,SwiftUI,feature,SwiftUINavigation,13.0,yes,C,0.0112,position,https://developer.apple.com/documentation/swiftui/navigationview
+Tab,SwiftUI,feature,SwiftUINavigation,18.0,yes,C,0.0349,position,https://developer.apple.com/documentation/swiftui/tab
+TabSection,SwiftUI,feature,SwiftUINavigation,18.0,yes,C,0.025,position,https://developer.apple.com/documentation/swiftui/tabsection
+tabViewBottomAccessory,SwiftUI,feature,SwiftUINavigation,26.0,yes,D,0.1486,text,https://developer.apple.com/documentation/swiftui/view/tabviewbottomaccessory(content:)
+ButtonStyle,SwiftUI,feature,SwiftUIStyles,13.0,yes,C,0.3558,position,https://developer.apple.com/documentation/swiftui/buttonstyle
+ToggleStyle,SwiftUI,feature,SwiftUIStyles,13.0,yes,B,0.093,colour,https://developer.apple.com/documentation/swiftui/togglestyle
+ProgressViewStyle,SwiftUI,feature,SwiftUIStyles,14.0,yes,C,0.0925,position,https://developer.apple.com/documentation/swiftui/progressviewstyle
+LabelStyle,SwiftUI,feature,SwiftUIStyles,14.0,yes,B,0.0443,colour,https://developer.apple.com/documentation/swiftui/labelstyle
+GroupBoxStyle,SwiftUI,feature,SwiftUIStyles,14.0,yes,D,0.5847,text,https://developer.apple.com/documentation/swiftui/groupboxstyle
+DisclosureGroupStyle,SwiftUI,feature,SwiftUIStyles,16.0,yes,A,0.0456,,https://developer.apple.com/documentation/swiftui/disclosuregroupstyle
+LabeledContentStyle,SwiftUI,feature,SwiftUIStyles,16.0,yes,A,0.0232,,https://developer.apple.com/documentation/swiftui/labeledcontentstyle
+LocalizedStringKey,SwiftUI,feature,SwiftUIText,15.0,yes,C,0.0941,position,https://developer.apple.com/documentation/swiftui/localizedstringkey
+AttributedString,Foundation,feature,SwiftUIText,15.0,yes,C,0.2361,position,https://developer.apple.com/documentation/foundation/attributedstring
+Text.DateStyle,SwiftUI,feature,SwiftUIText,14.0,yes,D,0.0698,text,https://developer.apple.com/documentation/swiftui/text/datestyle
+focused,SwiftUI,feature,SwiftUIText,15.0,yes,A,0.053,,https://developer.apple.com/documentation/swiftui/view/focused(_:equals:)
+UICollectionViewCompositionalLayout,UIKit,feature,UIKitCollections,13.0,yes,C,0.0223,position,https://developer.apple.com/documentation/uikit/uicollectionviewcompositionallayout
+UICollectionViewDiffableDataSource,UIKit,feature,UIKitCollections,13.0,yes,C,0.0209,position,https://developer.apple.com/documentation/uikit/uicollectionviewdiffabledatasource-9tqpa
+UICollectionLayoutListConfiguration,UIKit,feature,UIKitCollections,14.0,yes,C,0.0343,position,https://developer.apple.com/documentation/uikit/uicollectionlayoutlistconfiguration-swift.struct
+UICollectionLayoutSectionOrthogonalScrollingBehavior,UIKit,feature,UIKitCollections,13.0,yes,D,0.0118,text,https://developer.apple.com/documentation/uikit/uicollectionlayoutsectionorthogonalscrollingbehavior
+UICellAccessory,UIKit,feature,UIKitCollections,14.0,yes,C,0.0231,position,https://developer.apple.com/documentation/uikit/uicellaccessory-swift.struct
+UITableView.Style,UIKit,feature,UIKitCollections,2.0,yes,C,0.0228,position,https://developer.apple.com/documentation/uikit/uitableview/style-swift.enum
+UIStackView.Distribution,UIKit,feature,UIKitCollections,9.0,yes,C,0.9174,position,https://developer.apple.com/documentation/uikit/uistackview/distribution-swift.enum
+UIStackView.Alignment,UIKit,feature,UIKitCollections,9.0,yes,C,0.5837,position,https://developer.apple.com/documentation/uikit/uistackview/alignment-swift.enum
+UIScrollView.isPagingEnabled,UIKit,feature,UIKitCollections,2.0,yes,D,0.9862,text,https://developer.apple.com/documentation/uikit/uiscrollview/ispagingenabled
+UIScrollView.zoomScale,UIKit,feature,UIKitCollections,3.0,yes,A,0.0592,,https://developer.apple.com/documentation/uikit/uiscrollview/zoomscale
+UIContextualAction,UIKit,feature,UIKitCollections,11.0,no,,,,https://developer.apple.com/documentation/uikit/uicontextualaction
+UIButton.Configuration,UIKit,feature,UIKitControls,15.0,yes,D,0.1496,text,https://developer.apple.com/documentation/uikit/uibutton/configuration-swift.struct
+UIButton.ButtonType,UIKit,feature,UIKitControls,2.0,yes,A,0.0991,,https://developer.apple.com/documentation/uikit/uibutton/buttontype-swift.enum
+UIButton.menu,UIKit,feature,UIKitControls,14.0,yes,B,0.5313,colour,https://developer.apple.com/documentation/uikit/uibutton/menu
+UIButton.showsMenuAsPrimaryAction,UIKit,feature,UIKitControls,14.0,yes,C,0.0902,position,https://developer.apple.com/documentation/uikit/uicontrol/showsmenuasprimaryaction
+UIButton.changesSelectionAsPrimaryAction,UIKit,feature,UIKitControls,15.0,yes,C,0.0832,position,https://developer.apple.com/documentation/uikit/uibutton/changesselectionasprimaryaction
+UISlider.TrackConfiguration,UIKit,feature,UIKitControls,26.0,yes,A,0.0009,,https://developer.apple.com/documentation/uikit/uislider/trackconfiguration-swift.struct
+UISlider.Style,UIKit,feature,UIKitControls,26.0,yes,B,0.0016,colour,https://developer.apple.com/documentation/uikit/uislider/style
+UIPageControlTimerProgress,UIKit,feature,UIKitControls,16.0,yes,A,0.004,,https://developer.apple.com/documentation/uikit/uipagecontroltimerprogress
+UIDatePickerStyle,UIKit,feature,UIKitControls,13.4,yes,D,0.1185,text,https://developer.apple.com/documentation/uikit/uidatepickerstyle
+UIProgressView.Style,UIKit,feature,UIKitControls,2.0,yes,B,0.2004,colour,https://developer.apple.com/documentation/uikit/uiprogressview/style
+CALayer.border,QuartzCore,feature,UIKitGraphics,2.0,yes,A,0.0391,,https://developer.apple.com/documentation/quartzcore/calayer/borderwidth
+CALayer.cornerRadius,QuartzCore,feature,UIKitGraphics,2.0,yes,A,0.001,,https://developer.apple.com/documentation/quartzcore/calayer/cornerradius
+CALayer.cornerCurve,QuartzCore,feature,UIKitGraphics,13.0,yes,A,0.0045,,https://developer.apple.com/documentation/quartzcore/calayer/cornercurve
+CALayer.maskedCorners,QuartzCore,feature,UIKitGraphics,11.0,yes,A,0.0223,,https://developer.apple.com/documentation/quartzcore/calayer/maskedcorners
+CALayer.shadow,QuartzCore,feature,UIKitGraphics,2.0,yes,C,0.1155,position,https://developer.apple.com/documentation/quartzcore/calayer/shadowopacity
+CALayer.shadowPath,QuartzCore,feature,UIKitGraphics,3.2,yes,A,0.0835,,https://developer.apple.com/documentation/quartzcore/calayer/shadowpath
+CALayer.mask,QuartzCore,feature,UIKitGraphics,3.0,yes,C,0.5921,position,https://developer.apple.com/documentation/quartzcore/calayer/mask
+CALayer.opacity,QuartzCore,feature,UIKitGraphics,2.0,yes,A,0.0271,,https://developer.apple.com/documentation/quartzcore/calayer/opacity
+CALayer.contents,QuartzCore,feature,UIKitGraphics,2.0,yes,D,0.9703,missing,https://developer.apple.com/documentation/quartzcore/calayer/contents
+CALayer.transform,QuartzCore,feature,UIKitGraphics,2.0,yes,B,0.3071,appearance,https://developer.apple.com/documentation/quartzcore/calayer/transform
+CALayer.sublayerTransform,QuartzCore,feature,UIKitGraphics,2.0,yes,A,0.022,,https://developer.apple.com/documentation/quartzcore/calayer/sublayertransform
+CALayer.isDoubleSided,QuartzCore,feature,UIKitGraphics,2.0,yes,B,0.2505,colour,https://developer.apple.com/documentation/quartzcore/calayer/isdoublesided
+UIView.draw,UIKit,feature,UIKitGraphics,2.0,yes,D,0.2235,missing,https://developer.apple.com/documentation/uikit/uiview/draw(_:)
+UIBezierPath,UIKit,feature,UIKitGraphics,3.2,yes,D,0.4663,missing,https://developer.apple.com/documentation/uikit/uibezierpath
+UICornerConfiguration,UIKit,feature,UIKitGraphics,26.0,yes,A,0.0232,,https://developer.apple.com/documentation/uikit/uicornerconfiguration
+UIScrollEdgeEffect,UIKit,feature,UIKitGraphics,26.0,yes,C,0.0217,position,https://developer.apple.com/documentation/uikit/uiscrolledgeeffect
+UIView.animate,UIKit,feature,UIKitGraphics,4.0,yes,A,0.0082,,https://developer.apple.com/documentation/uikit/uiview/animate(withduration:delay:options:animations:completion:)
+UIViewPropertyAnimator,UIKit,feature,UIKitGraphics,10.0,yes,C,0.0061,position,https://developer.apple.com/documentation/uikit/uiviewpropertyanimator
+UIView.transition,UIKit,feature,UIKitGraphics,4.0,yes,D,0.6654,text,https://developer.apple.com/documentation/uikit/uiview/transition(with:duration:options:animations:completion:)
+CABasicAnimation,QuartzCore,feature,UIKitGraphics,2.0,yes,A,0.1318,,https://developer.apple.com/documentation/quartzcore/cabasicanimation
+CAKeyframeAnimation,QuartzCore,feature,UIKitGraphics,2.0,yes,C,0.0031,position,https://developer.apple.com/documentation/quartzcore/cakeyframeanimation
+CASpringAnimation,QuartzCore,feature,UIKitGraphics,9.0,yes,A,0.0049,,https://developer.apple.com/documentation/quartzcore/caspringanimation
+UIView.ContentMode,UIKit,feature,UIKitImages,2.0,yes,D,0.5233,text,https://developer.apple.com/documentation/uikit/uiview/contentmode-swift.enum
+UIImage.SymbolConfiguration,UIKit,feature,UIKitImages,13.0,yes,D,0.082,text,https://developer.apple.com/documentation/uikit/uiimage/symbolconfiguration-swift.class
+UIImage.RenderingMode,UIKit,feature,UIKitImages,7.0,yes,B,0.6872,colour,https://developer.apple.com/documentation/uikit/uiimage/renderingmode-swift.enum
+UIImage.SymbolVariableValueMode,UIKit,feature,UIKitImages,26.0,yes,A,0.1532,,https://developer.apple.com/documentation/uikit/uiimage/symbolvariablevaluemode
+UIImage.SymbolColorRenderingMode,UIKit,feature,UIKitImages,26.0,yes,A,0.054,,https://developer.apple.com/documentation/uikit/uiimage/symbolcolorrenderingmode
+UIImage.resizableImage,UIKit,feature,UIKitImages,6.0,yes,B,0.3474,appearance,https://developer.apple.com/documentation/uikit/uiimage/resizableimage(withcapinsets:resizingmode:)
+UIImage.animatedImage,UIKit,feature,UIKitImages,5.0,yes,C,0.4733,animation,https://developer.apple.com/documentation/uikit/uiimage/animatedimage(with:duration:)
+UIGraphicsImageRenderer,UIKit,feature,UIKitImages,10.0,yes,A,0.015,,https://developer.apple.com/documentation/uikit/uigraphicsimagerenderer
+UIImageView.addSymbolEffect,UIKit,feature,UIKitImages,17.0,yes,C,0.1552,animation,https://developer.apple.com/documentation/uikit/uiimageview/addsymboleffect(_:options:animated:completion:)-18jqj
+UIImageView.setSymbolImage,UIKit,feature,UIKitImages,17.0,yes,D,0.0199,text,https://developer.apple.com/documentation/uikit/uiimageview/setsymbolimage(_:contenttransition:options:completion:)
+UIBarButtonItemGroup,UIKit,feature,UIKitNavigation,9.0,yes,B,0.0779,colour,https://developer.apple.com/documentation/uikit/uibarbuttonitemgroup
+UITab,UIKit,feature,UIKitNavigation,18.0,yes,A,0.0173,,https://developer.apple.com/documentation/uikit/uitab
+UISearchTab,UIKit,feature,UIKitNavigation,18.0,yes,C,0.0391,position,https://developer.apple.com/documentation/uikit/uisearchtab
+UITabAccessory,UIKit,feature,UIKitNavigation,26.0,yes,C,0.0646,position,https://developer.apple.com/documentation/uikit/uitabaccessory
+UIAlertController,UIKit,feature,UIKitPresentation,8.0,yes,D,0.9134,text,https://developer.apple.com/documentation/uikit/uialertcontroller
+UIAlertAction,UIKit,feature,UIKitPresentation,8.0,yes,D,0.9269,text,https://developer.apple.com/documentation/uikit/uialertaction
+UISheetPresentationController,UIKit,feature,UIKitPresentation,15.0,yes,C,0.0197,position,https://developer.apple.com/documentation/uikit/uisheetpresentationcontroller
+UIPopoverPresentationController,UIKit,feature,UIKitPresentation,8.0,yes,C,0.1065,position,https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller
+UIModalPresentationStyle,UIKit,feature,UIKitPresentation,3.2,yes,C,0.036,position,https://developer.apple.com/documentation/uikit/uimodalpresentationstyle
+UIViewControllerTransitioningDelegate,UIKit,feature,UIKitPresentation,7.0,yes,A,0.077,,https://developer.apple.com/documentation/uikit/uiviewcontrollertransitioningdelegate
+UIViewController.Transition,UIKit,feature,UIKitPresentation,18.0,yes,C,0.0372,position,https://developer.apple.com/documentation/uikit/uiviewcontroller/transition
+UIDeferredMenuElement,UIKit,feature,UIKitPresentation,14.0,yes,D,0.0698,text,https://developer.apple.com/documentation/uikit/uideferredmenuelement
+UIContextMenuInteraction,UIKit,feature,UIKitPresentation,13.0,yes,D,0.2325,text,https://developer.apple.com/documentation/uikit/uicontextmenuinteraction
+UIEditMenuInteraction,UIKit,feature,UIKitPresentation,16.0,yes,C,0.0774,position,https://developer.apple.com/documentation/uikit/uieditmenuinteraction
+NSAttributedString,Foundation,feature,UIKitText,3.2,yes,B,0.0901,colour,https://developer.apple.com/documentation/foundation/nsattributedstring
+UITextField.BorderStyle,UIKit,feature,UIKitText,2.0,yes,C,0.0833,position,https://developer.apple.com/documentation/uikit/uitextfield/borderstyle-swift.enum
+UITextField.leftView,UIKit,feature,UIKitText,2.0,yes,A,0.0111,,https://developer.apple.com/documentation/uikit/uitextfield/leftview
+UITextField.clearButtonMode,UIKit,feature,UIKitText,2.0,yes,B,0.0771,colour,https://developer.apple.com/documentation/uikit/uitextfield/clearbuttonmode
+UITextField.isSecureTextEntry,UIKit,feature,UIKitText,2.0,yes,B,0.0559,colour,https://developer.apple.com/documentation/uikit/uitextinputtraits/issecuretextentry
+UITextField.inputAccessoryView,UIKit,feature,UIKitText,3.2,yes,C,0.0312,position,https://developer.apple.com/documentation/uikit/uitextfield/inputaccessoryview
+UITextView.dataDetectorTypes,UIKit,feature,UIKitText,3.0,yes,B,0.1414,colour,https://developer.apple.com/documentation/uikit/uitextview/datadetectortypes
+UISearchToken,UIKit,feature,UIKitText,13.0,yes,B,0.1346,colour,https://developer.apple.com/documentation/uikit/uisearchtoken
+UILabel.numberOfLines,UIKit,feature,UIKitText,2.0,yes,B,0.216,appearance,https://developer.apple.com/documentation/uikit/uilabel/numberoflines
+UILabel.lineBreakMode,UIKit,feature,UIKitText,2.0,yes,D,0.252,text,https://developer.apple.com/documentation/uikit/uilabel/linebreakmode
+UILabel.adjustsFontSizeToFitWidth,UIKit,feature,UIKitText,2.0,yes,D,0.1461,text,https://developer.apple.com/documentation/uikit/uilabel/adjustsfontsizetofitwidth
+UIFontDescriptor.SystemDesign,UIKit,feature,UIKitText,13.0,yes,D,0.1053,text,https://developer.apple.com/documentation/uikit/uifontdescriptor/systemdesign
+NSTextAttachment,UIKit,feature,UIKitText,7.0,yes,C,0.1369,position,https://developer.apple.com/documentation/uikit/nstextattachment
+NSParagraphStyle,UIKit,feature,UIKitText,6.0,yes,C,0.1016,position,https://developer.apple.com/documentation/uikit/nsparagraphstyle
+NSTextList,UIKit,feature,UIKitText,7.0,yes,D,0.0599,text,https://developer.apple.com/documentation/uikit/nstextlist
+UIUserInterfaceStyle,UIKit,feature,UIKitTraits,12.0,yes,D,0.0119,text,https://developer.apple.com/documentation/uikit/uiuserinterfacestyle
+UIUserInterfaceLevel,UIKit,feature,UIKitTraits,13.0,no,,,,https://developer.apple.com/documentation/uikit/uiuserinterfacelevel
+UIContentSizeCategory,UIKit,feature,UIKitTraits,7.0,yes,D,0.0,text,https://developer.apple.com/documentation/uikit/uicontentsizecategory
+UIAccessibilityContrast,UIKit,feature,UIKitTraits,13.0,yes,D,0.0,text,https://developer.apple.com/documentation/uikit/uiaccessibilitycontrast
+UILegibilityWeight,UIKit,feature,UIKitTraits,13.0,yes,D,0.0,text,https://developer.apple.com/documentation/uikit/uilegibilityweight
+UITraitLayoutDirection,UIKit,feature,UIKitTraits,10.0,yes,D,0.0,text,https://developer.apple.com/documentation/uikit/uitraitlayoutdirection
+UISemanticContentAttribute,UIKit,feature,UIKitTraits,9.0,no,,,,https://developer.apple.com/documentation/uikit/uisemanticcontentattribute
+UIView.safeAreaLayoutGuide,UIKit,feature,UIKitTraits,11.0,yes,A,0.004,,https://developer.apple.com/documentation/uikit/uiview/safearealayoutguide
+UIViewController.additionalSafeAreaInsets,UIKit,feature,UIKitTraits,11.0,no,,,,https://developer.apple.com/documentation/uikit/uiviewcontroller/additionalsafeareainsets
+UIKeyboardType,UIKit,feature,UIKitTraits,2.0,no,,,,https://developer.apple.com/documentation/uikit/uikeyboardtype
+UIKeyboardAppearance,UIKit,feature,UIKitTraits,2.0,no,,,,https://developer.apple.com/documentation/uikit/uikeyboardappearance
+UIResponder.inputAccessoryView,UIKit,feature,UIKitTraits,3.2,no,,,,https://developer.apple.com/documentation/uikit/uiresponder/inputaccessoryview
+UIResponder.inputView,UIKit,feature,UIKitTraits,3.2,no,,,,https://developer.apple.com/documentation/uikit/uiresponder/inputview
+UIInterfaceOrientation,UIKit,feature,UIKitTraits,2.0,yes,C,0.2404,position,https://developer.apple.com/documentation/uikit/uiinterfaceorientation

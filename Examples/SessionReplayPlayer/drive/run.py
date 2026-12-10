@@ -144,6 +144,9 @@ def main():
             elif action == "type":
                 revyl("device", "type", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]),
                       "--text", step["text"], "--json")
+            elif action == "long-press":
+                revyl("device", "long-press", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]),
+                      "--duration", str(step.get("duration", 1000)), "--json")
             elif action == "wait":
                 pass
             else:

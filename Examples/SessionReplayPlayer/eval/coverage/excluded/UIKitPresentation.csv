@@ -1,0 +1,3 @@
+component,reason,note
+UICloudSharingController,needs-account-or-hardware,needs a signed-in iCloud account and a CKShare to present
+UIVideoEditorController,needs-account-or-hardware,UIVideoEditorController.canEditVideo(atPath:) is false for the bundled clip on the iOS 27.2 simulator; it needs the device photo editing stack

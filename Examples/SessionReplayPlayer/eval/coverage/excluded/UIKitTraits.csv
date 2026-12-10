@@ -1,0 +1,2 @@
+component,reason,note
+UIAccessibility.isReduceTransparencyEnabled,system-process,Reduce Transparency is a Settings-only switch with no trait or in-app override

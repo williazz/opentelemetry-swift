@@ -1,0 +1,16 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+resizable(capInsets:resizingMode:),SwiftUI,feature,SwiftUIMedia,images / Configuring an image,13.0,,https://developer.apple.com/documentation/swiftui/image/resizable(capinsets:resizingmode:)
+interpolation(_:),SwiftUI,feature,SwiftUIMedia,images / Configuring an image,13.0,,https://developer.apple.com/documentation/swiftui/image/interpolation(_:)
+renderingMode(_:),SwiftUI,feature,SwiftUIMedia,images / Configuring an image,13.0,,https://developer.apple.com/documentation/swiftui/image/renderingmode(_:)
+antialiased(_:),SwiftUI,feature,SwiftUIMedia,images / Configuring an image,13.0,,https://developer.apple.com/documentation/swiftui/image/antialiased(_:)
+Marker,MapKit,feature,SwiftUIMedia,mapkit / Map content,17.0,,https://developer.apple.com/documentation/mapkit/marker
+Annotation,MapKit,feature,SwiftUIMedia,mapkit / Map content,17.0,,https://developer.apple.com/documentation/mapkit/annotation
+MapPolyline,MapKit,feature,SwiftUIMedia,mapkit / Map content,17.0,,https://developer.apple.com/documentation/mapkit/mappolyline
+MapCircle,MapKit,feature,SwiftUIMedia,mapkit / Map content,17.0,,https://developer.apple.com/documentation/mapkit/mapcircle
+MapPolygon,MapKit,feature,SwiftUIMedia,mapkit / Map content,17.0,,https://developer.apple.com/documentation/mapkit/mappolygon
+MapCompass,MapKit,feature,SwiftUIMedia,mapkit / Map controls,17.0,,https://developer.apple.com/documentation/mapkit/mapcompass
+MapScaleView,MapKit,feature,SwiftUIMedia,mapkit / Map controls,17.0,,https://developer.apple.com/documentation/mapkit/mapscaleview
+MapPitchToggle,MapKit,feature,SwiftUIMedia,mapkit / Map controls,17.0,,https://developer.apple.com/documentation/mapkit/mappitchtoggle
+chartLegend(position:alignment:spacing:),charts,feature,SwiftUIMedia,charts / Legends,16.0,,https://developer.apple.com/documentation/charts/view/chartlegend(position:alignment:spacing:)
+annotation(position:alignment:spacing:content:),charts,feature,SwiftUIMedia,charts / Annotations,16.0,,https://developer.apple.com/documentation/charts/chartcontent/annotation(position:alignment:spacing:content:)
+SurfacePlot,charts,feature,SwiftUIMedia,charts / 3D charts,26.0,,https://developer.apple.com/documentation/charts/surfaceplot

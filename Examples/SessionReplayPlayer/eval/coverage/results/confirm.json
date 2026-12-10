@@ -1,0 +1,182 @@
+[
+ {
+  "rank": "1",
+  "component": "UIView.draw",
+  "defect": "missing",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "2",
+  "component": "stroke",
+  "defect": "missing",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "3",
+  "component": "UIColor",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "4",
+  "component": "UIView.draw",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "5",
+  "component": "UIView.transition",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "6",
+  "component": "WKWebView",
+  "defect": "placeholder",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "7",
+  "component": "WKWebView",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "8",
+  "component": "minimumScaleFactor",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "9",
+  "component": "UIBezierPath",
+  "defect": "missing",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "10",
+  "component": "CAGradientLayer",
+  "defect": "missing",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "11",
+  "component": "CAShapeLayer",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "12",
+  "component": "UIAlertAction",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "13",
+  "component": "UIContentSizeCategory",
+  "defect": "text",
+  "fails": 0,
+  "n": 10,
+  "runs": 10,
+  "confirmed": false
+ },
+ {
+  "rank": "14",
+  "component": "UIImageView",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "15",
+  "component": "glassEffect",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "16",
+  "component": "scaleEffect",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "17",
+  "component": "transition",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "18",
+  "component": "toolbar",
+  "defect": "text",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "19",
+  "component": "CALayer.contents",
+  "defect": "missing",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ },
+ {
+  "rank": "20",
+  "component": "Gradient",
+  "defect": "missing",
+  "fails": 10,
+  "n": 10,
+  "runs": 10,
+  "confirmed": true
+ }
+]
