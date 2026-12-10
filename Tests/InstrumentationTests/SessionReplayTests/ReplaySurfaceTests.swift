@@ -153,6 +153,19 @@ final class ReplaySurfaceWireTests: XCTestCase {
     }
 
     @MainActor
+    func testAMetalLayerWithNoColourAnywhereIsANeutralGreyPlaceholder() {
+      let wireframes = capture({ window in
+        let host = UIView(frame: window.bounds)
+        let metal = CAMetalLayer()
+        metal.frame = host.bounds
+        host.layer.addSublayer(metal)
+        window.addSubview(host)
+      }, privacy: ReplayPrivacy(text: .none))
+
+      XCTAssertEqual(wireframes.first { $0.label == "metal" }?.background, ReplayColor(red: 230, green: 230, blue: 230))
+    }
+
+    @MainActor
     func testAPausedPlayerLayerSendsItsStateButNotItsFileAddress() {
       let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("missing.mp4")
       let wireframes = capture({ window in

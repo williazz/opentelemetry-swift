@@ -468,14 +468,18 @@
 
     /// The colour the surface's renderer clears to, else the surface's own opaque background, or its
     /// view's or nearest enclosing view's, which shows before the first frame and around a
-    /// letterboxed picture.
+    /// letterboxed picture; else, for Metal, a neutral grey.
     private func surfaceBackground(_ surface: ReplaySurface, layer: CALayer, view: UIView?) -> ReplayColor? {
       let candidates = [ReplaySurfaces.rendererBackground(of: surface, view: view), layer.backgroundColor, view?.backgroundColor?.cgColor, viewStack.last(where: { $0 !== view })?.backgroundColor?.cgColor]
       for candidate in candidates {
         if let color = candidate.flatMap(Self.color), color.isVisible { return color }
       }
-      return nil
+      return surface == .gpu("metal") ? Self.unknownMetalBackground : nil
     }
+
+    /// The fill for a Metal surface whose colour no API exposes, such as Flutter's or a custom
+    /// engine's: the neutral grey placeholders carried before surfaces read their own colours.
+    private static let unknownMetalBackground = ReplayColor(red: 230, green: 230, blue: 230)
 
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
       guard Self.compositesNormally(layer), layer.filters?.isEmpty ?? true else { return }
