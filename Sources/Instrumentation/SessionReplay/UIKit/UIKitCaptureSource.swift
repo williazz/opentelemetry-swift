@@ -32,6 +32,17 @@
       weak var contents: AnyObject?
       let image: UIImage
     }
+    /// The pieces of a stretchable `contents` image, by region, nil where the region shows nothing.
+    struct DrawnSlices {
+      weak var contents: AnyObject?
+      let pieces: [UIImage?]
+    }
+    private var drawnSlices: [ObjectIdentifier: DrawnSlices] = [:]
+    struct ClearContents {
+      weak var contents: AnyObject?
+      let isClear: Bool
+    }
+    private var clearContents: [ObjectIdentifier: ClearContents] = [:]
     /// Each layer walked this capture, with the count of wireframes captured before it.
     private var visited: [ObjectIdentifier: Int] = [:]
     /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
@@ -235,6 +246,8 @@
       visited.removeAll(keepingCapacity: true)
       mapFrames.removeAll(keepingCapacity: true)
       if drawnImages.count > 256 { drawnImages.removeAll(keepingCapacity: true) }
+      if drawnSlices.count > 256 { drawnSlices.removeAll(keepingCapacity: true) }
+      if clearContents.count > 1024 { clearContents.removeAll(keepingCapacity: true) }
       if gradients.count > 256 { gradients.removeAll(keepingCapacity: true) }
       if paths.count > 256 { paths.removeAll(keepingCapacity: true) }
       reactNativeSvg.beginCapture()
@@ -753,9 +766,19 @@
     /// since replay is logs-only and never rasterises the app's UI.
     private func appendDrawn(_ layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double,
                              background: ReplayColor?, sendsContents: Bool = true) {
-      guard let index = append(.image, for: owner, slot: 4, frame: frame, clip: clip, opacity: opacity,
-                               background: background.flatMap { $0.isVisible ? $0 : nil }, label: "drawn") else { return }
+      let visibleBackground = background.flatMap { $0.isVisible ? $0 : nil }
       let forcesMask = privacyScopes.last?.override == .mask || privacyScopes.last?.override == .hide
+      if sendsContents, let contents = layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID {
+        let image = contents as! CGImage
+        if visibleBackground == nil, showsNothing(layer, image: image) { return }
+        if visibleBackground == nil, config.privacy.images == .content, !forcesMask,
+           let regions = Self.stretchRegions(of: layer, image: image, in: frame) {
+          appendStretched(layer, image: image, regions: regions, owner: owner, clip: clip, opacity: opacity)
+          return
+        }
+      }
+      guard let index = append(.image, for: owner, slot: 4, frame: frame, clip: clip, opacity: opacity,
+                               background: visibleBackground, label: "drawn") else { return }
       guard sendsContents, config.privacy.images == .content, !forcesMask, let contents = layer.contents,
             CFGetTypeID(contents as CFTypeRef) == CGImage.typeID else { return }
       let key = ObjectIdentifier(layer)
@@ -766,6 +789,111 @@
       let image = UIImage(cgImage: contents as! CGImage, scale: layer.contentsScale, orientation: .up)
       drawnImages[key] = DrawnImage(contents: contents as AnyObject, image: image)
       images[index] = image
+    }
+
+    /// Sends a stretchable `contents` image as CALayer draws it: each region of the nine its `contentsCenter`
+    /// makes is its own `drawn` image over the frame it covers, so a viewer that stretches an image to its frame
+    /// keeps corners at their size and stretches edges along one axis. Regions that show nothing are not sent.
+    private func appendStretched(_ layer: CALayer, image: CGImage, regions: [StretchRegion], owner: AnyObject,
+                                 clip: CGRect, opacity: Double) {
+      let key = ObjectIdentifier(layer)
+      let pieces: [UIImage?]
+      if let cached = drawnSlices[key], cached.contents === (image as AnyObject) {
+        pieces = cached.pieces
+      } else {
+        pieces = regions.map { region in
+          guard let piece = image.cropping(to: region.source), !Self.isClear(piece) else { return nil }
+          return UIImage(cgImage: piece, scale: layer.contentsScale, orientation: .up)
+        }
+        drawnSlices[key] = DrawnSlices(contents: image as AnyObject, pieces: pieces)
+      }
+      let ids = stretchIdentifiers(of: owner)
+      for (position, region) in regions.enumerated() {
+        guard let piece = pieces[position],
+              let index = append(.image, id: ids[position], frame: region.destination, clip: clip, opacity: opacity,
+                                 label: "drawn") else { continue }
+        images[index] = piece
+      }
+    }
+
+    /// Whether a layer's `contents` image is fully transparent, read once per image.
+    private func showsNothing(_ layer: CALayer, image: CGImage) -> Bool {
+      let key = ObjectIdentifier(layer)
+      if let cached = clearContents[key], cached.contents === (image as AnyObject) { return cached.isClear }
+      let clear = Self.isClear(image)
+      clearContents[key] = ClearContents(contents: image as AnyObject, isClear: clear)
+      return clear
+    }
+
+    struct StretchRegion {
+      let source: CGRect
+      let destination: CGRect
+    }
+
+    /// The nine regions of a layer whose `contentsCenter` makes its image stretchable, under the default
+    /// `resize` gravity and full `contentsRect`, each with its source rectangle in image pixels and the frame it
+    /// is drawn over. Nil when the image stretches as a whole.
+    static func stretchRegions(of layer: CALayer, image: CGImage, in frame: CGRect) -> [StretchRegion]? {
+      let center = layer.contentsCenter
+      guard center != CGRect(x: 0, y: 0, width: 1, height: 1), layer.contentsGravity == .resize,
+            layer.contentsRect == CGRect(x: 0, y: 0, width: 1, height: 1), layer.contentsScale > 0 else { return nil }
+      let scale = layer.contentsScale
+      func cuts(_ length: Int, _ start: CGFloat, _ end: CGFloat) -> [CGFloat] {
+        let total = CGFloat(length)
+        let low = min(max((start * total).rounded(), 0), total)
+        return [0, low, min(max((end * total).rounded(), low), total), total]
+      }
+      func spans(_ source: [CGFloat], _ origin: CGFloat, _ extent: CGFloat) -> [CGFloat] {
+        let lead = source[1] / scale
+        let trail = (source[3] - source[2]) / scale
+        let fit = lead + trail > extent ? extent / (lead + trail) : 1
+        return [origin, origin + lead * fit, origin + extent - trail * fit, origin + extent]
+      }
+      let sx = cuts(image.width, center.minX, center.maxX)
+      let sy = cuts(image.height, center.minY, center.maxY)
+      let dx = spans(sx, frame.minX, frame.width)
+      let dy = spans(sy, frame.minY, frame.height)
+      var regions: [StretchRegion] = []
+      for row in 0 ..< 3 {
+        for column in 0 ..< 3 {
+          let source = CGRect(x: sx[column], y: sy[row], width: sx[column + 1] - sx[column], height: sy[row + 1] - sy[row])
+          let destination = CGRect(x: dx[column], y: dy[row], width: dx[column + 1] - dx[column], height: dy[row + 1] - dy[row])
+          regions.append(StretchRegion(source: source, destination: destination))
+        }
+      }
+      return regions
+    }
+
+    /// Whether every pixel of a small image is fully transparent, so drawing it shows nothing. Images over
+    /// 256 × 256 pixels are not read and count as visible.
+    static func isClear(_ image: CGImage) -> Bool {
+      let width = image.width, height = image.height
+      guard width > 0, height > 0, width * height <= 65536 else { return width == 0 || height == 0 }
+      var pixels = [UInt8](repeating: 0, count: width * height * 4)
+      let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+        guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return true
+      }
+      guard drawn else { return false }
+      return !stride(from: 3, to: pixels.count, by: 4).contains { pixels[$0] != 0 }
+    }
+
+    private nonisolated(unsafe) static var stretchIdentifiersKey: UInt8 = 0
+
+    /// Stable ids for the nine regions of a stretchable image: the owner's drawn slot for the first, and ids
+    /// kept on the owner for the rest.
+    private func stretchIdentifiers(of owner: AnyObject) -> [Int64] {
+      if let kept = objc_getAssociatedObject(owner, &Self.stretchIdentifiersKey) as? [Int64] { return kept }
+      var ids = [identifier(of: owner) * 8 + 4]
+      for _ in 1 ..< 9 {
+        nextId += 1
+        ids.append(nextId * 8 + 4)
+      }
+      objc_setAssociatedObject(owner, &Self.stretchIdentifiersKey, ids, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+      return ids
     }
 
     private func drawContent(of layer: CALayer, owner: CALayer, frame: CGRect, clip: CGRect, opacity: Double) {
