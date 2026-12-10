@@ -17,6 +17,39 @@
 
   final class UIKitCaptureSourceTests: XCTestCase {
     @MainActor
+    func testAStretchableBorderImageIsSentAsTheRegionsItDrawsAndAClearImageNotAtAll() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 3
+      let hairline = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 2), format: format).image { context in
+        UIColor.gray.setFill()
+        context.fill(CGRect(x: 0, y: 1, width: 1, height: 1))
+      }
+      let row = CALayer()
+      row.frame = CGRect(x: 0, y: 100, width: 390, height: 49)
+      row.contents = hairline.cgImage
+      row.contentsScale = 3
+      row.contentsCenter = CGRect(x: 0, y: 0, width: 1, height: 0.5)
+      window.layer.addSublayer(row)
+      let clear = CALayer()
+      clear.frame = CGRect(x: 0, y: 300, width: 390, height: 49)
+      clear.contents = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in }.cgImage
+      window.layer.addSublayer(clear)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content)),
+                                      touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+      var wireframes = capture.wireframes
+      _ = capture.finish?(&wireframes)
+      let drawn = wireframes.map(\.wireframe).filter { $0.label == "drawn" }
+
+      XCTAssertEqual(drawn.map(\.frame), [ReplayRect(x: 0, y: 148, width: 390, height: 1)])
+      XCTAssertNotNil(drawn.first?.imageId)
+    }
+
+    @MainActor
     func testDrawnContentSendsOnlyAppSuppliedImagesAndOnlyWhenImagesAre() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false
