@@ -53,3 +53,37 @@ and main-thread time are reported.
 
 The primary falls by tens of points (43–83 % to about 1.5 %). Screens with SwiftUI images under overlays,
 such as Swiftfin's item header, may improve; other screens stay within noise.
+
+## Addendum: sc1 A/A and scorer patch (committed before any F comparison)
+
+All 120 runs collected, none lost to infrastructure; A1 and A2 have 10 runs per tour, 0 exclusions, 0 retried
+steps. F arms are scored but not compared.
+
+**Scorer patch.** dd479d29 captures web views (b3c7a239), so Wikipedia and Pocket Casts runs carry
+\`session.replay.web\` records, which the scorer's player copy treated as frames without a viewport and crashed on
+(\`wireframes.js:57\`) in every arm. Every sc1 run, all arms and tours, is scored with this one-line patch to the
+player copy \`buildTimeline\`; no wire, viewer or metric change:
+
+    +      if (record.eventName !== EVENTS.snapshot && record.eventName !== EVENTS.mutation) continue;
+
+All 160 Swiftfin outputs, which carry no web records, are byte-identical with and without it.
+
+**Primary A/A.** A2 − A1 = 0.00 [0.00, 0.00]; every A1 and A2 run gives a value (median 82.91 % over 562–579
+poster-wall frames per run).
+
+**Guard A/A, CI upper above its bar:** Wikipedia article, explore, results; Swiftfin item, media, select-user;
+Pocket Casts discover, player. No app median or lag. Not estimable: Wikipedia search+keyboard, Swiftfin
+movies+keyboard, Pocket Casts discover+keyboard.
+
+**Reported only in F vs A1** (union of g12a, g14 and this A/A):
+
+| App | Reported only |
+|---|---|
+| Wikipedia | article, explore, results, search+keyboard, lag |
+| Swiftfin | home, item, media, movies, movies+keyboard, player, search, sign-in, select-user |
+| Pocket Casts | discover, discover+keyboard, player |
+
+**Gated:** every app median; Swiftfin and Pocket Casts lag; Wikipedia languages, privacy, results+keyboard,
+search, topics, welcome; Swiftfin connect, connect+keyboard, connect-start, search+keyboard, sign-in+keyboard;
+Pocket Casts create-account, notifications, podcast, podcasts, profile, settings, suggestions, topics, welcome.
+The primary gates separately (F − A1 upper below 0).
