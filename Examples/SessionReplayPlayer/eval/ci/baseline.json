@@ -2426,56 +2426,56 @@
   },
   "pixy": {
    "replay_coverage": {
-    "median": 0.9798,
-    "min": 0.9786,
-    "max": 0.9872,
+    "median": 0.9786,
+    "min": 0.9706,
+    "max": 0.9798,
     "n": 3
    },
    "pixel_diff_motion": {
     "median": 0.0559,
     "min": 0.0541,
-    "max": 0.0675,
+    "max": 0.0601,
     "n": 3
    },
    "pixel_diff_still": {
-    "median": 0.0264,
-    "min": 0.0106,
+    "median": 0.0268,
+    "min": 0.0264,
     "max": 0.0275,
     "n": 3
    },
    "pixel_diff_nontext_motion": {
     "median": 0.038,
     "min": 0.0355,
-    "max": 0.0461,
+    "max": 0.043,
     "n": 3
    },
    "pixel_diff_nontext_still": {
     "median": 0.0127,
-    "min": 0.0058,
+    "min": 0.0124,
     "max": 0.0143,
     "n": 3
    },
    "text_recall": {
-    "median": 0.8542,
+    "median": 0.8333,
     "min": 0.8333,
-    "max": 1.0,
+    "max": 0.8542,
     "n": 3
    },
    "text_recall_matched": {
     "median": 0.6744,
-    "min": 0.6271,
+    "min": 0.6495,
     "max": 0.6784,
     "n": 3
    },
    "text_recall_native": {
-    "median": 0.8542,
+    "median": 0.8333,
     "min": 0.8333,
-    "max": 1.0,
+    "max": 0.8542,
     "n": 3
    },
    "screen_agreement": {
     "median": 0.8008,
-    "min": 0.7831,
+    "min": 0.7991,
     "max": 0.8129,
     "n": 3
    },
@@ -2492,27 +2492,27 @@
     "n": 3
    },
    "main_thread_gaps_over_1s": {
-    "median": 1,
-    "min": 0,
-    "max": 2,
+    "median": 2,
+    "min": 1,
+    "max": 5,
     "n": 3
    },
    "drift_p95_ms": {
-    "median": 4.8,
-    "min": 4.7,
+    "median": 4.7,
+    "min": 4.2,
     "max": 4.8,
     "n": 3
    },
    "event_offset_p50_ms": {
     "median": 417.0,
     "min": 383.2,
-    "max": 468.0,
+    "max": 486.0,
     "n": 3
    },
    "event_offset_p95_ms": {
     "median": 1058.6,
     "min": 899.2,
-    "max": 1162.8,
+    "max": 1245.4,
     "n": 3
    },
    "recovery_max_ms": {
@@ -2522,15 +2522,15 @@
     "n": 3
    },
    "touches_matched": {
-    "median": 44,
+    "median": 43,
     "min": 43,
-    "max": 46,
+    "max": 44,
     "n": 3
    },
    "runs": [
+    "pixea2101r",
     "pixfed701",
-    "pixfed702",
-    "pixfed703"
+    "pixfed702"
    ],
    "build_version_id": "97e99595-819e-4f76-8e87-5a9c045c4e5f"
   },
