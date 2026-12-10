@@ -17,6 +17,11 @@ the step's action runs again, up to n times. run.json records each such step's "
 no screenshot could be read, which never retries) and "attempts"; a step whose expectation stayed unmet
 is marked "unreached".
 
+A scenario may list "error_words": text the app shows only when its server broke the tour, such as an
+error dialog. They are looked for in every expect check's OCR and in one more screenshot after the last
+step. A run with an unreached step or an error word is broken, not the SDK's doing: run.json records
+"broken" with the reason, and run.py exits 3 after collecting the media, so batch.py tours it again.
+
 Outputs in runs/<run-id>/: logs.jsonl and requests.jsonl (from the receiver), run.json (steps with
 host times), perf.jsonl, revyl/timeline.json and recording.mp4.
 """
@@ -56,6 +61,11 @@ def screen_text(sid, path):
         return None
 
 
+def error_words_in(text, error_words):
+    lowered = " ".join(text.split()).lower()
+    return [word for word in error_words if word.lower() in lowered]
+
+
 def expectation_met(expect, text, screens):
     if "words" in expect:
         lowered = " ".join(text.split()).lower()
@@ -88,6 +98,8 @@ def main():
     scenario = json.load(open(a.scenario))
     screens = (json.load(open(os.path.join(os.path.dirname(a.scenario), scenario["screens"])))["screens"]
                if "screens" in scenario else None)
+    error_words = scenario.get("error_words", [])
+    errors_seen = []
 
     env = [f"OTEL_EXPORTER_OTLP_ENDPOINT={a.endpoint.rstrip('/')}/r/{a.run_id}", f"SESSION_REPLAY_TEXT_MASKING={a.masking}",
            f"SESSION_REPLAY_IMAGES={a.images}", f"SESSION_REPLAY={'off' if a.arm == 'off' else 'on'}",
@@ -131,6 +143,7 @@ def main():
                 text = screen_text(sid, os.path.join(run_dir, "expect.png"))
                 if text is not None:
                     seen = True
+                    errors_seen.extend(w for w in error_words_in(text, error_words) if w not in errors_seen)
                     if expectation_met(expect, text, screens):
                         return True
                 if poll + 1 < EXPECT_POLLS:
@@ -157,8 +170,14 @@ def main():
                     entry["expect_met"] = landed(expect)
                 if entry["expect_met"] is False:
                     entry["unreached"] = True
+        if error_words:
+            text = screen_text(sid, os.path.join(run_dir, "expect.png"))
+            errors_seen.extend(w for w in error_words_in(text or "", error_words) if w not in errors_seen)
         time.sleep(scenario.get("flush_wait", 8))
         record["end_epoch_ms"] = now_ms()
+        unreached = [s["name"] for s in record["steps"] if s.get("unreached")]
+        if unreached or errors_seen:
+            record["broken"] = {"unreached": unreached, "error_words": errors_seen}
     finally:
         perf.terminate()
         perf_file.close()
@@ -179,7 +198,9 @@ def main():
     video = os.path.join(out, "video.mp4")
     if os.path.exists(video):
         shutil.copy(video, os.path.join(run_dir, "recording.mp4"))
-    print(json.dumps({"run_id": a.run_id, "session_id": sid, "dir": run_dir}))
+    print(json.dumps({"run_id": a.run_id, "session_id": sid, "dir": run_dir, "broken": record.get("broken")}))
+    if record.get("broken"):
+        sys.exit(3)
 
 
 if __name__ == "__main__":

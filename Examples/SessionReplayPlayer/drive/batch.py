@@ -12,8 +12,9 @@ interleave builds and capture switches:
         --define c1-noanim=<c1 build>,replay,SESSION_REPLAY_ANIMATIONS=off \
         --cell c0=10 --cell c1=10 --cell off=10 --cell c1-noanim=10 --seed 47770 --workers 2
 
-Writes runs/schedule.json first, then appends each run's outcome to runs/batch.jsonl. A failed run
-is retried once under a new run id; both attempts stay in the log. --resume keeps schedule.json and
+Writes runs/schedule.json first, then appends each run's outcome to runs/batch.jsonl. A failed run,
+including a tour run.py found broken (exit 3: an unreached step or a server error), is retried once
+under a new run id; both attempts stay in the log. --resume keeps schedule.json and
 runs only plan entries with no successful attempt in batch.jsonl, under a new run id.
 """
 import argparse
