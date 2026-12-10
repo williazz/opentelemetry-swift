@@ -54,3 +54,18 @@ Kept outside the repository and fixed by hash before the first run:
 | --- | --- |
 | `gate_tail.py` | `f6628d2d965bb0372b47606b40c0fba508fe5f9daf31480c83b4ee0103aca472` |
 | `rescore_tail.sh` | `4d932562b3a7cadf1152086e0bea1f335383d7a4801f0b748a6b6b9e13b96656` |
+
+## Result (batch `ktt`, 2026-12-09)
+
+**The round passes.** The build was bb991f73-7836-430e-85ac-bfc3a25b9907 (traced SDK 97fba891 on e6086d14). All 12 tours scored (`kot59bb01`–`kot59bb12`), with none dropped.
+
+| Statistic | A/A `tb0a` − `tb0` | `tb1` − `tb0` | Rule | Verdict |
+|---|---|---|---|---|
+| Pixel diff, all samples | 0.000 pp [0.000, 0.000] | −0.0011 pp [−0.0011, −0.0011] | upper < 0 | pass |
+| Session screen | 0.000 [0.000, 0.000] | −0.0057 [−0.0058, −0.0055] | upper ≤ +0.5 | pass |
+| Schedule screen | 0.000 [0.000, 0.000] | −0.0006 [−0.0007, −0.0002] | upper ≤ +0.5 | pass |
+| Every other screen | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | upper ≤ +0.5 | pass |
+
+Reported only: motion −0.0013 pp, still −0.0011 pp, `pixel_diff_nontext` −0.0015 pp. The renderer is deterministic, so the A/A is exactly 0 and no screen is reported-only. In `kot59bb01`, 239 of 2,664 samples moved, all of them better but one.
+
+The effect is real but small. The only line the change touches is the session screen's speaker list, a 384 pt frame at 13 pt. Before the fix, it ran past its frame to the screen's edge (440 pt), which clipped it. After the fix, it ends in an ellipsis inside its frame, as the app draws it. No other KotlinConf text overflowed its frame.
