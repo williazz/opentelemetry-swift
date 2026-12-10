@@ -30,6 +30,16 @@ The `tsanfix` patch keeps the ThreadSanitizer job on, with two exceptions for up
 
 ## Sync
 
+Session replay reaches `main` only through the eval. Its two items are `dev/session-replay-evaluated` and
+`dev/session-replay-viewer-evaluated`, not `dev/session-replay` and `dev/session-replay-viewer`. The nightly
+eval (`Examples/SessionReplayPlayer/eval/ci/run_eval.py --promote` on `dev/session-replay-eval-ci`) tours
+the head of `dev/session-replay` with every app and scores it with the head of `dev/session-replay-viewer`.
+When every app scored and nothing regressed against its baseline, it moves each `-evaluated` branch forward
+to the exact commit it evaluated, and never backward. A replay or viewer commit therefore lands in `main` at
+the first sync after a clean eval of it, and a commit that regresses waits on its development branch. Both
+heads are read at the same moment, so the viewer commit only carries replay commits that the replay commit
+also has. Don't push the `-evaluated` branches by hand.
+
 ```sh
 git clone https://github.com/williazz/opentelemetry-swift cand
 git -C cand remote add upstream https://github.com/open-telemetry/opentelemetry-swift

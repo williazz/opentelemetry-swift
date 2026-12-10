@@ -19,8 +19,10 @@ branch	doc/mincore-fields	docs(applaunch): add missing app launch and resume tra
 branch	feat/otlp-http-retries	feat(otlp-http): retry transient failures with jittered backoff	-
 branch	feat/hangs	feat(apphang): record main-thread hangs, jitter and anrs	hangs
 branch	dev/interaction-taps	feat(interaction): record taps as app.widget.click without replay	taps
-branch	dev/session-replay	feat(sessionreplay): record logs-based ios session replay	replay	dev/interaction-taps
-branch	dev/session-replay-viewer	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay
+# Session replay and its viewer come from the branches the nightly eval moves forward to the commits it
+# evaluated clean (README.md, Sync), not from the development branches.
+branch	dev/session-replay-evaluated	feat(sessionreplay): record logs-based ios session replay	replay	dev/interaction-taps
+branch	dev/session-replay-viewer-evaluated	feat(replay-viewer): add the web session replay viewer	-	dev/session-replay-evaluated
 branch	dev/signpost-accuracy	fix(signpost): pair overlapping spans and honour explicit times	-
 branch	dev/crash-accuracy	fix(crash): drop false crashes after kills, symbolicate, add app.crash opt-in	-
 branch	dev/network-connectivity	feat(network): add connectivity to every signal and network.change	-
