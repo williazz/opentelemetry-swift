@@ -104,3 +104,28 @@ as an infra retry; a replacement that also fails is re-run, at most three attemp
 recomputed on the replaced set. The fix merges only if all pass; a lag failure that remains is a real failure.
 
 Both original and replaced results are listed below.
+
+## Result
+
+The rule flagged four runs, each by both clauses: sc1sf07 (F), sc1sf08 (A2), sc1sf13 (F), sc1sc16 (primary, F).
+The other 56 Swiftfin runs matched neither clause. Each flagged run was re-run once in its arm and came back
+clean (sc1rsf07, sc1rsf08, sc1rsf13, sc1rsc16), giving 4 infra retries. The demo server reset at 11:00Z,
+between the originals (07:06–08:08Z) and the replacements (13:56–14:41Z). Its Home screen then gained rows, so
+the replacements reach `home` and `player` and log 10–11 lag events. Three F runs and one A2 run are affected;
+no A1 run is.
+
+| Measure | Original | Replaced | Gate |
+|---|---|---|---|
+| Primary F − A1 | −81.30 [−81.30, −81.30] | −81.30 [−81.30, −81.30] | pass |
+| Primary A2 − A1 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | A/A |
+| Swiftfin lag p50 (ms) | −27.5 [−121.5, +389.0] | −27.5 [−121.5, +66.75] | fail → pass |
+| Swiftfin app median | −0.16 [−0.73, −0.04] | −0.16 [−0.70, 0.00] | pass |
+| Swiftfin connect | −0.01 [−16.64, +0.02] | −0.01 [−0.02, +0.03] | pass |
+| Swiftfin connect+keyboard | +0.04 [−0.08, +0.08] | 0.00 [−0.08, +0.08] | pass |
+| Swiftfin sign-in+keyboard | −0.76 [−0.77, −0.70] | −0.75 [−0.77, −0.71] | pass |
+
+Unchanged and passing: Wikipedia and Pocket Casts, every gate including Pocket Casts lag +2.3 [−34.0, +42.8];
+Swiftfin connect-start and search+keyboard. Reported-only Swiftfin, replaced: media −10.46, item −2.35, movies
+−2.33, sign-in −1.77, select-user +0.03. Main-thread +18.1 [−47.0, +119.6] ms/min, bytes +512 B/min.
+Capture benchmark (run 48476090285): ratio 1.008 [0.993, 1.034]. Every gate passes on the replaced set, so the
+fix merges.
