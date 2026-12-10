@@ -163,6 +163,46 @@ class TraceError(RuntimeError):
     pass
 
 
+def push_token() -> str | None:
+    return os.environ.get("GH_TOKEN") or os.environ.get("WILLIAZZ_GITHUB_TOKEN")
+
+
+def push_to_fork(repo: Path, refspec: str, *options: str) -> None:
+    run(["git", "-C", str(repo), "-c", "credential.helper=",
+         "-c", "credential.helper=!f() { echo username=x-access-token; echo \"password=$EVAL_PUSH_TOKEN\"; }; f",
+         "push", "-q", *options, FORK_URL.replace("https://", "https://x-access-token@") + ".git", refspec],
+        env={"EVAL_PUSH_TOKEN": push_token() or ""})
+
+
+def promote(promotions: dict[str, str], work: Path) -> dict[str, str]:
+    """Moves each `<source>-evaluated` branch forward to the commit of <source> this run evaluated, never backward:
+    the fork's sync builds main's replay and viewer items from these branches, so only evaluated commits reach main.
+    Returns what happened to each branch."""
+    repo = work / "promote"
+    if not (repo / ".git").exists():
+        run(["git", "init", "-q", str(repo)])
+        run(["git", "-C", str(repo), "remote", "add", "origin", FORK_URL])
+    outcome: dict[str, str] = {}
+    for source, sha in promotions.items():
+        branch = f"{source}-evaluated"
+        heads = run(["git", "ls-remote", FORK_URL, f"refs/heads/{branch}"]).stdout.split()
+        current = heads[0] if heads else ""
+        if current == sha:
+            outcome[branch] = f"already at {sha[:8]}"
+            continue
+        run(["git", "-C", str(repo), "fetch", "-q", "--filter=blob:none", "origin", f"refs/heads/{source}", sha,
+             *([current] if current else [])])
+        if run(["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, "FETCH_HEAD"], check=False).returncode != 0:
+            outcome[branch] = f"kept at {current[:8] or 'none'}: {sha[:8]} is not on {source}"
+            continue
+        if current and run(["git", "-C", str(repo), "merge-base", "--is-ancestor", current, sha], check=False).returncode != 0:
+            outcome[branch] = f"kept at {current[:8]}: {sha[:8]} does not contain it"
+            continue
+        push_to_fork(repo, f"{sha}:refs/heads/{branch}", f"--force-with-lease=refs/heads/{branch}:{current}")
+        outcome[branch] = f"{current[:8] or 'new'} -> {sha[:8]}"
+    return outcome
+
+
 def traced_sdk(sdk: str, work: Path) -> str:
     """The SDK commit with eval/ci/trace/inject.py applied, published as dev/session-replay-eval-traced-<sha12> on the
     fork (where every app's Swift package pin fetches from), or `sdk` itself if it already carries the trace."""
@@ -191,16 +231,12 @@ def traced_sdk(sdk: str, work: Path) -> str:
     injected = run([sys.executable, str(CI_DIR / "trace" / "inject.py"), str(repo)], check=False)
     if injected.returncode != 0:
         raise TraceError((injected.stderr or injected.stdout).strip())
-    token = os.environ.get("GH_TOKEN") or os.environ.get("WILLIAZZ_GITHUB_TOKEN")
-    if not token:
+    if not push_token():
         raise TraceError(f"{branch} is not on the fork and neither GH_TOKEN nor WILLIAZZ_GITHUB_TOKEN is set to push it")
     try:
         run(["git", "-C", str(repo), "add", "-A", "Sources"])
         run(["git", "-C", str(repo), "commit", "-q", "-m", "chore(sessionreplay): trace scheduler ticks for the app eval"])
-        run(["git", "-C", str(repo), "-c", "credential.helper=",
-             "-c", "credential.helper=!f() { echo username=x-access-token; echo \"password=$EVAL_PUSH_TOKEN\"; }; f",
-             "push", "-q", FORK_URL.replace("https://", "https://x-access-token@") + ".git", f"HEAD:refs/heads/{branch}"],
-            env={"EVAL_PUSH_TOKEN": token})
+        push_to_fork(repo, f"HEAD:refs/heads/{branch}")
     except RuntimeError as error:
         if existing := published():
             return existing
@@ -554,7 +590,12 @@ def main() -> None:
     p.add_argument("--v1-bin", type=Path, default=Path(os.environ.get("V1_BIN", "")))
     p.add_argument("--fail-on-regression", action="store_true")
     p.add_argument("--no-trace", action="store_true", help="build --sdk-ref as is, without eval/ci/trace")
+    p.add_argument("--promote", action="store_true",
+                   help="on a run of every app with no failed app and no regression, move dev/session-replay-evaluated and "
+                        "dev/session-replay-viewer-evaluated forward to the SDK and viewer commits it evaluated")
     a = p.parse_args()
+    if a.promote and (a.sdk_ref != "dev/session-replay" or a.apps != "all"):
+        raise SystemExit("--promote evaluates dev/session-replay with every app: pass --sdk-ref dev/session-replay --apps all")
     if not a.v1_bin.is_file():
         raise SystemExit("--v1-bin (or V1_BIN) must point at the viewer's bin/otel-session-replay.mjs")
     for tool in ("revyl", "cloudflared", "node", "tesseract", "ffmpeg", "git", "curl"):
@@ -655,11 +696,23 @@ def main() -> None:
     if a.write_baseline:
         a.write_baseline.write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "viewer": viewer, "n": a.n,
                                                 "apps": {k: {m: v for m, v in d.items() if m != "per_run"} for k, d in current.items()}}, indent=1))
+    regressed = any(c["kind"] == "regression" for c in changes)
+    if a.promote and not failed and not regressed:
+        try:
+            results["promoted"] = promote({"dev/session-replay": sdk, "dev/session-replay-viewer": viewer}, out)
+        except RuntimeError as error:
+            results["promoted"] = {"error": str(error)}
+        (out / "results.json").write_text(json.dumps(results, indent=1))
+        with (out / "report.md").open("a") as report:
+            report.write("\n## Promotion\n\n" + "".join(f"- {k}: {v}\n" for k, v in results["promoted"].items()))
+        log(f"promoted: {results['promoted']}")
     log(f"report: {out / 'report.md'}")
     if failed:
         log(f"failed: {failed}")
-    if a.fail_on_regression and any(c["kind"] == "regression" for c in changes):
+    if a.fail_on_regression and regressed:
         sys.exit(3)
+    if "error" in results.get("promoted", {}):
+        sys.exit(6)
     sys.exit(2 if failed else 0)
 
 

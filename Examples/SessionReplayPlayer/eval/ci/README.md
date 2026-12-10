@@ -23,7 +23,7 @@ flowchart LR
 cd Examples/SessionReplayPlayer
 python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a,b] [--n 2]
     [--baseline eval/ci/baseline.json] [--write-baseline <file>] [--sessions 2]
-    [--score-workers N] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression]
+    [--score-workers N] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression] [--promote]
 ```
 
 ### Parameters
@@ -61,6 +61,14 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
     The viewer check is skipped.
 - `--fail-on-regression` Optional
   - : Exits 3 if any regression is found.
+- `--promote` Optional
+  - : Needs `--sdk-ref dev/session-replay --apps all`. When every app scored and nothing regressed, moves
+    `dev/session-replay-evaluated` to the `dev/session-replay` commit the run toured and
+    `dev/session-replay-viewer-evaluated` to the viewer commit that scored it. Each moves only forward
+    (the new commit must contain the old one and be on its source branch), with a lease. The fork's sync
+    (`Scripts/fork/stack.tsv` on `dev/fork-tools`) builds main's replay and viewer items from these two
+    branches, so only evaluated commits reach main. The outcome is the `promoted` field of
+    `results.json` and the Promotion section of `report.md`.
 
 ### Return value
 
@@ -71,8 +79,13 @@ The script writes to `<out>`:
 - `runs/<app>/<run>/`: each run, in the layout `score_run.py` reads.
 
 It exits 0 when every app scored, 2 when any app failed to build, tour or score, 3 for
-`--fail-on-regression`, 4 when the scheduler trace doesn't apply to the SDK (an infra failure), and 5
-when the viewer differs from the baseline's (see Prerequisites).
+`--fail-on-regression`, 4 when the scheduler trace doesn't apply to the SDK (an infra failure), 5
+when the viewer differs from the baseline's (see Prerequisites), and 6 when a `--promote` push failed.
+
+A tour the app or its server broke is infra, not a result. `drive/run.py` marks a run broken when a step's
+`expect` stayed unmet after its retries, or when the screen shows one of the scenario's `error_words`;
+`drive/batch.py` then tours that run once more under the run id with an `r` suffix, and only the new
+attempt is scored. Both attempts stay in the app's `batch.jsonl`.
 
 ## Prerequisites
 
