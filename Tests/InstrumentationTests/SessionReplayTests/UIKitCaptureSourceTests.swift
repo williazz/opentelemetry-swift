@@ -15,7 +15,37 @@
     }
   }
 
+  /// Stands in for .NET MAUI's window overlay canvas, a transparent full-window graphics view MAUI puts above every
+  /// window's content to draw diagnostics adorners.
+  @objc(Microsoft_Maui_WindowOverlay_OverlayGraphicsView)
+  private final class MauiWindowOverlayCanvas: UIView {
+    override func draw(_ rect: CGRect) {}
+  }
+
   final class UIKitCaptureSourceTests: XCTestCase {
+    @MainActor
+    func testMauisWindowOverlayIsNotAPlaceholderOverTheApp() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let chart = Sketch(frame: CGRect(x: 20, y: 100, width: 80, height: 60))
+      chart.backgroundColor = .clear
+      window.addSubview(chart)
+      let overlay = MauiWindowOverlayCanvas(frame: window.bounds)
+      overlay.backgroundColor = UIColor(white: 1, alpha: 0)
+      overlay.isUserInteractionEnabled = false
+      window.addSubview(overlay)
+      chart.layer.displayIfNeeded()
+      overlay.layer.displayIfNeeded()
+      XCTAssertNotNil(overlay.layer.contents)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let drawn = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+        .filter { $0.label == "drawn" }
+
+      XCTAssertEqual(drawn.map(\.frame.y), [100])
+    }
+
     @MainActor
     func testDrawnContentSendsOnlyAppSuppliedImagesAndOnlyWhenImagesAre() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
