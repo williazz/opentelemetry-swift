@@ -112,6 +112,7 @@
         resources.set(body.id, { mimeType: body.mt, width: body.w, height: body.h, data: body.d });
         continue;
       }
+      if (record.eventName !== EVENTS.snapshot && record.eventName !== EVENTS.mutation) continue;
       const timeMs = body.ts || record.timeMs;
       for (const [id, t, x, y] of body.ss || []) {
         if (!scrollSamples.has(id)) scrollSamples.set(id, []);
