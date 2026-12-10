@@ -32,7 +32,8 @@
       weak var contents: AnyObject?
       let image: UIImage
     }
-    private var visited = Set<ObjectIdentifier>()
+    /// Each layer walked this capture, with the count of wireframes captured before it.
+    private var visited: [ObjectIdentifier: Int] = [:]
     /// The wire gradient last read from each gradient layer, reused while the layer's gradient is unchanged.
     private var gradients: [ObjectIdentifier: CachedGradient] = [:]
     /// The wire path last built for each shape layer, reused while its path, style and size are unchanged.
@@ -286,7 +287,7 @@
 
     private func walk(layer modelLayer: CALayer, root: CALayer, origin: CGPoint, clip: CGRect, opacity: Double, depth: Int) {
       guard depth < Self.maximumDepth, !modelLayer.isHidden, modelLayer.opacity > 0.01,
-            visited.insert(ObjectIdentifier(modelLayer)).inserted else { return }
+            visited.updateValue(wireframes.count, forKey: ObjectIdentifier(modelLayer)) == nil else { return }
       let view = modelLayer.delegate as? UIView
       if let view, view.isHidden || view.alpha <= 0.01 { return }
       let scoped = view.map(enterPrivacyScope) ?? false
@@ -342,12 +343,22 @@
             }
           #endif
           return
+        } else if let fill = Self.materialFill(of: modelLayer) {
+          append(.shape, for: modelLayer, slot: 0, frame: frame, clip: clip, opacity: opacity,
+                 background: fill, cornerRadius: Self.backdropCornerRadius(of: modelLayer))
         } else if let view, let radius = Self.materialCornerRadius(of: view, frame: frame) {
           append(.shape, for: view, slot: 0, frame: frame, clip: clip, opacity: opacity,
-                 background: ReplayColor(red: 250, green: 250, blue: 252, alpha: 235), cornerRadius: radius)
-        } else if let radius = Self.glassCornerRadius(of: modelLayer, frame: frame) {
-          append(.shape, for: modelLayer, slot: 0, frame: frame, clip: clip, opacity: opacity,
-                 background: ReplayColor(red: 200, green: 200, blue: 205, alpha: 60), cornerRadius: radius)
+                 background: vibrantFill(of: view, frame: frame) ?? ReplayColor(red: 250, green: 250, blue: 252, alpha: 235),
+                 cornerRadius: radius)
+        } else if let shapes = Self.glassShapes(of: modelLayer, frame: frame,
+                                                 window: root.bounds.offsetBy(dx: origin.x, dy: origin.y)) {
+          let under = Self.portalSource(beside: modelLayer).flatMap { visited[ObjectIdentifier($0)] }
+          let fill = glassFill(over: frame, below: under ?? wireframes.count, dark: Self.isDark(modelLayer))
+          for shape in shapes {
+            let index = append(.shape, for: shape.owner, slot: 0, frame: shape.frame, clip: clip, opacity: opacity, background: fill,
+                               cornerRadius: shape.cornerRadius)
+            if let index, let under { moveWireframe(at: index, to: under) }
+          }
         } else {
           drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
@@ -467,7 +478,7 @@
     }
 
     private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
-      guard layer.compositingFilter == nil, layer.filters?.isEmpty ?? true else { return }
+      guard Self.compositesNormally(layer), layer.filters?.isEmpty ?? true else { return }
       var background = layer.backgroundColor.flatMap(Self.color)
       let borderWidth = Double(layer.borderWidth)
       let border = borderWidth > 0 ? layer.borderColor.flatMap(Self.color) : nil
@@ -647,10 +658,6 @@
           images[index] = tinted ? image.withTintColor(imageView.tintColor) : image
           animatedSources[index] = ReplayAnimatedImage.source(of: imageView, image: image, nowMs: walkStartMs)
         }
-      case let effect as UIVisualEffectView where effect.effect != nil:
-        append(.shape, for: view, slot: 1, frame: frame, clip: clip, opacity: opacity,
-               background: ReplayColor(red: 242, green: 242, blue: 247, alpha: 200),
-               cornerRadius: Double(max(effect.layer.cornerRadius, effect.contentView.layer.cornerRadius)))
       case let toggle as UISwitch:
         let on = toggle.isOn
         let track = on ? (toggle.onTintColor ?? .systemGreen) : .systemGray5
@@ -904,19 +911,49 @@
       return shared.isNull ? 0 : Double(shared.width * shared.height / area)
     }
 
-    /// A Liquid Glass backdrop: its shape's corner radius, from the SDF element layer under it.
-    /// Glass draws through backdrop filters whose colours mean nothing alone, so replay paints a
-    /// translucent grey that reads on light and dark content alike.
-    private static func glassCornerRadius(of layer: CALayer, frame: CGRect) -> Double? {
+    /// A Liquid Glass backdrop's shapes: each SDF element under it, which several glass views merged
+    /// into one backdrop each keep, or else the backdrop rounded as the nearest ancestor of its size
+    /// rounds it, or as a system platter. `nil` when the layer is no glass; none for a bar's edge
+    /// effect, glass with no shape of its own across the window's whole width at its top or bottom edge.
+    private static func glassShapes(of layer: CALayer, frame: CGRect,
+                                    window: CGRect) -> [(owner: CALayer, frame: CGRect, cornerRadius: Double)]? {
       guard NSStringFromClass(type(of: layer)) == "CABackdropLayer",
             layer.filters?.contains(where: { String(describing: $0).contains("glass") }) == true else { return nil }
+      var elements: [CALayer] = []
       var pending = layer.sublayers ?? []
       for _ in 0 ..< 16 where !pending.isEmpty {
         let next = pending.removeFirst()
-        if next.cornerRadius > 0 { return Double(next.cornerRadius) }
+        if next.cornerRadius > 0 { elements.append(next) }
         pending.append(contentsOf: next.sublayers ?? [])
       }
-      return Double(min(frame.width, frame.height) / 2)
+      if elements.count > 1 {
+        return elements.map { element in
+          let box = layer.convert(element.bounds, from: element)
+          return (element, box.offsetBy(dx: frame.minX - layer.bounds.minX, dy: frame.minY - layer.bounds.minY), Double(element.cornerRadius))
+        }
+      }
+      if let element = elements.first { return [(layer, frame, Double(element.cornerRadius))] }
+      let rounded = backdropCornerRadius(of: layer)
+      if rounded == 0, isWindowEdgeBar(frame, in: window) { return [] }
+      return [(layer, frame, rounded > 0 ? rounded : min(Double(min(frame.width, frame.height) / 2), Self.platterCornerRadius))]
+    }
+
+    private static func isWindowEdgeBar(_ frame: CGRect, in window: CGRect) -> Bool {
+      frame.minX <= window.minX + 1 && frame.maxX >= window.maxX - 1 && frame.height <= maximumEdgeBarHeight
+        && (frame.minY <= window.minY + 1 || frame.maxY >= window.maxY - 1)
+    }
+
+    private static let maximumEdgeBarHeight: CGFloat = 120
+
+    /// Whether the nearest view holding `layer` has the dark appearance.
+    static func isDark(_ layer: CALayer) -> Bool {
+      var current: CALayer? = layer
+      for _ in 0 ..< 32 {
+        guard let candidate = current else { return false }
+        if let view = candidate.delegate as? UIView { return view.traitCollection.userInterfaceStyle == .dark }
+        current = candidate.superlayer
+      }
+      return false
     }
 
     /// The font's CSS weight from its weight trait, `nil` when regular or when the font has none.
@@ -966,6 +1003,168 @@
 
     private static func isSwiftUIDrawing(_ layer: CALayer) -> Bool {
       NSStringFromClass(type(of: layer)).hasSuffix("CGDrawingLayer")
+    }
+
+    /// A system material's backdrop: the fill it reads as, from its own filters. A material maps the
+    /// luminance under it through a curve, blends that in by an amount and adds a brightness; the
+    /// straight line through the curve's ends makes that a flat colour laid over the content at an
+    /// alpha, `amount × (1 − slope)`, which is what replay can draw. `nil` when the layer is no
+    /// material backdrop, as for a legacy blur, whose tint is a subview with its own colour.
+    static func materialFill(of layer: CALayer) -> ReplayColor? {
+      guard NSStringFromClass(type(of: layer)).hasSuffix("BackdropLayer"), let filters = layer.filters, !filters.isEmpty else { return nil }
+      var curve: [Double] = []
+      var amount = 1.0
+      var brightness = 0.0
+      for case let filter as NSObject in filters {
+        switch filter.value(forKey: "name") as? String {
+        case "luminanceCurveMap":
+          curve = (filter.value(forKey: "inputValues") as? [Any] ?? []).compactMap(Self.number)
+          amount = filter.value(forKey: "inputAmount").flatMap(Self.number) ?? 1
+        case "colorBrightness":
+          brightness = filter.value(forKey: "inputAmount").flatMap(Self.number) ?? 0
+        default:
+          continue
+        }
+      }
+      guard let low = curve.first, let high = curve.last, curve.count >= 2 else { return nil }
+      let alpha = min(1, max(0, amount * (1 - (high - low))))
+      guard alpha >= 0.01 else { return nil }
+      let grey = UInt8((min(1, max(0, (amount * low + brightness) / alpha)) * 255).rounded())
+      return ReplayColor(red: grey, green: grey, blue: grey, alpha: UInt8((alpha * 255).rounded()))
+    }
+
+    /// A vibrant material view's fill: its colour matrix, which recolours what is under it, applied to
+    /// the colour the wireframes already captured under it make there, or to the system background
+    /// of its appearance, light grey or near black, when they make none.
+    func vibrantFill(of view: UIView, frame: CGRect) -> ReplayColor? {
+      guard let matrix = Self.colorMatrix(of: view.layer) else { return nil }
+      let fallback: Float = view.traitCollection.userInterfaceStyle == .dark ? 0.15 : 0.92
+      let under = colorUnder(frame) ?? (fallback, fallback, fallback)
+      return Self.apply(matrix, to: under, mask: Float(view.layer.backgroundColor?.alpha ?? 1))
+    }
+
+    /// The mean colour the opaque and translucent shapes already captured make at a 3 × 3 grid of points
+    /// across `rect`, as sRGB components in 0...1, or `nil` when no opaque shape covers most of them,
+    /// as over an image.
+    func colorUnder(_ rect: CGRect, below limit: Int? = nil) -> (Float, Float, Float)? {
+      let area = Self.rect(rect)
+      let candidates = wireframes[..<min(limit ?? wireframes.count, wireframes.count)].reversed().prefix(Self.maximumBackdropScan)
+        .map(\.wireframe).filter { area.isEmpty || !$0.visibleFrame.intersection(area).isEmpty }
+      var samples: [(Float, Float, Float)] = []
+      for fy in [1.0, 3.0, 5.0] {
+        for fx in [1.0, 3.0, 5.0] {
+          let point = Self.rect(CGRect(x: rect.minX + rect.width * fx / 6, y: rect.minY + rect.height * fy / 6, width: 0, height: 0))
+          if let color = Self.composite(candidates, at: point) { samples.append(color) }
+        }
+      }
+      guard samples.count >= 5 else { return nil }
+      let n = Float(samples.count)
+      return (samples.map(\.0).reduce(0, +) / n, samples.map(\.1).reduce(0, +) / n, samples.map(\.2).reduce(0, +) / n)
+    }
+
+    private static func composite(_ candidates: [Wireframe], at point: ReplayRect) -> (Float, Float, Float)? {
+      var layers: [(color: ReplayColor, alpha: Float)] = []
+      for wireframe in candidates {
+        guard wireframe.visibleFrame.contains(point) else { continue }
+        if wireframe.kind == .image || wireframe.kind == .placeholder || wireframe.kind == .keyboard { return nil }
+        guard wireframe.kind == .shape, wireframe.path == nil, let color = wireframe.background, color.isVisible else { continue }
+        let alpha = Float(color.alpha) / 255 * Float(wireframe.opacity)
+        layers.append((color, alpha))
+        if alpha >= 0.99 { break }
+      }
+      guard let base = layers.last, base.alpha >= 0.99 else { return nil }
+      var mixed = (Float(base.color.red) / 255, Float(base.color.green) / 255, Float(base.color.blue) / 255)
+      for layer in layers.dropLast().reversed() {
+        let a = layer.alpha
+        mixed = (a * Float(layer.color.red) / 255 + (1 - a) * mixed.0, a * Float(layer.color.green) / 255 + (1 - a) * mixed.1,
+                 a * Float(layer.color.blue) / 255 + (1 - a) * mixed.2)
+      }
+      return mixed
+    }
+
+    private static let maximumBackdropScan = 4000
+
+    /// A layer's `vibrantColorMatrix`, row-major 4 × 5, when it has one.
+    private static func colorMatrix(of layer: CALayer) -> [Float]? {
+      guard let filter = layer.filters?.lazy.compactMap({ $0 as? NSObject })
+        .first(where: { $0.value(forKey: "name") as? String == "vibrantColorMatrix" }),
+        let value = filter.value(forKey: "inputColorMatrix") as? NSValue else { return nil }
+      var size = 0
+      NSGetSizeAndAlignment(value.objCType, &size, nil)
+      guard size == 20 * MemoryLayout<Float>.size else { return nil }
+      var matrix = [Float](repeating: 0, count: 20)
+      matrix.withUnsafeMutableBytes { value.getValue($0.baseAddress!, size: size) }
+      return matrix
+    }
+
+    private static func apply(_ m: [Float], to under: (Float, Float, Float), mask: Float) -> ReplayColor {
+      func channel(_ row: Int) -> Float {
+        min(1, max(0, m[row * 5] * under.0 + m[row * 5 + 1] * under.1 + m[row * 5 + 2] * under.2 + m[row * 5 + 3] + m[row * 5 + 4]))
+      }
+      func byte(_ value: Float) -> UInt8 { UInt8((value * 255).rounded()) }
+      return ReplayColor(red: byte(channel(0)), green: byte(channel(1)), blue: byte(channel(2)), alpha: byte(channel(3) * mask))
+    }
+
+    private static func number(_ value: Any) -> Double? {
+      if let number = value as? NSNumber { return number.doubleValue }
+      return Double("\(value)")
+    }
+
+    /// A backdrop's corner radius, or that of the nearest ancestor of its size that rounds it.
+    private static func backdropCornerRadius(of layer: CALayer) -> Double {
+      var current: CALayer? = layer
+      for _ in 0 ..< 5 {
+        guard let candidate = current, candidate.bounds.size == layer.bounds.size else { break }
+        if candidate.cornerRadius > 0 { return Double(candidate.cornerRadius) }
+        current = candidate.superlayer
+      }
+      return 0
+    }
+
+    /// Whether a layer composites over what is under it as a plain layer does.
+    private static func compositesNormally(_ layer: CALayer) -> Bool {
+      guard let filter = layer.compositingFilter else { return true }
+      let name = (filter as? String) ?? ((filter as? NSObject)?.value(forKey: "name") as? String)
+      return name == "sourceOver" || name == "normalBlendMode"
+    }
+
+    /// The corner radius of the system's glass platters, alerts' and popovers', for glass whose
+    /// shape is drawn from an image rather than a radius: a capsule when it is smaller than that.
+    private static let platterCornerRadius = 34.0
+
+    /// The layer whose content a portal beside a glass backdrop shows on the glass: content walked
+    /// before the glass, which Core Animation draws again above it.
+    private static func portalSource(beside backdrop: CALayer) -> CALayer? {
+      for sibling in backdrop.superlayer?.sublayers ?? [] where NSStringFromClass(type(of: sibling)).hasSuffix("PortalLayer") {
+        if let source = (sibling as NSObject).value(forKey: "sourceLayer") as? CALayer { return source }
+      }
+      return nil
+    }
+
+    /// Moves the wireframe at `index` down to `target`, under the ones captured since, keeping the
+    /// captured images on their wireframes.
+    private func moveWireframe(at index: Int, to target: Int) {
+      guard target < index else { return }
+      wireframes.insert(wireframes.remove(at: index), at: target)
+      guard !images.isEmpty else { return }
+      images = Dictionary(uniqueKeysWithValues: images.map { key, image in
+        (key == index ? target : (key >= target && key < index ? key + 1 : key), image)
+      })
+    }
+
+    /// Liquid Glass: what is under it, lightened toward white the more the lighter it is, as glass
+    /// frosts light content and barely veils dark. The share, `0.2 + 0.5 × luminance` in the light
+    /// appearance and `0.08 + 0.5 × luminance` in the dark, is fitted to recordings of glass over grey,
+    /// colour and black; glass has no colour of its own to read. Over an image, where what is under it is
+    /// unknown, a white veil at the share for mid luminance.
+    func glassFill(over frame: CGRect, below limit: Int, dark: Bool) -> ReplayColor {
+      let base: Float = dark ? 0.08 : 0.2
+      guard let under = colorUnder(frame, below: limit) else {
+        return ReplayColor(red: 255, green: 255, blue: 255, alpha: UInt8(((base + 0.2) * 255).rounded()))
+      }
+      let share = base + 0.5 * (0.2126 * under.0 + 0.7152 * under.1 + 0.0722 * under.2)
+      func byte(_ value: Float) -> UInt8 { UInt8(((value + share * (1 - value)) * 255).rounded()) }
+      return ReplayColor(red: byte(under.0), green: byte(under.1), blue: byte(under.2))
     }
 
     /// Views that draw a material: a sheet's card, a blur, or a floating bar's platter. They draw
