@@ -42,10 +42,18 @@ KSCrash is installed once per process. Creating the instrumentation again is saf
 | `maxStackTraceBytes` | 25 KB | Caps `exception.stacktrace` in UTF-8 bytes, see [Report size](#report-size) |
 | `reportStyle` | `.unsymbolicated` | KSCrash's `AppleReportStyle`, see [Symbolication](#symbolication) |
 | `enableSwapCxaThrow` | `false` | Off by default to keep launch cost low; turn on for actionable C++ exception traces |
+| `crashEventName` | `.deviceCrash` | The event crashes are reported as: `device.crash`, or `app.crash` with `.appCrash`, see [Crash Event Schema](#crash-event-schema) |
 
 ### Report size
 
-`exception.stacktrace` holds the Apple-format report, cut to `maxStackTraceBytes` at a character boundary. The report is cut from the end, so the header (process, OS version, exception type) and the thread backtraces are kept, while the `Binary Images` list at the end of the report is the first thing dropped. A full report is often several hundred KB, mostly binary images. A backend that symbolicates from the report needs the image UUIDs and load addresses for the frames it resolves, so raise the limit if your backend relies on them.
+`exception.stacktrace` holds the Apple-format report, at most `maxStackTraceBytes` long in UTF-8. A full report is often several hundred KB, mostly the `Binary Images` list of every image loaded in the process. A report over the limit keeps what a backend needs to symbolicate its stacks:
+
+1. The `Binary Images` list is cut to the images a backtrace frame points into, as in Apple's own crash reports. Each keeps its load address range, UUID and path.
+2. If the report is still too large, the threads that did not crash are dropped from the last one back. The header, the crashed thread, the last exception backtrace and the crashed thread's registers are always kept.
+3. If it is still too large, as with a stack overflow's crashed thread, frames are dropped from the middle of the longest remaining backtrace. Each backtrace keeps its first and last frames, and the kept frames keep their numbers, so the gap shows.
+4. KSCrash's extra information after the image list is dropped, and a report that still does not fit is cut at a character boundary.
+
+A report within the limit is sent unchanged, with every image.
 
 ### Symbolication
 
@@ -79,6 +87,15 @@ Crashes are reported on the next launch as log events with:
 - `exception.stacktrace`: Apple-format crash report, see [Report size](#report-size)
 - `session.id` / `session.previous_id`: the session that was current when the crash happened
 
+With `crashEventName = .appCrash`, crashes are reported as the [`app.crash`](https://github.com/open-telemetry/semantic-conventions-client-side/blob/b445d40e030b453b480b8829a5755f5d02e04ef2/model/app/events.yaml) event of the OpenTelemetry client-side semantic conventions instead, with the same attributes plus those the conventions ask for when a later launch reports the crash, all read from the crashed run's report:
+
+- `app.crash.id`: KSCrash's report ID
+- `app.build_id`: the UUID of the app's main executable, which also identifies its dSYM
+- `os.name` / `os.version`: the OS the app crashed on, e.g. `iOS` and `27.0.0`
+- `service.version`: the app version that crashed, e.g. `1.4 (52)`, as the SDK's resource writes it
+
+Only one of the two events is emitted for a crash, so a backend never counts a crash twice. `device.crash` stays the default until consumers move to `app.crash`.
+
 `exception.type` and `exception.message` are read from KSCrash's structured report (its `Report` model), not parsed from the Apple-format text.
 
 `exception.type` is one of:
@@ -86,7 +103,7 @@ Crashes are reported on the next launch as log events with:
 - the exception name for an uncaught NSException (`NSRangeException`) or C++ exception (`std::runtime_error`)
 - the Mach exception and its signal, as in the Apple report's `Exception Type` line (`EXC_BAD_ACCESS (SIGSEGV)`)
 - the signal (`SIGABRT`) when there is no Mach exception
-- KSCrash's report type otherwise, e.g. `termination` for an app that was killed without crashing
+- KSCrash's report type otherwise, e.g. `termination` for an app the OS killed while the user was using it, see [Kills](#kills)
 
 `exception.message` is the first of these that KSCrash recorded:
 
@@ -99,6 +116,15 @@ Crashes are reported on the next launch as log events with:
 The message describes the crash for people. It is not meant as a grouping key: the same root cause can produce different text (an NSException reason or `fatalError` message can include values), and different causes can share text (every force unwrap reads the same). Backends should group on the symbolicated stack trace. If a report cannot be decoded, `exception.type` is `crash` and the message is taken from the Apple-format text.
 
 See [Examples](#examples) for what real crashes are reported as.
+
+## Kills
+
+KSCrash also writes a report, on the next launch, for a run that ended without crashing, exiting cleanly or being replaced by an OS or app upgrade. Most of those runs were killed: swiped away in the app switcher, stopped by a debugger, Instruments or `simctl`, or reclaimed by the OS while suspended. These are not crashes, so they are deleted without being reported:
+
+- a termination KSCrash cannot explain (its `termination_reason` is `unexplained`)
+- a termination for memory, CPU, thermal state or battery while the user could not see the app
+
+A termination for memory, CPU, thermal state or battery while the app was in use, such as exceeding its memory limit on screen, is still reported, with `exception.type` `termination`. KSCrash's own reason for the previous run's end stays available from `KSCrash.shared.previousTerminationReason`.
 
 ## Session Integration
 
