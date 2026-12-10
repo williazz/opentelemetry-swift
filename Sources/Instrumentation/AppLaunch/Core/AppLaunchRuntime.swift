@@ -15,6 +15,12 @@
 
     package typealias LaunchType = AppLaunchInstrumentationConfiguration.LaunchType
 
+    /// A lifecycle notification and the `ios.app.state` value its event reports.
+    struct LifecycleState: Sendable {
+      var notification: Notification.Name
+      var value: String
+    }
+
     package struct Dependencies: Sendable {
       var notificationCenter: NotificationCenter = .default
       var didBecomeActiveNotification: Notification.Name = defaultDidBecomeActiveNotification
@@ -23,6 +29,7 @@
       var sceneWillConnectNotification: Notification.Name? = defaultSceneWillConnectNotification
       var didFinishLaunchingNotification: Notification.Name? = defaultDidFinishLaunchingNotification
       var firstFrameReader: FirstFrameReader? = defaultFirstFrameReader
+      var lifecycleStates: [LifecycleState] = defaultLifecycleStates
       package var processStartTime: @Sendable () -> Date? = readProcessStartTime
       package var earliestAppCodeTime: @Sendable () -> Date? = readEarliestAppCodeTime
       package var isActivePrewarm: @Sendable () -> Bool = readIsActivePrewarm
@@ -54,12 +61,13 @@
       lock.withLock { _monitor != nil }
     }
 
-    // Guards `_monitor` and `_didRecordLaunch`.
+    // Guards `_monitor`, `_lifecycleEvents` and `_didRecordLaunch`.
     private static let lock = NSLock()
     // Held for a whole install, so a concurrent install returns only once the first one is
     // observing activations. Notification callbacks never take it.
     private static let installLock = NSLock()
     nonisolated(unsafe) private static var _monitor: ActivationMonitor?
+    nonisolated(unsafe) private static var _lifecycleEvents: AppLifecycleEvents?
     nonisolated(unsafe) private static var _didRecordLaunch = false
 
     /// Takes the process's one launch record, and returns whether the caller got it. A process
@@ -115,21 +123,28 @@
         tracker: ActivationTracker(isAppActive: isAppActive, isBackgroundLaunch: isBackgroundLaunch)
       )
       monitor.start()
-      lock.withLock { _monitor = monitor }
+      let lifecycleEvents = dependencies.configuration.recordsLifecycleEvents ? AppLifecycleEvents(dependencies: dependencies) : nil
+      lifecycleEvents?.start()
+      lock.withLock {
+        _monitor = monitor
+        _lifecycleEvents = lifecycleEvents
+      }
       return .installed(isAppActive: isAppActive, isBackgroundLaunch: isBackgroundLaunch)
     }
 
     /// Removes the observers and clears all state so the next install starts over. Tests only.
     package static func reset() {
       installLock.withLock {
-        let monitor = lock.withLock {
+        let (monitor, lifecycleEvents) = lock.withLock {
           defer {
             _monitor = nil
+            _lifecycleEvents = nil
             _didRecordLaunch = false
           }
-          return _monitor
+          return (_monitor, _lifecycleEvents)
         }
         monitor?.stop()
+        lifecycleEvents?.stop()
       }
     }
   }

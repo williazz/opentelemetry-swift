@@ -25,7 +25,7 @@ groups:
       | `activationStart` | A prewarmed launch resumed. The same time as `initializerStart`, because Apple says a prewarm runs no application code | `activationStart` |
       | `didFinishLaunchingEnd` | `didFinishLaunchingNotification`, if the instrumentation was installed before it | `domContentLoadedEventEnd` |
       | `sceneConnectStart` | The first `UIScene.willConnectNotification` of the launch | none |
-      | `firstFrameDisplayed` | The first frame displayed after `didBecomeActive`, read as for `AppStart` | First paint |
+      | `firstFrameDisplayed` | The first frame displayed after `didBecomeActive`, read as for `AppStart`; with `firstFrame: .firstCommit`, the end of the first Core Animation commit after the app entered the foreground, or after `didFinishLaunching` in an app without scenes | First paint |
 
       The span's timestamps depend on `app.start.type`:
 
@@ -111,7 +111,9 @@ groups:
       The span starts at `sceneConnectStart` if a scene connected as the app returned to the
       foreground, because UIKit connects it first, and otherwise at
       `UIApplication.willEnterForegroundNotification`. It ends at the first frame displayed after
-      the next `UIApplication.didBecomeActiveNotification`, or when the app entered the background
+      the next `UIApplication.didBecomeActiveNotification`, or, when the instrumentation is
+      configured with `firstFrame: .firstCommit`, at the end of the first Core Animation commit
+      after the app entered the foreground. It ends when the app entered the background instead
       if `app.resume.outcome` is `abandoned`.
 
       A child span `app.resume.scene_setup` runs from `sceneConnectStart` to the end of `app.resume`
