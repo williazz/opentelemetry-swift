@@ -71,3 +71,23 @@ Casts lag (+79.25), and every other screen, including Wikipedia `results+keyboar
 
 Of amendment 9's predicted noisy screens, the A/A flagged `explore`, `movies` and `discover`; Swiftfin
 `search+keyboard` and `select-user` stay gated.
+
+## Result (g14)
+
+10 runs per arm per app, 0 exclusions, 0 infra failures, 0 retried steps. Gated with the list above.
+
+| | Wikipedia | Swiftfin | Pocket Casts |
+|---|---|---|---|
+| Fix 1 (F1b vs A4) | pass | pass | pass |
+| Fix 2 (F12b vs F1b) | pass | **fail**: `select-user` +0.03 [0.00, +3.65] | pass |
+
+Fix 1, Swiftfin: app median +0.05 [0.00, +0.11]; `connect` +0.09 [+0.01, +0.15]; `select-user` +0.22
+[+0.15, +0.23]; lag −38.8 ms [−96.5, +69.0]. Every gated screen's upper bound ≤ +0.47 pp in all three apps.
+
+Fix 2's `select-user` failure, diagnosed: F12b runs 1.06–1.10 % ×5, then 3.94, 4.71 and 72.78. Each high
+value is the share of the run's `select-user` frames taken after the server's poster backdrop loads.
+Replay then draws the posters without the dark scrim the app lays over them (pixels off about 83 % on
+those frames). The same frames, at the same 83 %, occur in the base arms (A4 g14sf29, A5 g14sf31) and
+F1b; F12b's runs spent longer in that state. The scrim is missing on the base: a pre-existing capture
+defect that fix 2 neither causes nor touches. Under this amendment it is still a failure, and fix 2
+does not merge from g14.
