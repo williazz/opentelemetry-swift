@@ -144,6 +144,13 @@ def main():
             elif action == "type":
                 revyl("device", "type", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]),
                       "--text", step["text"], "--json")
+            elif action == "type_keys":
+                keystrokes = []
+                for char in step["text"]:
+                    revyl("device", "type", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]),
+                          "--text", char, "--clear-first=false", "--json")
+                    keystrokes.append({"char": char, "done_epoch_ms": now_ms()})
+                    time.sleep(step.get("key_wait", 0.25))
             elif action == "wait":
                 pass
             else:
@@ -151,7 +158,8 @@ def main():
             t1 = now_ms()
             record["steps"].append({"t_epoch_ms": t0, "done_epoch_ms": t1, "action": action, "name": step["name"],
                                     "screen_label": step["screen"],
-                                    **({"wait_for_found": waited} if waited is not None else {})})
+                                    **({"wait_for_found": waited} if waited is not None else {}),
+                                    **({"keystrokes": keystrokes} if action == "type_keys" else {})})
             time.sleep(step.get("wait", 2))
         time.sleep(scenario.get("flush_wait", 8))
         record["end_epoch_ms"] = now_ms()
