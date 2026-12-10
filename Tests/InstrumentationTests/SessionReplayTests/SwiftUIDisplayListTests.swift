@@ -165,6 +165,29 @@
     }
 
     @MainActor
+    func testAnImageStaysUnderTheScrimTheHostDrawsOverIt() throws {
+      let host = UIHostingController(rootView: Image(uiImage: Self.bitmap()).resizable().frame(width: 120, height: 80)
+        .overlay { Color.black.opacity(0.9) })
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.rootViewController = host
+      window.isHidden = false
+      defer { window.isHidden = true }
+      _ = read(host, budgetPerCall: 1, until: 1)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(privacy: ReplayPrivacy(text: .none, images: .content)),
+                                      touches: { _ in }, clicks: { _ in })
+
+      let capture = source.capture(windows: [window], bounds: window.bounds, scale: 3)
+      var wireframes = capture.wireframes
+      let resources = capture.finish?(&wireframes) ?? []
+      let painted = wireframes.map(\.wireframe)
+
+      let image = try XCTUnwrap(painted.firstIndex { $0.kind == .image && $0.frame.width == 120 })
+      let scrim = try XCTUnwrap(painted.firstIndex { $0.kind == .shape && $0.frame.width == 120 && $0.background?.alpha == 229 })
+      XCTAssertLessThan(image, scrim)
+      XCTAssertEqual(resources.map(\.id), [try XCTUnwrap(painted[image].imageId)])
+    }
+
+    @MainActor
     func testARunTakesTheOpacityOfTheLayerThatDrawsIt() throws {
       let host = UIHostingController(rootView: Image(uiImage: Self.bitmap()).resizable().frame(width: 120, height: 80))
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))

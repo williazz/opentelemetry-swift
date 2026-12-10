@@ -114,6 +114,8 @@
       let frame: CGRect
       let opacity: Double
       let drawsImage: Bool
+      /// Where the layer stands in paint order: the number of wireframes walked before it.
+      let paintIndex: Int
     }
     /// Seconds left in this walk for reading SwiftUI text; a read that runs out resumes next walk.
     private var swiftUITextBudget: TimeInterval = 0
@@ -368,9 +370,9 @@
           }
         } else {
           if Self.isSwiftUIImage(layer) {
-            swiftUIRunLayers.append(SwiftUIRunLayer(frame: frame, opacity: opacity, drawsImage: true))
+            swiftUIRunLayers.append(SwiftUIRunLayer(frame: frame, opacity: opacity, drawsImage: true, paintIndex: wireframes.count))
           } else if Self.isSwiftUIDrawing(layer) {
-            swiftUIRunLayers.append(SwiftUIRunLayer(frame: frame, opacity: opacity, drawsImage: false))
+            swiftUIRunLayers.append(SwiftUIRunLayer(frame: frame, opacity: opacity, drawsImage: false, paintIndex: wireframes.count))
           }
           drawContent(of: layer, owner: modelLayer, frame: frame, clip: clip, opacity: opacity)
         }
@@ -788,13 +790,17 @@
              text: ReplayText(value: value, color: color, fontSize: Double(textLayer.fontSize)), role: .display)
     }
 
-    /// Text and image runs from a SwiftUI host's display list, painted above the host's layers.
+    /// Text and image runs from a SwiftUI host's display list, painted above the host's layers, except
+    /// an image drawn by a layer of its own, which takes that layer's place so what the host draws over
+    /// it, such as a scrim, stays over it.
     private func drawSwiftUIRuns(_ runs: [SwiftUIDisplayList.Run], of host: UIView, origin: CGPoint, clip: CGRect,
                                  opacity: Double, layers: ArraySlice<SwiftUIRunLayer>) {
       let hostDrawsImageLayers = layers.contains(where: \.drawsImage)
       let hostDrawsTextLayers = layers.contains { !$0.drawsImage }
       let hostId = identifier(of: host)
       var used = Set<Int64>()
+      var placements: [(index: Int, before: Int)] = []
+      defer { placeWireframes(placements) }
       for (index, run) in runs.enumerated() {
         var id = Self.swiftUIRunIdBase | hostId << 32 | (run.key & 0xFFFF_FFFF)
         if !used.insert(id).inserted {
@@ -820,6 +826,7 @@
         case let .image(image, tint):
           let index = append(.image, id: id, frame: frame, clip: clip, opacity: runOpacity)
           if config.privacy.images == .content, let index { images[index] = swiftUIImage(image, tint: tint) }
+          if let index, let drawn { placements.append((index, drawn.paintIndex)) }
         case .glassTint:
           continue
         }
@@ -1143,6 +1150,28 @@
 
     /// Moves the wireframe at `index` down to `target`, under the ones captured since, keeping the
     /// captured images on their wireframes.
+    /// Moves each wireframe at `index` to just before the wireframe now at `before`, keeping the order of
+    /// wireframes placed before the same one, and every index-keyed record with its wireframe.
+    private func placeWireframes(_ placements: [(index: Int, before: Int)]) {
+      guard !placements.isEmpty else { return }
+      let moved = Set(placements.map(\.index))
+      var placed: [Int: [Int]] = [:]
+      for placement in placements { placed[placement.before, default: []].append(placement.index) }
+      var order: [Int] = []
+      order.reserveCapacity(wireframes.count)
+      for index in wireframes.indices where !moved.contains(index) {
+        order += placed.removeValue(forKey: index) ?? []
+        order.append(index)
+      }
+      order += placed.keys.sorted().flatMap { placed[$0]! }
+      var position = [Int](repeating: 0, count: wireframes.count)
+      for (new, old) in order.enumerated() { position[old] = new }
+      wireframes = order.map { wireframes[$0] }
+      images = Dictionary(uniqueKeysWithValues: images.map { (position[$0.key], $0.value) })
+      animatedSources = Dictionary(uniqueKeysWithValues: animatedSources.map { (position[$0.key], $0.value) })
+      visited = visited.mapValues { $0 < position.count ? position[$0] : $0 }
+    }
+
     private func moveWireframe(at index: Int, to target: Int) {
       guard target < index else { return }
       wireframes.insert(wireframes.remove(at: index), at: target)
