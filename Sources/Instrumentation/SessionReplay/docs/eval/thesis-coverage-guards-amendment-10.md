@@ -53,3 +53,27 @@ reported.
 Fix 2 merges by CREW.md, with the viewer's `cp` support merged onto `dev/session-replay-viewer`, when
 every gate passes. A gated measure that regresses is a real failure: it is diagnosed, and this amendment
 is not changed.
+
+## Addendum: g15 A/A, committed before any F2 comparison
+
+F2 builds at cd2abd54: Wikipedia b96b3c32, Swiftfin 2d69307e, Pocket Casts 75bc1e9d. 90 runs (15:03–18:13Z),
+10 per arm per app. The server-failure rule, applied blind to arm, flagged none, so there were 0 infra retries
+and 0 exclusions. No A6 or A7 run had fewer than 3 lag events.
+
+A7 − A6, CI upper past its bar: Wikipedia article (+8.86), explore (+3.73), results (+2.54); Swiftfin media
+(+1.71), search (+0.88); Pocket Casts player (+1.54). Every one is already on the prior list. Wikipedia lag's
+upper is +100.0, which does not cross the bar, and it is on the prior list. No app median or gated lag crosses.
+Not estimable: Wikipedia search+keyboard, Swiftfin movies+keyboard, Pocket Casts discover+keyboard. Swiftfin
+player was not reached in any A run.
+
+**Reported only in F2 vs A6** (unchanged from the prior list):
+
+| App | Reported only |
+|---|---|
+| Wikipedia | article, explore, results, search+keyboard, lag |
+| Swiftfin | home, item, media, movies, movies+keyboard, player, search, select-user, sign-in |
+| Pocket Casts | discover, discover+keyboard, player |
+
+**Gated:** every app median; Swiftfin and Pocket Casts lag; Wikipedia languages, privacy, results+keyboard,
+search, topics, welcome; Swiftfin connect, connect+keyboard, connect-start, search+keyboard, sign-in+keyboard;
+Pocket Casts create-account, notifications, podcast, podcasts, profile, settings, suggestions, topics, welcome.
