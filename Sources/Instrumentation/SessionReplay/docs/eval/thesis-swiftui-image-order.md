@@ -87,3 +87,20 @@ movies+keyboard, Pocket Casts discover+keyboard.
 search, topics, welcome; Swiftfin connect, connect+keyboard, connect-start, search+keyboard, sign-in+keyboard;
 Pocket Casts create-account, notifications, podcast, podcasts, profile, settings, suggestions, topics, welcome.
 The primary gates separately (F − A1 upper below 0).
+
+## Addendum: demo-server failures as infra retries (decided after seeing F)
+
+The F comparison failed one gate, Swiftfin lag p50: −27.5 ms [−121.5, +389.0] against +100 ms. Diagnosis found
+three tours (sc1sf07 F, sc1sf13 F, sc1sf08 A2) stuck at Connect behind an in-app demo-server error (503, network
+connection lost), each left with a single lag event, the launch transition. The Captain ruled these infra
+failures, the same class as a Cloudflare 429. **This rule and the replacement were decided after seeing the F
+data.**
+
+**Rule, applied by script to every Swiftfin run in both tours and all arms, blind to arm:** a run is a connect
+failure when its recording's OCR contains "status code was unacceptable" or "network connection was lost", or
+when no frame in its \`frames.csv\` carries a label other than connect-start, connect, connect+keyboard or
+unknown. Each such run is re-run in its own arm with the same build and seed slot, named \`sc1r*\`, and counted
+as an infra retry; a replacement that also fails is re-run, at most three attempts. Every sc1 gate is then
+recomputed on the replaced set. The fix merges only if all pass; a lag failure that remains is a real failure.
+
+Both original and replaced results are listed below.
