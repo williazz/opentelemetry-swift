@@ -51,3 +51,23 @@ Bytes per minute and main-thread time are reported.
 
 A fix that passes merges by CREW.md (fix 2 only after fix 1). A gated screen that regresses is a real
 failure: it is diagnosed, and this amendment is not changed.
+
+## Addendum: g14 A/A result, committed before any F1b or F12b comparison
+
+A4 vs A5 at 96072e22, 10 runs per arm per app, 0 exclusions, 0 infra failures, 0 retried steps, no
+Swiftfin 503 losses. Reported-only is the union of this A/A and g12a's list (CI upper bounds past the bar
+in bold where this A/A flagged them):
+
+- **Wikipedia:** `article` (+1.51 [−3.22, **+6.81**]), `explore` (+0.49 [−0.51, **+1.00**]), `results`
+  (g12a), `search+keyboard` (not estimable: reached by 0 runs in both A arms), and lag (g12a).
+- **Swiftfin:** `home`, `player` (g12a; no frame in any g14 run), `item` (**+5.72**), `media` (**+7.01**),
+  `movies` (**+0.54**), `sign-in` (**+1.80**), `search` (g12a), `movies+keyboard` (g12a).
+- **Pocket Casts:** `discover` (**+1.01**), `player` (**+2.21**), `discover+keyboard` (not estimable: 1 and
+  0 runs reached it).
+
+Still gated: every app median (A/A uppers 0.00, +0.03, 0.00), Swiftfin lag (+44.0 ms upper), Pocket
+Casts lag (+79.25), and every other screen, including Wikipedia `results+keyboard`, Swiftfin
+`connect`, `search+keyboard` (+0.44), `select-user` (+0.07) and `connect-start`.
+
+Of amendment 9's predicted noisy screens, the A/A flagged `explore`, `movies` and `discover`; Swiftfin
+`search+keyboard` and `select-user` stay gated.
