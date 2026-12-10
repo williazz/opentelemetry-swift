@@ -77,3 +77,29 @@ player was not reached in any A run.
 **Gated:** every app median; Swiftfin and Pocket Casts lag; Wikipedia languages, privacy, results+keyboard,
 search, topics, welcome; Swiftfin connect, connect+keyboard, connect-start, search+keyboard, sign-in+keyboard;
 Pocket Casts create-account, notifications, podcast, podcasts, profile, settings, suggestions, topics, welcome.
+
+## Result (g15)
+
+Fix 2 fails two gated measures and does not merge from g15. Values are F2 − A6.
+
+| | Wikipedia | Swiftfin | Pocket Casts |
+|---|---|---|---|
+| Gates | **fail**: `results+keyboard` −0.055 [−0.490, +0.610] | **fail**: lag p50 −11.0 ms [−113.0, +107.5] | pass |
+
+Every other gated measure passes; app medians are 0.000 in all three apps. The capture benchmark (run
+48572498245) gives a ratio of 1.013 [0.990, 1.031].
+
+Diagnosis (no rule changed):
+
+- **Wikipedia `results+keyboard`.** The screen is bimodal in every arm, with plateaus near 20.7 % and 21.6 %. Each
+  run's median lands on whichever plateau holds more of its frames, which depends on how long typing took. Fix 2
+  moves neither plateau (pooled A6 20.69 / 21.61, F2 20.71 / 21.71). Runs on the upper mode: A6 4/10, A7 1/10,
+  F2 4/9. At n = 9 the F2 median falls on the gap between modes. The A/A lower bound of −0.627 showed this
+  swing, but the bar checks only the upper bound.
+- **Swiftfin lag.** The F2 median (114.5 ms) is below A6's (125.5 ms), and F2's spread is narrower. A6 holds three
+  runs near zero and one at 554.5 ms, so resamples toward its low runs lift the difference past +100. Every run
+  logged 8–11 lag events, and the server-failure rule flagged none. Per-transition medians track the A arms,
+  except connect→select-user (+351 ms over the pooled A median, 8 values, permutation p = 0.14).
+- **Wikipedia g15wk07 (F2).** The app crashed back to the home screen on the Languages → Topics tap at
+  about 14.7 s, and the known-label minimum excluded the run, leaving F2 at n = 9. The same crash appears at the
+  same step in earlier rounds' base and fix arms (g345wk07, g5wk23, g12fwk16, g13wk07).
