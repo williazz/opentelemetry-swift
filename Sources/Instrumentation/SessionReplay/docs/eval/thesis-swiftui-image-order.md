@@ -1,0 +1,55 @@
+# Thesis: SwiftUI images under what their host draws over them (REV-7480)
+
+Written and committed before any run it governs (round `sc1`). The pilot `ps1` (2 runs per arm, reported
+only) shaped the metric.
+
+## Defect and cause
+
+Swiftfin's user picker lays `Color.black.opacity(0.9)` over its poster wall
+(`SelectUserView.splashScreenBackground`: `ImageView(...).overlay { Color.black.opacity(0.9) }`). Replay
+captures the scrim as a full-screen `000000e5` shape but draws every SwiftUI display-list image run above
+all of its host's layers, so the posters land on the scrim: pixels off 43–83 % on those frames in `ps1`'s
+base runs, 1.5–1.6 % in its fix runs. Round g14 failed fix 2 on this defect (`thesis-coverage-guards-amendment-9.md`).
+
+## Change
+
+An image run that a SwiftUI image layer draws takes that layer's place in paint order, so what the host
+draws after it stays over it; runs with no layer of their own stay on top. Index-keyed records (images,
+animated sources, visit indices) move with their wireframes. No wire or viewer change.
+
+## Arms
+
+| Arm | SDK | Builds (Wikipedia, Swiftfin, Pocket Casts) |
+|---|---|---|
+| A1 | `dev/session-replay` dd479d29 | b049c3d8, b05acaa4, 1b9d8cd1 |
+| A2 | dd479d29 | the same builds, separate runs |
+| F | `dev/session-replay-fix-swiftui-image-order` 5ef66862 (this file adds no source) | ed15c8e4, 00e5c716, a0d1288c |
+
+10 runs per arm per tour, the three arms interleaved, seed 51739, fresh run names `sc1*`, viewer v1cp,
+scorer eb101dc2 with the g14 reach rule (`guard_compare.g14.py`), one Revyl session or build at a time.
+
+## Primary
+
+Tour `swiftfin-scrim`: steps 0–4 of `scenario-swiftfin.json` at 56598b95, with step 3's wait set to 20 s,
+so the poster wall shows for about 18 s before step 4 opens the sign-in sheet.
+
+Per run, the median pixel diff (`motion-v1-v1cp.csv`) over **poster-wall frames**: frames after step 3's
+tap and before step 4's whose recording's backdrop band (rows 12–40 % of the height) has mean luminance
+above 4 (black picker ≈ 1, poster wall behind the scrim ≈ 12 in `ps1`). The selection reads only the
+recording, so it is the same for every arm. A run with fewer than 10 such frames gives no value and is
+counted per arm. Effect F − A1, 95 % bootstrap CI over 10,000 resamples. **Merge needs its upper bound
+below 0**, with A2 − A1 reported as the primary's A/A.
+
+## Guards
+
+Wikipedia, Swiftfin and Pocket Casts on their g14 scenarios. A1 vs A2 is the in-round A/A: a screen, app
+median or lag whose A/A CI upper bound exceeds its bar (+0.5 pp, +100 ms), or that did in g12a or g14 at
+96072e22, is reported only. The list is committed as an addendum before F is compared. Gates, F vs A1 per
+app: app median and each gated screen CI upper ≤ +0.5 pp, lag p50 CI upper ≤ +100 ms. Same-Mac capture
+benchmark (amendment 2), dd479d29 → 5ef66862, ratio above 1.10 with a CI excluding 1 fails. Bytes per minute
+and main-thread time are reported.
+
+## Prediction
+
+The primary falls by tens of points (43–83 % to about 1.5 %). Screens with SwiftUI images under overlays,
+such as Swiftfin's item header, may improve; other screens stay within noise.
