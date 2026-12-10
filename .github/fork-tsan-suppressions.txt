@@ -1,0 +1,9 @@
+# Fork-only ThreadSanitizer suppressions (Scripts/fork/patches/tsanfix on dev/fork-tools).
+#
+# grpc-swift's server context writes its cancellation handle on a task that a test's
+# DispatchQueueTaskExecutor resumed through UnsafeContinuation.resume from a NIO event loop.
+# The Swift runtime continues an already-resumed task without telling TSan about the acquire
+# (fixed by https://github.com/swiftlang/swift/pull/93975), so the write is reported as a
+# race. Upstream PR open-telemetry/opentelemetry-swift#1341 suppresses the same report.
+# Remove this once CI's Xcode ships the runtime fix.
+race:withServerContextRPCCancellationHandle
