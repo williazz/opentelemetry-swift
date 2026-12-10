@@ -1,0 +1,16 @@
+{
+ "image_offset_vs_declared_ms": 1350,
+ "video_true_start_epoch_ms": 1764999999000,
+ "touch_anchor_v0_epoch_ms": 1764999999800,
+ "video_latency_ms": 800,
+ "touch_to_pixel_lead_ms": 5,
+ "render_fps": 20,
+ "video_scale": 0.5,
+ "noise_sigma": 4.0,
+ "replay_change_ms": [
+  1765000000090,
+  1765000002165,
+  1765000004710,
+  1765000006040
+ ]
+}

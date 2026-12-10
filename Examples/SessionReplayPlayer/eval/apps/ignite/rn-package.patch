@@ -1,0 +1,132 @@
+diff --git a/app/navigators/AppNavigator.tsx b/app/navigators/AppNavigator.tsx
+index 324a7f3..674a4a2 100644
+--- a/app/navigators/AppNavigator.tsx
++++ b/app/navigators/AppNavigator.tsx
+@@ -4,6 +4,9 @@
+  * Generally speaking, it will contain an auth flow (registration, login, forgot password)
+  * and a "main" flow which the user will use once logged in.
+  */
++import { useEffect } from "react"
++
++import { trackNavigation } from "@opentelemetry-swift/react-native-session-replay"
+ import { NavigationContainer } from "@react-navigation/native"
+ import { createNativeStackNavigator } from "@react-navigation/native-stack"
+ 
+@@ -67,6 +70,7 @@ export const AppNavigator = (props: NavigationProps) => {
+   const { navigationTheme } = useAppTheme()
+ 
+   useBackButtonHandler((routeName) => exitRoutes.includes(routeName))
++  useEffect(() => trackNavigation(navigationRef), [])
+ 
+   return (
+     <NavigationContainer ref={navigationRef} theme={navigationTheme} {...props}>
+diff --git a/app/screens/WelcomeScreen.tsx b/app/screens/WelcomeScreen.tsx
+index d2cad56..d85b2d8 100644
+--- a/app/screens/WelcomeScreen.tsx
++++ b/app/screens/WelcomeScreen.tsx
+@@ -1,4 +1,5 @@
+ import { FC } from "react"
++import { ReplayPrivacy } from "@opentelemetry-swift/react-native-session-replay"
+ import { Image, ImageStyle, TextStyle, View, ViewStyle } from "react-native"
+ 
+ import { Button } from "@/components/Button"
+@@ -48,7 +49,9 @@ export const WelcomeScreen: FC<WelcomeScreenProps> = function WelcomeScreen(_pro
+           tx="welcomeScreen:readyForLaunch"
+           preset="heading"
+         />
+-        <Text tx="welcomeScreen:exciting" preset="subheading" />
++        <ReplayPrivacy mode="hide">
++          <Text tx="welcomeScreen:exciting" preset="subheading" />
++        </ReplayPrivacy>
+         <Image
+           style={$welcomeFace}
+           source={welcomeFace}
+@@ -58,7 +61,9 @@ export const WelcomeScreen: FC<WelcomeScreenProps> = function WelcomeScreen(_pro
+       </View>
+ 
+       <View style={themed([$bottomContainer, $bottomContainerInsets])}>
+-        <Text tx="welcomeScreen:postscript" size="md" />
++        <ReplayPrivacy mode="mask">
++          <Text tx="welcomeScreen:postscript" size="md" />
++        </ReplayPrivacy>
+ 
+         <Button
+           testID="next-screen-button"
+diff --git a/package-lock.json b/package-lock.json
+index 665bb31..06d7410 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -10,6 +10,7 @@
+       "dependencies": {
+         "@expo-google-fonts/space-grotesk": "^0.4.0",
+         "@expo/metro-runtime": "~55.0.6",
++        "@opentelemetry-swift/react-native-session-replay": "file:vendor/otel-session-replay-react-native",
+         "@react-navigation/bottom-tabs": "^7.2.0",
+         "@react-navigation/native": "^7.0.14",
+         "@react-navigation/native-stack": "^7.2.0",
+@@ -3949,6 +3950,10 @@
+         "node": ">=12.4.0"
+       }
+     },
++    "node_modules/@opentelemetry-swift/react-native-session-replay": {
++      "resolved": "vendor/otel-session-replay-react-native",
++      "link": true
++    },
+     "node_modules/@pkgr/core": {
+       "version": "0.3.6",
+       "resolved": "https://registry.npmjs.org/@pkgr/core/-/core-0.3.6.tgz",
+@@ -4612,7 +4617,7 @@
+       "version": "19.2.18",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.2.18.tgz",
+       "integrity": "sha512-AnzbBERsrLKtk2XSfTbYRLjQPdy116Sty4q+T+Bp3IC4l6jNBvreVPAHmpq9qhXQM7CXZPjLVmGMw9sy+hxQ3w==",
+-      "devOptional": true,
++      "dev": true,
+       "license": "MIT",
+       "dependencies": {
+         "csstype": "^3.2.2"
+@@ -6647,7 +6652,7 @@
+       "version": "3.2.4",
+       "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+       "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
+-      "devOptional": true,
++      "dev": true,
+       "license": "MIT"
+     },
+     "node_modules/data-urls": {
+@@ -16405,7 +16410,7 @@
+       "version": "5.9.3",
+       "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+       "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+-      "devOptional": true,
++      "dev": true,
+       "license": "Apache-2.0",
+       "bin": {
+         "tsc": "bin/tsc",
+@@ -17127,6 +17132,15 @@
+       "funding": {
+         "url": "https://github.com/sponsors/colinhacks"
+       }
++    },
++    "vendor/otel-session-replay-react-native": {
++      "name": "@opentelemetry-swift/react-native-session-replay",
++      "version": "0.1.0",
++      "license": "Apache-2.0",
++      "peerDependencies": {
++        "react": "*",
++        "react-native": ">=0.76"
++      }
+     }
+   }
+ }
+diff --git a/package.json b/package.json
+index 37362d6..9e58c4e 100644
+--- a/package.json
++++ b/package.json
+@@ -33,6 +33,7 @@
+   "dependencies": {
+     "@expo-google-fonts/space-grotesk": "^0.4.0",
+     "@expo/metro-runtime": "~55.0.6",
++    "@opentelemetry-swift/react-native-session-replay": "file:vendor/otel-session-replay-react-native",
+     "@react-navigation/bottom-tabs": "^7.2.0",
+     "@react-navigation/native": "^7.0.14",
+     "@react-navigation/native-stack": "^7.2.0",
