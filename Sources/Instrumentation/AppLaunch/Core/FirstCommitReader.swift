@@ -5,6 +5,7 @@
 
 #if canImport(Darwin)
   import Foundation
+  import InstrumentationCommon
 
   /// Reads the end of the first Core Animation commit after the app enters the foreground. UIKit
   /// commits that frame before it returns from handling the event that brought the app to the
