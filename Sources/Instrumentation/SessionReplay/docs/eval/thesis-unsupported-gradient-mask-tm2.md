@@ -60,3 +60,21 @@ is present. Neither omission nor an unavailable private observation is a success
 Keep all 90 ordinary app guards on hold unless confirmation passes, the full privacy proof
 is complete and the start skew is resolved. A scored subset cannot qualify the change. Park
 if a delivery failure remains unexplained. No fork-main push.
+
+## Result: pilot stopped; candidate parked
+
+Two of four pilot attempts ran. A-content reached the fixture and the pinned scorer matched
+both distinct markers, each with a 21.5 ms residual. All 15 regions settled. `mask#text`,
+`mask#gradient` and `clipShape#even-odd` retained their bounds and had differences of 82.42%,
+84.30% and 4.00%, respectively. F-content did not reach install or launch. Neither private
+pilot was attempted. There are no confirmation scores, no complete privacy proof and no
+ordinary app-guard results. No failed attempt was replaced.
+
+The failed pilot was routed to the same worker as all 13 tm1 prelaunch failures. The backend
+resolved and dispatched the candidate's explicit build version; the worker found its artifact
+in local cache, then entered cleanup 157 ms after beginning WebSocket setup, before any
+install/launch evidence. It advertised readiness again. The base pilot reached ready on a
+different worker which had previously started both SDK versions. This isolates the recurrence
+to the prelaunch transport path, not to execution of the SDK. The underlying cancellation
+cause and worker recovery are not verified. These placement findings do not waive the stop
+rule or establish that the candidate passes. No promotion.
