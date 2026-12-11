@@ -23,7 +23,7 @@ jobs:
       run: |
         ./Scripts/bench/capture-walk-bench.sh . "$RUNNER_TEMP/bench" \
           Tests/InstrumentationTests/SessionReplayTests/CaptureWalkBenchmarkTests.swift 20 \
-          masks-g15:05cbc0e4fb1f01d51bf3df341eba4fd57ba0ce4b:cd2abd54209407782cc93433d3dccfb542d5b377
+          unsupported-gradient:26d68013c7109b63de6197b9d09927e0dbc82685:a31971f84a1d404b76acada02a73c86143137812
     - name: Compare
       if: always()
       run: python3 Scripts/bench/capture_walk_compare.py "$RUNNER_TEMP/bench/bench-results.txt" || true
