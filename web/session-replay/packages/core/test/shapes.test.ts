@@ -125,4 +125,18 @@ describe("label fill", () => {
     const { at } = render([under, text]);
     expect(at(95, 3).slice(0, 3)).toEqual([255, 0, 0]);
   });
+
+  it("clips a wireframe to its clip path, with the even-odd rule", () => {
+    const ring = "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 22.4 22.4 0 50 0Z"
+      + "M50 30C61 30 70 39 70 50C70 61 61 70 50 70C39 70 30 61 30 50C30 39 39 30 50 30Z";
+    const { at } = render([{ id: 1, k: "s", f: [0, 0, 100, 100], bg: "ff0000", cp: { o: [0, 0], d: ring, eo: 1 } }], 100, 100);
+    expect(at(50, 15)[1]!).toBeLessThan(25);
+    expect(at(50, 50)[1]!).toBeGreaterThan(230);
+    expect(at(2, 2)[1]!).toBeGreaterThan(230);
+  });
+
+  it("draws a wireframe unclipped when its clip path can't be traced", () => {
+    const { at } = render([{ id: 1, k: "s", f: [0, 0, 100, 40], bg: "ff0000", cp: { o: [0, 0], d: "M0 0A10 10 0 0 1 20 20Z" } }]);
+    expect(at(90, 30)[1]!).toBeLessThan(25);
+  });
 });

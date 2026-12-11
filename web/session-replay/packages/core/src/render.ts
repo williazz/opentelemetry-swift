@@ -398,6 +398,9 @@ export function drawWireframe(ctx: Canvas2D, wf: Wireframe, images?: ReadonlyMap
     ctx.rect(wf.cl[0], wf.cl[1], wf.cl[2], wf.cl[3]);
     ctx.clip();
   }
+  if (wf.cp && tracePath(ctx, wf.cp.d, wf.cp.o[0], wf.cp.o[1])) {
+    (ctx.clip as (rule?: CanvasFillRule) => void).call(ctx, wf.cp.eo ? "evenodd" : "nonzero");
+  }
   if (wf.rot) {
     ctx.translate(x + w / 2, y + h / 2);
     ctx.rotate(wf.rot);
