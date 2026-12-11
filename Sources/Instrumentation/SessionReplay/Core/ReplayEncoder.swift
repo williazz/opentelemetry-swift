@@ -206,6 +206,7 @@ enum ReplayEncoder {
     if let path = wireframe.path { json.key("pa"); write(path, to: &json) }
     if let asset = wireframe.asset { json.key("ai"); write(asset, to: &json) }
     if let map = wireframe.map { json.key("mp"); write(map, to: &json) }
+    if let clipPath = wireframe.clipPath { json.key("cp"); write(clipPath, to: &json) }
     if let video = wireframe.video { json.key("vd"); write(video, to: &json) }
     json.close()
   }
@@ -248,6 +249,9 @@ enum ReplayEncoder {
     if let map = update.map {
       json.key("mp"); if let map { write(map, to: &json) } else { json.null() }
     }
+    if let clipPath = update.clipPath {
+      json.key("cp"); if let clipPath { write(clipPath, to: &json) } else { json.null() }
+    }
     if let video = update.video {
       json.key("vd"); if let video { write(video, to: &json) } else { json.null() }
     }
@@ -285,6 +289,14 @@ enum ReplayEncoder {
     }
     json.key("ty"); json.string(map.mapType.rawValue)
     if map.isDark { json.key("dk"); json.int(1) }
+    json.close()
+  }
+
+  private static func write(_ clipPath: ReplayClipPath, to json: inout JSONWriter) {
+    json.open()
+    json.key("o"); json.numbers([clipPath.originX, clipPath.originY])
+    json.key("d"); json.string(clipPath.d)
+    if clipPath.evenOdd { json.key("eo"); json.int(1) }
     json.close()
   }
 

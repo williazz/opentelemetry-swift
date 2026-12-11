@@ -201,6 +201,22 @@ public struct ReplayGradient: Equatable, Sendable {
   }
 }
 
+/// A path that clips a wireframe, as a shape layer set as an ancestor's `mask` clips it: SVG path
+/// data in the grammar of `ReplayPath.d`, in points from `origin`, a point on the screen.
+public struct ReplayClipPath: Equatable, Sendable {
+  public var originX: Double
+  public var originY: Double
+  public var d: String
+  public var evenOdd: Bool
+
+  public init(originX: Double, originY: Double, d: String, evenOdd: Bool = false) {
+    self.originX = originX
+    self.originY = originY
+    self.d = d
+    self.evenOdd = evenOdd
+  }
+}
+
 /// A path a shape draws instead of its rectangle, as `CAShapeLayer` draws it.
 public struct ReplayPath: Equatable, Sendable {
   /// The most path elements sent; a longer path sends no `d`, and players draw the shape's rectangle.
@@ -338,6 +354,8 @@ public struct Wireframe: Equatable, Sendable {
   public var frame: ReplayRect
   /// The visible part of `frame`, when ancestors clip it.
   public var clip: ReplayRect?
+  /// The path an ancestor's mask clips the wireframe to, within `clip`.
+  public var clipPath: ReplayClipPath?
   public var background: ReplayColor?
   public var borderColor: ReplayColor?
   public var borderWidth: Double
@@ -363,7 +381,7 @@ public struct Wireframe: Equatable, Sendable {
               background: ReplayColor? = nil, borderColor: ReplayColor? = nil, borderWidth: Double = 0,
               cornerRadius: Double = 0, opacity: Double = 1, text: ReplayText? = nil,
               imageId: String? = nil, label: String? = nil, gradient: ReplayGradient? = nil, path: ReplayPath? = nil,
-              asset: ReplayAsset? = nil, map: ReplayMap? = nil, video: ReplayVideo? = nil) {
+              asset: ReplayAsset? = nil, map: ReplayMap? = nil, video: ReplayVideo? = nil, clipPath: ReplayClipPath? = nil) {
     self.id = id
     self.kind = kind
     self.frame = frame
@@ -380,6 +398,7 @@ public struct Wireframe: Equatable, Sendable {
     self.path = path
     self.asset = asset
     self.map = map
+    self.clipPath = clipPath
     self.video = video
   }
 
@@ -392,7 +411,7 @@ public struct Wireframe: Equatable, Sendable {
 
   /// Whether the wireframe paints every pixel of its visible frame with an opaque colour.
   public var coversVisibleFrame: Bool {
-    guard kind == .shape || kind == .keyboard, opacity >= 1, cornerRadius <= 0, path == nil else { return false }
+    guard kind == .shape || kind == .keyboard, opacity >= 1, cornerRadius <= 0, path == nil, clipPath == nil else { return false }
     if gradient?.isOpaque == true { return true }
     return background?.isOpaque ?? (kind == .keyboard)
   }

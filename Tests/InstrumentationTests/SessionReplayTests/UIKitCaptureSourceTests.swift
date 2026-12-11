@@ -275,6 +275,83 @@
     }
 
     @MainActor
+    func testAShapeMaskClipsTheLayerAndItsSublayersToItsPath() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let photo = UIView(frame: CGRect(x: 40, y: 100, width: 200, height: 120))
+      photo.backgroundColor = .orange
+      let square = UIView(frame: CGRect(x: 100, y: 10, width: 60, height: 60))
+      square.backgroundColor = .red
+      photo.addSubview(square)
+      let ring = CAShapeLayer()
+      let path = UIBezierPath(ovalIn: CGRect(x: 40, y: 0, width: 120, height: 120))
+      path.append(UIBezierPath(ovalIn: CGRect(x: 70, y: 30, width: 60, height: 60)))
+      ring.path = path.cgPath
+      ring.fillRule = .evenOdd
+      photo.layer.mask = ring
+      window.addSubview(photo)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let shapes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+        .filter { $0.frame.y == 100 || $0.frame.y == 110 }
+
+      XCTAssertEqual(shapes.count, 2)
+      for shape in shapes {
+        let clip = try XCTUnwrap(shape.clipPath)
+        XCTAssertEqual(clip.originX, 40)
+        XCTAssertEqual(clip.originY, 100)
+        XCTAssertTrue(clip.d.hasPrefix("M160 60C"))
+        XCTAssertTrue(clip.evenOdd)
+      }
+    }
+
+    @MainActor
+    func testAMaskViewClipsToItsRoundedOutlineAndAPlainOneFoldsIntoTheClipRectangle() throws {
+      let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+      window.isHidden = false
+      defer { window.isHidden = true }
+      let rounded = UIView(frame: CGRect(x: 40, y: 100, width: 200, height: 120))
+      rounded.backgroundColor = .blue
+      let outline = UIView(frame: CGRect(x: 20, y: 20, width: 100, height: 80))
+      outline.backgroundColor = .black
+      outline.layer.cornerRadius = 30
+      rounded.mask = outline
+      window.addSubview(rounded)
+      let plain = UIView(frame: CGRect(x: 40, y: 300, width: 200, height: 120))
+      plain.backgroundColor = .green
+      let window2 = UIView(frame: CGRect(x: 10, y: 10, width: 50, height: 40))
+      window2.backgroundColor = .black
+      plain.mask = window2
+      window.addSubview(plain)
+      let source = UIKitCaptureSource(config: SessionReplayConfig(), touches: { _ in }, clicks: { _ in })
+
+      let wireframes = source.capture(windows: [window], bounds: window.bounds, scale: 3).wireframes.map(\.wireframe)
+
+      let blue = try XCTUnwrap(wireframes.first { $0.frame.y == 100 })
+      let clip = try XCTUnwrap(blue.clipPath)
+      XCTAssertEqual(clip.originX, 60)
+      XCTAssertEqual(clip.originY, 120)
+      XCTAssertFalse(clip.evenOdd)
+      let green = try XCTUnwrap(wireframes.first { $0.frame.y == 300 })
+      XCTAssertNil(green.clipPath)
+      XCTAssertEqual(green.clip, ReplayRect(x: 50, y: 310, width: 50, height: 40))
+    }
+
+    @MainActor
+    func testAMaskPathPastTheElementCapSendsNoClip() {
+      let layer = CALayer()
+      layer.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+      let mask = CAShapeLayer()
+      let path = CGMutablePath()
+      path.move(to: .zero)
+      for step in 1 ... ReplayPath.maximumElements { path.addLine(to: CGPoint(x: Double(step % 100), y: Double(step % 7))) }
+      mask.path = path
+
+      XCTAssertNil(UIKitCaptureSource.maskClip(of: mask, layer: layer, frame: layer.frame))
+    }
+
+    @MainActor
     func testALayerAsLargeAsTheInfiniteRectIsSkippedButItsSublayersAreNot() throws {
       let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
       window.isHidden = false

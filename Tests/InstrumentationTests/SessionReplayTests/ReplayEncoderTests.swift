@@ -150,6 +150,20 @@ final class ReplayEncoderTests: XCTestCase {
     XCTAssertTrue(json.contains(#""pa":{"d":"M0 0Q50 40 100 0Z","fc":"ff0000","sc":"0000ff80","lw":2.5,"dp":[4,2],"eo":1}"#))
   }
 
+  func testAClipPathIsSentWithItsOriginDataAndRuleAndTravelsAsNullWhenRemoved() {
+    var old = shape(1, 0, 0, 100, 40)
+    old.clipPath = ReplayClipPath(originX: 20, originY: 100.5, d: "M0 0L10 0L10 10Z", evenOdd: true)
+    var new = old
+    new.clipPath = nil
+
+    let snapshot = ReplayEncoder.snapshot(frame([old]), stats: ReplayCaptureStats())
+    let mutation = ReplayEncoder.mutation(WireframeDiff.mutation(from: [old], to: [new]), timestamp: Date(timeIntervalSince1970: 1_700_000_000),
+                                          screen: nil, viewport: nil, touches: [], stats: ReplayCaptureStats())
+
+    XCTAssertTrue(snapshot.contains(#""cp":{"o":[20,100.5],"d":"M0 0L10 0L10 10Z","eo":1}"#))
+    XCTAssertTrue(mutation.contains(#""up":[{"id":1,"cp":null}]"#))
+  }
+
   func testAShrinkFloorAndANonTailTruncationAreSentOnlyWhenTheyApply() {
     var shrinks = label(1, "a")
     shrinks.text?.minimumScaleFactor = 0.4
