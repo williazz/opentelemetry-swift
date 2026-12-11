@@ -632,6 +632,7 @@ def main() -> None:
         if a.sdk_ref and resolve_sdk(a.sdk_ref) != reference.get("sdk"):
             raise SystemExit(f"--sdk-ref {a.sdk_ref} is not the SDK {a.rescore} toured ({reference.get('sdk')})")
         a.sdk_ref = reference.get("sdk_ref")
+        a.n = max(len(runs) for runs in reference.get("runs").values())
     elif not a.sdk_ref:
         raise SystemExit("--sdk-ref is required")
     if a.promote and (a.sdk_ref != "dev/session-replay" or a.apps != "all"):
