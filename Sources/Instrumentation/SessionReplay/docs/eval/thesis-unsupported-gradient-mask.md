@@ -58,3 +58,30 @@ Compare F to A1; A2 − A1 is the A/A. For title loss use the earlier Wikipedia 
 increase with one-sided Fisher exact at α = 0.10. Other apps do not have this title. A supported
 bytes/min increase means the lower bound of the 95% F − A1 interval is above zero. These use the
 ordinary guard tours, not the coverage app's synthetic title or the CI benchmark.
+
+## tm1 result: not eligible for promotion
+
+The pinned scorer produced **no aligned score in any arm**. This single-screen tour contained
+only its closing tap; the scorer requires two matching touch/action pairs to align the recording.
+One base and one candidate content arm each completed 10 runs, while private runs completed
+10 for the base and 9 for the candidate. Neither the missing alignment nor the missing private
+run is waived. The ordinary app guards were not started.
+
+As a diagnostic only, aligning on the sole touch in each recording gave `mask#text` 82.42% on
+A and 17.62% on F (−64.80 pp, 95% bootstrap CI [−64.80, −64.80]); 17.62% is the original
+omission reference. The image/gradient region changed by −0.14 pp [−0.28, +0.14]; the even-odd
+path region changed by 0.00 pp [0.00, 0.00]. A single anchor cannot independently validate its
+own offset; these numbers do not pass the preregistered gate.
+
+Wire records provide separate evidence. The masked region contained the gradient shape and
+derived background in all 20 completed A runs and neither shape, glyphs, text nor image in all
+19 completed F runs. The separately masked image retained its content/private policy. The
+even-odd path retained its origin, path data and fill rule across arms. No private leak was
+observed in the completed private runs. There was no unmasked gradient on this screen, so it
+does not provide a control for ordinary gradients.
+
+Thirteen of 32 F start attempts and none of 20 A starts ended before recording a scenario step.
+The failed session histories had no start time, steps or report; no replay arrived. They do not
+identify install, launch or an independent infrastructure cause. The F-only skew remains
+unexplained. The iOS tests passed (48763110442). The separate same-Mac capture benchmark passed
+(48763216652): median walk-time ratio 1.003 [0.996, 1.013], 20 alternations per arm.
