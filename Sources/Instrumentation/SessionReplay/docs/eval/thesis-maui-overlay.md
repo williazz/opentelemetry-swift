@@ -88,3 +88,16 @@ changes after the first measured run.
 dotnetconf text recall returns to about 1.0 in N and stays near 0 in B1 and B2; its per-screen pixel diffs
 fall. Pixy, the coverage app and the benchmark do not move: neither app has the class, and the check costs
 one class-name comparison per self-painting view.
+
+## Captain ruling, post hoc (2026-12-11 00:13Z)
+
+Added after round mo1; the preregistered text above is unchanged. Rule 2 failed on dotnetconf (six screens) and on Pixy
+`timeline`. The Captain ruled both structural:
+
+- The dotnetconf per-screen guard is invalid as preregistered: against a base that replays one blank sheet it measures
+  pixelmatch's bias toward grey, not regressions. A regression fix's reference is last-known-good (run-level motion pixel
+  diff against c614f6f2, with text recall and screen agreement). Its per-screen numbers are reported only.
+- Pixy `timeline` at 6 reaching runs per arm cannot test a 0.5 pp bar; accepted on wire evidence that the change never
+  fires on Pixy.
+
+Evidence and the offline check are in [results-maui-overlay.md](results-maui-overlay.md).
