@@ -24,6 +24,7 @@ cd Examples/SessionReplayPlayer
 python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a,b] [--n 2]
     [--baseline eval/ci/baseline.json] [--write-baseline <file>] [--sessions 2]
     [--score-workers N] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression] [--promote]
+python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
 ```
 
 ### Parameters
@@ -56,6 +57,12 @@ python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a
     `GH_TOKEN` (or `WILLIAZZ_GITHUB_TOKEN`) with push access the first time. A commit that already has
     `ReplayTrace.swift` is built as is. The trace lives only in eval builds, never in the SDK. If an
     anchor line moved, the run stops before building, writes the reason to `report.md` and exits 4.
+- `--rescore` Optional
+  - : An earlier run's `--out`. Scores that run's tours again with this viewer, with no build, Revyl
+    session or tunnel: `state.json` takes the earlier SDK, builds and runs, each run's recording and
+    logs are hard-linked (scoring writes only under the new run's `eval/`) and its OCR cache copied.
+    `--sdk-ref` is then optional and must name the same SDK. Use it before re-pinning the baseline's
+    viewer, so old and new viewers are compared on identical inputs. Refuses `--promote`.
 - `--write-baseline` Optional
   - : Also writes this run's medians, and the viewer commit that scored them, as a baseline file.
     The viewer check is skipped.
@@ -221,6 +228,14 @@ Write a new baseline after an accepted change:
 
 ```bash
 python3 eval/ci/run_eval.py --sdk-ref <sha> --out ~/eval/base --write-baseline eval/ci/baseline.json
+```
+
+Score the baseline's recordings with a new viewer, for comparison before re-pinning:
+
+```bash
+VIEWER_REF=<viewer sha> eval/ci/setup.sh ~/.cache/replay-eval-new
+python3 eval/ci/run_eval.py --rescore ~/eval/base --out ~/eval/rescore --baseline eval/ci/baseline.json \
+    --write-baseline ~/eval/rescore/baseline.json
 ```
 
 ## See also

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import contextlib
 import csv
 import json
 import os
@@ -350,6 +351,32 @@ def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Rece
     return runs
 
 
+RUN_INPUTS: tuple[str, ...] = ("logs.jsonl", "requests.jsonl", "perf.jsonl", "run.json", "recording.mp4")
+
+
+def reuse_tours(earlier: Path, out: Path, state: State) -> None:
+    """Seeds `out` with an earlier run's SDK, builds and tours, so this run scores the same recordings again:
+    each run's inputs are hard-linked (read-only to scoring) and its OCR cache copied; nothing it scored is kept."""
+    if state.get("runs"):
+        return
+    reference = State(earlier / "state.json")
+    for key in ("sdk", "sdk_ref", "sdk_traced", "stamp", "builds", "tours", "runs"):
+        if reference.get(key) is not None:
+            state.data[key] = reference.get(key)
+    for slug, runs in reference.get("runs").items():
+        for run_id in runs:
+            source, target = (earlier / "runs" / slug / run_id).resolve(), out / "runs" / slug / run_id
+            (target / "eval" / "cache").mkdir(parents=True, exist_ok=True)
+            for name in RUN_INPUTS:
+                if (source / name).exists():
+                    os.link(source / name, target / name)
+            if (source / "revyl").is_dir():
+                shutil.copytree(source / "revyl", target / "revyl", copy_function=os.link)
+            for cache in (source / "eval" / "cache").glob("ocr-*.json"):
+                shutil.copy2(cache, target / "eval" / "cache" / cache.name)
+    state.set(str(earlier), "rescored_from")
+
+
 def checkout_commit(path: Path) -> str:
     """The commit checked out where `path` lives: for V1_BIN and WEB_EMBED, the dev/session-replay-viewer commit."""
     path = path.resolve()
@@ -578,7 +605,7 @@ def parallel(fn: Callable[..., Any], items: list[Any], workers: int) -> dict[Any
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--sdk-ref", required=True, help="branch, tag or 40-hex commit on williazz/opentelemetry-swift")
+    p.add_argument("--sdk-ref", help="branch, tag or 40-hex commit on williazz/opentelemetry-swift")
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--apps", default="all")
     p.add_argument("--n", type=int, default=2, help="runs per app (2 keeps all apps inside a 6 h nightly on 8 CPUs)")
@@ -593,15 +620,28 @@ def main() -> None:
     p.add_argument("--promote", action="store_true",
                    help="on a run of every app with no failed app and no regression, move dev/session-replay-evaluated and "
                         "dev/session-replay-viewer-evaluated forward to the SDK and viewer commits it evaluated")
+    p.add_argument("--rescore", type=Path, metavar="EARLIER_OUT",
+                   help="score an earlier run's tours again with this viewer, with no Revyl session or tunnel")
     a = p.parse_args()
+    if a.rescore:
+        if a.promote:
+            raise SystemExit("--rescore evaluates no new tours, so it can't --promote")
+        reference = State(a.rescore.expanduser().resolve() / "state.json")
+        if not reference.get("runs"):
+            raise SystemExit(f"{a.rescore} has no toured runs in state.json")
+        if a.sdk_ref and resolve_sdk(a.sdk_ref) != reference.get("sdk"):
+            raise SystemExit(f"--sdk-ref {a.sdk_ref} is not the SDK {a.rescore} toured ({reference.get('sdk')})")
+        a.sdk_ref = reference.get("sdk_ref")
+    elif not a.sdk_ref:
+        raise SystemExit("--sdk-ref is required")
     if a.promote and (a.sdk_ref != "dev/session-replay" or a.apps != "all"):
         raise SystemExit("--promote evaluates dev/session-replay with every app: pass --sdk-ref dev/session-replay --apps all")
     if not a.v1_bin.is_file():
         raise SystemExit("--v1-bin (or V1_BIN) must point at the viewer's bin/otel-session-replay.mjs")
-    for tool in ("revyl", "cloudflared", "node", "tesseract", "ffmpeg", "git", "curl"):
+    for tool in ("node", "tesseract", "ffmpeg", "git") if a.rescore else ("revyl", "cloudflared", "node", "tesseract", "ffmpeg", "git", "curl"):
         if not shutil.which(tool):
             raise SystemExit(f"missing prerequisite: {tool}")
-    if not os.environ.get("REVYL_API_KEY"):
+    if not a.rescore and not os.environ.get("REVYL_API_KEY"):
         raise SystemExit("REVYL_API_KEY is not set")
 
     out = a.out.expanduser().resolve()
@@ -620,12 +660,16 @@ def main() -> None:
         (out / "results.json").write_text(json.dumps({"sdk_ref": a.sdk_ref, "viewer": viewer, "viewer_mismatch": message}, indent=1))
         sys.exit(5)
     state = State(out / "state.json")
+    if a.rescore:
+        reuse_tours(a.rescore.expanduser().resolve(), out, state)
     sdk = state.get("sdk") or resolve_sdk(a.sdk_ref)
     state.set(sdk, "sdk")
     state.set(a.sdk_ref, "sdk_ref")
     stamp = state.get("stamp") or uuid.uuid4().hex[:4]
     state.set(stamp, "stamp")
     apps = discover_apps(a.apps)
+    if a.rescore:
+        apps = [slug for slug in apps if state.get("runs", slug)]
     log(f"SDK {a.sdk_ref} = {sdk}; apps: {', '.join(apps)}")
     failed: dict[str, str] = {}
     build_sdk = sdk if a.no_trace else state.get("sdk_traced")
@@ -662,7 +706,7 @@ def main() -> None:
                 scoring[entry] = scorer.submit(score_run, slug, entry[2], a.v1_bin)
             return runs
 
-        with Receiver(out / "receiver") as receiver:
+        with contextlib.nullcontext(None) if a.rescore else Receiver(out / "receiver") as receiver:
             tours = parallel(build_tour_score, apps, max(1, a.sessions))
     for slug, result in tours.items():
         if slug not in failed and (isinstance(result, Exception) or not result):
