@@ -62,3 +62,17 @@ settled typing window. No base lag value was missing.
 The worker failed once on g16wk18 (A8); the run was retried in its arm. Wikipedia crash counts are
 A8 0, A9 0, F2 1 (g16wk24). The crash is counted, not retried. There is no extra crash exclusion:
 the preregistered reach and scoring rules determine whether the run contributes a screen value.
+
+## Result
+
+Both measures passed with 15 contributing runs in each arm. The settled Wikipedia keyboard screen
+changed by −0.120 pp [−0.250, +0.200] (790 A8 and 766 F2 motion samples); Swiftfin lag p50
+changed by −21.0 ms [−56.5, +24.5] (7–12 transition events per run). These are guard results, not
+claims of improvement. The masks coverage primary was −27.48 pp in cm2.
+
+g16wk24 contributed seven reach frames and 53 motion samples in the typing window. The app exited
+later, after the back tap on the article. No retained crash log identifies the cause. This exit is not
+evidence that the onboarding crash recurred. In a separate onboarding stress run at SDK 7321b67c,
+one of 68 iterations crashed with a Swift Array retain-count diagnostic; zero of 68 did without the
+SDK. Twenty sanitizer-instrumented iterations produced no race report, with the reporting path
+verified by a positive control. The crash remains unattributed.
