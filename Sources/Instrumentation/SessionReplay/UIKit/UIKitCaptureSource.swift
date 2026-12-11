@@ -288,7 +288,8 @@
 
     // MARK: - Walking
 
-    private func walk(layer modelLayer: CALayer, root: CALayer, origin: CGPoint, clip: CGRect, opacity: Double, depth: Int) {
+    private func walk(layer modelLayer: CALayer, root: CALayer, origin: CGPoint, clip: CGRect, opacity: Double, depth: Int,
+                      hasUnsupportedMask: Bool = false) {
       guard depth < Self.maximumDepth, !modelLayer.isHidden, modelLayer.opacity > 0.01,
             visited.updateValue(wireframes.count, forKey: ObjectIdentifier(modelLayer)) == nil else { return }
       let view = modelLayer.delegate as? UIView
@@ -306,10 +307,13 @@
       var pushedClipPath = false
       defer { if pushedClipPath { clipPaths.removeLast() } }
       var clip = clip
-      switch modelLayer.mask.flatMap({ Self.maskClip(of: $0, layer: layer, frame: frame) }) {
-      case let .rect(rect): clip = clip.intersection(rect)
-      case let .path(path): clipPaths.append(path); pushedClipPath = true
-      case nil: break
+      var masksGradientFill = hasUnsupportedMask
+      if let mask = modelLayer.mask {
+        switch Self.maskClip(of: mask, layer: layer, frame: frame) {
+        case let .rect(rect): clip = clip.intersection(rect)
+        case let .path(path): clipPaths.append(path); pushedClipPath = true
+        case nil: masksGradientFill = true
+        }
       }
       let visible = Self.drawnFrame(of: layer, frame: frame).intersection(clip)
 
@@ -371,7 +375,8 @@
             if let index, let under { moveWireframe(at: index, to: under) }
           }
         } else {
-          drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity)
+          drawShape(of: layer, owner: view ?? modelLayer, frame: frame, clip: clip, opacity: opacity,
+                    omitGradientFill: masksGradientFill)
         }
         if let view {
           if content == nil, !Self.drawsTextAboveSubviews(view) {
@@ -403,7 +408,8 @@
       let swiftUITextInHost = view.map { host in swiftUIRuns.filter { $0.text != nil }.map { $0.frame(in: host) } } ?? []
       swiftUITextFrames.append(contentsOf: swiftUITextInHost.map { $0.offsetBy(dx: frame.minX, dy: frame.minY) })
       for sublayer in Self.paintOrder(sublayers) {
-        walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1)
+        walk(layer: sublayer, root: root, origin: origin, clip: childClip, opacity: opacity, depth: depth + 1,
+             hasUnsupportedMask: masksGradientFill)
       }
       swiftUITextFrames.removeSubrange(mark...)
       if let view, !swiftUIRuns.isEmpty {
@@ -492,7 +498,7 @@
     /// engine's: the neutral grey placeholders carried before surfaces read their own colours.
     private static let unknownMetalBackground = ReplayColor(red: 230, green: 230, blue: 230)
 
-    private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double) {
+    private func drawShape(of layer: CALayer, owner: AnyObject, frame: CGRect, clip: CGRect, opacity: Double, omitGradientFill: Bool) {
       guard Self.compositesNormally(layer), layer.filters?.isEmpty ?? true else { return }
       var background = layer.backgroundColor.flatMap(Self.color)
       let borderWidth = Double(layer.borderWidth)
@@ -508,7 +514,7 @@
       let shape = layer as? CAShapeLayer
       let shapeFill = shape.flatMap { $0.path == nil ? nil : $0.fillColor.flatMap(Self.color) }.flatMap { $0.isVisible ? $0 : nil }
       let path = shape.flatMap { cachedPath(of: $0, frame: frame) }
-      let gradient = (layer as? CAGradientLayer).flatMap(cachedGradient(of:))
+      let gradient = omitGradientFill ? nil : (layer as? CAGradientLayer).flatMap(cachedGradient(of:))
       if fill == nil, let gradient, gradient.isOpaque { fill = gradient.averageColor }
       let ownBox = fill != nil || border?.isVisible == true || gradient != nil
       if ownBox {

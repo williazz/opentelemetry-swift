@@ -1,0 +1,52 @@
+# Unsupported gradient masks (REV-8161)
+
+Preregistered before round `tm1`. This is a degraded fallback, not glyph rendering.
+
+The coverage app's `swiftui.graphics.shadow-blur-mask` screen paints a gradient through the
+word “MASK”. In the retained layer tree the gradient is a child of a masked container. The
+mask's content is a drawing layer with a backing store, not a shape path. Capture represents
+neither that backing store nor a safe glyph mask. On SDK `26d68013` it does send the child
+gradient, including an average-colour background, as a 120×80 rectangle. Removing `cp` from
+the control records does not change that rectangle. The original, pre-gradient build omitted
+it. Neither build reproduced the letters.
+
+The candidate suppresses the gradient stops and their derived average fill below a mask the
+walker cannot represent. It does not traverse the mask contents, read characters, trace glyphs,
+capture pixels, introduce a wire field, or suppress the image or other children. Representable
+rectangular and path clips follow the existing path.
+
+## Coverage and privacy
+
+Use only `swiftui.graphics.shadow-blur-mask` on the pinned coverage app `eb101dc2`. Compare
+base `26d68013` (A) and this source change (F) at n=10 per SDK per content/private arm, interleaved
+with seed 8161. Viewer `fb2ca01e`, scorer `eb101dc2`. Reuse the pinned base app build from the
+inventory regrade. The three retained content runs per revision are diagnostics, not additional n.
+
+- Primary: run-median region pixel difference on `mask#text`, content arm. F − A 95% percentile
+  bootstrap upper < 0, using 10,000 independent run resamples with seed 8161.
+- Restoration reference: the original, pre-gradient coverage build's retained content captures
+  (`sga-01/02/05`) scored 17.62% on the primary. F must not exceed that median by more than
+  0.5 pp. It is a reference for the **omission**, not a claim of accurate text rendering.
+- Report and gate `mask#gradient` and the supported even-odd path region separately against A:
+  CI upper ≤ +0.5 pp each. The primary must be estimable in all ten runs per arm. Report the
+  remaining screen regions and check unaffected wireframes on retained pairs. Do not count
+  literal suppression of a fill as matching a glyph.
+- Require zero private-arm leaks, with no glyph outlines, text, image or new payload emitted for
+  the masked gradient. Verify that the even-odd `cp` survives and the separately masked image
+  remains subject to the existing privacy policy. No broad inventory rerun.
+
+## Ordinary guards
+
+Wikipedia, Swiftfin and Pocket Casts use two independent base arms and one candidate arm at ten
+runs each, interleaved within app, seed 8162, one slot. Use the g16 settled typing window for
+Wikipedia, g14 scenarios elsewhere, the same viewer for all arms, and the reach and minimum
+three-lag-event rules. Apply the arm-blind app-server infra retry; do not retry a host-app crash.
+Use the in-round A/A to flag non-estimable measures and noisy pixel/lag measures (upper above
++0.5 pp/+100 ms), and freeze their list before comparing F. Record all effects, no post-hoc
+exclusions. Per-app and gated per-screen pixel CI upper ≤ +0.5 pp; gated lag p50 upper ≤ +100 ms.
+Report title loss and bytes/min; require no new title loss or statistically supported increase
+in bytes/min. Report cloud-sim main-thread time. Same-Mac capture benchmark uses the existing
+20-alternation harness: ratio above 1.10 with CI excluding 1 fails.
+
+If a gate fails, record it and diagnose; do not change the gate or promote from that round. No
+fork-main push. An SDK merge, if qualified, requires the usual candidate CI and viewer checks.
