@@ -253,14 +253,21 @@ def test_text_line_visible_fraction_excludes_later_opaque_wireframes_only():
 def test_text_line_visible_fraction_follows_the_viewers_layout_and_clip():
     fractions = _replay_line_visible_fractions([
         {"id": 1, "k": "t", "f": [20, 100, 200, 17], "t": {"v": "top aligned in a tight frame", "s": 14, "top": 1, "ln": 0}},
-        {"id": 2, "k": "t", "f": [20, 200, 60, 17], "t": {"v": "a line far wider than its frame", "s": 14}},
-        {"id": 3, "k": "t", "f": [20, 300, 60, 17], "cl": [20, 300, 60, 17], "t": {"v": "a clipped line far wider than its frame", "s": 14}},
+        {"id": 2, "k": "t", "f": [20, 200, 60, 17], "t": {"v": "a line far wider than its frame", "s": 14, "ln": 0}},
+        {"id": 3, "k": "t", "f": [20, 300, 60, 17], "cl": [20, 300, 60, 17],
+         "t": {"v": "a clipped line far wider than its frame", "s": 14, "ln": 0}},
         {"id": 4, "k": "t", "f": [20, 400, 300, 17], "t": {"v": "two colour runs", "s": 14, "sp": [[0, 3, "ff0000"]]}},
+        {"id": 5, "k": "t", "f": [20, 500, 200, 17], "t": {"v": "inside a shape mask", "s": 14},
+         "cp": {"o": [10, 495], "d": "M 0 0 L 300 0 Q 310 0 310 10 L 310 30 L 0 30 Z"}},
+        {"id": 6, "k": "t", "f": [20, 600, 200, 17], "t": {"v": "outside a shape mask", "s": 14},
+         "cp": {"o": [10, 700], "d": "M 0 0 L 300 0 L 300 30 L 0 30 Z"}},
     ])
     assert fractions["top aligned in a tight frame"] == 1
     assert fractions["a line far wider than its frame"] == 1
     assert fractions["a clipped line far wider than its frame"] < 0.5
     assert fractions["two colour runs"] == 1
+    assert fractions["inside a shape mask"] == 1
+    assert fractions["outside a shape mask"] == 0
 
 
 def test_gap_cost_splits_bytes_by_motion_and_takes_the_walk_tail_per_interval():

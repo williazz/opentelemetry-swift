@@ -78,13 +78,25 @@ function transformed(rect, m) {
 // box in screen points after the current transform, and the clip rect in force.
 function recordingCanvas() {
   const ctx = createCanvas(1, 1).getContext("2d");
-  const original = { save: ctx.save.bind(ctx), restore: ctx.restore.bind(ctx), beginPath: ctx.beginPath.bind(ctx),
-                     rect: ctx.rect.bind(ctx), clip: ctx.clip.bind(ctx) };
+  const original = {};
+  for (const name of ["save", "restore", "beginPath", "rect", "clip", "moveTo", "lineTo", "quadraticCurveTo", "bezierCurveTo", "arc", "arcTo"]) {
+    original[name] = ctx[name].bind(ctx);
+  }
   const state = { clip: null, stack: [], path: [], calls: [] };
+  const extend = (...points) => {
+    for (let i = 0; i + 1 < points.length; i += 2) state.path.push(transformed([points[i], points[i + 1], 0, 0], ctx.getTransform()));
+  };
   ctx.save = () => { state.stack.push(state.clip); original.save(); };
   ctx.restore = () => { state.clip = state.stack.pop(); original.restore(); };
   ctx.beginPath = () => { state.path = []; original.beginPath(); };
   ctx.rect = (x, y, w, h) => { state.path.push(transformed([x, y, w, h], ctx.getTransform())); original.rect(x, y, w, h); };
+  ctx.moveTo = (x, y) => { extend(x, y); original.moveTo(x, y); };
+  ctx.lineTo = (x, y) => { extend(x, y); original.lineTo(x, y); };
+  ctx.quadraticCurveTo = (...a) => { extend(...a); original.quadraticCurveTo(...a); };
+  ctx.bezierCurveTo = (...a) => { extend(...a); original.bezierCurveTo(...a); };
+  ctx.arcTo = (x1, y1, x2, y2, r) => { extend(x1, y1, x2, y2); original.arcTo(x1, y1, x2, y2, r); };
+  ctx.arc = (x, y, r, ...rest) => { extend(x - r, y - r, x + r, y + r); original.arc(x, y, r, ...rest); };
+  // A path clip counts by its bounding box: text inside a rounded or shaped mask's box counts as inside it.
   ctx.clip = (...args) => { state.clip = intersect(state.clip, union(state.path)); original.clip(...args); };
   ctx.fillText = (text, x, y) => {
     const m = ctx.measureText(text);
