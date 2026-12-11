@@ -685,7 +685,7 @@
           return
         }
         guard let paragraph = reactNativeText.paragraph(of: view) else {
-          if Self.drawsOwnContent(view), !reactNativeText.drawsParagraph(of: view) {
+          if Self.drawsOwnContent(view), !reactNativeText.drawsParagraph(of: view), !Self.isPassThroughOverlay(view) {
             appendDrawn(view.layer, owner: view, frame: frame, clip: clip, opacity: opacity,
                         background: view.backgroundColor.flatMap { Self.color($0.cgColor) },
                         sendsContents: !Self.paintsItself(type(of: view)))
@@ -719,6 +719,12 @@
       let cls: AnyClass = type(of: view)
       if paintsItself(cls) { return true }
       return CFGetTypeID(contents as CFTypeRef) == CGImage.typeID && (cls == UIView.self || isAppClass(cls))
+    }
+
+    /// Whether a view is a framework's transparent canvas above the whole window, which draws only debugging
+    /// adorners: .NET MAUI's window overlay. A placeholder for it would cover the app.
+    private static func isPassThroughOverlay(_ view: UIView) -> Bool {
+      NSStringFromClass(type(of: view)) == "Microsoft_Maui_WindowOverlay_OverlayGraphicsView"
     }
 
     /// Whether an app view class paints itself by overriding `draw(_:)`. Its layer's `contents` is then
