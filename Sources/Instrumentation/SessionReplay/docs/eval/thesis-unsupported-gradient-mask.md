@@ -50,3 +50,11 @@ in bytes/min. Report cloud-sim main-thread time. Same-Mac capture benchmark uses
 
 If a gate fails, record it and diagnose; do not change the gate or promote from that round. No
 fork-main push. An SDK merge, if qualified, requires the usual candidate CI and viewer checks.
+
+### Guard conventions fixed before the first guard-app build
+
+Compare F to A1; A2 − A1 is the A/A. For title loss use the earlier Wikipedia gate: a run loses
+“Data & Privacy” when no replay record contains the title by the next-to-languages tap; test an
+increase with one-sided Fisher exact at α = 0.10. Other apps do not have this title. A supported
+bytes/min increase means the lower bound of the 95% F − A1 interval is above zero. These use the
+ordinary guard tours, not the coverage app's synthetic title or the CI benchmark.
