@@ -51,3 +51,14 @@ reported only.
 Both measures pass: fix 2 merges by CREW.md onto \`dev/session-replay\`, and the viewer's \`cp\` support onto
 \`dev/session-replay-viewer\`. Otherwise fix 2 is parked with g14, g15 and g16 recorded here, and no
 further round is run.
+
+## In-round A/A before the F2 comparison
+
+Both measures remain gated. Across 15 A9 and 15 A8 runs, Wikipedia `results+keyboard` differed by
+−0.130 pp [−0.24, +0.14], and Swiftfin lag p50 by −24.5 ms [−81.0, +49.5]. The upper bounds were below
++0.5 pp and +100 ms, respectively. All 30 Wikipedia base runs reached the keyboard screen in the
+settled typing window. No base lag value was missing.
+
+The worker failed once on g16wk18 (A8); the run was retried in its arm. Wikipedia crash counts are
+A8 0, A9 0, F2 1 (g16wk24). The crash is counted, not retried. There is no extra crash exclusion:
+the preregistered reach and scoring rules determine whether the run contributes a screen value.
