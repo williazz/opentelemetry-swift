@@ -12,7 +12,7 @@ permissions:
 jobs:
   analyze:
     name: Analyze CodeQL
-    runs-on: macos-latest
+    runs-on: ${{ vars.FORK_MACOS_RUNNER || 'macos-latest' }}
     permissions:
       security-events: write
       actions: read
