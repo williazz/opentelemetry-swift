@@ -99,13 +99,36 @@ class State:
             self.path.write_text(json.dumps(self.data, indent=1))
 
 
-def resolve_sdk(ref: str) -> str:
+class RefError(RuntimeError):
+    pass
+
+
+def remote_refs(pattern: str) -> dict[str, str]:
+    """Every ref on the fork that `git ls-remote` matches with `pattern`, by full name. ls-remote matches a pattern
+    against the tail of each ref, so `refs/heads/dev/x` also matches `refs/heads/dev/ci/refs/heads/dev/x` and
+    `dev/x` matches `refs/heads/dev/ci/dev/x`: look a ref up by its full name in the result, never by position."""
+    refs: dict[str, str] = {}
+    for line in run(["git", "ls-remote", FORK_URL, pattern]).stdout.splitlines():
+        sha, name = line.split("\t")
+        refs[name] = sha
+    return refs
+
+
+def remote_head(branch: str) -> str | None:
+    return remote_refs(f"refs/heads/{branch}").get(f"refs/heads/{branch}")
+
+
+def resolve_sdk(ref: str) -> tuple[str, str]:
+    """The fork's commit for --sdk-ref, with the full ref name it came from: a 40-hex commit as is, otherwise exactly
+    `refs/heads/<ref>`, else exactly the tag `refs/tags/<ref>` (peeled), else `<ref>` itself when it is a full name."""
     if re.fullmatch(r"[0-9a-f]{40}", ref):
-        return ref
-    out = run(["git", "ls-remote", FORK_URL, ref, f"refs/heads/{ref}"]).stdout.split()
-    if not out:
-        raise SystemExit(f"--sdk-ref {ref} not found on {FORK_URL}")
-    return out[0]
+        return ref, ref
+    refs = remote_refs(ref)
+    for name in (f"refs/heads/{ref}", f"refs/tags/{ref}^{{}}", f"refs/tags/{ref}", ref):
+        if name in refs:
+            return refs[name], name.removesuffix("^{}")
+    near = ", ".join(sorted(refs)) or "none"
+    raise RefError(f"--sdk-ref {ref} is not a branch, tag or ref on {FORK_URL} (refs ending in it: {near})")
 
 
 def discover_apps(selection: str) -> list[str]:
@@ -183,24 +206,26 @@ def promote(promotions: dict[str, str], work: Path) -> dict[str, str]:
     if not (repo / ".git").exists():
         run(["git", "init", "-q", str(repo)])
         run(["git", "-C", str(repo), "remote", "add", "origin", FORK_URL])
+    found = {source: remote_head(f"{source}-evaluated") for source in promotions}
+    if missing := [f"refs/heads/{source}-evaluated" for source, head in found.items() if not head]:
+        raise RuntimeError(f"{', '.join(missing)} not on {FORK_URL}: seed it by hand before promoting")
+    heads: dict[str, str] = {source: head for source, head in found.items() if head}
     outcome: dict[str, str] = {}
     for source, sha in promotions.items():
-        branch = f"{source}-evaluated"
-        heads = run(["git", "ls-remote", FORK_URL, f"refs/heads/{branch}"]).stdout.split()
-        current = heads[0] if heads else ""
+        branch, current = f"{source}-evaluated", heads[source]
         if current == sha:
             outcome[branch] = f"already at {sha[:8]}"
             continue
         run(["git", "-C", str(repo), "fetch", "-q", "--filter=blob:none", "origin", f"refs/heads/{source}", sha,
-             *([current] if current else [])])
+             current])
         if run(["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, "FETCH_HEAD"], check=False).returncode != 0:
-            outcome[branch] = f"kept at {current[:8] or 'none'}: {sha[:8]} is not on {source}"
+            outcome[branch] = f"kept at {current[:8]}: {sha[:8]} is not on {source}"
             continue
-        if current and run(["git", "-C", str(repo), "merge-base", "--is-ancestor", current, sha], check=False).returncode != 0:
+        if run(["git", "-C", str(repo), "merge-base", "--is-ancestor", current, sha], check=False).returncode != 0:
             outcome[branch] = f"kept at {current[:8]}: {sha[:8]} does not contain it"
             continue
         push_to_fork(repo, f"{sha}:refs/heads/{branch}", f"--force-with-lease=refs/heads/{branch}:{current}")
-        outcome[branch] = f"{current[:8] or 'new'} -> {sha[:8]}"
+        outcome[branch] = f"{current[:8]} -> {sha[:8]}"
     return outcome
 
 
@@ -211,13 +236,13 @@ def traced_sdk(sdk: str, work: Path) -> str:
     repo = work / "sdk-traced"
 
     def published() -> str | None:
-        heads = run(["git", "ls-remote", FORK_URL, f"refs/heads/{branch}"]).stdout.split()
-        if not heads:
+        head = remote_head(branch)
+        if not head:
             return None
-        run(["git", "-C", str(repo), "fetch", "-q", "--depth", "2", "origin", heads[0]])
-        if run(["git", "-C", str(repo), "rev-parse", f"{heads[0]}^"]).stdout.strip() != sdk:
+        run(["git", "-C", str(repo), "fetch", "-q", "--depth", "2", "origin", head])
+        if run(["git", "-C", str(repo), "rev-parse", f"{head}^"]).stdout.strip() != sdk:
             raise TraceError(f"{branch} on the fork is not a child of {sdk}")
-        return heads[0]
+        return head
 
     if not (repo / ".git").exists():
         run(["git", "init", "-q", str(repo)])
@@ -360,7 +385,7 @@ def reuse_tours(earlier: Path, out: Path, state: State) -> None:
     if state.get("runs"):
         return
     reference = State(earlier / "state.json")
-    for key in ("sdk", "sdk_ref", "sdk_traced", "stamp", "builds", "tours", "runs"):
+    for key in ("sdk", "sdk_ref", "sdk_refname", "sdk_traced", "stamp", "builds", "tours", "runs"):
         if reference.get(key) is not None:
             state.data[key] = reference.get(key)
     for slug, runs in reference.get("runs").items():
@@ -536,7 +561,7 @@ def fmt(value: Any) -> str:
 
 def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, Any], changes: list[dict[str, Any]],
                  baseline: dict[str, Any] | None, failed: dict[str, str]) -> None:
-    lines = [f"# Session replay eval: {ref} ({sdk[:8]})", "",
+    lines = [f"# Session replay eval: {ref} ({sdk[:8]})", "", f"SDK: `{ref}` resolved to {sdk}.", "",
              f"Baseline: {baseline.get('sdk', '?')[:8] if baseline else 'none'}. Viewer: {viewer[:8]}. "
              "n per app: runs listed below. Medians [min–max].", ""]
     regressions = [c for c in changes if c["kind"] == "regression"]
@@ -629,7 +654,12 @@ def main() -> None:
         reference = State(a.rescore.expanduser().resolve() / "state.json")
         if not reference.get("runs"):
             raise SystemExit(f"{a.rescore} has no toured runs in state.json")
-        if a.sdk_ref and resolve_sdk(a.sdk_ref) != reference.get("sdk"):
+        try:
+            named = resolve_sdk(a.sdk_ref)[0] if a.sdk_ref else reference.get("sdk")
+        except RefError as error:
+            log(f"infra: {error}")
+            sys.exit(4)
+        if named != reference.get("sdk"):
             raise SystemExit(f"--sdk-ref {a.sdk_ref} is not the SDK {a.rescore} toured ({reference.get('sdk')})")
         a.sdk_ref = reference.get("sdk_ref")
         a.n = max(len(runs) for runs in reference.get("runs").values())
@@ -661,17 +691,37 @@ def main() -> None:
         (out / "results.json").write_text(json.dumps({"sdk_ref": a.sdk_ref, "viewer": viewer, "viewer_mismatch": message}, indent=1))
         sys.exit(5)
     state = State(out / "state.json")
+    if state.get("viewer") not in (None, viewer):
+        message = (f"{out} was scored with viewer {state.get('viewer')}, not {viewer}: resume with that viewer "
+                   f"(VIEWER_REF={state.get('viewer')} eval/ci/setup.sh) or pass a new --out")
+        log(f"viewer mismatch: {message}")
+        (out / "report.md").write_text(f"# Session replay eval: {a.sdk_ref}\n\n## Viewer mismatch\n\n{message}\n")
+        sys.exit(5)
+    state.set(viewer, "viewer")
     if a.rescore:
         reuse_tours(a.rescore.expanduser().resolve(), out, state)
-    sdk = state.get("sdk") or resolve_sdk(a.sdk_ref)
-    state.set(sdk, "sdk")
-    state.set(a.sdk_ref, "sdk_ref")
+    if not state.get("sdk"):
+        try:
+            sdk, sdk_refname = resolve_sdk(a.sdk_ref)
+        except RefError as error:
+            message = f"infra: {error}"
+            log(message)
+            (out / "report.md").write_text(f"# Session replay eval: {a.sdk_ref}\n\n## Infra failure\n\n{message}\n")
+            (out / "results.json").write_text(json.dumps({"sdk_ref": a.sdk_ref, "infra_failure": message}, indent=1))
+            sys.exit(4)
+        state.set(sdk_refname, "sdk_refname")
+        state.set(sdk, "sdk")
+        state.set(a.sdk_ref, "sdk_ref")
+    elif a.sdk_ref != state.get("sdk_ref"):
+        raise SystemExit(f"{out} is a run of --sdk-ref {state.get('sdk_ref')}, not {a.sdk_ref}: pass a new --out")
+    sdk = state.get("sdk")
+    sdk_refname = state.get("sdk_refname") or state.get("sdk_ref")
     stamp = state.get("stamp") or uuid.uuid4().hex[:4]
     state.set(stamp, "stamp")
     apps = discover_apps(a.apps)
     if a.rescore:
         apps = [slug for slug in apps if state.get("runs", slug)]
-    log(f"SDK {a.sdk_ref} = {sdk}; apps: {', '.join(apps)}")
+    log(f"SDK {sdk_refname} = {sdk}; apps: {', '.join(apps)}")
     failed: dict[str, str] = {}
     build_sdk = sdk if a.no_trace else state.get("sdk_traced")
     if not build_sdk:
@@ -734,10 +784,10 @@ def main() -> None:
         current[slug]["per_run"] = per_run
         current[slug]["build_version_id"] = builds[slug]
     changes = compare(current, baseline) if baseline else []
-    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_built": build_sdk, "viewer": viewer, "n": a.n, "apps": current, "changes": changes, "failed": failed,
+    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_refname": sdk_refname, "sdk_built": build_sdk, "viewer": viewer, "n": a.n, "apps": current, "changes": changes, "failed": failed,
                "bar_failures": bar_failures(current)}
     (out / "results.json").write_text(json.dumps(results, indent=1))
-    write_report(out, sdk, a.sdk_ref, viewer, current, changes, baseline, failed)
+    write_report(out, sdk, sdk_refname, viewer, current, changes, baseline, failed)
     if a.write_baseline:
         a.write_baseline.write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "viewer": viewer, "n": a.n,
                                                 "apps": {k: {m: v for m, v in d.items() if m != "per_run"} for k, d in current.items()}}, indent=1))

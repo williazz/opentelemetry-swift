@@ -30,11 +30,16 @@ python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
 ### Parameters
 
 - `--sdk-ref`
-  - : A branch, tag or 40-hex commit on williazz/opentelemetry-swift. Every app's `apply.sh` pins its
-    Swift package to the traced commit (see `--no-trace`).
+  - : A branch, tag or 40-hex commit on williazz/opentelemetry-swift. A name resolves to exactly
+    `refs/heads/<name>`, else `refs/tags/<name>`; `git ls-remote` also lists refs that merely end in the
+    name (such as `refs/heads/dev/ci/<name>`), which are never used. If neither exists the run writes the
+    reason to `report.md` and exits 4. The report header names the resolved ref and commit. Every app's
+    `apply.sh` pins its Swift package to the traced commit (see `--no-trace`).
 - `--out`
-  - : The run directory. `state.json` there records finished builds and tours, so rerunning the same
-    command resumes instead of rebuilding.
+  - : The run directory. `state.json` there records the resolved SDK commit, the viewer and finished
+    builds and tours, so rerunning the same command resumes instead of rebuilding, with the same SDK
+    commit even if the branch moved. A resume with another `--sdk-ref` stops, and one whose viewer differs
+    exits 5.
 - `--apps` Optional
   - : `all` (default) means every `eval/apps/<app>/` with `apply.sh`, `revyl.yaml`,
     `scenario-<app>.json` and `screens-<app>.json`. An app tours at most 3 runs at once, or
