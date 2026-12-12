@@ -10,11 +10,10 @@
 # patch   <name>
 #   Applies patches/<name>.patch with the message in patches/<name>.msg.
 #
-# items.py adds williazz's other open upstream PRs after the last pr line, and
+# items.py adds williazz's other open upstream PRs after the last pr line (first, with none), and
 # fork branches linked from williazz's open upstream issues after the last
 # branch line, titled from the PR or issue.
 
-pr	1321	feat(screen): record navigations and first draw for swiftui/uikit	views	-
 branch	doc/mincore-fields	docs(applaunch): add missing app launch and resume traits	-
 branch	feat/otlp-http-retries	feat(otlp-http): retry transient failures with jittered backoff	-
 branch	feat/hangs	feat(apphang): record main-thread hangs, jitter and anrs	hangs

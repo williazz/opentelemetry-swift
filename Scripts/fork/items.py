@@ -70,11 +70,19 @@ def main(stack_path):
             folds.setdefault(r[2], []).append((r[1], r[3] if len(r) > 3 else "-"))
 
     steps = []
-    last_pr = max(i for i, r in enumerate(rows) if r[0] == "pr")
+    last_pr = max((i for i, r in enumerate(rows) if r[0] == "pr"), default=-1)
     last_branch = max(i for i, r in enumerate(rows) if r[0] in ("branch", "fold"))
     extra_prs = [n for n in sorted(prs) if n not in known_prs]
     extra_branches = [b for b in linked if b not in known_branches and b not in pr_branches]
 
+    def add_extra_prs():
+        for n in extra_prs:
+            note(f"#{n} is a new williazz PR upstream; adding it")
+            p = prs[n]
+            steps.append(pr_item(p, f"{p['title']} (#{n})", "-", "-"))
+
+    if last_pr < 0:
+        add_extra_prs()
     for i, r in enumerate(rows):
         kind = r[0]
         if kind == "pr":
@@ -103,10 +111,7 @@ def main(stack_path):
         elif kind == "patch":
             steps.append(("patch", r[1]))
         if i == last_pr:
-            for n in extra_prs:
-                note(f"#{n} is a new williazz PR upstream; adding it")
-                p = prs[n]
-                steps.append(pr_item(p, f"{p['title']} (#{n})", "-", "-"))
+            add_extra_prs()
         if i == last_branch:
             for name in extra_branches:
                 issue = linked[name]
