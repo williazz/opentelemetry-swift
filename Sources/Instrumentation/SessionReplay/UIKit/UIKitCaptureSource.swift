@@ -1122,7 +1122,7 @@
       var layers: [(color: ReplayColor, alpha: Float)] = []
       for wireframe in candidates {
         guard wireframe.visibleFrame.contains(point) else { continue }
-        if wireframe.kind == .image || wireframe.kind == .placeholder || wireframe.kind == .keyboard { return nil }
+        if wireframe.gradient != nil || wireframe.kind == .image || wireframe.kind == .placeholder || wireframe.kind == .keyboard { return nil }
         guard wireframe.kind == .shape, wireframe.path == nil, let color = wireframe.background, color.isVisible else { continue }
         let alpha = Float(color.alpha) / 255 * Float(wireframe.opacity)
         layers.append((color, alpha))
