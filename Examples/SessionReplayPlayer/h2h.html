@@ -165,6 +165,7 @@ function size(canvas, viewport, height) {
   canvas.height = Math.round(height * devicePixelRatio);
   canvas.style.width = `${Math.round(viewport.width * scale)}px`;
   canvas.style.height = `${Math.round(height)}px`;
+  canvas.dataset.drawHeight = String(height * devicePixelRatio);
   return scale * devicePixelRatio;
 }
 
