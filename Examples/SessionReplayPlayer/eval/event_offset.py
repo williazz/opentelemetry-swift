@@ -2,7 +2,7 @@
 
     python eval/event_offset.py <run_dir> --screens <screens json> --v1-bin <otel-session-replay.mjs>
 
-Reads every eval/sync-<browser>[-<pass>].samples.json that live-sync.mjs wrote for the run and writes
+Reads every eval/sync-tour-<browser>[-<pass>].samples.json (live-sync.mjs --mode tour) of the run and writes
 eval/sync-event-offset.json: per samples file, every onset with the scenario step it falls in (its named
 transition), its pairing and offset, or the reason it has none.
 
@@ -173,7 +173,7 @@ def score(run_dir: Path, screens: Path, v1_bin: Path) -> dict[str, Any]:
     summary = json.loads((run_dir / "eval" / "summary.json").read_text())
     viewport = summary["viewport"]
     top_pt = float(json.loads(screens.read_text()).get("ignore_top_pt", 0))
-    raws = {p.name.removesuffix(".samples.json"): json.loads(p.read_text()) for p in sorted((run_dir / "eval").glob("sync-*.samples.json"))}
+    raws = {p.name.removesuffix(".samples.json"): json.loads(p.read_text()) for p in sorted((run_dir / "eval").glob("sync-tour-*.samples.json"))}
     media_ms: set[float] = set()
     frames: set[int] = set()
     for raw in raws.values():

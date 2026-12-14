@@ -2,7 +2,7 @@
 // in a real browser: drift, event offset and recovery, sampled at each presented video frame.
 //
 //   node e2e/live-sync.mjs --root <site dir> --page <path?query> [--kind h2h|compare] [--browser chromium|webkit]
-//       [--decode palette|match] [--out result.json]
+//       [--decode palette|match] [--mode disrupt|tour] [--rate 1] [--out result.json]
 //
 // Each video frame callback reads the frame the video presents (its media time and pixels); an animation
 // frame queued from it, which runs after the page's own drawing for that frame, reads what the replay cell
@@ -248,8 +248,9 @@ export function analyse({ samples, marks, waits = [], seeks = [], startMs, frame
   return round(result);
 }
 
-/** Drives one page through playback at 1x, a seek, a speed change to 2x, a hidden-tab interval and a media stall. */
-export async function measure(page, server, { url, kind = "h2h", decode = "palette", browserName = "chromium", palette = null }) {
+/** Drives one page through playback at 1x, a seek, a speed change to 2x, a hidden-tab interval and a media stall;
+ * in "tour" mode, through the whole recording at one rate with no disruption, for event offsets over every transition. */
+export async function measure(page, server, { url, kind = "h2h", decode = "palette", browserName = "chromium", palette = null, mode = "disrupt", rate = 1 }) {
   const k = KINDS[kind];
   await page.goto(`${server.url}/${url}`);
   await page.waitForFunction((sel) => { const v = document.querySelector(sel.video), s = document.querySelector(sel.scrub);
@@ -262,6 +263,18 @@ export async function measure(page, server, { url, kind = "h2h", decode = "palet
   const scrubTo = (seconds) => page.evaluate(([sel, s]) => { const el = document.querySelector(sel); el.value = String(s); el.dispatchEvent(new Event("input", { bubbles: true })); }, [k.scrub, seconds]);
   const min = await page.evaluate((sel) => Number(document.querySelector(sel).min), k.scrub);
   const max = await page.evaluate((sel) => Number(document.querySelector(sel).max), k.scrub);
+  if (mode === "tour") {
+    await scrubTo(min);
+    if (rate !== 1) await page.selectOption(k.speed, String(rate));
+    await page.click(k.play);
+    await page.waitForFunction(([sel, end]) => { const v = document.querySelector(sel); return v.ended || v.currentTime >= end; },
+      [k.video, max - 0.25], { timeout: ((max - min) / rate + 60) * 1000, polling: 250 });
+    await page.evaluate((sel) => document.querySelector(sel).paused || document.querySelector(sel).pause(), k.video).catch(() => {});
+    const data = await page.evaluate(() => window.__liveSync);
+    const result = analyse({ ...data, marks });
+    Object.defineProperty(result, "raw", { value: { ...data, marks }, enumerable: false });
+    return result;
+  }
   await scrubTo(min + 0.5);
   await page.click(k.play);
   await page.waitForTimeout(4000);
@@ -300,7 +313,8 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   const palette = args.decode === "palette" ? { t0: Number(args.t0 ?? 1_765_000_000_000), stepMs: STEP_MS } : null;
   try {
-    const result = await measure(page, server, { url: args.page, kind: args.kind ?? "h2h", decode: args.decode ?? "match", browserName, palette });
+    const result = await measure(page, server, { url: args.page, kind: args.kind ?? "h2h", decode: args.decode ?? "match", browserName, palette,
+      mode: args.mode ?? "disrupt", rate: Number(args.rate ?? 1) });
     const out = JSON.stringify({ page: args.page, browser: browserName, ...result }, null, 1);
     if (args.out) {
       fs.writeFileSync(args.out, out + "\n");

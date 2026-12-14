@@ -9,7 +9,7 @@ flowchart LR
   R[--sdk-ref]:::y --> B["apply.sh + revyl build<br/>per app, in parallel"]:::b
   B --> T["drive/batch.py n runs<br/>SESSION_REPLAY_TRACE=on"]:::b
   T --> S["score_run.py · motion_score.py v1<br/>trace_holes.py"]:::p
-  S --> Y["live-sync.mjs per run<br/>Chromium + WebKit"]:::p
+  S --> Y["live-sync.mjs per app once scored,<br/>while later apps tour<br/>Chromium + WebKit"]:::p
   Y --> C["medians vs baseline.json"]:::p
   C --> O[report.md · results.json]:::y
   classDef y fill:#fff2cc,stroke:#000,color:#b45f06
@@ -23,7 +23,7 @@ flowchart LR
 cd Examples/SessionReplayPlayer
 python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a,b] [--n 2]
     [--baseline eval/ci/baseline.json] [--write-baseline <file>] [--sessions 2]
-    [--score-workers N] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression] [--promote]
+    [--score-workers N] [--sync-workers 2] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression] [--promote]
 python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
 ```
 
@@ -54,6 +54,9 @@ python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
     scoring as soon as its tour ends. `--builds` is accepted and ignored. `--score-workers` is the number of runs scored
     at once (half the CPUs). Each run’s scoring takes about 20 CPU-minutes and about 1 GB of
     cache, which is deleted afterwards.
+- `--sync-workers` Optional
+  - : Apps whose time sync is measured at once (2). An app's sync starts when all its runs are scored,
+    while later apps still tour, and each app gets its own page under `sync-site/<app>/`.
 - `--no-trace` Optional
   - : Builds `--sdk-ref` as is. By default the runner adds the eval's scheduler trace
     (`SESSION_REPLAY_TRACE`, which walk gaps and the trace metrics need) with `eval/ci/trace/inject.py`,
@@ -167,18 +170,20 @@ For each app, every metric is the median over its runs, with the run range [min,
 - **Walk gaps** (`trace_holes.json`): `sdk_holes` counts SDK gaps of 1 s or more, and
   `sdk_gap_ms_max` is the longest SDK gap.
 - **Time sync** (`live-sync.mjs --kind h2h --decode match`): each run is played as the h2h page's C0
-  cell, in Chromium and in WebKit, twice (`sync-<browser>.json`, `sync-<browser>-2.json`). A pass's
-  value is the worse of the two browsers, and a run's value is the median of its passes. Two live
-  measurements of the same recording can differ by hundreds of ms at p95, so `per_run` keeps each
-  pass's value in `sync_passes`. live-sync decodes which replay frame the canvas shows by comparing it
+  cell, in Chromium and in WebKit. Drift and recovery come from a short scripted play with a seek, a
+  speed change, a hidden interval and a stall, twice (`sync-<browser>.json`, `sync-<browser>-2.json`).
+  Event offsets come from one play of the whole tour at 1x with no disruption (`--mode tour`,
+  `sync-tour-<browser>.json`), which samples every scenario step. A pass's value is the worse of the
+  two browsers, and a run's value is the median of its passes; `per_run` keeps each pass's value in
+  `sync_passes`. live-sync decodes which replay frame the canvas shows by comparing it
   with each frame rendered at the canvas's own pixel size; a reference rasterized at another scale
   made WebKit read a correctly drawn frame as its neighbour and report a false recovery.
 
 ### Event offset on real apps
 
 On the sync fixture, event offset measures only the player: the bar there is p95 ≤ 100 ms
-(`eval/README.md`). On a real app `eval/event_offset.py` computes it from live-sync's samples
-(`sync-<browser>.samples.json`) and writes every onset's pairing to `sync-event-offset.json`.
+(`eval/README.md`). On a real app `eval/event_offset.py` computes it from live-sync's whole-tour samples
+(`sync-tour-<browser>.samples.json`) and writes every onset's pairing to `sync-event-offset.json`.
 Each onset of a visible change in the recording (mean grey change over 4 after a quiet frame) is
 paired with the replay frame that makes the same change, judged on pixels rather than on timing:
 
@@ -201,11 +206,12 @@ the window makes it, which covers replays that draw the region as a placeholder.
 alone paired a loader opening with the later populated screen on Swiftfin, which read as 1.5 s of lag.
 
 Each pair is named by its transition: the scenario step it falls in (`<index> <step name>`, the last
-step started before the onset). Live-sync samples about 20 s of each tour, so two tours rarely see the
-same transitions. A run comparison therefore scores both sides again over the transitions matched on
+step started before the onset). Two tours of a scenario still differ in which transitions the replay
+makes visibly and in time, so a run comparison scores both sides again over the transitions matched on
 both: each run's and each baseline run's p50 and p95 count only pairs of those transitions (a samples
 file with fewer than 3 such pairs has none), and `baseline.json` keeps every baseline run's pairs in
-`event_offset_pairs` for this. A transition matched on one side only is missing. When any run of
+`event_offset_pairs` for this. A transition matched on one side only is missing; `results.json` lists
+each app's in `event_offset_missing`. When any run of
 either side matched fewer than 3 shared transitions, the app's event offset is inconclusive: the report
 names it at the top, and it is neither a regression, an improvement nor a bar failure.
 

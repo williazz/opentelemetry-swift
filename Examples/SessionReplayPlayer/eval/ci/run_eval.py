@@ -293,8 +293,12 @@ def build_app(slug: str, sdk: str, work: Path, state: State) -> str:
     raise RuntimeError(f"build {slug} failed twice: {last}")
 
 
+TUNNEL_REACHABLE_S: int = 300
+
+
 class Receiver:
-    """otlp_receiver.py behind a cloudflared quick tunnel."""
+    """otlp_receiver.py behind a cloudflared quick tunnel. A new quick-tunnel name can take minutes to resolve
+    on this machine's resolver after a first lookup misses."""
 
     def __init__(self, out: Path) -> None:
         self.out = out
@@ -328,14 +332,14 @@ class Receiver:
             time.sleep(20 * (attempt + 1))
         if not self.url:
             raise RuntimeError("no cloudflared quick tunnel after 8 attempts")
-        deadline = time.time() + 120
+        deadline = time.time() + TUNNEL_REACHABLE_S
         while True:
             probe = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", f"{self.url}/"],
                                    capture_output=True, text=True)
             if probe.stdout.strip().startswith("2"):
                 break
             if time.time() > deadline:
-                raise RuntimeError(f"receiver not reachable through {self.url} after 120 s")
+                raise RuntimeError(f"receiver not reachable through {self.url} after {TUNNEL_REACHABLE_S} s")
             time.sleep(3)
         log(f"receiver on :{self.port} via {self.url}")
         return self
@@ -413,15 +417,20 @@ def checkout_commit(path: Path) -> str:
     return run(["git", "-C", str(path if path.is_dir() else path.parent), "rev-parse", "HEAD"]).stdout.strip()
 
 
+NICE: list[str] = ["nice", "-n", "19"]
+
+
 def score_run(slug: str, run_dir: Path, v1_bin: Path) -> None:
+    """Scores one run at the lowest CPU priority, so live-sync measuring other apps' playback at the same time
+    keeps its timing."""
     if (run_dir / "eval" / "trace_holes.json").exists() and (run_dir / "eval" / "motion-v1.json").exists():
         return
     screens = str(APPS_DIR / slug / f"screens-{slug}.json")
     env = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "V1_BIN": str(v1_bin)}
-    run([sys.executable, str(EVAL_DIR / "score_run.py"), str(run_dir), "--screens", screens], timeout=5400, env=env)
-    run([sys.executable, str(EVAL_DIR / "motion_score.py"), str(run_dir), "--viewer", "step", "--viewer", "v1",
+    run([*NICE, sys.executable, str(EVAL_DIR / "score_run.py"), str(run_dir), "--screens", screens], timeout=5400, env=env)
+    run([*NICE, sys.executable, str(EVAL_DIR / "motion_score.py"), str(run_dir), "--viewer", "step", "--viewer", "v1",
          "--v1-bin", str(v1_bin), "--screens", screens], timeout=5400, env=env)
-    holes = run([sys.executable, str(EVAL_DIR / "trace_holes.py"), str(run_dir)]).stdout.strip().splitlines()[-1]
+    holes = run([*NICE, sys.executable, str(EVAL_DIR / "trace_holes.py"), str(run_dir)]).stdout.strip().splitlines()[-1]
     (run_dir / "eval" / "trace_holes.json").write_text(holes + "\n")
     for cache in (run_dir / "eval" / "cache").glob("motion-*"):
         shutil.rmtree(cache, ignore_errors=True)
@@ -429,32 +438,39 @@ def score_run(slug: str, run_dir: Path, v1_bin: Path) -> None:
 
 
 SYNC_PASSES: int = 2
+SYNC_BROWSERS: tuple[str, ...] = ("chromium", "webkit")
 SYNC_METRICS: tuple[str, ...] = ("drift_p95_ms", "recovery_max_ms")
+EVENT_OFFSET_PASSES: int = 1
 EVENT_OFFSET_METRICS: tuple[str, ...] = ("event_offset_p50_ms", "event_offset_p95_ms")
 EVENT_OFFSET_MIN_PAIRS: int = 3
 EVENT_OFFSET_MIN_TRANSITIONS: int = 3
 
 
+def tour_out(run_dir: Path, browser: str, n: int) -> Path:
+    return run_dir / "eval" / (f"sync-tour-{browser}.json" if n == 1 else f"sync-tour-{browser}-{n}.json")
+
+
 def event_offsets(slug: str, run_dir: Path, v1_bin: Path) -> dict[str, Any]:
-    """eval/event_offset.py's pairing of each sync samples file, scored again whenever a samples file is newer."""
+    """eval/event_offset.py's pairing of each whole-tour samples file, scored again whenever one is newer."""
     path = run_dir / "eval" / "sync-event-offset.json"
-    samples = list((run_dir / "eval").glob("sync-*.samples.json"))
+    samples = list((run_dir / "eval").glob("sync-tour-*.samples.json"))
     if not path.exists() or any(s.stat().st_mtime > path.stat().st_mtime for s in samples):
-        run([sys.executable, str(EVAL_DIR / "event_offset.py"), str(run_dir), "--screens", str(APPS_DIR / slug / f"screens-{slug}.json"),
+        run([*NICE, sys.executable, str(EVAL_DIR / "event_offset.py"), str(run_dir), "--screens", str(APPS_DIR / slug / f"screens-{slug}.json"),
              "--v1-bin", str(v1_bin)], timeout=1800, env={"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
     return json.loads(path.read_text())
 
 
-def load_sync(out: Path, offsets: dict[str, Any]) -> dict[str, Any]:
-    result = json.loads(out.read_text())
-    result["eventOffsetPairs"] = [[p["transition"], p["offset_ms"]] for p in offsets[out.stem]["pairs"] if "offset_ms" in p]
-    return result
+def tour_pairs(run_dir: Path, offsets: dict[str, Any]) -> dict[str, list[list[Any]]]:
+    """Each whole-tour samples file's matched [transition, offset ms] pairs, keyed "<browser>-<pass>"."""
+    return {f"{browser}-{n}": [[p["transition"], p["offset_ms"]] for p in offsets[tour_out(run_dir, browser, n).stem]["pairs"] if "offset_ms" in p]
+            for n in range(1, EVENT_OFFSET_PASSES + 1) for browser in SYNC_BROWSERS}
 
 
-def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path, v1_bin: Path) -> dict[tuple[str, str], list[dict[str, dict[str, Any]]]]:
-    """Time sync on live playback: one h2h entry per run (that run as the C0 cell), measured SYNC_PASSES times in
-    Chromium and WebKit, since one live measurement of the same recording can move a p95 by hundreds of ms.
-    Returns each run's passes, each pass by browser."""
+def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path, v1_bin: Path) -> dict[tuple[str, str], dict[str, Any]]:
+    """Time sync on live playback: one h2h entry per run (that run as the C0 cell), measured in Chromium and WebKit.
+    Drift and recovery come from SYNC_PASSES short scripted plays with disruptions, since one live measurement can
+    move a p95 by hundreds of ms; event offsets from EVENT_OFFSET_PASSES plays of the whole tour at 1x, so every
+    scenario step's transitions are sampled. Returns each run's "passes" (each by browser) and "event_offset_pairs"."""
     rows, specs = [], []
     for slug, run_id, run_dir in entries:
         others = sorted(p.name for p in run_dir.parent.iterdir() if p.is_dir() and p.name != run_id and (p / "eval" / "motion-v1.json").exists())
@@ -472,17 +488,18 @@ def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path, v
     link = site / "replay-player.js"
     if not link.exists():
         link.symlink_to(PLAYER_DIR / "replay-player.js")
-    results: dict[tuple[str, str], list[dict[str, dict[str, Any]]]] = {}
+    results: dict[tuple[str, str], dict[str, Any]] = {}
     for slug, run_id, run_dir in entries:
-        outs = [{browser: run_dir / "eval" / (f"sync-{browser}.json" if n == 1 else f"sync-{browser}-{n}.json") for browser in ("chromium", "webkit")}
+        outs = [{browser: run_dir / "eval" / (f"sync-{browser}.json" if n == 1 else f"sync-{browser}-{n}.json") for browser in SYNC_BROWSERS}
                 for n in range(1, SYNC_PASSES + 1)]
-        for measured in outs:
-            for browser, out in measured.items():
-                if not out.exists():
-                    run(["node", "e2e/live-sync.mjs", "--root", str(site), "--page", f"h2h.html?app={slug}~{run_id}", "--kind", "h2h",
-                         "--browser", browser, "--decode", "match", "--out", str(out)], cwd=PLAYER_DIR, timeout=1200)
-        offsets = event_offsets(slug, run_dir, v1_bin)
-        results[(slug, run_id)] = [{browser: load_sync(out, offsets) for browser, out in measured.items()} for measured in outs]
+        measurements = [*(("disrupt", browser, out) for measured in outs for browser, out in measured.items()),
+                        *(("tour", browser, tour_out(run_dir, browser, n)) for n in range(1, EVENT_OFFSET_PASSES + 1) for browser in SYNC_BROWSERS)]
+        for mode, browser, out in measurements:
+            if not out.exists():
+                run(["node", "e2e/live-sync.mjs", "--root", str(site), "--page", f"h2h.html?app={slug}~{run_id}", "--kind", "h2h",
+                     "--browser", browser, "--decode", "match", "--mode", mode, "--out", str(out)], cwd=PLAYER_DIR, timeout=1200)
+        results[(slug, run_id)] = {"passes": [{browser: json.loads(out.read_text()) for browser, out in measured.items()} for measured in outs],
+                                   "event_offset_pairs": tour_pairs(run_dir, event_offsets(slug, run_dir, v1_bin))}
     return results
 
 
@@ -506,7 +523,7 @@ def event_offset_fields(pairs: dict[str, list[list[Any]]], transitions: set[str]
     passes: dict[str, list[float | None]] = {}
     for metric, p in zip(EVENT_OFFSET_METRICS, (50, 95)):
         by_pass = [[v for name, ms in kept.items() if name.endswith(f"-{n}") and (v := quantile(ms, p)) is not None]
-                   for n in range(1, SYNC_PASSES + 1)]
+                   for n in range(1, EVENT_OFFSET_PASSES + 1)]
         passes[metric] = [max(values) if values else None for values in by_pass]
         present = [v for v in passes[metric] if v is not None]
         fields[metric] = round(statistics.median(present), 1) if present else None
@@ -517,8 +534,9 @@ def event_offset_fields(pairs: dict[str, list[list[Any]]], transitions: set[str]
 def event_offsets_against(current: dict[str, dict[str, Any]], baseline: dict[str, Any] | None
                           ) -> tuple[dict[str, dict[str, Any]], dict[str, Any] | None, dict[str, dict[str, Any]]]:
     """Event offsets compared only over named transitions matched on both sides: each app's runs and its baseline
-    runs are scored again over the transitions both matched. An app is inconclusive, with no event offset on either
-    side, when any run of either side matched fewer than EVENT_OFFSET_MIN_TRANSITIONS of them."""
+    runs are scored again over the transitions both matched, and `event_offset_missing` lists those matched on one
+    side only. An app is inconclusive, with no event offset on either side, when any run of either side matched
+    fewer than EVENT_OFFSET_MIN_TRANSITIONS of them."""
     current = json.loads(json.dumps(current))
     view = json.loads(json.dumps(baseline)) if baseline else None
     inconclusive: dict[str, dict[str, Any]] = {}
@@ -527,6 +545,9 @@ def event_offsets_against(current: dict[str, dict[str, Any]], baseline: dict[str
         base_pairs = (base_app or {}).get("event_offset_pairs")
         named = lambda runs: {t for files in runs.values() for file_pairs in files.values() for t, _ in file_pairs}
         shared = named(metrics["event_offset_pairs"]) & named(base_pairs) if base_pairs else None
+        if base_pairs:
+            metrics["event_offset_missing"] = {"current_only": sorted(named(metrics["event_offset_pairs"]) - shared),
+                                               "baseline_only": sorted(named(base_pairs) - shared)}
         runs = {run_id: event_offset_fields(pairs, shared) for run_id, pairs in metrics["event_offset_pairs"].items()}
         base_runs = {run_id: event_offset_fields(pairs, shared) for run_id, pairs in base_pairs.items()} if base_pairs else {}
         counts = {"current": [r["event_offset_transitions"] for r in runs.values()],
@@ -534,7 +555,7 @@ def event_offsets_against(current: dict[str, dict[str, Any]], baseline: dict[str
         if min(counts["current"] + counts["baseline"]) < EVENT_OFFSET_MIN_TRANSITIONS:
             inconclusive[app] = {**counts, "shared": None if shared is None else len(shared)}
             for r in (*runs.values(), *base_runs.values()):
-                r.update({m: None for m in EVENT_OFFSET_METRICS}, event_offset_passes={m: [None] * SYNC_PASSES for m in EVENT_OFFSET_METRICS})
+                r.update({m: None for m in EVENT_OFFSET_METRICS}, event_offset_passes={m: [None] * EVENT_OFFSET_PASSES for m in EVENT_OFFSET_METRICS})
         for run_id, r in runs.items():
             metrics["per_run"][run_id].update({m: r[m] for m in (*EVENT_OFFSET_METRICS, "event_offset_transitions")})
             metrics["per_run"][run_id]["sync_passes"].update(r["event_offset_passes"])
@@ -545,14 +566,15 @@ def event_offsets_against(current: dict[str, dict[str, Any]], baseline: dict[str
     return current, view, inconclusive
 
 
-def run_metrics(run_dir: Path, passes: list[dict[str, dict[str, Any]]]) -> dict[str, Any]:
-    """A run's metrics. Each sync metric is the median of its passes; `sync_passes` keeps every pass's value."""
+def run_metrics(run_dir: Path, sync: dict[str, Any]) -> dict[str, Any]:
+    """A run's metrics from its scores and sync_runs' measurements. Each sync metric is the median of its passes;
+    `sync_passes` keeps every pass's value."""
     summary = json.loads((run_dir / "eval" / "summary.json").read_text())
     motion = json.loads((run_dir / "eval" / "motion-v1.json").read_text())
     holes = json.loads((run_dir / "eval" / "trace_holes.json").read_text())
     every = summary.get("per_screen", {}).get("all", {})
-    measured = [sync_metrics(p) for p in passes]
-    pairs = {f"{browser}-{n}": result["eventOffsetPairs"] for n, measured_pass in enumerate(passes, 1) for browser, result in measured_pass.items()}
+    measured = [sync_metrics(p) for p in sync["passes"]]
+    pairs = sync["event_offset_pairs"]
     offsets = event_offset_fields(pairs, None)
     def median_of_passes(metric: str) -> float | None:
         values = [m[metric] for m in measured if m[metric] is not None]
@@ -727,6 +749,7 @@ def main() -> None:
     p.add_argument("--sessions", type=int, default=2, help="Revyl simulator sessions at once (up to 3 per app)")
     p.add_argument("--builds", type=int, help="ignored: builds share the --sessions slots")
     p.add_argument("--score-workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    p.add_argument("--sync-workers", type=int, default=2, help="apps whose time sync is measured at once, as soon as their runs are scored")
     p.add_argument("--v1-bin", type=Path, default=Path(os.environ.get("V1_BIN", "")))
     p.add_argument("--fail-on-regression", action="store_true")
     p.add_argument("--no-trace", action="store_true", help="build --sdk-ref as is, without eval/ci/trace")
@@ -840,7 +863,19 @@ def main() -> None:
     slots = Slots(max(1, a.sessions))
     tour_sessions = max(1, min(a.n, 3, a.sessions))
     scoring: dict[tuple[str, str, Path], cf.Future[None]] = {}
-    with cf.ThreadPoolExecutor(max(1, a.score_workers)) as scorer:
+    syncing: dict[str, cf.Future[dict[tuple[str, str], dict[str, Any]]]] = {}
+    v1_dist = a.v1_bin.resolve().parent.parent / "dist"
+
+    def sync_app(slug: str, app_entries: list[tuple[str, str, Path]]) -> dict[tuple[str, str], dict[str, Any]]:
+        """One app's time sync, once all its runs are scored, while later apps tour."""
+        cf.wait([scoring[e] for e in app_entries])
+        for entry in app_entries:
+            if scoring[entry].exception():
+                log(f"{entry}: {scoring[entry].exception()}")
+        scored = [e for e in app_entries if not scoring[e].exception()]
+        return sync_runs(scored, out / "sync-site" / slug, v1_dist, a.v1_bin) if scored else {}
+
+    with cf.ThreadPoolExecutor(max(1, a.score_workers)) as scorer, cf.ThreadPoolExecutor(max(1, a.sync_workers)) as syncer:
         def build_tour_score(slug: str) -> list[str]:
             try:
                 with slots.hold(1):
@@ -850,25 +885,26 @@ def main() -> None:
                 raise
             with slots.hold(tour_sessions):
                 runs = tour_app(slug, builds[slug], a.n, tour_sessions, receiver, runs_root, stamp, state)
-            for run_id in runs:
-                entry = (slug, run_id, runs_root / slug / run_id)
+            app_entries = [(slug, run_id, runs_root / slug / run_id) for run_id in runs]
+            for entry in app_entries:
                 scoring[entry] = scorer.submit(score_run, slug, entry[2], a.v1_bin)
+            syncing[slug] = syncer.submit(sync_app, slug, app_entries)
             return runs
 
         with contextlib.nullcontext(None) if a.rescore else Receiver(out / "receiver") as receiver:
             tours = parallel(build_tour_score, apps, max(1, a.sessions))
+        sync: dict[tuple[str, str], dict[str, Any]] = {}
+        for slug, job in syncing.items():
+            if job.exception():
+                log(f"{slug} sync: {job.exception()}")
+                failed.setdefault(slug, f"sync: {job.exception()}")
+            else:
+                sync.update(job.result())
     for slug, result in tours.items():
         if slug not in failed and (isinstance(result, Exception) or not result):
             failed[slug] = f"tour: {result or 'no usable run'}"
     toured = [slug for slug in apps if slug not in failed]
-
-    entries = [e for e in scoring if e[0] in toured]
-    for entry in entries:
-        if scoring[entry].exception():
-            log(f"{entry}: {scoring[entry].exception()}")
-    entries = [e for e in entries if not scoring[e].exception()]
-    v1_dist = a.v1_bin.resolve().parent.parent / "dist"
-    sync = sync_runs(entries, out / "sync-site", v1_dist, a.v1_bin) if entries else {}
+    entries = [e for e in scoring if e[0] in toured and (e[0], e[1]) in sync]
 
     current: dict[str, dict[str, Any]] = {}
     for slug in toured:
