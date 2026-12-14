@@ -1,0 +1,28 @@
+# Amperfy: draw the tab controls, not their glass group's frame
+
+## Prediction
+
+On the [integrated SDK](https://github.com/williazz/opentelemetry-swift/commit/26d68013), two 440×132–139 pt rounded fills cover album art behind Amperfy’s floating player and tabs. In six diagnostic tours, the runtime before the materials change had median motion pixel diff 0.1313 versus 0.1436 on the materials merge. That difference alone does not isolate a defect. On the same three post-change recordings, replacing just the two backgrounds with the outlines observed in UIKit reduced bottom-region pixel error from 0.174/0.189/0.219 to 0.151/0.168/0.199. The original floating pills remained present in the videos; omitting them was worse. The gradient sampler change for Potato Game cannot fix this case: no gradient intersects the faulty groups.
+
+The candidate [758115c3](https://github.com/williazz/opentelemetry-swift/commit/758115c3) reads the visible bounds of UIKit tab-bar glass elements from their presentation layers and keeps model-layer identity for wire diffs. The model bounds were empty. On the diagnostic iOS 27.2 device the actual tab buttons exposed four equal circular corner radii (31 pt expanded, 24 pt compact), while the accessory exposed zeros. The candidate does not invent an accessory radius. Unknown shape representations, non-union operations and other hosts keep the prior path. A full-width player sheet used a different UIKit backdrop and is not targeted. No wire-format, privacy or viewer change.
+
+## Round `ag1`
+
+All diagnostic tours and counterfactuals above are excluded. Use the `amperfy-v2` scenario in eval-ci bba6a4c0, the same pinned app source, and viewer fb2ca01e for all arms. Record the immutable manifest, exact binary IDs, scorer hashes and seeded arm assignments before the first tour. Count 10 valid runs per arm. Interleave one run per arm in ten shuffled blocks within each app; seeds 51861/51862/51863/51864 for Amperfy/Cashew/dotnetconf/cm1. Bootstrap seeds are 51861 for apps, 49686/49687 for coverage, and 49101 for the benchmark. At most two Revyl sessions/builds across this thread at once.
+
+- **Amperfy:** H = 26d68013, N = candidate on H, G1/G2 = separate in-round tours of identical f9fb0163 binaries (last-known-good material rendering). G1/G2 calibrate its quality guards. Primary efficacy and bytes compare N against H.
+- **Cashew and dotnetconf:** H1/H2 are separate tours of identical 26d68013 binaries, guarding the working Metal and MAUI recoveries. N uses this candidate. Do not reuse `gg1` outcomes.
+- **Materials:** the original `cm1` scenario, `eb101dc2` coverage fixture, ten H and ten N tours. Score every emitted region, not only tab controls. Keep the original primary materials region list and other-region stratum.
+- **Benchmark:** ten H/N alternations on one Mac and simulator, with H first on odd rounds, N first on even rounds. No cross-round observations count.
+
+Use bootstrap differences of run medians, N minus reference, 10,000 draws with fixed seeds. Pixel thresholds below are percentage points, not relative changes. Per-screen values are each run's mean pixel diff on samples whose nearest video label (within 250 ms) is the screen. Require three video frames of that label to count a reach. Retry failed infrastructure in its own arm. Reject launch-only or broken tours blind to arm (fewer than two known video labels, fewer than 30% labeled frames, or driver-declared broken); more than two rejected tours in any app arm invalidates that comparison. Keep the attempt log and report any missing observations.
+
+## Merge rule
+
+1. **Primary:** CI upper bound below zero for N − H whole-screen `album` pixel diff. `album` is the detail screen; `albums` is the list. All ten H and N tours must reach `album`. Report N − H mean pixel mismatch across the bottom 139 pt of those same samples (all x; y ≥817 on a 440×956 viewport) and overall nontext motion; neither can rescue a failed primary.
+2. **Amperfy guards:** N − G1 motion pixel diff upper ≤ +0.50 pp. Each reached screen (including `album`) upper ≤ +0.50 pp unless G2 − G1 exceeds the same bound. `library`, `results`, and `home` lacked adequate support on all diagnostic tours: report them as unestimable if neither G arm reaches them in three runs. If the controls establish support, a candidate losing it is incomplete, not a pass.
+3. **Cashew and dotnetconf:** N − H1 still and motion pixel diff each upper ≤ +0.50 pp. Apply the same per-screen guards using H1/H2 A/A. Dotnetconf must retain median text recall ≥0.99 and screen agreement ≥0.95. For all three apps require lag p50 upper ≤ +100 ms unless its A/A upper exceeds that limit; estimate a run only from at least three matched events and compare at least three such runs per arm. A Cashew title or transition unobservable in both H arms is explicitly not applicable.
+4. **Payload and titles:** N/H median replay-body bytes/min ≤ 1.20 for each app. Sum `session.replay.*` body bytes over the elapsed time between first and last such record. A one-sided Fisher exact p < 0.10 for increased loss of the exact title (`8-bit lagerfeuer` for Amperfy vs G1, `Sessions` for dotnetconf vs H1) fails.
+5. **Materials and capture cost:** CI upper ≤ +0.50 pp for each of the two `cm1` strata. Report the UIKit tab-bar subset separately without making it a gate. The same-Mac mean walk ratio fails if N/H >1.10 with CI excluding 1. Cloud main-thread time is reported, not gated.
+
+All gates must pass on this round. Do not extend an arm, change a threshold or switch the primary after measurement starts. Recheck integration-head compatibility and run the merged-head suites before any non-forced push; this study itself cannot promote the SDK.
