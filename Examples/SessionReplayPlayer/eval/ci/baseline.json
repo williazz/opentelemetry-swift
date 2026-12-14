@@ -84,16 +84,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 97.6,
-    "min": 38.6,
-    "max": 153.0,
-    "n": 3
+    "median": 32.2,
+    "min": 32.2,
+    "max": 32.2,
+    "n": 1
    },
    "event_offset_p95_ms": {
-    "median": 187.4,
-    "min": 73.3,
-    "max": 243.9,
-    "n": 3
+    "median": 114.9,
+    "min": 114.9,
+    "max": 114.9,
+    "n": 1
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -112,7 +112,145 @@
     "ampfed702",
     "ampfed703"
    ],
-   "build_version_id": "09808d15-54b6-4893-b59b-57ab87b15066"
+   "build_version_id": "09808d15-54b6-4893-b59b-57ab87b15066",
+   "event_offset_transitions": {
+    "median": 2,
+    "min": 2,
+    "max": 3,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "ampfed701": {
+     "chromium-1": [
+      [
+       "29 player settings",
+       261.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "29 player settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "29 player settings",
+       40.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "28 open settings",
+       0
+      ],
+      [
+       "29 player settings",
+       0
+      ]
+     ]
+    },
+    "ampfed702": {
+     "chromium-1": [
+      [
+       "07 deny notifications",
+       183.4
+      ],
+      [
+       "29 player settings",
+       190.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "29 player settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 deny notifications",
+       211.4
+      ],
+      [
+       "29 player settings",
+       179.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "29 player settings",
+       0
+      ]
+     ]
+    },
+    "ampfed703": {
+     "chromium-1": [
+      [
+       "05 close sync notice",
+       0.0
+      ],
+      [
+       "05 close sync notice",
+       43.2
+      ],
+      [
+       "28 open settings",
+       0
+      ],
+      [
+       "29 player settings",
+       124.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "05 close sync notice",
+       0
+      ],
+      [
+       "28 open settings",
+       0
+      ],
+      [
+       "29 player settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "05 close sync notice",
+       0.0
+      ],
+      [
+       "05 close sync notice",
+       85.6
+      ],
+      [
+       "28 open settings",
+       0
+      ],
+      [
+       "29 player settings",
+       123.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "05 close sync notice",
+       0
+      ],
+      [
+       "28 open settings",
+       0
+      ],
+      [
+       "29 player settings",
+       0
+      ]
+     ]
+    }
+   }
   },
   "bitkit": {
    "replay_coverage": {
@@ -194,15 +332,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 46.5,
-    "min": 34.4,
-    "max": 51.5,
+    "median": 48.5,
+    "min": 40.4,
+    "max": 72.0,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 222.1,
-    "min": 50.7,
-    "max": 257.1,
+    "median": 148.1,
+    "min": 63.8,
+    "max": 212.8,
     "n": 3
    },
    "recovery_max_ms": {
@@ -222,7 +360,225 @@
     "bitfed702",
     "bitfed703"
    ],
-   "build_version_id": "ac18d140-685d-4466-b720-0dc80ddddb2b"
+   "build_version_id": "ac18d140-685d-4466-b720-0dc80ddddb2b",
+   "event_offset_transitions": {
+    "median": 4,
+    "min": 3,
+    "max": 6,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "bitfed701": {
+     "chromium-1": [
+      [
+       "09 decline usdt",
+       0
+      ],
+      [
+       "12 show details",
+       49.4
+      ],
+      [
+       "13 back to qr",
+       0.0
+      ],
+      [
+       "36 address type",
+       214.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "09 decline usdt",
+       0
+      ],
+      [
+       "36 address type",
+       208
+      ],
+      [
+       "37 back to advanced",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "09 decline usdt",
+       0.0
+      ],
+      [
+       "12 show details",
+       0.0
+      ],
+      [
+       "13 back to qr",
+       47.6
+      ],
+      [
+       "36 address type",
+       216.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "08 new wallet",
+       245
+      ],
+      [
+       "09 decline usdt",
+       0
+      ],
+      [
+       "36 address type",
+       200
+      ],
+      [
+       "37 back to advanced",
+       0
+      ],
+      [
+       "37 back to advanced",
+       56
+      ]
+     ]
+    },
+    "bitfed702": {
+     "chromium-1": [
+      [
+       "12 show details",
+       50.8
+      ],
+      [
+       "13 back to qr",
+       0.0
+      ],
+      [
+       "14 edit invoice",
+       35.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "12 show details",
+       42
+      ],
+      [
+       "13 back to qr",
+       50
+      ],
+      [
+       "14 edit invoice",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "12 show details",
+       55.0
+      ],
+      [
+       "13 back to qr",
+       46.4
+      ],
+      [
+       "14 edit invoice",
+       80.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "12 show details",
+       40
+      ],
+      [
+       "13 back to qr",
+       48
+      ],
+      [
+       "14 edit invoice",
+       0
+      ]
+     ]
+    },
+    "bitfed703": {
+     "chromium-1": [
+      [
+       "08 new wallet",
+       0.0
+      ],
+      [
+       "08 new wallet",
+       171.6
+      ],
+      [
+       "11 open receive",
+       69.2
+      ],
+      [
+       "35 advanced tab",
+       168.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "08 new wallet",
+       0
+      ],
+      [
+       "08 new wallet",
+       48
+      ],
+      [
+       "35 advanced tab",
+       0
+      ],
+      [
+       "36 address type",
+       98
+      ],
+      [
+       "36 address type",
+       198
+      ]
+     ],
+     "chromium-2": [
+      [
+       "08 new wallet",
+       0.0
+      ],
+      [
+       "08 new wallet",
+       130.2
+      ],
+      [
+       "11 open receive",
+       50.0
+      ],
+      [
+       "35 advanced tab",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "08 new wallet",
+       0
+      ],
+      [
+       "08 new wallet",
+       100
+      ],
+      [
+       "35 advanced tab",
+       0
+      ],
+      [
+       "36 address type",
+       0
+      ]
+     ]
+    }
+   }
   },
   "bluewallet": {
    "replay_coverage": {
@@ -304,15 +660,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 166.1,
-    "min": 159.5,
-    "max": 230.0,
+    "median": 33.1,
+    "min": 31.6,
+    "max": 138.2,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 325.1,
-    "min": 311.4,
-    "max": 862.6,
+    "median": 373.6,
+    "min": 159.9,
+    "max": 612.1,
     "n": 3
    },
    "recovery_max_ms": {
@@ -332,7 +688,353 @@
     "blufed702",
     "blufed703"
    ],
-   "build_version_id": "0b66bb50-3cf2-40d2-80ca-0cd2058b7d55"
+   "build_version_id": "0b66bb50-3cf2-40d2-80ca-0cd2058b7d55",
+   "event_offset_transitions": {
+    "median": 4,
+    "min": 3,
+    "max": 5,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "blufed701": {
+     "chromium-1": [
+      [
+       "04 open settings",
+       101.8
+      ],
+      [
+       "05 currency",
+       24.6
+      ],
+      [
+       "05 currency",
+       251.4
+      ],
+      [
+       "18 back to settings from about",
+       0.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "04 open settings",
+       136
+      ],
+      [
+       "05 currency",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "04 open settings",
+       101.0
+      ],
+      [
+       "05 currency",
+       0
+      ],
+      [
+       "18 back to settings from about",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "04 open settings",
+       114
+      ],
+      [
+       "05 currency",
+       0
+      ]
+     ]
+    },
+    "blufed702": {
+     "chromium-1": [
+      [
+       "06 scroll currencies",
+       195.0
+      ],
+      [
+       "06 scroll currencies",
+       139.6
+      ],
+      [
+       "07 scroll currencies more",
+       100.2
+      ],
+      [
+       "07 scroll currencies more",
+       187.6
+      ],
+      [
+       "07 scroll currencies more",
+       143.4
+      ],
+      [
+       "07 scroll currencies more",
+       0.0
+      ],
+      [
+       "07 scroll currencies more",
+       601.6
+      ],
+      [
+       "07 scroll currencies more",
+       92.6
+      ],
+      [
+       "09 language",
+       113.4
+      ],
+      [
+       "18 back to settings from about",
+       0.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "06 scroll currencies",
+       202
+      ],
+      [
+       "06 scroll currencies",
+       148
+      ],
+      [
+       "06 scroll currencies",
+       0
+      ],
+      [
+       "06 scroll currencies",
+       224
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       48
+      ],
+      [
+       "07 scroll currencies more",
+       202
+      ]
+     ],
+     "chromium-2": [
+      [
+       "06 scroll currencies",
+       0
+      ],
+      [
+       "06 scroll currencies",
+       72.0
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       549.2
+      ],
+      [
+       "07 scroll currencies more",
+       45.6
+      ],
+      [
+       "07 scroll currencies more",
+       534.4
+      ],
+      [
+       "09 language",
+       68.4
+      ],
+      [
+       "18 back to settings from about",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "06 scroll currencies",
+       194
+      ],
+      [
+       "06 scroll currencies",
+       0
+      ],
+      [
+       "06 scroll currencies",
+       850
+      ],
+      [
+       "07 scroll currencies more",
+       702
+      ],
+      [
+       "07 scroll currencies more",
+       148
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       150
+      ]
+     ]
+    },
+    "blufed703": {
+     "chromium-1": [
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       190.9
+      ],
+      [
+       "07 scroll currencies more",
+       0.0
+      ],
+      [
+       "07 scroll currencies more",
+       219.2
+      ],
+      [
+       "08 back to settings",
+       0.0
+      ],
+      [
+       "10 scroll languages",
+       0.0
+      ],
+      [
+       "10 scroll languages",
+       510.8
+      ],
+      [
+       "17 back to about",
+       0
+      ],
+      [
+       "18 back to settings from about",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "07 scroll currencies more",
+       63
+      ],
+      [
+       "07 scroll currencies more",
+       148
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       250
+      ],
+      [
+       "08 back to settings",
+       0
+      ],
+      [
+       "18 back to settings from about",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 scroll currencies more",
+       66.2
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       167.3
+      ],
+      [
+       "07 scroll currencies more",
+       182.4
+      ],
+      [
+       "07 scroll currencies more",
+       228.4
+      ],
+      [
+       "08 back to settings",
+       0.0
+      ],
+      [
+       "08 back to settings",
+       196.4
+      ],
+      [
+       "10 scroll languages",
+       0
+      ],
+      [
+       "10 scroll languages",
+       477.6
+      ],
+      [
+       "17 back to about",
+       0
+      ],
+      [
+       "18 back to settings from about",
+       0.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       0
+      ],
+      [
+       "07 scroll currencies more",
+       246
+      ],
+      [
+       "08 back to settings",
+       0
+      ],
+      [
+       "18 back to settings from about",
+       0
+      ]
+     ]
+    }
+   }
   },
   "bwauth": {
    "replay_coverage": {
@@ -414,15 +1116,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 101.5,
-    "min": 101.0,
-    "max": 107.0,
+    "median": 51.0,
+    "min": 20.3,
+    "max": 52.2,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 169.8,
-    "min": 162.4,
-    "max": 284.1,
+    "median": 156.6,
+    "min": 102.2,
+    "max": 169.8,
     "n": 3
    },
    "recovery_max_ms": {
@@ -442,7 +1144,229 @@
     "bwafed702",
     "bwafed703"
    ],
-   "build_version_id": "14ceb1df-5112-4c09-a7a3-0159676be1fa"
+   "build_version_id": "14ceb1df-5112-4c09-a7a3-0159676be1fa",
+   "event_offset_transitions": {
+    "median": 4,
+    "min": 3,
+    "max": 5,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "bwafed701": {
+     "chromium-1": [
+      [
+       "00 launch, tutorial page 1",
+       0
+      ],
+      [
+       "11 save second code",
+       81.4
+      ],
+      [
+       "25 codes tab",
+       0.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, tutorial page 1",
+       57
+      ],
+      [
+       "11 save second code",
+       104
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, tutorial page 1",
+       0.0
+      ],
+      [
+       "11 save second code",
+       141.0
+      ],
+      [
+       "25 codes tab",
+       40.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, tutorial page 1",
+       0
+      ],
+      [
+       "11 save second code",
+       50
+      ]
+     ]
+    },
+    "bwafed702": {
+     "chromium-1": [
+      [
+       "00 launch, tutorial page 1",
+       0
+      ],
+      [
+       "08 add second code",
+       114.8
+      ],
+      [
+       "11 save second code",
+       0.0
+      ],
+      [
+       "25 codes tab",
+       90.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, tutorial page 1",
+       26
+      ],
+      [
+       "08 add second code",
+       238
+      ],
+      [
+       "11 save second code",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, tutorial page 1",
+       0
+      ],
+      [
+       "08 add second code",
+       132.1
+      ],
+      [
+       "11 save second code",
+       0
+      ],
+      [
+       "11 save second code",
+       85.0
+      ],
+      [
+       "25 codes tab",
+       59.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, tutorial page 1",
+       0
+      ],
+      [
+       "08 add second code",
+       128
+      ],
+      [
+       "11 save second code",
+       0
+      ]
+     ]
+    },
+    "bwafed703": {
+     "chromium-1": [
+      [
+       "00 launch, tutorial page 1",
+       0
+      ],
+      [
+       "08 add second code",
+       0.0
+      ],
+      [
+       "08 add second code",
+       42.0
+      ],
+      [
+       "09 type second name",
+       216.0
+      ],
+      [
+       "11 save second code",
+       85.4
+      ],
+      [
+       "25 codes tab",
+       44.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, tutorial page 1",
+       223
+      ],
+      [
+       "00 launch, tutorial page 1",
+       54
+      ],
+      [
+       "08 add second code",
+       0
+      ],
+      [
+       "08 add second code",
+       25
+      ],
+      [
+       "09 type second name",
+       162
+      ],
+      [
+       "11 save second code",
+       100
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, tutorial page 1",
+       0
+      ],
+      [
+       "08 add second code",
+       0.0
+      ],
+      [
+       "08 add second code",
+       19.0
+      ],
+      [
+       "11 save second code",
+       120.2
+      ],
+      [
+       "25 codes tab",
+       45.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, tutorial page 1",
+       0
+      ],
+      [
+       "08 add second code",
+       0
+      ],
+      [
+       "09 type second name",
+       104
+      ],
+      [
+       "11 save second code",
+       50
+      ]
+     ]
+    }
+   }
   },
   "cashew": {
    "replay_coverage": {
@@ -552,7 +1476,33 @@
     "casfed702",
     "casfed703"
    ],
-   "build_version_id": "31f30b93-fbc4-4388-a97a-6b2a39e83715"
+   "build_version_id": "31f30b93-fbc4-4388-a97a-6b2a39e83715",
+   "event_offset_transitions": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "casfed701": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "casfed702": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "casfed703": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    }
+   }
   },
   "dotnetconf": {
    "replay_coverage": {
@@ -634,15 +1584,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 97.0,
-    "min": 72.9,
-    "max": 130.3,
+    "median": 86.5,
+    "min": 48.3,
+    "max": 101.9,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 245.8,
-    "min": 215.9,
-    "max": 248.6,
+    "median": 258.9,
+    "min": 218.6,
+    "max": 319.8,
     "n": 3
    },
    "recovery_max_ms": {
@@ -663,7 +1613,329 @@
     "dnc03"
    ],
    "build_version_id": "7500a640-43ea-43c9-b902-75e4a990c0de",
-   "reference_sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332"
+   "reference_sdk": "c614f6f2b480cf03f61834266440bb8ad2de5332",
+   "event_offset_transitions": {
+    "median": 6,
+    "min": 5,
+    "max": 6,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "dnc01": {
+     "chromium-1": [
+      [
+       "00 home loads",
+       281.0
+      ],
+      [
+       "07 scroll session",
+       77.9
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "07 scroll session",
+       115.1
+      ],
+      [
+       "07 scroll session",
+       184.3
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "09 speakers tab",
+       42.6
+      ],
+      [
+       "11 scroll speakers back",
+       439.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 home loads",
+       287
+      ],
+      [
+       "07 scroll session",
+       80
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "07 scroll session",
+       102
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "09 speakers tab",
+       56
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 home loads",
+       286.9
+      ],
+      [
+       "07 scroll session",
+       77.6
+      ],
+      [
+       "07 scroll session",
+       76.5
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "07 scroll session",
+       183.0
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "09 speakers tab",
+       42.2
+      ],
+      [
+       "11 scroll speakers back",
+       43.0
+      ],
+      [
+       "11 scroll speakers back",
+       165.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 home loads",
+       288
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "07 scroll session",
+       126
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "09 speakers tab",
+       0
+      ]
+     ]
+    },
+    "dnc02": {
+     "chromium-1": [
+      [
+       "00 home loads",
+       177.9
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "07 scroll session",
+       212.6
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "09 speakers tab",
+       33.8
+      ],
+      [
+       "11 scroll speakers back",
+       0
+      ],
+      [
+       "11 scroll speakers back",
+       239.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 home loads",
+       194
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "09 speakers tab",
+       44
+      ],
+      [
+       "23 back to home",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 home loads",
+       180.9
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "07 scroll session",
+       216.0
+      ],
+      [
+       "08 back to sessions",
+       0.0
+      ],
+      [
+       "09 speakers tab",
+       62.8
+      ],
+      [
+       "11 scroll speakers back",
+       0
+      ],
+      [
+       "11 scroll speakers back",
+       169.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 home loads",
+       186
+      ],
+      [
+       "07 scroll session",
+       0
+      ],
+      [
+       "07 scroll session",
+       25
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "09 speakers tab",
+       50
+      ],
+      [
+       "23 back to home",
+       0
+      ]
+     ]
+    },
+    "dnc03": {
+     "chromium-1": [
+      [
+       "00 home loads",
+       278.6
+      ],
+      [
+       "08 back to sessions",
+       91.4
+      ],
+      [
+       "10 scroll speakers",
+       50.2
+      ],
+      [
+       "23 back to home",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 home loads",
+       271
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "22 back to settings",
+       0
+      ],
+      [
+       "23 back to home",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 home loads",
+       285.3
+      ],
+      [
+       "08 back to sessions",
+       100
+      ],
+      [
+       "10 scroll speakers",
+       166
+      ],
+      [
+       "23 back to home",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 home loads",
+       278
+      ],
+      [
+       "07 scroll session",
+       48
+      ],
+      [
+       "08 back to sessions",
+       0
+      ],
+      [
+       "22 back to settings",
+       0
+      ],
+      [
+       "23 back to home",
+       0
+      ]
+     ]
+    }
+   }
   },
   "duckduckgo": {
    "replay_coverage": {
@@ -745,16 +2017,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 161.5,
-    "min": 157.9,
-    "max": 166.8,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "event_offset_p95_ms": {
-    "median": 190.9,
-    "min": 166.8,
-    "max": 203.6,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -773,7 +2045,83 @@
     "ducfed702",
     "ducfed703"
    ],
-   "build_version_id": "f96cb92d-ec70-4b1b-915d-0464c8d3229a"
+   "build_version_id": "f96cb92d-ec70-4b1b-915d-0464c8d3229a",
+   "event_offset_transitions": {
+    "median": 1,
+    "min": 1,
+    "max": 1,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "ducfed701": {
+     "chromium-1": [
+      [
+       "00 new tab loads",
+       188.1
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 new tab loads",
+       109
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 new tab loads",
+       145.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 new tab loads",
+       124
+      ]
+     ]
+    },
+    "ducfed702": {
+     "chromium-1": [],
+     "webkit-1": [
+      [
+       "00 new tab loads",
+       222
+      ]
+     ],
+     "chromium-2": [],
+     "webkit-2": [
+      [
+       "00 new tab loads",
+       176
+      ]
+     ]
+    },
+    "ducfed703": {
+     "chromium-1": [
+      [
+       "00 new tab loads",
+       192.9
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 new tab loads",
+       134
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 new tab loads",
+       196.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 new tab loads",
+       155
+      ]
+     ]
+    }
+   }
   },
   "firefox": {
    "replay_coverage": {
@@ -855,15 +2203,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 572.0,
-    "min": 529.4,
-    "max": 1119.2,
+    "median": 119.3,
+    "min": 55.0,
+    "max": 156.5,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 1350.2,
-    "min": 1147.2,
-    "max": 1391.5,
+    "median": 789.4,
+    "min": 109.0,
+    "max": 911.8,
     "n": 3
    },
    "recovery_max_ms": {
@@ -883,7 +2231,289 @@
     "firfed702",
     "firfed703"
    ],
-   "build_version_id": "10ddb8f2-5db0-40d7-86de-001c17ffef12"
+   "build_version_id": "10ddb8f2-5db0-40d7-86de-001c17ffef12",
+   "event_offset_transitions": {
+    "median": 1,
+    "min": 1,
+    "max": 2,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "firfed701": {
+     "chromium-1": [
+      [
+       "01 scroll to stories",
+       76.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "01 scroll to stories",
+       0
+      ],
+      [
+       "01 scroll to stories",
+       84
+      ],
+      [
+       "01 scroll to stories",
+       48
+      ],
+      [
+       "01 scroll to stories",
+       106
+      ],
+      [
+       "01 scroll to stories",
+       40
+      ]
+     ],
+     "chromium-2": [
+      [
+       "01 scroll to stories",
+       61.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "01 scroll to stories",
+       0
+      ],
+      [
+       "01 scroll to stories",
+       90
+      ],
+      [
+       "01 scroll to stories",
+       62
+      ],
+      [
+       "01 scroll to stories",
+       123
+      ],
+      [
+       "01 scroll to stories",
+       50
+      ]
+     ]
+    },
+    "firfed702": {
+     "chromium-1": [
+      [
+       "01 scroll to stories",
+       58.5
+      ],
+      [
+       "01 scroll to stories",
+       1149.8
+      ],
+      [
+       "01 scroll to stories",
+       1369.6
+      ],
+      [
+       "01 scroll to stories",
+       116.7
+      ],
+      [
+       "17 close history",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "01 scroll to stories",
+       87
+      ],
+      [
+       "01 scroll to stories",
+       52
+      ],
+      [
+       "01 scroll to stories",
+       164
+      ],
+      [
+       "01 scroll to stories",
+       52
+      ],
+      [
+       "17 close history",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "01 scroll to stories",
+       86.6
+      ],
+      [
+       "01 scroll to stories",
+       128.1
+      ],
+      [
+       "01 scroll to stories",
+       148.4
+      ],
+      [
+       "01 scroll to stories",
+       121.9
+      ],
+      [
+       "17 close history",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "01 scroll to stories",
+       0
+      ],
+      [
+       "01 scroll to stories",
+       603
+      ],
+      [
+       "01 scroll to stories",
+       196
+      ],
+      [
+       "01 scroll to stories",
+       64
+      ],
+      [
+       "01 scroll to stories",
+       253
+      ],
+      [
+       "01 scroll to stories",
+       50
+      ],
+      [
+       "17 close history",
+       0
+      ]
+     ]
+    },
+    "firfed703": {
+     "chromium-1": [
+      [
+       "01 scroll to stories",
+       85.6
+      ],
+      [
+       "01 scroll to stories",
+       68.0
+      ],
+      [
+       "01 scroll to stories",
+       141.8
+      ],
+      [
+       "01 scroll to stories",
+       146.9
+      ]
+     ],
+     "webkit-1": [
+      [
+       "01 scroll to stories",
+       75
+      ],
+      [
+       "01 scroll to stories",
+       64
+      ],
+      [
+       "01 scroll to stories",
+       645
+      ],
+      [
+       "01 scroll to stories",
+       77
+      ],
+      [
+       "01 scroll to stories",
+       153
+      ],
+      [
+       "01 scroll to stories",
+       247
+      ],
+      [
+       "01 scroll to stories",
+       498
+      ],
+      [
+       "01 scroll to stories",
+       0
+      ],
+      [
+       "01 scroll to stories",
+       199
+      ]
+     ],
+     "chromium-2": [
+      [
+       "01 scroll to stories",
+       95.5
+      ],
+      [
+       "01 scroll to stories",
+       70.1
+      ],
+      [
+       "01 scroll to stories",
+       1268.5
+      ],
+      [
+       "01 scroll to stories",
+       70.0
+      ],
+      [
+       "01 scroll to stories",
+       128.9
+      ],
+      [
+       "01 scroll to stories",
+       164.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "01 scroll to stories",
+       41
+      ],
+      [
+       "01 scroll to stories",
+       501
+      ],
+      [
+       "01 scroll to stories",
+       647
+      ],
+      [
+       "01 scroll to stories",
+       148
+      ],
+      [
+       "01 scroll to stories",
+       475
+      ],
+      [
+       "01 scroll to stories",
+       139
+      ],
+      [
+       "01 scroll to stories",
+       0
+      ],
+      [
+       "01 scroll to stories",
+       172
+      ]
+     ]
+    }
+   }
   },
   "icecubes": {
    "replay_coverage": {
@@ -965,15 +2595,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 141.7,
-    "min": 86.0,
-    "max": 181.9,
+    "median": 90.6,
+    "min": 68.8,
+    "max": 103.6,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 224.2,
-    "min": 204.8,
-    "max": 311.6,
+    "median": 246.6,
+    "min": 182.4,
+    "max": 292.1,
     "n": 3
    },
    "recovery_max_ms": {
@@ -993,7 +2623,261 @@
     "icefed702",
     "icefed703"
    ],
-   "build_version_id": "5d4a3aeb-dd06-47f3-baac-7005f6a0b645"
+   "build_version_id": "5d4a3aeb-dd06-47f3-baac-7005f6a0b645",
+   "event_offset_transitions": {
+    "median": 4,
+    "min": 4,
+    "max": 4,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "icefed701": {
+     "chromium-1": [
+      [
+       "00 launch, add account sheet and notification prompt",
+       307.8
+      ],
+      [
+       "05 open first post",
+       92.2
+      ],
+      [
+       "06 scroll post",
+       113.4
+      ],
+      [
+       "06 scroll post",
+       0
+      ],
+      [
+       "06 scroll post",
+       0.0
+      ],
+      [
+       "06 scroll post",
+       115.0
+      ],
+      [
+       "06 scroll post",
+       40.6
+      ],
+      [
+       "08 open add account sheet",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, add account sheet and notification prompt",
+       292
+      ],
+      [
+       "05 open first post",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, add account sheet and notification prompt",
+       287.9
+      ],
+      [
+       "05 open first post",
+       90.5
+      ],
+      [
+       "06 scroll post",
+       146.0
+      ],
+      [
+       "06 scroll post",
+       0
+      ],
+      [
+       "06 scroll post",
+       138.8
+      ],
+      [
+       "06 scroll post",
+       42.4
+      ],
+      [
+       "06 scroll post",
+       188.0
+      ],
+      [
+       "08 open add account sheet",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, add account sheet and notification prompt",
+       302
+      ],
+      [
+       "05 open first post",
+       0
+      ]
+     ]
+    },
+    "icefed702": {
+     "chromium-1": [
+      [
+       "06 scroll post",
+       0
+      ],
+      [
+       "06 scroll post",
+       0.0
+      ],
+      [
+       "06 scroll post",
+       95.4
+      ],
+      [
+       "07 back to timeline",
+       0
+      ],
+      [
+       "09 search instances",
+       314.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, add account sheet and notification prompt",
+       213
+      ],
+      [
+       "06 scroll post",
+       46
+      ],
+      [
+       "07 back to timeline",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "06 scroll post",
+       95.4
+      ],
+      [
+       "06 scroll post",
+       227.0
+      ],
+      [
+       "07 back to timeline",
+       0
+      ],
+      [
+       "09 search instances",
+       329.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, add account sheet and notification prompt",
+       218
+      ],
+      [
+       "06 scroll post",
+       0
+      ],
+      [
+       "07 back to timeline",
+       0
+      ]
+     ]
+    },
+    "icefed703": {
+     "chromium-1": [
+      [
+       "05 open first post",
+       82.0
+      ],
+      [
+       "06 scroll post",
+       0.0
+      ],
+      [
+       "06 scroll post",
+       131.0
+      ],
+      [
+       "08 open add account sheet",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, add account sheet and notification prompt",
+       141
+      ],
+      [
+       "05 open first post",
+       0
+      ],
+      [
+       "05 open first post",
+       0
+      ],
+      [
+       "05 open first post",
+       173
+      ],
+      [
+       "06 scroll post",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "05 open first post",
+       133.4
+      ],
+      [
+       "06 scroll post",
+       110.2
+      ],
+      [
+       "06 scroll post",
+       0
+      ],
+      [
+       "06 scroll post",
+       0
+      ],
+      [
+       "06 scroll post",
+       220.0
+      ],
+      [
+       "08 open add account sheet",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, add account sheet and notification prompt",
+       126
+      ],
+      [
+       "05 open first post",
+       67
+      ],
+      [
+       "05 open first post",
+       0
+      ],
+      [
+       "05 open first post",
+       152
+      ]
+     ]
+    }
+   }
   },
   "ignite": {
    "replay_coverage": {
@@ -1075,15 +2959,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 287.2,
-    "min": 102.2,
-    "max": 439.0,
+    "median": 149.0,
+    "min": 137.0,
+    "max": 162.0,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 584.3,
-    "min": 583.9,
-    "max": 646.9,
+    "median": 598.5,
+    "min": 569.7,
+    "max": 603.0,
     "n": 3
    },
    "recovery_max_ms": {
@@ -1103,7 +2987,189 @@
     "ignfed702",
     "ignfed703"
    ],
-   "build_version_id": "f0ac467b-176b-4ce0-af30-a28d85f0cd48"
+   "build_version_id": "f0ac467b-176b-4ce0-af30-a28d85f0cd48",
+   "event_offset_transitions": {
+    "median": 3,
+    "min": 2,
+    "max": 4,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "ignfed701": {
+     "chromium-1": [
+      [
+       "00 login loads",
+       636.6
+      ],
+      [
+       "05 open drawer",
+       89.5
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 login loads",
+       637
+      ],
+      [
+       "05 open drawer",
+       48
+      ],
+      [
+       "05 open drawer",
+       150
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 login loads",
+       618.0
+      ],
+      [
+       "05 open drawer",
+       95.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 login loads",
+       657
+      ],
+      [
+       "05 open drawer",
+       75
+      ],
+      [
+       "05 open drawer",
+       174
+      ]
+     ]
+    },
+    "ignfed702": {
+     "chromium-1": [
+      [
+       "00 login loads",
+       620.3
+      ],
+      [
+       "05 open drawer",
+       73.0
+      ],
+      [
+       "09 podcast tab",
+       71.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 login loads",
+       600
+      ],
+      [
+       "05 open drawer",
+       74
+      ],
+      [
+       "05 open drawer",
+       149
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 login loads",
+       608.5
+      ],
+      [
+       "05 open drawer",
+       104.6
+      ],
+      [
+       "09 podcast tab",
+       68.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 login loads",
+       621
+      ],
+      [
+       "05 open drawer",
+       75
+      ],
+      [
+       "05 open drawer",
+       149
+      ]
+     ]
+    },
+    "ignfed703": {
+     "chromium-1": [
+      [
+       "00 login loads",
+       635.3
+      ],
+      [
+       "05 open drawer",
+       0.0
+      ],
+      [
+       "07 close drawer",
+       152.2
+      ],
+      [
+       "09 podcast tab",
+       137.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 login loads",
+       663
+      ],
+      [
+       "05 open drawer",
+       0
+      ],
+      [
+       "07 close drawer",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 login loads",
+       676.6
+      ],
+      [
+       "05 open drawer",
+       0.0
+      ],
+      [
+       "07 close drawer",
+       174.0
+      ],
+      [
+       "09 podcast tab",
+       84.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 login loads",
+       677
+      ],
+      [
+       "05 open drawer",
+       0
+      ],
+      [
+       "07 close drawer",
+       0
+      ]
+     ]
+    }
+   }
   },
   "joplin": {
    "replay_coverage": {
@@ -1185,15 +3251,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 137.7,
-    "min": 107.1,
-    "max": 217.8,
+    "median": 141.2,
+    "min": 110.3,
+    "max": 168.1,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 322.2,
-    "min": 321.9,
-    "max": 338.3,
+    "median": 343.1,
+    "min": 326.9,
+    "max": 516.9,
     "n": 3
    },
    "recovery_max_ms": {
@@ -1213,7 +3279,253 @@
     "jopfed702",
     "jopfed703"
    ],
-   "build_version_id": "270ccc08-d40d-489e-9077-57f35920285c"
+   "build_version_id": "270ccc08-d40d-489e-9077-57f35920285c",
+   "event_offset_transitions": {
+    "median": 5,
+    "min": 5,
+    "max": 5,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "jopfed701": {
+     "chromium-1": [
+      [
+       "00 welcome notebook loads",
+       345.6
+      ],
+      [
+       "08 new note",
+       40.1
+      ],
+      [
+       "09 keep rendered markdown",
+       88.6
+      ],
+      [
+       "24 scroll markdown settings",
+       0
+      ],
+      [
+       "24 scroll markdown settings",
+       155.4
+      ],
+      [
+       "24 scroll markdown settings",
+       270.8
+      ],
+      [
+       "25 back to configuration",
+       91.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 welcome notebook loads",
+       372
+      ],
+      [
+       "08 new note",
+       44
+      ],
+      [
+       "25 back to configuration",
+       152
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 welcome notebook loads",
+       352.4
+      ],
+      [
+       "08 new note",
+       65.1
+      ],
+      [
+       "09 keep rendered markdown",
+       130.4
+      ],
+      [
+       "24 scroll markdown settings",
+       271.0
+      ],
+      [
+       "25 back to configuration",
+       79.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome notebook loads",
+       352
+      ],
+      [
+       "08 new note",
+       39
+      ],
+      [
+       "25 back to configuration",
+       98
+      ]
+     ]
+    },
+    "jopfed702": {
+     "chromium-1": [
+      [
+       "00 welcome notebook loads",
+       356.4
+      ],
+      [
+       "09 keep rendered markdown",
+       75.8
+      ],
+      [
+       "24 scroll markdown settings",
+       193.6
+      ],
+      [
+       "24 scroll markdown settings",
+       149.4
+      ],
+      [
+       "25 back to configuration",
+       37.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 welcome notebook loads",
+       346
+      ],
+      [
+       "07 new item menu",
+       207
+      ],
+      [
+       "25 back to configuration",
+       48
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 welcome notebook loads",
+       358.8
+      ],
+      [
+       "09 keep rendered markdown",
+       94.2
+      ],
+      [
+       "24 scroll markdown settings",
+       199.6
+      ],
+      [
+       "24 scroll markdown settings",
+       164.0
+      ],
+      [
+       "24 scroll markdown settings",
+       0.0
+      ],
+      [
+       "25 back to configuration",
+       35.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome notebook loads",
+       352
+      ],
+      [
+       "07 new item menu",
+       36
+      ],
+      [
+       "25 back to configuration",
+       48
+      ]
+     ]
+    },
+    "jopfed703": {
+     "chromium-1": [
+      [
+       "00 welcome notebook loads",
+       327.6
+      ],
+      [
+       "09 keep rendered markdown",
+       40.4
+      ],
+      [
+       "24 scroll markdown settings",
+       0
+      ],
+      [
+       "24 scroll markdown settings",
+       127.2
+      ],
+      [
+       "24 scroll markdown settings",
+       0.0
+      ],
+      [
+       "25 back to configuration",
+       134.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 welcome notebook loads",
+       337
+      ],
+      [
+       "25 back to configuration",
+       102
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 welcome notebook loads",
+       322.4
+      ],
+      [
+       "07 new item menu",
+       220.4
+      ],
+      [
+       "09 keep rendered markdown",
+       73.6
+      ],
+      [
+       "24 scroll markdown settings",
+       51.0
+      ],
+      [
+       "24 scroll markdown settings",
+       939.6
+      ],
+      [
+       "24 scroll markdown settings",
+       0.0
+      ],
+      [
+       "25 back to configuration",
+       136.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome notebook loads",
+       330
+      ],
+      [
+       "25 back to configuration",
+       102
+      ]
+     ]
+    }
+   }
   },
   "kiwix": {
    "replay_coverage": {
@@ -1295,16 +3607,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 146.0,
-    "min": 86.4,
-    "max": 151.5,
-    "n": 3
+    "median": 22.0,
+    "min": 0.0,
+    "max": 44.0,
+    "n": 2
    },
    "event_offset_p95_ms": {
-    "median": 258.1,
-    "min": 236.4,
-    "max": 277.4,
-    "n": 3
+    "median": 110.5,
+    "min": 72.0,
+    "max": 149.0,
+    "n": 2
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -1323,7 +3635,157 @@
     "kiwfed702",
     "kiwfed703"
    ],
-   "build_version_id": "b69090e1-2f1e-4a14-9abb-d587e985d535"
+   "build_version_id": "b69090e1-2f1e-4a14-9abb-d587e985d535",
+   "event_offset_transitions": {
+    "median": 3,
+    "min": 3,
+    "max": 4,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "kiwfed701": {
+     "chromium-1": [
+      [
+       "07 Downloads tab, finished download",
+       44.8
+      ],
+      [
+       "09 open the ZIM's details",
+       184.8
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "07 Downloads tab, finished download",
+       44
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 Downloads tab, finished download",
+       86.2
+      ],
+      [
+       "09 open the ZIM's details",
+       134.4
+      ],
+      [
+       "26 open settings",
+       0
+      ],
+      [
+       "27 scroll settings",
+       0.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 Downloads tab, finished download",
+       48
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ]
+    },
+    "kiwfed702": {
+     "chromium-1": [
+      [
+       "09 open the ZIM's details",
+       133.4
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "26 open settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "09 open the ZIM's details",
+       108.8
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 Downloads tab, finished download",
+       0
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ]
+    },
+    "kiwfed703": {
+     "chromium-1": [
+      [
+       "07 Downloads tab, finished download",
+       0.0
+      ],
+      [
+       "09 open the ZIM's details",
+       68.2
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "07 Downloads tab, finished download",
+       0
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 Downloads tab, finished download",
+       0.0
+      ],
+      [
+       "09 open the ZIM's details",
+       91.8
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 Downloads tab, finished download",
+       0
+      ],
+      [
+       "26 open settings",
+       0
+      ]
+     ]
+    }
+   }
   },
   "kotlinconf": {
    "replay_coverage": {
@@ -1405,16 +3867,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 208.4,
-    "min": 146.8,
-    "max": 515.4,
-    "n": 3
+    "median": 296.5,
+    "min": 101.7,
+    "max": 491.3,
+    "n": 2
    },
    "event_offset_p95_ms": {
-    "median": 529.8,
-    "min": 358.0,
-    "max": 912.0,
-    "n": 3
+    "median": 429.0,
+    "min": 158.8,
+    "max": 699.2,
+    "n": 2
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -1433,7 +3895,133 @@
     "kotfed702",
     "kotfed703"
    ],
-   "build_version_id": "63d9aee2-8002-4b46-ae58-a02cf5ea6ba4"
+   "build_version_id": "63d9aee2-8002-4b46-ae58-a02cf5ea6ba4",
+   "event_offset_transitions": {
+    "median": 3,
+    "min": 2,
+    "max": 3,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "kotfed701": {
+     "chromium-1": [
+      [
+       "07 back to schedule",
+       711.6
+      ],
+      [
+       "09 speakers tab",
+       463.6
+      ],
+      [
+       "20 back to info in dark theme",
+       50.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "07 back to schedule",
+       466
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 back to schedule",
+       733.0
+      ],
+      [
+       "09 speakers tab",
+       519.0
+      ],
+      [
+       "20 back to info in dark theme",
+       86.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 back to schedule",
+       698
+      ]
+     ]
+    },
+    "kotfed702": {
+     "chromium-1": [
+      [
+       "07 back to schedule",
+       67.2
+      ],
+      [
+       "09 speakers tab",
+       130.8
+      ],
+      [
+       "20 back to info in dark theme",
+       161.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "07 back to schedule",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 back to schedule",
+       41.4
+      ],
+      [
+       "09 speakers tab",
+       72.6
+      ],
+      [
+       "20 back to info in dark theme",
+       169.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 back to schedule",
+       0
+      ]
+     ]
+    },
+    "kotfed703": {
+     "chromium-1": [
+      [
+       "07 back to schedule",
+       74.2
+      ],
+      [
+       "20 back to info in dark theme",
+       40.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "07 back to schedule",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 back to schedule",
+       123.6
+      ],
+      [
+       "20 back to info in dark theme",
+       132.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 back to schedule",
+       0
+      ]
+     ]
+    }
+   }
   },
   "leather": {
    "replay_coverage": {
@@ -1515,15 +4103,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 117.1,
-    "min": 56.1,
-    "max": 146.8,
+    "median": 114.8,
+    "min": 92.5,
+    "max": 205.6,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 253.0,
-    "min": 75.1,
-    "max": 508.8,
+    "median": 232.1,
+    "min": 217.3,
+    "max": 521.8,
     "n": 3
    },
    "recovery_max_ms": {
@@ -1543,7 +4131,297 @@
     "leafed702",
     "leafed703"
    ],
-   "build_version_id": "8367df24-b6a5-496e-9914-0e04821620cb"
+   "build_version_id": "8367df24-b6a5-496e-9914-0e04821620cb",
+   "event_offset_transitions": {
+    "median": 5,
+    "min": 3,
+    "max": 5,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "leafed701": {
+     "chromium-1": [
+      [
+       "00 launch",
+       241.5
+      ],
+      [
+       "09 dismiss receive",
+       104.2
+      ],
+      [
+       "10 send",
+       0.0
+      ],
+      [
+       "15 dismiss send",
+       0
+      ],
+      [
+       "32 home tab again",
+       37.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch",
+       229
+      ],
+      [
+       "09 dismiss receive",
+       127
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "10 send",
+       154
+      ],
+      [
+       "32 home tab again",
+       106
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch",
+       238.7
+      ],
+      [
+       "09 dismiss receive",
+       59.6
+      ],
+      [
+       "09 dismiss receive",
+       152.3
+      ],
+      [
+       "10 send",
+       0.0
+      ],
+      [
+       "15 dismiss send",
+       0
+      ],
+      [
+       "32 home tab again",
+       125.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch",
+       241
+      ],
+      [
+       "09 dismiss receive",
+       105
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "32 home tab again",
+       100
+      ]
+     ]
+    },
+    "leafed702": {
+     "chromium-1": [
+      [
+       "00 launch",
+       238.0
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "32 home tab again",
+       78.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch",
+       242
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "10 send",
+       206
+      ],
+      [
+       "32 home tab again",
+       56
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch",
+       247.1
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "32 home tab again",
+       47.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch",
+       247
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "32 home tab again",
+       54
+      ]
+     ]
+    },
+    "leafed703": {
+     "chromium-1": [
+      [
+       "00 launch",
+       244.8
+      ],
+      [
+       "00 launch",
+       240.7
+      ],
+      [
+       "09 dismiss receive",
+       345.1
+      ],
+      [
+       "09 dismiss receive",
+       90.5
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "15 dismiss send",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch",
+       241
+      ],
+      [
+       "00 launch",
+       235
+      ],
+      [
+       "09 dismiss receive",
+       368
+      ],
+      [
+       "09 dismiss receive",
+       101
+      ],
+      [
+       "09 dismiss receive",
+       621
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "10 send",
+       154
+      ],
+      [
+       "32 home tab again",
+       102
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch",
+       246.4
+      ],
+      [
+       "00 launch",
+       239.6
+      ],
+      [
+       "09 dismiss receive",
+       347.0
+      ],
+      [
+       "09 dismiss receive",
+       82.1
+      ],
+      [
+       "09 dismiss receive",
+       216.6
+      ],
+      [
+       "09 dismiss receive",
+       620.4
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "15 dismiss send",
+       0.0
+      ],
+      [
+       "15 dismiss send",
+       94.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch",
+       234
+      ],
+      [
+       "00 launch",
+       236
+      ],
+      [
+       "09 dismiss receive",
+       118
+      ],
+      [
+       "09 dismiss receive",
+       0
+      ],
+      [
+       "10 send",
+       0
+      ],
+      [
+       "10 send",
+       152
+      ],
+      [
+       "32 home tab again",
+       106
+      ]
+     ]
+    }
+   }
   },
   "lichess": {
    "replay_coverage": {
@@ -1625,16 +4503,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 252.6,
-    "min": 132.8,
-    "max": 282.4,
-    "n": 3
+    "median": 267.8,
+    "min": 267.8,
+    "max": 267.8,
+    "n": 1
    },
    "event_offset_p95_ms": {
-    "median": 433.3,
-    "min": 318.9,
-    "max": 832.5,
-    "n": 3
+    "median": 848.0,
+    "min": 848.0,
+    "max": 848.0,
+    "n": 1
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -1653,7 +4531,141 @@
     "licfed702",
     "licfed703"
    ],
-   "build_version_id": "30bc1d81-5c41-4d3b-b5b9-e444fd273da1"
+   "build_version_id": "30bc1d81-5c41-4d3b-b5b9-e444fd273da1",
+   "event_offset_transitions": {
+    "median": 2,
+    "min": 2,
+    "max": 3,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "licfed701": {
+     "chromium-1": [
+      [
+       "14 back to more",
+       0.0
+      ],
+      [
+       "15 puzzles tab",
+       1013.8
+      ],
+      [
+       "31 home tab",
+       236.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "14 back to more",
+       0
+      ],
+      [
+       "15 puzzles tab",
+       824
+      ],
+      [
+       "15 puzzles tab",
+       202
+      ]
+     ],
+     "chromium-2": [
+      [
+       "14 back to more",
+       0.0
+      ],
+      [
+       "15 puzzles tab",
+       756.4
+      ],
+      [
+       "31 home tab",
+       299.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "14 back to more",
+       0
+      ],
+      [
+       "15 puzzles tab",
+       822
+      ],
+      [
+       "15 puzzles tab",
+       202
+      ]
+     ]
+    },
+    "licfed702": {
+     "chromium-1": [
+      [
+       "14 back to more",
+       0
+      ],
+      [
+       "31 home tab",
+       373.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "14 back to more",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "14 back to more",
+       33.8
+      ],
+      [
+       "31 home tab",
+       361.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "14 back to more",
+       52
+      ]
+     ]
+    },
+    "licfed703": {
+     "chromium-1": [
+      [
+       "14 back to more",
+       24.6
+      ],
+      [
+       "31 home tab",
+       338
+      ]
+     ],
+     "webkit-1": [
+      [
+       "14 back to more",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "14 back to more",
+       43.0
+      ],
+      [
+       "31 home tab",
+       330.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "14 back to more",
+       0
+      ]
+     ]
+    }
+   }
   },
   "medito": {
    "replay_coverage": {
@@ -1735,15 +4747,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 230.6,
-    "min": 156.8,
-    "max": 237.8,
+    "median": 173.9,
+    "min": 47.3,
+    "max": 286.0,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 507.4,
-    "min": 269.0,
-    "max": 525.7,
+    "median": 316.1,
+    "min": 279.8,
+    "max": 531.3,
     "n": 3
    },
    "recovery_max_ms": {
@@ -1763,7 +4775,221 @@
     "medfed702",
     "medfed703"
    ],
-   "build_version_id": "a31bcef2-9295-482c-a6b0-b12f8e7b764f"
+   "build_version_id": "a31bcef2-9295-482c-a6b0-b12f8e7b764f",
+   "event_offset_transitions": {
+    "median": 5,
+    "min": 3,
+    "max": 6,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "medfed701": {
+     "chromium-1": [
+      [
+       "08 sync with apple health",
+       188.0
+      ],
+      [
+       "12 scroll settings",
+       0
+      ],
+      [
+       "24 search sleep",
+       324.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "08 sync with apple health",
+       204
+      ],
+      [
+       "08 sync with apple health",
+       152
+      ],
+      [
+       "24 search sleep",
+       308
+      ]
+     ],
+     "chromium-2": [
+      [
+       "08 sync with apple health",
+       143.8
+      ],
+      [
+       "12 scroll settings",
+       0
+      ],
+      [
+       "24 search sleep",
+       260.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "08 sync with apple health",
+       94
+      ]
+     ]
+    },
+    "medfed702": {
+     "chromium-1": [
+      [
+       "07 settings tab",
+       297.5
+      ],
+      [
+       "08 sync with apple health",
+       199.2
+      ],
+      [
+       "11 dismiss health alert",
+       0
+      ],
+      [
+       "23 search tab",
+       249.8
+      ],
+      [
+       "24 search sleep",
+       289.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "07 settings tab",
+       319
+      ],
+      [
+       "08 sync with apple health",
+       104
+      ],
+      [
+       "23 search tab",
+       208
+      ],
+      [
+       "24 search sleep",
+       316
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 settings tab",
+       289.8
+      ],
+      [
+       "08 sync with apple health",
+       242.6
+      ],
+      [
+       "11 dismiss health alert",
+       0
+      ],
+      [
+       "24 search sleep",
+       277.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 settings tab",
+       310
+      ],
+      [
+       "08 sync with apple health",
+       108
+      ],
+      [
+       "24 search sleep",
+       314
+      ]
+     ]
+    },
+    "medfed703": {
+     "chromium-1": [
+      [
+       "07 settings tab",
+       23.7
+      ],
+      [
+       "08 sync with apple health",
+       39.4
+      ],
+      [
+       "11 dismiss health alert",
+       0
+      ],
+      [
+       "23 search tab",
+       598.2
+      ],
+      [
+       "24 search sleep",
+       296.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "06 ask app not to track",
+       0
+      ],
+      [
+       "07 settings tab",
+       28
+      ],
+      [
+       "08 sync with apple health",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "06 ask app not to track",
+       0.0
+      ],
+      [
+       "07 settings tab",
+       41.6
+      ],
+      [
+       "08 sync with apple health",
+       69.0
+      ],
+      [
+       "11 dismiss health alert",
+       0
+      ],
+      [
+       "23 search tab",
+       612.6
+      ],
+      [
+       "24 search sleep",
+       261.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "06 ask app not to track",
+       0
+      ],
+      [
+       "07 settings tab",
+       44
+      ],
+      [
+       "08 sync with apple health",
+       0
+      ],
+      [
+       "24 search sleep",
+       256
+      ]
+     ]
+    }
+   }
   },
   "mlem": {
    "replay_coverage": {
@@ -1845,15 +5071,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 175.6,
-    "min": 140.5,
-    "max": 222.2,
+    "median": 249.6,
+    "min": 99.6,
+    "max": 258.0,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 508.4,
-    "min": 357.3,
-    "max": 626.5,
+    "median": 435.1,
+    "min": 423.9,
+    "max": 524.6,
     "n": 3
    },
    "recovery_max_ms": {
@@ -1873,7 +5099,269 @@
     "mlefed702",
     "mlefed703"
    ],
-   "build_version_id": "54abfa8c-59fb-47a3-b57d-283664ad438a"
+   "build_version_id": "54abfa8c-59fb-47a3-b57d-283664ad438a",
+   "event_offset_transitions": {
+    "median": 4,
+    "min": 3,
+    "max": 4,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "mlefed701": {
+     "chromium-1": [
+      [
+       "00 launch, guest Local feed",
+       559.1
+      ],
+      [
+       "00 launch, guest Local feed",
+       274.9
+      ],
+      [
+       "00 launch, guest Local feed",
+       184.2
+      ],
+      [
+       "07 posts scope",
+       202.0
+      ],
+      [
+       "07 posts scope",
+       235.6
+      ],
+      [
+       "09 open image",
+       223.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, guest Local feed",
+       593
+      ],
+      [
+       "00 launch, guest Local feed",
+       271
+      ],
+      [
+       "00 launch, guest Local feed",
+       164
+      ],
+      [
+       "07 posts scope",
+       208
+      ],
+      [
+       "07 posts scope",
+       252
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, guest Local feed",
+       560.5
+      ],
+      [
+       "00 launch, guest Local feed",
+       265.3
+      ],
+      [
+       "00 launch, guest Local feed",
+       164.6
+      ],
+      [
+       "07 posts scope",
+       231.0
+      ],
+      [
+       "07 posts scope",
+       263.2
+      ],
+      [
+       "09 open image",
+       227.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, guest Local feed",
+       586
+      ],
+      [
+       "00 launch, guest Local feed",
+       259
+      ],
+      [
+       "00 launch, guest Local feed",
+       153
+      ],
+      [
+       "07 posts scope",
+       210
+      ],
+      [
+       "07 posts scope",
+       200
+      ]
+     ]
+    },
+    "mlefed702": {
+     "chromium-1": [
+      [
+       "00 launch, guest Local feed",
+       86.2
+      ],
+      [
+       "06 type post query",
+       494.9
+      ],
+      [
+       "08 open post",
+       182.2
+      ],
+      [
+       "10 close image",
+       0.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, guest Local feed",
+       71
+      ],
+      [
+       "06 type post query",
+       50
+      ],
+      [
+       "08 open post",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, guest Local feed",
+       70.2
+      ],
+      [
+       "06 type post query",
+       484.3
+      ],
+      [
+       "08 open post",
+       57.0
+      ],
+      [
+       "10 close image",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, guest Local feed",
+       67
+      ],
+      [
+       "06 type post query",
+       65
+      ],
+      [
+       "08 open post",
+       0
+      ]
+     ]
+    },
+    "mlefed703": {
+     "chromium-1": [
+      [
+       "00 launch, guest Local feed",
+       409.6
+      ],
+      [
+       "00 launch, guest Local feed",
+       350.0
+      ],
+      [
+       "07 posts scope",
+       179.2
+      ],
+      [
+       "07 posts scope",
+       230.8
+      ],
+      [
+       "09 open image",
+       230.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, guest Local feed",
+       436
+      ],
+      [
+       "00 launch, guest Local feed",
+       344
+      ],
+      [
+       "07 posts scope",
+       206
+      ],
+      [
+       "07 posts scope",
+       262
+      ],
+      [
+       "19 feeds tab",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, guest Local feed",
+       408.8
+      ],
+      [
+       "00 launch, guest Local feed",
+       349.0
+      ],
+      [
+       "07 posts scope",
+       218.4
+      ],
+      [
+       "07 posts scope",
+       254.0
+      ],
+      [
+       "09 open image",
+       223.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, guest Local feed",
+       446
+      ],
+      [
+       "00 launch, guest Local feed",
+       367
+      ],
+      [
+       "07 posts scope",
+       160
+      ],
+      [
+       "07 posts scope",
+       250
+      ],
+      [
+       "19 feeds tab",
+       44
+      ]
+     ]
+    }
+   }
   },
   "netnewswire": {
    "replay_coverage": {
@@ -1955,16 +5443,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 195.5,
-    "min": 125.2,
-    "max": 207.5,
-    "n": 3
+    "median": 139.2,
+    "min": 132.8,
+    "max": 145.6,
+    "n": 2
    },
    "event_offset_p95_ms": {
-    "median": 218.4,
-    "min": 142.7,
-    "max": 230.7,
-    "n": 3
+    "median": 195.45,
+    "min": 177.4,
+    "max": 213.5,
+    "n": 2
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -1983,7 +5471,157 @@
     "netfed702",
     "netfed703"
    ],
-   "build_version_id": "dab7fe0c-22ab-4f3c-bbdb-12e386a41dd2"
+   "build_version_id": "dab7fe0c-22ab-4f3c-bbdb-12e386a41dd2",
+   "event_offset_transitions": {
+    "median": 3,
+    "min": 2,
+    "max": 4,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "netfed701": {
+     "chromium-1": [
+      [
+       "06 scroll timeline more",
+       0.0
+      ],
+      [
+       "07 scroll timeline back",
+       125.8
+      ],
+      [
+       "08 open article",
+       143.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "06 scroll timeline more",
+       0
+      ],
+      [
+       "08 open article",
+       218
+      ],
+      [
+       "20 scroll all unread",
+       202
+      ]
+     ],
+     "chromium-2": [
+      [
+       "06 scroll timeline more",
+       68.6
+      ],
+      [
+       "07 scroll timeline back",
+       0.0
+      ],
+      [
+       "08 open article",
+       63.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 scroll timeline back",
+       0
+      ],
+      [
+       "07 scroll timeline back",
+       0
+      ],
+      [
+       "08 open article",
+       234
+      ]
+     ]
+    },
+    "netfed702": {
+     "chromium-1": [
+      [
+       "08 open article",
+       126.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "08 open article",
+       232
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 scroll timeline back",
+       0
+      ],
+      [
+       "08 open article",
+       133.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "08 open article",
+       170
+      ]
+     ]
+    },
+    "netfed703": {
+     "chromium-1": [
+      [
+       "06 scroll timeline more",
+       179.7
+      ],
+      [
+       "07 scroll timeline back",
+       174.2
+      ],
+      [
+       "07 scroll timeline back",
+       130.6
+      ],
+      [
+       "08 open article",
+       175.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "08 open article",
+       170
+      ]
+     ],
+     "chromium-2": [
+      [
+       "06 scroll timeline more",
+       96.2
+      ],
+      [
+       "06 scroll timeline more",
+       160.4
+      ],
+      [
+       "07 scroll timeline back",
+       0.0
+      ],
+      [
+       "07 scroll timeline back",
+       116.6
+      ],
+      [
+       "08 open article",
+       179.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "08 open article",
+       114
+      ]
+     ]
+    }
+   }
   },
   "nmfearth": {
    "replay_coverage": {
@@ -2065,15 +5703,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 106.3,
-    "min": 58.4,
-    "max": 113.2,
+    "median": 79.2,
+    "min": 52.0,
+    "max": 88.2,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 255.6,
-    "min": 119.0,
-    "max": 446.4,
+    "median": 210.0,
+    "min": 127.2,
+    "max": 248.5,
     "n": 3
    },
    "recovery_max_ms": {
@@ -2093,7 +5731,409 @@
     "nmffed702",
     "nmffed703"
    ],
-   "build_version_id": "eba6efc9-85f2-438f-912b-2764c7829620"
+   "build_version_id": "eba6efc9-85f2-438f-912b-2764c7829620",
+   "event_offset_transitions": {
+    "median": 7,
+    "min": 7,
+    "max": 8,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "nmffed701": {
+     "chromium-1": [
+      [
+       "00 launch, welcome and terms screen",
+       27.9
+      ],
+      [
+       "10 drag distance slider",
+       64.5
+      ],
+      [
+       "12 type emission name",
+       129.4
+      ],
+      [
+       "14 methodology info",
+       0.0
+      ],
+      [
+       "33 back to settings",
+       56.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, welcome and terms screen",
+       15
+      ],
+      [
+       "10 drag distance slider",
+       76
+      ],
+      [
+       "12 type emission name",
+       78
+      ],
+      [
+       "33 back to settings",
+       52
+      ],
+      [
+       "34 about",
+       0
+      ],
+      [
+       "34 about",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, welcome and terms screen",
+       30.2
+      ],
+      [
+       "10 drag distance slider",
+       64.7
+      ],
+      [
+       "12 type emission name",
+       80.2
+      ],
+      [
+       "32 expand vegetarian answer",
+       0
+      ],
+      [
+       "33 back to settings",
+       0.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, welcome and terms screen",
+       0
+      ],
+      [
+       "10 drag distance slider",
+       74
+      ],
+      [
+       "12 type emission name",
+       48
+      ],
+      [
+       "33 back to settings",
+       154
+      ],
+      [
+       "34 about",
+       0
+      ]
+     ]
+    },
+    "nmffed702": {
+     "chromium-1": [
+      [
+       "00 launch, welcome and terms screen",
+       49.3
+      ],
+      [
+       "00 launch, welcome and terms screen",
+       252.0
+      ],
+      [
+       "11 name this emission",
+       84.0
+      ],
+      [
+       "12 type emission name",
+       75.4
+      ],
+      [
+       "13 return closes keyboard",
+       134.6
+      ],
+      [
+       "15 scroll methodology",
+       0
+      ],
+      [
+       "15 scroll methodology",
+       0
+      ],
+      [
+       "15 scroll methodology",
+       114.8
+      ],
+      [
+       "15 scroll methodology",
+       29.0
+      ],
+      [
+       "15 scroll methodology",
+       0.0
+      ],
+      [
+       "33 back to settings",
+       0
+      ],
+      [
+       "34 about",
+       36.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, welcome and terms screen",
+       71
+      ],
+      [
+       "00 launch, welcome and terms screen",
+       231
+      ],
+      [
+       "11 name this emission",
+       99
+      ],
+      [
+       "12 type emission name",
+       52
+      ],
+      [
+       "13 return closes keyboard",
+       156
+      ],
+      [
+       "34 about",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, welcome and terms screen",
+       50.0
+      ],
+      [
+       "00 launch, welcome and terms screen",
+       258.7
+      ],
+      [
+       "11 name this emission",
+       92.6
+      ],
+      [
+       "12 type emission name",
+       68.8
+      ],
+      [
+       "13 return closes keyboard",
+       141.6
+      ],
+      [
+       "15 scroll methodology",
+       0
+      ],
+      [
+       "15 scroll methodology",
+       48.8
+      ],
+      [
+       "15 scroll methodology",
+       114.6
+      ],
+      [
+       "15 scroll methodology",
+       0
+      ],
+      [
+       "15 scroll methodology",
+       122.6
+      ],
+      [
+       "33 back to settings",
+       0
+      ],
+      [
+       "34 about",
+       27.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, welcome and terms screen",
+       72
+      ],
+      [
+       "00 launch, welcome and terms screen",
+       225
+      ],
+      [
+       "11 name this emission",
+       75
+      ],
+      [
+       "12 type emission name",
+       0
+      ],
+      [
+       "13 return closes keyboard",
+       156
+      ],
+      [
+       "34 about",
+       0
+      ]
+     ]
+    },
+    "nmffed703": {
+     "chromium-1": [
+      [
+       "00 launch, welcome and terms screen",
+       34.3
+      ],
+      [
+       "00 launch, welcome and terms screen",
+       250.1
+      ],
+      [
+       "11 name this emission",
+       64.7
+      ],
+      [
+       "12 type emission name",
+       84.0
+      ],
+      [
+       "13 return closes keyboard",
+       163.6
+      ],
+      [
+       "15 scroll methodology",
+       243.0
+      ],
+      [
+       "15 scroll methodology",
+       215.4
+      ],
+      [
+       "15 scroll methodology",
+       85.8
+      ],
+      [
+       "33 back to settings",
+       0
+      ],
+      [
+       "34 about",
+       86.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, welcome and terms screen",
+       75
+      ],
+      [
+       "00 launch, welcome and terms screen",
+       219
+      ],
+      [
+       "11 name this emission",
+       76
+      ],
+      [
+       "12 type emission name",
+       26
+      ],
+      [
+       "13 return closes keyboard",
+       156
+      ],
+      [
+       "34 about",
+       0
+      ],
+      [
+       "34 about",
+       100
+      ],
+      [
+       "35 scroll about",
+       0
+      ],
+      [
+       "35 scroll about",
+       100
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, welcome and terms screen",
+       35.4
+      ],
+      [
+       "00 launch, welcome and terms screen",
+       259.3
+      ],
+      [
+       "11 name this emission",
+       65.5
+      ],
+      [
+       "12 type emission name",
+       99.6
+      ],
+      [
+       "13 return closes keyboard",
+       236.2
+      ],
+      [
+       "15 scroll methodology",
+       128.6
+      ],
+      [
+       "15 scroll methodology",
+       90.4
+      ],
+      [
+       "33 back to settings",
+       0
+      ],
+      [
+       "34 about",
+       76.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, welcome and terms screen",
+       229
+      ],
+      [
+       "11 name this emission",
+       70
+      ],
+      [
+       "12 type emission name",
+       0
+      ],
+      [
+       "13 return closes keyboard",
+       158
+      ],
+      [
+       "34 about",
+       0
+      ],
+      [
+       "35 scroll about",
+       0
+      ]
+     ]
+    }
+   }
   },
   "notesnook": {
    "replay_coverage": {
@@ -2175,16 +6215,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 116.8,
-    "min": 61.1,
-    "max": 185.5,
-    "n": 3
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 1
    },
    "event_offset_p95_ms": {
-    "median": 151.4,
-    "min": 138.4,
-    "max": 185.5,
-    "n": 3
+    "median": 138.2,
+    "min": 138.2,
+    "max": 138.2,
+    "n": 1
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -2203,7 +6243,116 @@
     "notfed702",
     "notfed703"
    ],
-   "build_version_id": "64c3e516-e044-4b79-9593-016b372f2249"
+   "build_version_id": "64c3e516-e044-4b79-9593-016b372f2249",
+   "event_offset_transitions": {
+    "median": 2,
+    "min": 2,
+    "max": 4,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "notfed701": {
+     "chromium-1": [
+      [
+       "29 back from search",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 intro loads",
+       188
+      ]
+     ],
+     "chromium-2": [
+      [
+       "29 back from search",
+       0
+      ]
+     ],
+     "webkit-2": []
+    },
+    "notfed702": {
+     "chromium-1": [
+      [
+       "07 back to notes",
+       19.6
+      ],
+      [
+       "29 back from search",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 intro loads",
+       145
+      ],
+      [
+       "07 back to notes",
+       0
+      ],
+      [
+       "29 back from search",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 back to notes",
+       19.5
+      ],
+      [
+       "08 new note button",
+       0.0
+      ],
+      [
+       "29 back from search",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 intro loads",
+       162
+      ],
+      [
+       "07 back to notes",
+       0
+      ],
+      [
+       "29 back from search",
+       0
+      ]
+     ]
+    },
+    "notfed703": {
+     "chromium-1": [
+      [
+       "29 back from search",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 intro loads",
+       185
+      ]
+     ],
+     "chromium-2": [
+      [
+       "29 back from search",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 intro loads",
+       186
+      ]
+     ]
+    }
+   }
   },
   "openfoodfacts": {
    "replay_coverage": {
@@ -2285,15 +6434,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 286.8,
-    "min": 215.3,
-    "max": 293.9,
+    "median": 536.4,
+    "min": 259.1,
+    "max": 583.0,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 1071.8,
-    "min": 882.8,
-    "max": 1282.9,
+    "median": 1018.1,
+    "min": 864.7,
+    "max": 1279.6,
     "n": 3
    },
    "recovery_max_ms": {
@@ -2313,7 +6462,221 @@
     "opefed702",
     "opefed703"
    ],
-   "build_version_id": "29df09aa-27fb-4c3c-92b8-db3590dfcb8d"
+   "build_version_id": "29df09aa-27fb-4c3c-92b8-db3590dfcb8d",
+   "event_offset_transitions": {
+    "median": 4,
+    "min": 3,
+    "max": 5,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "opefed701": {
+     "chromium-1": [
+      [
+       "00 welcome loads",
+       1320.9
+      ],
+      [
+       "07 type nutella",
+       499.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 welcome loads",
+       1324
+      ],
+      [
+       "07 type nutella",
+       554
+      ],
+      [
+       "25 scroll community",
+       50
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 welcome loads",
+       1400.4
+      ],
+      [
+       "07 type nutella",
+       518.8
+      ],
+      [
+       "25 scroll community",
+       263.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome loads",
+       1312
+      ],
+      [
+       "07 type nutella",
+       556
+      ]
+     ]
+    },
+    "opefed702": {
+     "chromium-1": [
+      [
+       "00 welcome loads",
+       860.3
+      ],
+      [
+       "08 run search",
+       72.0
+      ],
+      [
+       "08 run search",
+       499.6
+      ],
+      [
+       "08 run search",
+       553.0
+      ],
+      [
+       "11 open nutri-score",
+       134.8
+      ],
+      [
+       "25 scroll community",
+       368.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 welcome loads",
+       889
+      ],
+      [
+       "08 run search",
+       0
+      ],
+      [
+       "08 run search",
+       610
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 welcome loads",
+       886.8
+      ],
+      [
+       "08 run search",
+       38.0
+      ],
+      [
+       "08 run search",
+       528.8
+      ],
+      [
+       "11 open nutri-score",
+       117.2
+      ],
+      [
+       "25 scroll community",
+       397.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome loads",
+       903
+      ],
+      [
+       "08 run search",
+       0
+      ],
+      [
+       "08 run search",
+       556
+      ]
+     ]
+    },
+    "opefed703": {
+     "chromium-1": [
+      [
+       "00 welcome loads",
+       1123.7
+      ],
+      [
+       "06 open search",
+       80.7
+      ],
+      [
+       "08 run search",
+       189.4
+      ],
+      [
+       "11 open nutri-score",
+       143.4
+      ],
+      [
+       "25 scroll community",
+       385.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 welcome loads",
+       1100
+      ],
+      [
+       "06 open search",
+       0
+      ],
+      [
+       "08 run search",
+       206
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 welcome loads",
+       1122.6
+      ],
+      [
+       "06 open search",
+       68.8
+      ],
+      [
+       "08 run search",
+       168.4
+      ],
+      [
+       "11 open nutri-score",
+       311.2
+      ],
+      [
+       "25 scroll community",
+       313.2
+      ],
+      [
+       "25 scroll community",
+       390.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome loads",
+       1116
+      ],
+      [
+       "06 open search",
+       0
+      ],
+      [
+       "08 run search",
+       212
+      ]
+     ]
+    }
+   }
   },
   "organicmaps": {
    "replay_coverage": {
@@ -2395,15 +6758,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 129.4,
-    "min": 118.5,
-    "max": 139.0,
+    "median": 138.3,
+    "min": 87.5,
+    "max": 158.3,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 297.9,
-    "min": 231.7,
-    "max": 442.4,
+    "median": 245.7,
+    "min": 245.3,
+    "max": 271.5,
     "n": 3
    },
    "recovery_max_ms": {
@@ -2423,7 +6786,393 @@
     "orgfed702",
     "orgfed703"
    ],
-   "build_version_id": "086b7c5b-4d64-466f-bdcc-0395eadc81b3"
+   "build_version_id": "086b7c5b-4d64-466f-bdcc-0395eadc81b3",
+   "event_offset_transitions": {
+    "median": 6,
+    "min": 6,
+    "max": 6,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "orgfed701": {
+     "chromium-1": [
+      [
+       "01 decline location",
+       242.8
+      ],
+      [
+       "01 decline location",
+       242.0
+      ],
+      [
+       "09 open Paris place page",
+       0
+      ],
+      [
+       "10 expand place page",
+       0
+      ],
+      [
+       "11 drag place page down to results",
+       0.0
+      ],
+      [
+       "13 cancel search",
+       0
+      ],
+      [
+       "25 back to map from settings",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "01 decline location",
+       215
+      ],
+      [
+       "01 decline location",
+       51
+      ],
+      [
+       "09 open Paris place page",
+       226
+      ],
+      [
+       "10 expand place page",
+       88
+      ],
+      [
+       "11 drag place page down to results",
+       0
+      ],
+      [
+       "25 back to map from settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "01 decline location",
+       233.0
+      ],
+      [
+       "01 decline location",
+       247.3
+      ],
+      [
+       "09 open Paris place page",
+       0
+      ],
+      [
+       "10 expand place page",
+       0
+      ],
+      [
+       "11 drag place page down to results",
+       0
+      ],
+      [
+       "13 cancel search",
+       0
+      ],
+      [
+       "25 back to map from settings",
+       0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "01 decline location",
+       236
+      ],
+      [
+       "09 open Paris place page",
+       253
+      ],
+      [
+       "09 open Paris place page",
+       117
+      ],
+      [
+       "10 expand place page",
+       94
+      ],
+      [
+       "11 drag place page down to results",
+       0
+      ],
+      [
+       "25 back to map from settings",
+       0
+      ]
+     ]
+    },
+    "orgfed702": {
+     "chromium-1": [
+      [
+       "01 decline location",
+       246.4
+      ],
+      [
+       "09 open Paris place page",
+       68.6
+      ],
+      [
+       "10 expand place page",
+       98.6
+      ],
+      [
+       "11 drag place page down to results",
+       86.8
+      ],
+      [
+       "11 drag place page down to results",
+       97.0
+      ],
+      [
+       "11 drag place page down to results",
+       38.2
+      ],
+      [
+       "14 open menu",
+       209.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "01 decline location",
+       241
+      ],
+      [
+       "01 decline location",
+       243
+      ],
+      [
+       "09 open Paris place page",
+       0
+      ],
+      [
+       "10 expand place page",
+       122
+      ],
+      [
+       "10 expand place page",
+       128
+      ],
+      [
+       "11 drag place page down to results",
+       0
+      ],
+      [
+       "11 drag place page down to results",
+       100
+      ],
+      [
+       "25 back to map from settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "01 decline location",
+       235.7
+      ],
+      [
+       "01 decline location",
+       214.1
+      ],
+      [
+       "09 open Paris place page",
+       197.1
+      ],
+      [
+       "10 expand place page",
+       48.2
+      ],
+      [
+       "11 drag place page down to results",
+       92.2
+      ],
+      [
+       "11 drag place page down to results",
+       83.6
+      ],
+      [
+       "11 drag place page down to results",
+       335.6
+      ],
+      [
+       "14 open menu",
+       217.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "01 decline location",
+       242
+      ],
+      [
+       "01 decline location",
+       243
+      ],
+      [
+       "09 open Paris place page",
+       120
+      ],
+      [
+       "09 open Paris place page",
+       181
+      ],
+      [
+       "10 expand place page",
+       68
+      ],
+      [
+       "11 drag place page down to results",
+       0
+      ],
+      [
+       "11 drag place page down to results",
+       96
+      ],
+      [
+       "25 back to map from settings",
+       0
+      ]
+     ]
+    },
+    "orgfed703": {
+     "chromium-1": [
+      [
+       "01 decline location",
+       239.7
+      ],
+      [
+       "09 open Paris place page",
+       0
+      ],
+      [
+       "10 expand place page",
+       0
+      ],
+      [
+       "11 drag place page down to results",
+       0.0
+      ],
+      [
+       "11 drag place page down to results",
+       125.6
+      ],
+      [
+       "14 open menu",
+       245.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "01 decline location",
+       248
+      ],
+      [
+       "01 decline location",
+       240
+      ],
+      [
+       "09 open Paris place page",
+       253
+      ],
+      [
+       "10 expand place page",
+       0
+      ],
+      [
+       "11 drag place page down to results",
+       50
+      ],
+      [
+       "11 drag place page down to results",
+       112
+      ],
+      [
+       "25 back to map from settings",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "01 decline location",
+       237.8
+      ],
+      [
+       "01 decline location",
+       200.6
+      ],
+      [
+       "09 open Paris place page",
+       218.1
+      ],
+      [
+       "09 open Paris place page",
+       104.7
+      ],
+      [
+       "10 expand place page",
+       163.4
+      ],
+      [
+       "10 expand place page",
+       36.6
+      ],
+      [
+       "11 drag place page down to results",
+       0.0
+      ],
+      [
+       "11 drag place page down to results",
+       164.6
+      ],
+      [
+       "14 open menu",
+       215.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "01 decline location",
+       223
+      ],
+      [
+       "01 decline location",
+       232
+      ],
+      [
+       "09 open Paris place page",
+       243
+      ],
+      [
+       "09 open Paris place page",
+       152
+      ],
+      [
+       "10 expand place page",
+       0
+      ],
+      [
+       "11 drag place page down to results",
+       0
+      ],
+      [
+       "11 drag place page down to results",
+       154
+      ],
+      [
+       "25 back to map from settings",
+       0
+      ]
+     ]
+    }
+   }
   },
   "pixy": {
    "replay_coverage": {
@@ -2505,15 +7254,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 410.1,
-    "min": 310.7,
-    "max": 474.0,
+    "median": 281.2,
+    "min": 228.6,
+    "max": 397.5,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 1143.9,
-    "min": 672.1,
-    "max": 1314.3,
+    "median": 817.6,
+    "min": 568.5,
+    "max": 847.1,
     "n": 3
    },
    "recovery_max_ms": {
@@ -2533,7 +7282,341 @@
     "pixfed701",
     "pixfed702"
    ],
-   "build_version_id": "97e99595-819e-4f76-8e87-5a9c045c4e5f"
+   "build_version_id": "97e99595-819e-4f76-8e87-5a9c045c4e5f",
+   "event_offset_transitions": {
+    "median": 6,
+    "min": 6,
+    "max": 8,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "pixea2101r": {
+     "chromium-1": [
+      [
+       "15 save, first pixel",
+       51.1
+      ],
+      [
+       "16 done, calendar with one pixel",
+       440.2
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       0
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       173.4
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       137.0
+      ],
+      [
+       "42 scroll statistics to reports",
+       109.4
+      ],
+      [
+       "43 year report",
+       686.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "15 save, first pixel",
+       77
+      ],
+      [
+       "16 done, calendar with one pixel",
+       366
+      ],
+      [
+       "42 scroll statistics to reports",
+       396
+      ],
+      [
+       "43 year report",
+       770
+      ]
+     ],
+     "chromium-2": [
+      [
+       "15 save, first pixel",
+       49.2
+      ],
+      [
+       "16 done, calendar with one pixel",
+       370.0
+      ],
+      [
+       "17 settings",
+       133.8
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       83.6
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       1082.8
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       97.2
+      ],
+      [
+       "42 scroll statistics to reports",
+       122.6
+      ],
+      [
+       "42 scroll statistics to reports",
+       679.2
+      ],
+      [
+       "43 year report",
+       614.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "15 save, first pixel",
+       72
+      ],
+      [
+       "16 done, calendar with one pixel",
+       414
+      ],
+      [
+       "17 settings",
+       92
+      ],
+      [
+       "42 scroll statistics to reports",
+       442
+      ],
+      [
+       "43 year report",
+       564
+      ]
+     ]
+    },
+    "pixfed701": {
+     "chromium-1": [
+      [
+       "13 next, note step with keyboard",
+       225.1
+      ],
+      [
+       "15 save, first pixel",
+       0
+      ],
+      [
+       "16 done, calendar with one pixel",
+       281.8
+      ],
+      [
+       "19 feature flags",
+       374.6
+      ],
+      [
+       "41 scroll statistics",
+       1465.0
+      ],
+      [
+       "41 scroll statistics",
+       179.8
+      ],
+      [
+       "43 year report",
+       93.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, onboarding welcome",
+       333
+      ],
+      [
+       "13 next, note step with keyboard",
+       178
+      ],
+      [
+       "15 save, first pixel",
+       0
+      ],
+      [
+       "16 done, calendar with one pixel",
+       304
+      ],
+      [
+       "42 scroll statistics to reports",
+       252
+      ],
+      [
+       "43 year report",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "13 next, note step with keyboard",
+       218.0
+      ],
+      [
+       "15 save, first pixel",
+       57.0
+      ],
+      [
+       "16 done, calendar with one pixel",
+       204.0
+      ],
+      [
+       "19 feature flags",
+       434.4
+      ],
+      [
+       "41 scroll statistics",
+       608.6
+      ],
+      [
+       "41 scroll statistics",
+       112.8
+      ],
+      [
+       "43 year report",
+       120.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, onboarding welcome",
+       350
+      ],
+      [
+       "13 next, note step with keyboard",
+       216
+      ],
+      [
+       "15 save, first pixel",
+       0
+      ],
+      [
+       "16 done, calendar with one pixel",
+       314
+      ],
+      [
+       "41 scroll statistics",
+       248
+      ],
+      [
+       "43 year report",
+       0
+      ]
+     ]
+    },
+    "pixfed702": {
+     "chromium-1": [
+      [
+       "00 launch, onboarding welcome",
+       0
+      ],
+      [
+       "16 done, calendar with one pixel",
+       374.6
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       298.8
+      ],
+      [
+       "42 scroll statistics to reports",
+       168.6
+      ],
+      [
+       "42 scroll statistics to reports",
+       588.8
+      ],
+      [
+       "43 year report",
+       238.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, onboarding welcome",
+       0
+      ],
+      [
+       "16 done, calendar with one pixel",
+       384
+      ],
+      [
+       "41 scroll statistics",
+       488
+      ],
+      [
+       "43 year report",
+       168
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, onboarding welcome",
+       19.6
+      ],
+      [
+       "16 done, calendar with one pixel",
+       412.0
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       323.6
+      ],
+      [
+       "20 drag flags list up, slow so it stops where the finger lifts",
+       133.0
+      ],
+      [
+       "42 scroll statistics to reports",
+       0
+      ],
+      [
+       "42 scroll statistics to reports",
+       259.0
+      ],
+      [
+       "42 scroll statistics to reports",
+       704.0
+      ],
+      [
+       "43 year report",
+       313.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, onboarding welcome",
+       58
+      ],
+      [
+       "16 done, calendar with one pixel",
+       348
+      ],
+      [
+       "41 scroll statistics",
+       50
+      ],
+      [
+       "42 scroll statistics to reports",
+       448
+      ],
+      [
+       "43 year report",
+       210
+      ]
+     ]
+    }
+   }
   },
   "pocketcasts": {
    "replay_coverage": {
@@ -2615,15 +7698,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 122.0,
-    "min": 102.3,
-    "max": 186.2,
+    "median": 49.6,
+    "min": 37.0,
+    "max": 68.9,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 616.3,
-    "min": 218.2,
-    "max": 709.7,
+    "median": 311.8,
+    "min": 240.1,
+    "max": 425.5,
     "n": 3
    },
    "recovery_max_ms": {
@@ -2643,7 +7726,701 @@
     "pocfed702",
     "pocfed703"
    ],
-   "build_version_id": "a308b505-8c0a-43d9-bdb4-6f5db476c80c"
+   "build_version_id": "a308b505-8c0a-43d9-bdb4-6f5db476c80c",
+   "event_offset_transitions": {
+    "median": 7,
+    "min": 6,
+    "max": 8,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "pocfed701": {
+     "chromium-1": [
+      [
+       "00 launch, splash then onboarding quotes",
+       53.5
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       34.2
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       230.7
+      ],
+      [
+       "07 scroll discover",
+       40.9
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       71.3
+      ],
+      [
+       "07 scroll discover",
+       0.0
+      ],
+      [
+       "07 scroll discover",
+       106.0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       211.4
+      ],
+      [
+       "09 scroll discover back",
+       0.0
+      ],
+      [
+       "11 open first trending podcast",
+       289.0
+      ],
+      [
+       "22 scroll settings",
+       217.8
+      ],
+      [
+       "23 back to profile",
+       181.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, splash then onboarding quotes",
+       0
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       163
+      ],
+      [
+       "07 scroll discover",
+       190
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       86
+      ],
+      [
+       "07 scroll discover",
+       148
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "23 back to profile",
+       150
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, splash then onboarding quotes",
+       52
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       39.4
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       217.5
+      ],
+      [
+       "07 scroll discover",
+       204.3
+      ],
+      [
+       "07 scroll discover",
+       98.2
+      ],
+      [
+       "07 scroll discover",
+       50.1
+      ],
+      [
+       "07 scroll discover",
+       36.3
+      ],
+      [
+       "09 scroll discover back",
+       29.8
+      ],
+      [
+       "09 scroll discover back",
+       10.6
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       103.8
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "11 open first trending podcast",
+       271.8
+      ],
+      [
+       "22 scroll settings",
+       99.2
+      ],
+      [
+       "23 back to profile",
+       219.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, splash then onboarding quotes",
+       0
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       179
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       41
+      ],
+      [
+       "07 scroll discover",
+       155
+      ],
+      [
+       "07 scroll discover",
+       124
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "23 back to profile",
+       152
+      ]
+     ]
+    },
+    "pocfed702": {
+     "chromium-1": [
+      [
+       "00 launch, splash then onboarding quotes",
+       51
+      ],
+      [
+       "07 scroll discover",
+       0.0
+      ],
+      [
+       "08 page a podcast row",
+       110.8
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       104.4
+      ],
+      [
+       "10 scroll discover to top",
+       0
+      ],
+      [
+       "10 scroll discover to top",
+       0.0
+      ],
+      [
+       "23 back to profile",
+       150.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, splash then onboarding quotes",
+       28
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       233
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       438
+      ],
+      [
+       "07 scroll discover",
+       120
+      ],
+      [
+       "08 page a podcast row",
+       76
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       82
+      ],
+      [
+       "10 scroll discover to top",
+       106
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "22 scroll settings",
+       46
+      ],
+      [
+       "23 back to profile",
+       134
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, splash then onboarding quotes",
+       50.2
+      ],
+      [
+       "07 scroll discover",
+       0.0
+      ],
+      [
+       "08 page a podcast row",
+       85.3
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0.0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       137.4
+      ],
+      [
+       "10 scroll discover to top",
+       0
+      ],
+      [
+       "10 scroll discover to top",
+       0.0
+      ],
+      [
+       "10 scroll discover to top",
+       143.8
+      ],
+      [
+       "22 scroll settings",
+       706.8
+      ],
+      [
+       "22 scroll settings",
+       74.8
+      ],
+      [
+       "23 back to profile",
+       203.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, splash then onboarding quotes",
+       28
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       212
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       443
+      ],
+      [
+       "08 page a podcast row",
+       81
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "10 scroll discover to top",
+       154
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "22 scroll settings",
+       48
+      ],
+      [
+       "23 back to profile",
+       142
+      ]
+     ]
+    },
+    "pocfed703": {
+     "chromium-1": [
+      [
+       "00 launch, splash then onboarding quotes",
+       0.0
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       251.8
+      ],
+      [
+       "07 scroll discover",
+       485.4
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "10 scroll discover to top",
+       402.0
+      ],
+      [
+       "11 open first trending podcast",
+       145.6
+      ],
+      [
+       "22 scroll settings",
+       55.0
+      ],
+      [
+       "22 scroll settings",
+       39.6
+      ],
+      [
+       "22 scroll settings",
+       93.8
+      ],
+      [
+       "22 scroll settings",
+       137.4
+      ],
+      [
+       "23 back to profile",
+       197.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, splash then onboarding quotes",
+       53
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       190
+      ],
+      [
+       "07 scroll discover",
+       476
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       24
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "09 scroll discover back",
+       0
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "23 back to profile",
+       148
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, splash then onboarding quotes",
+       66.4
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       18.0
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       251.6
+      ],
+      [
+       "07 scroll discover",
+       414.2
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       60.4
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "08 page a podcast row",
+       82.6
+      ],
+      [
+       "09 scroll discover back",
+       0.0
+      ],
+      [
+       "10 scroll discover to top",
+       436.8
+      ],
+      [
+       "11 open first trending podcast",
+       163.6
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "22 scroll settings",
+       99.4
+      ],
+      [
+       "23 back to profile",
+       173.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, splash then onboarding quotes",
+       69
+      ],
+      [
+       "00 launch, splash then onboarding quotes",
+       199
+      ],
+      [
+       "07 scroll discover",
+       400
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       0
+      ],
+      [
+       "07 scroll discover",
+       104
+      ],
+      [
+       "08 page a podcast row",
+       0
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "22 scroll settings",
+       100
+      ],
+      [
+       "22 scroll settings",
+       0
+      ],
+      [
+       "23 back to profile",
+       100
+      ]
+     ]
+    }
+   }
   },
   "potatogame": {
    "replay_coverage": {
@@ -2725,16 +8502,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 379.3,
-    "min": 285.4,
-    "max": 525.7,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "event_offset_p95_ms": {
-    "median": 463.8,
-    "min": 447.6,
-    "max": 614.8,
-    "n": 3
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -2753,7 +8530,38 @@
     "potfed702",
     "potfed703"
    ],
-   "build_version_id": "ec19dc66-de17-4a1f-a5ce-3cef157f6e05"
+   "build_version_id": "ec19dc66-de17-4a1f-a5ce-3cef157f6e05",
+   "event_offset_transitions": {
+    "median": 0,
+    "min": 0,
+    "max": 1,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "potfed701": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "potfed702": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": [
+      [
+       "01 swipe down on home, a scroll bounce (no Game Center sheet shows on Revyl simulators)",
+       131
+      ]
+     ]
+    },
+    "potfed703": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    }
+   }
   },
   "profitocracy": {
    "replay_coverage": {
@@ -2835,15 +8643,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 112.0,
-    "min": 110.2,
-    "max": 123.0,
+    "median": 95.0,
+    "min": 72.2,
+    "max": 100.3,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 278.5,
-    "min": 270.1,
-    "max": 437.0,
+    "median": 202.4,
+    "min": 195.9,
+    "max": 212.9,
     "n": 3
    },
    "recovery_max_ms": {
@@ -2863,7 +8671,309 @@
     "profed702",
     "profed703"
    ],
-   "build_version_id": "4b958c22-2f92-466a-8ac7-e015047896cc"
+   "build_version_id": "4b958c22-2f92-466a-8ac7-e015047896cc",
+   "event_offset_transitions": {
+    "median": 5,
+    "min": 5,
+    "max": 6,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "profed701": {
+     "chromium-1": [
+      [
+       "00 setup page loads",
+       164.5
+      ],
+      [
+       "10 dismiss keyboard on category",
+       44.2
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "14 groceries chip",
+       204.0
+      ],
+      [
+       "29 scroll home back up",
+       0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 setup page loads",
+       153
+      ],
+      [
+       "10 dismiss keyboard on category",
+       0
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "11 save category",
+       52
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 setup page loads",
+       169.9
+      ],
+      [
+       "08 type category name",
+       156.4
+      ],
+      [
+       "10 dismiss keyboard on category",
+       37.6
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "14 groceries chip",
+       248.8
+      ],
+      [
+       "29 scroll home back up",
+       0
+      ],
+      [
+       "29 scroll home back up",
+       185.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 setup page loads",
+       161
+      ],
+      [
+       "10 dismiss keyboard on category",
+       24
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "11 save category",
+       50
+      ],
+      [
+       "29 scroll home back up",
+       0
+      ]
+     ]
+    },
+    "profed702": {
+     "chromium-1": [
+      [
+       "00 setup page loads",
+       136.2
+      ],
+      [
+       "10 dismiss keyboard on category",
+       0.0
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "14 groceries chip",
+       225.4
+      ],
+      [
+       "29 scroll home back up",
+       103.6
+      ],
+      [
+       "29 scroll home back up",
+       90.6
+      ],
+      [
+       "29 scroll home back up",
+       152.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 setup page loads",
+       88
+      ],
+      [
+       "10 dismiss keyboard on category",
+       0
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "11 save category",
+       50
+      ],
+      [
+       "29 scroll home back up",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 setup page loads",
+       131.8
+      ],
+      [
+       "10 dismiss keyboard on category",
+       41.2
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "14 groceries chip",
+       224.4
+      ],
+      [
+       "29 scroll home back up",
+       0
+      ],
+      [
+       "29 scroll home back up",
+       131.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 setup page loads",
+       89
+      ],
+      [
+       "10 dismiss keyboard on category",
+       0
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "11 save category",
+       102
+      ],
+      [
+       "29 scroll home back up",
+       0
+      ],
+      [
+       "29 scroll home back up",
+       98
+      ]
+     ]
+    },
+    "profed703": {
+     "chromium-1": [
+      [
+       "00 setup page loads",
+       65.2
+      ],
+      [
+       "10 dismiss keyboard on category",
+       43.6
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "14 groceries chip",
+       234.6
+      ],
+      [
+       "29 scroll home back up",
+       0
+      ],
+      [
+       "29 scroll home back up",
+       93.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 setup page loads",
+       108
+      ],
+      [
+       "10 dismiss keyboard on category",
+       50
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "11 save category",
+       110
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 setup page loads",
+       84.3
+      ],
+      [
+       "10 dismiss keyboard on category",
+       38.2
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "14 groceries chip",
+       214.8
+      ],
+      [
+       "29 scroll home back up",
+       46.4
+      ],
+      [
+       "29 scroll home back up",
+       126.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 setup page loads",
+       54
+      ],
+      [
+       "10 dismiss keyboard on category",
+       0
+      ],
+      [
+       "11 save category",
+       0
+      ],
+      [
+       "11 save category",
+       104
+      ],
+      [
+       "29 scroll home back up",
+       0
+      ]
+     ]
+    }
+   }
   },
   "standardnotes": {
    "replay_coverage": {
@@ -2945,16 +9055,16 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
-    "n": 2
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "event_offset_p95_ms": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
-    "n": 2
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "recovery_max_ms": {
     "median": 0.0,
@@ -2973,7 +9083,33 @@
     "stafed702",
     "stafed703"
    ],
-   "build_version_id": "a598c085-0926-4213-9c62-d49087193fc6"
+   "build_version_id": "a598c085-0926-4213-9c62-d49087193fc6",
+   "event_offset_transitions": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "stafed701": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "stafed702": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "stafed703": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    }
+   }
   },
   "streamyfin": {
    "replay_coverage": {
@@ -3055,15 +9191,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 109.5,
-    "min": 57.8,
-    "max": 133.8,
+    "median": 91.6,
+    "min": 32.1,
+    "max": 200.1,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 329.1,
-    "min": 259.4,
-    "max": 622.8,
+    "median": 505.1,
+    "min": 378.2,
+    "max": 738.1,
     "n": 3
    },
    "recovery_max_ms": {
@@ -3083,7 +9219,317 @@
     "str539002",
     "str539003"
    ],
-   "build_version_id": "b9ac7881-121d-44e1-ae5a-c5b75ad9eae3"
+   "build_version_id": "b9ac7881-121d-44e1-ae5a-c5b75ad9eae3",
+   "event_offset_transitions": {
+    "median": 5,
+    "min": 5,
+    "max": 6,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "str539001": {
+     "chromium-1": [
+      [
+       "08 swipe hero carousel",
+       0.0
+      ],
+      [
+       "09 swipe hero carousel again",
+       314.6
+      ],
+      [
+       "12 open dracula from recently added",
+       207.0
+      ],
+      [
+       "12 open dracula from recently added",
+       152.2
+      ],
+      [
+       "12 open dracula from recently added",
+       103.8
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       0
+      ],
+      [
+       "08 swipe hero carousel",
+       0
+      ],
+      [
+       "09 swipe hero carousel again",
+       274
+      ],
+      [
+       "22 search tab",
+       772
+      ]
+     ],
+     "chromium-2": [
+      [
+       "09 swipe hero carousel again",
+       258.4
+      ],
+      [
+       "12 open dracula from recently added",
+       195.0
+      ],
+      [
+       "12 open dracula from recently added",
+       174.0
+      ],
+      [
+       "12 open dracula from recently added",
+       76.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       0
+      ],
+      [
+       "09 swipe hero carousel again",
+       248
+      ],
+      [
+       "22 search tab",
+       838
+      ]
+     ]
+    },
+    "str539002": {
+     "chromium-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       301.5
+      ],
+      [
+       "08 swipe hero carousel",
+       411.6
+      ],
+      [
+       "09 swipe hero carousel again",
+       70.8
+      ],
+      [
+       "12 open dracula from recently added",
+       0.0
+      ],
+      [
+       "12 open dracula from recently added",
+       164.8
+      ],
+      [
+       "23 search king lear",
+       81.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       332
+      ],
+      [
+       "08 swipe hero carousel",
+       61
+      ],
+      [
+       "08 swipe hero carousel",
+       263
+      ],
+      [
+       "09 swipe hero carousel again",
+       0
+      ],
+      [
+       "23 search king lear",
+       60
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       312.8
+      ],
+      [
+       "08 swipe hero carousel",
+       44.7
+      ],
+      [
+       "08 swipe hero carousel",
+       22.4
+      ],
+      [
+       "08 swipe hero carousel",
+       404.3
+      ],
+      [
+       "09 swipe hero carousel again",
+       19.2
+      ],
+      [
+       "09 swipe hero carousel again",
+       0.0
+      ],
+      [
+       "12 open dracula from recently added",
+       43.4
+      ],
+      [
+       "23 search king lear",
+       73.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       330
+      ],
+      [
+       "08 swipe hero carousel",
+       24
+      ],
+      [
+       "08 swipe hero carousel",
+       319
+      ],
+      [
+       "09 swipe hero carousel again",
+       0
+      ],
+      [
+       "23 search king lear",
+       60
+      ]
+     ]
+    },
+    "str539003": {
+     "chromium-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       337.5
+      ],
+      [
+       "08 swipe hero carousel",
+       46.8
+      ],
+      [
+       "08 swipe hero carousel",
+       44.8
+      ],
+      [
+       "09 swipe hero carousel again",
+       0.0
+      ],
+      [
+       "10 scroll home down",
+       0
+      ],
+      [
+       "23 search king lear",
+       0.0
+      ],
+      [
+       "24 open king lear result",
+       47.4
+      ],
+      [
+       "24 open king lear result",
+       40.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       358
+      ],
+      [
+       "08 swipe hero carousel",
+       49
+      ],
+      [
+       "08 swipe hero carousel",
+       542
+      ],
+      [
+       "09 swipe hero carousel again",
+       0
+      ],
+      [
+       "23 search king lear",
+       0
+      ],
+      [
+       "24 open king lear result",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       333.5
+      ],
+      [
+       "08 swipe hero carousel",
+       74.5
+      ],
+      [
+       "08 swipe hero carousel",
+       611.5
+      ],
+      [
+       "09 swipe hero carousel again",
+       43.2
+      ],
+      [
+       "10 scroll home down",
+       0
+      ],
+      [
+       "23 search king lear",
+       0.0
+      ],
+      [
+       "24 open king lear result",
+       0.0
+      ],
+      [
+       "24 open king lear result",
+       0.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       360
+      ],
+      [
+       "08 swipe hero carousel",
+       23
+      ],
+      [
+       "08 swipe hero carousel",
+       504
+      ],
+      [
+       "09 swipe hero carousel again",
+       0
+      ],
+      [
+       "23 search king lear",
+       0
+      ],
+      [
+       "24 open king lear result",
+       0
+      ]
+     ]
+    }
+   }
   },
   "swiftfin": {
    "replay_coverage": {
@@ -3165,15 +9611,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 73.0,
-    "min": 72.5,
-    "max": 148.5,
+    "median": 82.2,
+    "min": 33.1,
+    "max": 92.1,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 498.9,
-    "min": 486.8,
-    "max": 502.4,
+    "median": 200.8,
+    "min": 102.3,
+    "max": 238.7,
     "n": 3
    },
    "recovery_max_ms": {
@@ -3193,7 +9639,333 @@
     "swifed702",
     "swifed703"
    ],
-   "build_version_id": "50697aee-0e10-4326-81d9-571e7ab32053"
+   "build_version_id": "50697aee-0e10-4326-81d9-571e7ab32053",
+   "event_offset_transitions": {
+    "median": 5,
+    "min": 4,
+    "max": 7,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "swifed701": {
+     "chromium-1": [
+      [
+       "01 open connect sheet",
+       264.1
+      ],
+      [
+       "09 search tab",
+       50.5
+      ],
+      [
+       "10 search dracula",
+       89.6
+      ],
+      [
+       "13 scroll item detail back to top",
+       94.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "09 search tab",
+       48
+      ],
+      [
+       "10 search dracula",
+       42
+      ]
+     ],
+     "chromium-2": [
+      [
+       "09 search tab",
+       37.3
+      ],
+      [
+       "10 search dracula",
+       157.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "09 search tab",
+       54
+      ],
+      [
+       "10 search dracula",
+       54
+      ]
+     ]
+    },
+    "swifed702": {
+     "chromium-1": [
+      [
+       "09 search tab",
+       24.6
+      ],
+      [
+       "10 search dracula",
+       34.0
+      ],
+      [
+       "10 search dracula",
+       0
+      ],
+      [
+       "11 open dracula result",
+       0
+      ],
+      [
+       "21 scroll library grid",
+       0.0
+      ],
+      [
+       "21 scroll library grid",
+       0.0
+      ],
+      [
+       "21 scroll library grid",
+       0
+      ],
+      [
+       "21 scroll library grid",
+       0.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "09 search tab",
+       48
+      ],
+      [
+       "10 search dracula",
+       48
+      ],
+      [
+       "10 search dracula",
+       0
+      ],
+      [
+       "11 open dracula result",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "09 search tab",
+       20.8
+      ],
+      [
+       "10 search dracula",
+       42.2
+      ],
+      [
+       "10 search dracula",
+       0
+      ],
+      [
+       "11 open dracula result",
+       0.0
+      ],
+      [
+       "11 open dracula result",
+       77.2
+      ],
+      [
+       "12 scroll item detail down",
+       154.2
+      ],
+      [
+       "21 scroll library grid",
+       0
+      ],
+      [
+       "21 scroll library grid",
+       72.8
+      ],
+      [
+       "21 scroll library grid",
+       158.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "09 search tab",
+       55
+      ],
+      [
+       "10 search dracula",
+       0
+      ],
+      [
+       "11 open dracula result",
+       0
+      ]
+     ]
+    },
+    "swifed703": {
+     "chromium-1": [
+      [
+       "07 scroll continue row",
+       0
+      ],
+      [
+       "07 scroll continue row",
+       0.0
+      ],
+      [
+       "07 scroll continue row",
+       106.5
+      ],
+      [
+       "09 search tab",
+       0.0
+      ],
+      [
+       "10 search dracula",
+       108.0
+      ],
+      [
+       "10 search dracula",
+       0
+      ],
+      [
+       "11 open dracula result",
+       0.0
+      ],
+      [
+       "20 open movies library grid",
+       103.4
+      ],
+      [
+       "21 scroll library grid",
+       0
+      ],
+      [
+       "21 scroll library grid",
+       67.2
+      ],
+      [
+       "21 scroll library grid",
+       170.6
+      ],
+      [
+       "21 scroll library grid",
+       40.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "07 scroll continue row",
+       0
+      ],
+      [
+       "07 scroll continue row",
+       108
+      ],
+      [
+       "07 scroll continue row",
+       158
+      ],
+      [
+       "07 scroll continue row",
+       239
+      ],
+      [
+       "07 scroll continue row",
+       231
+      ],
+      [
+       "08 scroll recently added row",
+       25
+      ],
+      [
+       "09 search tab",
+       0
+      ],
+      [
+       "21 scroll library grid",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "07 scroll continue row",
+       0
+      ],
+      [
+       "07 scroll continue row",
+       0.0
+      ],
+      [
+       "07 scroll continue row",
+       91.2
+      ],
+      [
+       "07 scroll continue row",
+       134.1
+      ],
+      [
+       "09 search tab",
+       0
+      ],
+      [
+       "10 search dracula",
+       78.4
+      ],
+      [
+       "10 search dracula",
+       87.0
+      ],
+      [
+       "11 open dracula result",
+       0.0
+      ],
+      [
+       "20 open movies library grid",
+       99.2
+      ],
+      [
+       "21 scroll library grid",
+       0
+      ],
+      [
+       "21 scroll library grid",
+       43.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "07 scroll continue row",
+       98
+      ],
+      [
+       "07 scroll continue row",
+       128
+      ],
+      [
+       "07 scroll continue row",
+       152
+      ],
+      [
+       "08 scroll recently added row",
+       171
+      ],
+      [
+       "09 search tab",
+       0
+      ],
+      [
+       "10 search dracula",
+       0
+      ],
+      [
+       "21 scroll library grid",
+       0
+      ]
+     ]
+    }
+   }
   },
   "swiftfin-avplayer": {
    "replay_coverage": {
@@ -3275,15 +10047,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 217.2,
-    "min": 105.3,
-    "max": 312.0,
+    "median": 134.7,
+    "min": 101.5,
+    "max": 147.2,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 814.4,
-    "min": 694.8,
-    "max": 885.5,
+    "median": 350.3,
+    "min": 254.6,
+    "max": 513.1,
     "n": 3
    },
    "recovery_max_ms": {
@@ -3303,7 +10075,261 @@
     "swi539002",
     "swi539003"
    ],
-   "build_version_id": "92989a23-b639-4b2d-a2d2-00f90cd55701"
+   "build_version_id": "92989a23-b639-4b2d-a2d2-00f90cd55701",
+   "event_offset_transitions": {
+    "median": 3,
+    "min": 2,
+    "max": 3,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "swi539001": {
+     "chromium-1": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       204.9
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       103.7
+      ],
+      [
+       "16 play; AVPlayer loads the stream for about 10 s, then plays",
+       30.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, connect prompt",
+       574
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       200
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       105
+      ],
+      [
+       "16 play; AVPlayer loads the stream for about 10 s, then plays",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       190.0
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       116.9
+      ],
+      [
+       "16 play; AVPlayer loads the stream for about 10 s, then plays",
+       32.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       158
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       106
+      ],
+      [
+       "16 play; AVPlayer loads the stream for about 10 s, then plays",
+       50
+      ]
+     ]
+    },
+    "swi539002": {
+     "chromium-1": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       269.2
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       119.5
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       71.6
+      ],
+      [
+       "26 media tab",
+       0
+      ],
+      [
+       "26 media tab",
+       0
+      ],
+      [
+       "26 media tab",
+       161.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       272
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       140
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       0
+      ],
+      [
+       "26 media tab",
+       0
+      ],
+      [
+       "26 media tab",
+       0
+      ],
+      [
+       "26 media tab",
+       148
+      ],
+      [
+       "27 open movies library grid",
+       258
+      ]
+     ],
+     "chromium-2": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       263.4
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       111.3
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       0.0
+      ],
+      [
+       "26 media tab",
+       0
+      ],
+      [
+       "26 media tab",
+       0.0
+      ],
+      [
+       "26 media tab",
+       175.2
+      ]
+     ],
+     "webkit-2": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       259
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       126
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       0
+      ],
+      [
+       "26 media tab",
+       0
+      ],
+      [
+       "26 media tab",
+       0
+      ],
+      [
+       "26 media tab",
+       152
+      ]
+     ]
+    },
+    "swi539003": {
+     "chromium-1": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       186.1
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       591.8
+      ],
+      [
+       "26 media tab",
+       45.6
+      ],
+      [
+       "26 media tab",
+       88.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       189
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       436
+      ],
+      [
+       "26 media tab",
+       52
+      ],
+      [
+       "26 media tab",
+       114
+      ]
+     ],
+     "chromium-2": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       211.7
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       108.6
+      ],
+      [
+       "26 media tab",
+       46.4
+      ],
+      [
+       "26 media tab",
+       92.4
+      ]
+     ],
+     "webkit-2": [
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       174
+      ],
+      [
+       "15 open the second latest movie (Jungle Book on the demo server)",
+       552
+      ],
+      [
+       "26 media tab",
+       54
+      ],
+      [
+       "26 media tab",
+       112
+      ]
+     ]
+    }
+   }
   },
   "vlc": {
    "replay_coverage": {
@@ -3385,15 +10411,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 145.0,
-    "min": 111.7,
-    "max": 153.3,
+    "median": 79.3,
+    "min": 67.8,
+    "max": 118.1,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 365.1,
-    "min": 280.9,
-    "max": 463.4,
+    "median": 230.9,
+    "min": 163.1,
+    "max": 234.8,
     "n": 3
    },
    "recovery_max_ms": {
@@ -3413,7 +10439,401 @@
     "vlcfed702",
     "vlcfed703"
    ],
-   "build_version_id": "3574ec15-66d7-4398-980e-22c799c06c9e"
+   "build_version_id": "3574ec15-66d7-4398-980e-22c799c06c9e",
+   "event_offset_transitions": {
+    "median": 5,
+    "min": 5,
+    "max": 6,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "vlcfed701": {
+     "chromium-1": [
+      [
+       "00 onboarding loads",
+       26.7
+      ],
+      [
+       "01 onboarding page 2",
+       111.4
+      ],
+      [
+       "01 onboarding page 2",
+       102.6
+      ],
+      [
+       "01 onboarding page 2",
+       100.4
+      ],
+      [
+       "01 onboarding page 2",
+       71.0
+      ],
+      [
+       "09 play stream",
+       24.5
+      ],
+      [
+       "13 drag scrubber",
+       103.6
+      ],
+      [
+       "21 video tab",
+       55.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 onboarding loads",
+       0
+      ],
+      [
+       "00 onboarding loads",
+       0
+      ],
+      [
+       "01 onboarding page 2",
+       48
+      ],
+      [
+       "01 onboarding page 2",
+       0
+      ],
+      [
+       "01 onboarding page 2",
+       0
+      ],
+      [
+       "01 onboarding page 2",
+       210
+      ],
+      [
+       "09 play stream",
+       0
+      ],
+      [
+       "09 play stream",
+       23
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 onboarding loads",
+       14.0
+      ],
+      [
+       "01 onboarding page 2",
+       93.2
+      ],
+      [
+       "01 onboarding page 2",
+       30.9
+      ],
+      [
+       "01 onboarding page 2",
+       139.0
+      ],
+      [
+       "01 onboarding page 2",
+       53.0
+      ],
+      [
+       "09 play stream",
+       32.9
+      ],
+      [
+       "13 drag scrubber",
+       93.0
+      ],
+      [
+       "21 video tab",
+       141.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 onboarding loads",
+       0
+      ],
+      [
+       "00 onboarding loads",
+       25
+      ],
+      [
+       "01 onboarding page 2",
+       0
+      ],
+      [
+       "01 onboarding page 2",
+       219
+      ],
+      [
+       "09 play stream",
+       34
+      ],
+      [
+       "09 play stream",
+       23
+      ]
+     ]
+    },
+    "vlcfed702": {
+     "chromium-1": [
+      [
+       "00 onboarding loads",
+       149.8
+      ],
+      [
+       "01 onboarding page 2",
+       0.0
+      ],
+      [
+       "01 onboarding page 2",
+       113.7
+      ],
+      [
+       "01 onboarding page 2",
+       53.3
+      ],
+      [
+       "01 onboarding page 2",
+       100.7
+      ],
+      [
+       "01 onboarding page 2",
+       258.4
+      ],
+      [
+       "09 play stream",
+       168.6
+      ],
+      [
+       "12 close video options",
+       198.0
+      ],
+      [
+       "20 scroll settings back",
+       201.4
+      ],
+      [
+       "21 video tab",
+       124.6
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 onboarding loads",
+       0
+      ],
+      [
+       "00 onboarding loads",
+       116
+      ],
+      [
+       "01 onboarding page 2",
+       97
+      ],
+      [
+       "01 onboarding page 2",
+       112
+      ],
+      [
+       "01 onboarding page 2",
+       0
+      ],
+      [
+       "01 onboarding page 2",
+       33
+      ],
+      [
+       "09 play stream",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 onboarding loads",
+       150.6
+      ],
+      [
+       "01 onboarding page 2",
+       46.1
+      ],
+      [
+       "01 onboarding page 2",
+       99.0
+      ],
+      [
+       "01 onboarding page 2",
+       51.0
+      ],
+      [
+       "01 onboarding page 2",
+       120.6
+      ],
+      [
+       "09 play stream",
+       28.8
+      ],
+      [
+       "12 close video options",
+       273.6
+      ],
+      [
+       "20 scroll settings back",
+       181.6
+      ],
+      [
+       "21 video tab",
+       86.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 onboarding loads",
+       0
+      ],
+      [
+       "00 onboarding loads",
+       163
+      ],
+      [
+       "01 onboarding page 2",
+       96
+      ],
+      [
+       "01 onboarding page 2",
+       114
+      ],
+      [
+       "01 onboarding page 2",
+       0
+      ],
+      [
+       "01 onboarding page 2",
+       34
+      ],
+      [
+       "09 play stream",
+       0
+      ]
+     ]
+    },
+    "vlcfed703": {
+     "chromium-1": [
+      [
+       "00 onboarding loads",
+       15.2
+      ],
+      [
+       "01 onboarding page 2",
+       137.7
+      ],
+      [
+       "01 onboarding page 2",
+       210
+      ],
+      [
+       "09 play stream",
+       43.3
+      ],
+      [
+       "09 play stream",
+       26.5
+      ],
+      [
+       "12 close video options",
+       271.8
+      ],
+      [
+       "21 video tab",
+       32.2
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 onboarding loads",
+       0
+      ],
+      [
+       "00 onboarding loads",
+       0
+      ],
+      [
+       "01 onboarding page 2",
+       0
+      ],
+      [
+       "09 play stream",
+       35
+      ],
+      [
+       "09 play stream",
+       0
+      ]
+     ],
+     "chromium-2": [
+      [
+       "00 onboarding loads",
+       15.0
+      ],
+      [
+       "01 onboarding page 2",
+       135.9
+      ],
+      [
+       "01 onboarding page 2",
+       56.7
+      ],
+      [
+       "01 onboarding page 2",
+       205.8
+      ],
+      [
+       "09 play stream",
+       56.1
+      ],
+      [
+       "09 play stream",
+       27.4
+      ],
+      [
+       "12 close video options",
+       209.6
+      ],
+      [
+       "21 video tab",
+       128.0
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 onboarding loads",
+       0
+      ],
+      [
+       "00 onboarding loads",
+       261
+      ],
+      [
+       "01 onboarding page 2",
+       51
+      ],
+      [
+       "01 onboarding page 2",
+       0
+      ],
+      [
+       "09 play stream",
+       37
+      ],
+      [
+       "09 play stream",
+       0
+      ]
+     ]
+    }
+   }
   },
   "voyager": {
    "replay_coverage": {
@@ -3523,7 +10943,33 @@
     "voyfed702",
     "voyfed703"
    ],
-   "build_version_id": "b8706a9e-e3d7-455a-a924-c38dc3caa521"
+   "build_version_id": "b8706a9e-e3d7-455a-a924-c38dc3caa521",
+   "event_offset_transitions": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "voyfed701": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "voyfed702": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "voyfed703": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    }
+   }
   },
   "wikipedia": {
    "replay_coverage": {
@@ -3605,15 +11051,15 @@
     "n": 3
    },
    "event_offset_p50_ms": {
-    "median": 148.4,
-    "min": 147.2,
-    "max": 186.0,
+    "median": 130.8,
+    "min": 121.6,
+    "max": 142.1,
     "n": 3
    },
    "event_offset_p95_ms": {
-    "median": 450.4,
-    "min": 250.6,
-    "max": 600.7,
+    "median": 243.2,
+    "min": 195.2,
+    "max": 496.2,
     "n": 3
    },
    "recovery_max_ms": {
@@ -3633,7 +11079,381 @@
     "wikfed702",
     "wikfed703"
    ],
-   "build_version_id": "bf1d1c22-cb76-478b-95ad-54a96f516496"
+   "build_version_id": "bf1d1c22-cb76-478b-95ad-54a96f516496",
+   "event_offset_transitions": {
+    "median": 4,
+    "min": 4,
+    "max": 4,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "wikfed701": {
+     "chromium-1": [
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       98.7
+      ],
+      [
+       "05 scroll explore feed",
+       222.1
+      ],
+      [
+       "05 scroll explore feed",
+       668.7
+      ],
+      [
+       "06 search tab",
+       0.0
+      ],
+      [
+       "07 type query",
+       165.8
+      ],
+      [
+       "07 type query",
+       161.0
+      ],
+      [
+       "07 type query",
+       185.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 welcome loads",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       23
+      ],
+      [
+       "05 scroll explore feed",
+       108
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       138
+      ],
+      [
+       "06 search tab",
+       48
+      ],
+      [
+       "07 type query",
+       116
+      ],
+      [
+       "07 type query",
+       148
+      ]
+     ],
+     "chromium-2": [
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       22.4
+      ],
+      [
+       "05 scroll explore feed",
+       660.9
+      ],
+      [
+       "05 scroll explore feed",
+       72.9
+      ],
+      [
+       "06 search tab",
+       98.2
+      ],
+      [
+       "07 type query",
+       148.2
+      ],
+      [
+       "07 type query",
+       209.0
+      ],
+      [
+       "07 type query",
+       157.6
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome loads",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       81
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "06 search tab",
+       42
+      ],
+      [
+       "07 type query",
+       116
+      ],
+      [
+       "07 type query",
+       166
+      ]
+     ]
+    },
+    "wikfed702": {
+     "chromium-1": [
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       162.0
+      ],
+      [
+       "05 scroll explore feed",
+       212.7
+      ],
+      [
+       "05 scroll explore feed",
+       284.7
+      ],
+      [
+       "06 search tab",
+       59.0
+      ],
+      [
+       "07 type query",
+       130.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 welcome loads",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       74
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "06 search tab",
+       100
+      ],
+      [
+       "07 type query",
+       236
+      ]
+     ],
+     "chromium-2": [
+      [
+       "05 scroll explore feed",
+       123.8
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       72.1
+      ],
+      [
+       "05 scroll explore feed",
+       90.7
+      ],
+      [
+       "06 search tab",
+       103.2
+      ],
+      [
+       "07 type query",
+       123.8
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome loads",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       98
+      ],
+      [
+       "06 search tab",
+       102
+      ]
+     ]
+    },
+    "wikfed703": {
+     "chromium-1": [
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       78.8
+      ],
+      [
+       "05 scroll explore feed",
+       139.8
+      ],
+      [
+       "05 scroll explore feed",
+       273.0
+      ],
+      [
+       "07 type query",
+       138.2
+      ],
+      [
+       "07 type query",
+       162.6
+      ],
+      [
+       "07 type query",
+       96.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "05 scroll explore feed",
+       48
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       148
+      ],
+      [
+       "05 scroll explore feed",
+       240
+      ],
+      [
+       "07 type query",
+       154
+      ],
+      [
+       "07 type query",
+       140
+      ],
+      [
+       "07 type query",
+       104
+      ]
+     ],
+     "chromium-2": [
+      [
+       "05 scroll explore feed",
+       100.7
+      ],
+      [
+       "05 scroll explore feed",
+       276.1
+      ],
+      [
+       "05 scroll explore feed",
+       158.2
+      ],
+      [
+       "07 type query",
+       144.4
+      ],
+      [
+       "07 type query",
+       147.6
+      ],
+      [
+       "07 type query",
+       144
+      ]
+     ],
+     "webkit-2": [
+      [
+       "00 welcome loads",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       0
+      ],
+      [
+       "05 scroll explore feed",
+       167
+      ],
+      [
+       "05 scroll explore feed",
+       222
+      ],
+      [
+       "06 search tab",
+       58
+      ],
+      [
+       "07 type query",
+       110
+      ],
+      [
+       "07 type query",
+       138
+      ],
+      [
+       "07 type query",
+       0
+      ]
+     ]
+    }
+   }
   },
   "wonderous": {
    "replay_coverage": {
@@ -3743,7 +11563,33 @@
     "wonfed702",
     "wonfed703"
    ],
-   "build_version_id": "64cb86bf-4f05-43dd-9ee1-829b16072732"
+   "build_version_id": "64cb86bf-4f05-43dd-9ee1-829b16072732",
+   "event_offset_transitions": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "event_offset_pairs": {
+    "wonfed701": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "wonfed702": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    },
+    "wonfed703": {
+     "chromium-1": [],
+     "webkit-1": [],
+     "chromium-2": [],
+     "webkit-2": []
+    }
+   }
   }
  }
 }
