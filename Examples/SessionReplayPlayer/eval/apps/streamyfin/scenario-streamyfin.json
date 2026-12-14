@@ -1,6 +1,7 @@
 {
   "name": "streamyfin-v1",
   "flush_wait": 8,
+  "screens": "screens-streamyfin.json",
   "steps": [
     {"name": "launch, connect screen under the notification prompt", "action": "wait", "screen": "connect", "wait": 11},
     {"name": "don't allow notifications", "action": "tap", "x": 146, "y": 559, "screen": "connect", "wait": 1},
@@ -18,7 +19,7 @@
     {"name": "scroll item detail down", "action": "swipe", "x": 220, "y": 750, "direction": "up", "duration": 500, "screen": "item", "wait": 1.5},
     {"name": "scroll item detail back to top", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 500, "screen": "item", "wait": 1.5},
     {"name": "play about 10 s", "action": "tap", "x": 175, "y": 615, "screen": "player", "wait": 13},
-    {"name": "show player controls", "action": "tap", "x": 220, "y": 300, "screen": "player", "wait": 0.8},
+    {"name": "show player controls", "action": "tap", "x": 220, "y": 300, "screen": "player", "wait": 0.8, "expect": {"screen": "player"}},
     {"name": "close player", "action": "tap", "x": 44, "y": 90, "screen": "item", "wait": 1.5},
     {"name": "back to home, or close player if the first tap only showed controls", "action": "tap", "x": 44, "y": 88, "screen": "home", "wait": 2},
     {"name": "library tab", "action": "tap", "x": 289, "y": 905, "screen": "library", "wait": 5},
