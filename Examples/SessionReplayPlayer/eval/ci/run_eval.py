@@ -379,9 +379,10 @@ def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Rece
 RUN_INPUTS: tuple[str, ...] = ("logs.jsonl", "requests.jsonl", "perf.jsonl", "run.json", "recording.mp4")
 
 
-def reuse_tours(earlier: Path, out: Path, state: State) -> None:
+def reuse_tours(earlier: Path, out: Path, state: State, keep_scores: bool = False) -> None:
     """Seeds `out` with an earlier run's SDK, builds and tours, so this run scores the same recordings again:
-    each run's inputs are hard-linked (read-only to scoring) and its OCR cache copied; nothing it scored is kept."""
+    each run's inputs are hard-linked (read-only to scoring) and its OCR cache copied. With `keep_scores`, the
+    earlier run's frame and motion scores are copied too, so only time sync is measured again."""
     if state.get("runs"):
         return
     reference = State(earlier / "state.json")
@@ -399,6 +400,10 @@ def reuse_tours(earlier: Path, out: Path, state: State) -> None:
                 shutil.copytree(source / "revyl", target / "revyl", copy_function=os.link)
             for cache in (source / "eval" / "cache").glob("ocr-*.json"):
                 shutil.copy2(cache, target / "eval" / "cache" / cache.name)
+            if keep_scores:
+                for scored in (source / "eval").iterdir():
+                    if scored.is_file() and not scored.name.startswith("sync-"):
+                        shutil.copy2(scored, target / "eval" / scored.name)
     state.set(str(earlier), "rescored_from")
 
 
@@ -427,6 +432,8 @@ ONSET_VIDEO_CHANGE: float = 4.0
 ONSET_LOOK_BACK_MS: float = 250.0
 ONSET_LOOK_AHEAD_MS: float = 1500.0
 DISRUPTION_SETTLE_MS: float = 500.0
+SYNC_PASSES: int = 2
+SYNC_METRICS: tuple[str, ...] = ("drift_p95_ms", "event_offset_p50_ms", "event_offset_p95_ms", "recovery_max_ms")
 
 
 def onset_offsets_ms(raw: dict[str, Any]) -> list[float]:
@@ -440,6 +447,8 @@ def onset_offsets_ms(raw: dict[str, Any]) -> list[float]:
     marks = raw["marks"]
     def disrupted(wall: float) -> bool:
         return any(m["wall"] <= wall < m["endWall"] + DISRUPTION_SETTLE_MS for m in marks)
+    def segment(wall: float) -> int:
+        return sum(m["wall"] <= wall for m in marks)
     playing = [s for s in raw["samples"] if not s["paused"]]
     onsets = [(s["wall"], s["rate"]) for i, s in enumerate(playing)
               if s.get("videoChange", 0) > ONSET_VIDEO_CHANGE and not (i and playing[i - 1].get("videoChange", 0) > ONSET_VIDEO_CHANGE)
@@ -452,7 +461,8 @@ def onset_offsets_ms(raw: dict[str, Any]) -> list[float]:
     offsets, used = [], set()
     for onset, rate in onsets:
         change = next((c for c in changes
-                       if onset - ONSET_LOOK_BACK_MS / rate <= c <= onset + ONSET_LOOK_AHEAD_MS / rate and c not in used), None)
+                       if onset - ONSET_LOOK_BACK_MS / rate <= c <= onset + ONSET_LOOK_AHEAD_MS / rate and c not in used
+                       and segment(c) == segment(onset)), None)
         if change is not None:
             used.add(change)
             offsets.append(abs(change - onset) * rate)
@@ -467,8 +477,10 @@ def load_sync(out: Path) -> dict[str, Any]:
     return result
 
 
-def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path) -> dict[tuple[str, str, str], dict[str, Any]]:
-    """Time sync on live playback: one h2h entry per run (that run as the C0 cell), in Chromium and WebKit."""
+def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path) -> dict[tuple[str, str], list[dict[str, dict[str, Any]]]]:
+    """Time sync on live playback: one h2h entry per run (that run as the C0 cell), measured SYNC_PASSES times in
+    Chromium and WebKit, since one live measurement of the same recording can move a p95 by hundreds of ms.
+    Returns each run's passes, each pass by browser."""
     rows, specs = [], []
     for slug, run_id, run_dir in entries:
         others = sorted(p.name for p in run_dir.parent.iterdir() if p.is_dir() and p.name != run_id and (p / "eval" / "motion-v1.json").exists())
@@ -486,25 +498,41 @@ def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path) -
     link = site / "replay-player.js"
     if not link.exists():
         link.symlink_to(PLAYER_DIR / "replay-player.js")
-    results: dict[tuple[str, str, str], dict[str, Any]] = {}
+    results: dict[tuple[str, str], list[dict[str, dict[str, Any]]]] = {}
     for slug, run_id, run_dir in entries:
-        for browser in ("chromium", "webkit"):
-            out = run_dir / "eval" / f"sync-{browser}.json"
-            if not out.exists():
-                run(["node", "e2e/live-sync.mjs", "--root", str(site), "--page", f"h2h.html?app={slug}~{run_id}", "--kind", "h2h",
-                     "--browser", browser, "--decode", "match", "--out", str(out)], cwd=PLAYER_DIR, timeout=1200)
-            results[(slug, run_id, browser)] = load_sync(out)
+        passes = []
+        for n in range(1, SYNC_PASSES + 1):
+            measured = {}
+            for browser in ("chromium", "webkit"):
+                out = run_dir / "eval" / (f"sync-{browser}.json" if n == 1 else f"sync-{browser}-{n}.json")
+                if not out.exists():
+                    run(["node", "e2e/live-sync.mjs", "--root", str(site), "--page", f"h2h.html?app={slug}~{run_id}", "--kind", "h2h",
+                         "--browser", browser, "--decode", "match", "--out", str(out)], cwd=PLAYER_DIR, timeout=1200)
+                measured[browser] = load_sync(out)
+            passes.append(measured)
+        results[(slug, run_id)] = passes
     return results
 
 
-def run_metrics(run_dir: Path, sync: dict[str, dict[str, Any]]) -> dict[str, float | None]:
+def sync_metrics(sync: dict[str, dict[str, Any]]) -> dict[str, float | None]:
+    """One sync measurement of a run: the worse browser for each metric."""
+    def worst(key: str, stat: str) -> float | None:
+        values = [s[key][stat] for s in sync.values() if s[key][stat] is not None]
+        return max(values) if values else None
+    return {"drift_p95_ms": worst("driftReportedMs", "p95"), "event_offset_p50_ms": worst("eventOffsetOnsetMs", "p50"),
+            "event_offset_p95_ms": worst("eventOffsetOnsetMs", "p95"), "recovery_max_ms": worst("recoveryMs", "max")}
+
+
+def run_metrics(run_dir: Path, passes: list[dict[str, dict[str, Any]]]) -> dict[str, Any]:
+    """A run's metrics. Each sync metric is the median of its passes; `sync_passes` keeps every pass's value."""
     summary = json.loads((run_dir / "eval" / "summary.json").read_text())
     motion = json.loads((run_dir / "eval" / "motion-v1.json").read_text())
     holes = json.loads((run_dir / "eval" / "trace_holes.json").read_text())
     every = summary.get("per_screen", {}).get("all", {})
-    def worst(key: str, stat: str) -> float | None:
-        values = [s[key][stat] for s in sync.values() if s[key][stat] is not None]
-        return max(values) if values else None
+    measured = [sync_metrics(p) for p in passes]
+    def median_of_passes(metric: str) -> float | None:
+        values = [m[metric] for m in measured if m[metric] is not None]
+        return round(statistics.median(values), 1) if values else None
     samples = summary.get("samples", {})
     return {
         "replay_coverage": round(samples["scored"] / samples["total"], 4) if samples.get("total") else None,
@@ -516,9 +544,9 @@ def run_metrics(run_dir: Path, sync: dict[str, dict[str, Any]]) -> dict[str, flo
         "text_recall_native": (every.get("text_recall_native") or {}).get("p50"), "screen_agreement": (every.get("screen_agreement") or {}).get("rate"),
         "sdk_holes": holes.get("sdk_holes"), "sdk_gap_ms_max": holes.get("sdk_gap_ms_max"),
         "main_thread_gaps_over_1s": holes.get("main_thread_gaps_over_1s"),
-        "drift_p95_ms": worst("driftReportedMs", "p95"), "event_offset_p50_ms": worst("eventOffsetOnsetMs", "p50"),
-        "event_offset_p95_ms": worst("eventOffsetOnsetMs", "p95"), "recovery_max_ms": worst("recoveryMs", "max"),
+        **{metric: median_of_passes(metric) for metric in SYNC_METRICS},
         "touches_matched": summary["alignment"].get("touches", {}).get("matched"),
+        "sync_passes": {metric: [m[metric] for m in measured] for metric in SYNC_METRICS},
     }
 
 
@@ -529,9 +557,20 @@ def spread(values: list[float | None]) -> dict[str, float | None]:
     return {"median": round(statistics.median(present), 4), "min": round(min(present), 4), "max": round(max(present), 4), "n": len(present)}
 
 
+PASS_CHECKED: tuple[str, ...] = ("event_offset_p50_ms", "event_offset_p95_ms")
+
+
 def compare(current: dict[str, dict[str, dict[str, Any]]], baseline: dict[str, Any]) -> list[dict[str, Any]]:
     """Every metric whose median moved past its threshold and out of the baseline's run range, signed so that
-    severity > 0 is a regression and < 0 an improvement, ranked by |severity|."""
+    severity > 0 is a regression and < 0 an improvement, ranked by |severity|.
+
+    An event offset moves only if every sync pass, taken alone, moves the same way: two live measurements of the
+    same recordings differ by hundreds of ms at p95. A regression that takes the median over its bar from within
+    it counts even when the passes disagree."""
+    def moved(value: float, before: dict[str, Any], direction: int, threshold: float) -> float | None:
+        worse_by = (value - before["median"]) * -direction
+        return worse_by if abs(worse_by) > threshold and (value > before["max"] or value < before["min"]) else None
+
     changes = []
     for app, metrics in current.items():
         base_app = baseline.get("apps", {}).get(app)
@@ -541,9 +580,16 @@ def compare(current: dict[str, dict[str, dict[str, Any]]], baseline: dict[str, A
             now, before = metrics.get(metric, {}), base_app.get(metric, {})
             if now.get("median") is None or before.get("median") is None:
                 continue
-            worse_by = (now["median"] - before["median"]) * -direction
-            outside = now["median"] > before["max"] or now["median"] < before["min"]
-            if abs(worse_by) > threshold and outside:
+            worse_by = moved(now["median"], before, direction, threshold)
+            if worse_by is not None and metric in PASS_CHECKED and "per_run" in metrics:
+                passes = list(zip(*[m["sync_passes"][metric] for m in metrics["per_run"].values()]))
+                by_pass = [moved(statistics.median(vs), before, direction, threshold)
+                           for vs in ([v for v in values if v is not None] for values in passes) if vs]
+                held = len(by_pass) == len(passes) and all(w is not None and (w > 0) == (worse_by > 0) for w in by_pass)
+                crossed_bar = worse_by > 0 and before["median"] <= BARS[metric] < now["median"]
+                if not (held or crossed_bar):
+                    worse_by = None
+            if worse_by is not None:
                 changes.append({"app": app, "metric": metric, "baseline": before["median"], "baseline_range": [before["min"], before["max"]],
                                 "current": now["median"], "current_range": [now["min"], now["max"]],
                                 "kind": "regression" if worse_by > 0 else "improvement", "severity": round(worse_by / threshold, 2)})
@@ -647,7 +693,11 @@ def main() -> None:
                         "dev/session-replay-viewer-evaluated forward to the SDK and viewer commits it evaluated")
     p.add_argument("--rescore", type=Path, metavar="EARLIER_OUT",
                    help="score an earlier run's tours again with this viewer, with no Revyl session or tunnel")
+    p.add_argument("--resync", action="store_true",
+                   help="with --rescore: keep the earlier run's frame and motion scores and measure only time sync again")
     a = p.parse_args()
+    if a.resync and not a.rescore:
+        raise SystemExit("--resync needs --rescore")
     if a.rescore:
         if a.promote:
             raise SystemExit("--rescore evaluates no new tours, so it can't --promote")
@@ -699,7 +749,13 @@ def main() -> None:
         sys.exit(5)
     state.set(viewer, "viewer")
     if a.rescore:
-        reuse_tours(a.rescore.expanduser().resolve(), out, state)
+        earlier = a.rescore.expanduser().resolve()
+        if a.resync:
+            scored_with = State(earlier / "state.json").get("viewer") or (
+                json.loads((earlier / "results.json").read_text()).get("viewer") if (earlier / "results.json").exists() else None)
+            if scored_with != viewer:
+                raise SystemExit(f"--resync keeps scores from viewer {scored_with}, not this run's {viewer}: drop --resync")
+        reuse_tours(earlier, out, state, keep_scores=a.resync)
     if not state.get("sdk"):
         try:
             sdk, sdk_refname = resolve_sdk(a.sdk_ref)
@@ -774,12 +830,12 @@ def main() -> None:
 
     current: dict[str, dict[str, Any]] = {}
     for slug in toured:
-        per_run = {run_id: run_metrics(run_dir, {b: sync[(s, run_id, b)] for (s, r, b) in sync if s == slug and r == run_id})
-                   for s, run_id, run_dir in entries if s == slug}
+        per_run = {run_id: run_metrics(run_dir, sync[(s, run_id)]) for s, run_id, run_dir in entries if s == slug}
         if not per_run:
             failed[slug] = "no scored run"
             continue
-        current[slug] = {metric: spread([m[metric] for m in per_run.values()]) for metric in next(iter(per_run.values()))}
+        current[slug] = {metric: spread([m[metric] for m in per_run.values()]) for metric in next(iter(per_run.values()))
+                         if metric != "sync_passes"}
         current[slug]["runs"] = sorted(per_run)
         current[slug]["per_run"] = per_run
         current[slug]["build_version_id"] = builds[slug]

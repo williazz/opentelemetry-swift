@@ -68,6 +68,9 @@ python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
     logs are hard-linked (scoring writes only under the new run's `eval/`) and its OCR cache copied.
     `--sdk-ref` is then optional and must name the same SDK. Use it before re-pinning the baseline's
     viewer, so old and new viewers are compared on identical inputs. Refuses `--promote`.
+- `--resync` Optional
+  - : With `--rescore`: keeps the earlier run's frame and motion scores, which need the same viewer, and
+    measures only time sync again.
 - `--write-baseline` Optional
   - : Also writes this run's medians, and the viewer commit that scored them, as a baseline file.
     The viewer check is skipped.
@@ -164,7 +167,12 @@ For each app, every metric is the median over its runs, with the run range [min,
 - **Walk gaps** (`trace_holes.json`): `sdk_holes` counts SDK gaps of 1 s or more, and
   `sdk_gap_ms_max` is the longest SDK gap.
 - **Time sync** (`live-sync.mjs --kind h2h --decode match`): each run is played as the h2h page's C0
-  cell, in Chromium and in WebKit. A run's value is the worse of the two browsers.
+  cell, in Chromium and in WebKit, twice (`sync-<browser>.json`, `sync-<browser>-2.json`). A pass's
+  value is the worse of the two browsers, and a run's value is the median of its passes. Two live
+  measurements of the same recording can differ by hundreds of ms at p95, so `per_run` keeps each
+  pass's value in `sync_passes`. live-sync decodes which replay frame the canvas shows by comparing it
+  with each frame rendered at the canvas's own pixel size; a reference rasterized at another scale
+  made WebKit read a correctly drawn frame as its neighbour and report a false recovery.
 
 ### Event offset on real apps
 
@@ -172,7 +180,8 @@ On the sync fixture, event offset measures only the player: the bar there is p95
 (`eval/README.md`). On a real app the runner computes it from live-sync's samples
 (`sync-<browser>.samples.json`): each onset of a visible change in the recording (mean grey change
 over 4 after a quiet frame) is paired with the first unused replay change from 250 ms before it to
-1500 ms after it. The offset is the time between the two, so it includes the SDK's capture latency,
+1500 ms after it, within the same stretch of playback: a pair never straddles one of live-sync's
+seeks, speed changes, hidden intervals or stalls. The offset is the time between the two, so it includes the SDK's capture latency,
 the time from a change on screen to the walk that records it. Onsets with no replay change in that
 window are left out; missing changes are counted by `missing in replay`.
 
@@ -206,7 +215,9 @@ value.
 
 A metric is a **regression** when its median gets worse by more than its threshold *and* lands
 outside the baseline's run range. It is an **improvement** in the opposite direction under the same
-two conditions. At n = 3 the run range is the only noise estimate available. Severity is the change
+two conditions. At n = 3 the run range is the only noise estimate available. An event offset moves
+only if each sync pass alone moves it the same way, unless a regression takes the median from within
+its bar to over it. Severity is the change
 divided by the threshold, and the table is ranked by it.
 
 | Metric | Threshold |
