@@ -975,6 +975,7 @@
                                     window: CGRect) -> [(owner: CALayer, frame: CGRect, cornerRadius: Double)]? {
       guard NSStringFromClass(type(of: layer)) == "CABackdropLayer",
             layer.filters?.contains(where: { String(describing: $0).contains("glass") }) == true else { return nil }
+      if let shapes = tabBarGlassShapes(of: layer, frame: frame) { return shapes }
       var elements: [CALayer] = []
       var pending = layer.sublayers ?? []
       for _ in 0 ..< 16 where !pending.isEmpty {
@@ -992,6 +993,43 @@
       let rounded = backdropCornerRadius(of: layer)
       if rounded == 0, isWindowEdgeBar(frame, in: window) { return [] }
       return [(layer, frame, rounded > 0 ? rounded : min(Double(min(frame.width, frame.height) / 2), Self.platterCornerRadius))]
+    }
+
+    private static func tabBarGlassShapes(of layer: CALayer, frame: CGRect) -> [(owner: CALayer, frame: CGRect, cornerRadius: Double)]? {
+      guard let view = layer.delegate as? UIView, NSStringFromClass(type(of: view)) == "UIKit.UISDFBackdropView",
+            sequence(first: view, next: { $0.superview }).prefix(8).contains(where: {
+              NSStringFromClass(type(of: $0)) == "UIKit._UITabBarContainerWrapperView"
+            }), let group = layer.presentation(), group.bounds.size == frame.size else { return nil }
+      var pending = layer.sublayers ?? []
+      var shapes: [(owner: CALayer, frame: CGRect, cornerRadius: Double)] = []
+      for _ in 0 ..< 16 where !pending.isEmpty {
+        let model = pending.removeFirst()
+        guard !model.isHidden, model.opacity > 0.01 else { continue }
+        if NSStringFromClass(type(of: model)) == "CASDFElementLayer" {
+          guard let leaf = model.presentation(), leaf.contents == nil, leaf.mask == nil, !leaf.isHidden, leaf.opacity == 1,
+                CATransform3DIsIdentity(leaf.transform),
+                leaf.responds(to: NSSelectorFromString("mode")), leaf.value(forKey: "mode") as? String == "bounds",
+                leaf.responds(to: NSSelectorFromString("operation")), leaf.value(forKey: "operation") as? String == "union",
+                let radius = uniformCornerRadius(of: leaf) else { return nil }
+          let box = group.convert(leaf.bounds, from: leaf)
+          guard isDrawable(box), !box.isEmpty else { return nil }
+          let placed = box.offsetBy(dx: frame.minX - group.bounds.minX, dy: frame.minY - group.bounds.minY)
+          shapes.append((model, placed, radius))
+        } else {
+          pending.append(contentsOf: model.sublayers ?? [])
+        }
+      }
+      return pending.isEmpty && !shapes.isEmpty ? shapes : nil
+    }
+
+    private static func uniformCornerRadius(of leaf: CALayer) -> Double? {
+      guard leaf.responds(to: NSSelectorFromString("cornerRadii")),
+            let boxed = leaf.value(forKey: "cornerRadii") as? NSValue,
+            String(cString: boxed.objCType) == "{CACornerRadii={CGSize=dd}{CGSize=dd}{CGSize=dd}{CGSize=dd}}" else { return nil }
+      var radii = [Double](repeating: 0, count: 8)
+      radii.withUnsafeMutableBytes { boxed.getValue($0.baseAddress!, size: $0.count) }
+      let radius = radii[0]
+      return radius.isFinite && radius >= 0 && radii.allSatisfy { $0 == radius } ? radius : nil
     }
 
     private static func isWindowEdgeBar(_ frame: CGRect, in window: CGRect) -> Bool {
