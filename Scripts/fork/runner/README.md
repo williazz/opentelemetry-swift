@@ -49,7 +49,9 @@ The fork is public, and a runner with the `macos-latest` label would also pick u
 
 A Revyl persistent computer runs for at most 72 hours. Then it saves its disk and stops, and `revyl computer start` boots the same disk again. The runner is a launchd agent (`./svc.sh install`), so it reconnects to GitHub on its own about two minutes after the Mac boots.
 
-`keep-alive.sh` runs every hour from the Capy automation "otel-swift fork runner keep-alive". It starts stopped Macs, and restarts an idle Mac whose run ends within three hours so it doesn't stop mid-job. It also restarts the runner service where GitHub reports the runner offline.
+`keep-alive.sh` runs every hour from the Capy automation "otel-swift fork runner keep-alive". It starts stopped Macs, deferring a start while the Mac's save is still being copied off its Mac, since until then no other Mac can start it. A start Revyl accepted that then failed is reported on the next sweep. A run lasts at most 72 hours, so it stops an idle Mac before its run ends and starts it on a later sweep. It stops at most one Mac early per sweep, picking from the runs ending soonest, which spreads out runs that would otherwise end together. It also restarts the runner service where GitHub reports the runner offline.
+
+Only one sweep changes the Macs at a time, wherever it runs. A sweep holds a lease: the fork's `dev/keep-alive-lease` branch points at a commit naming the holder and an expiry, and a sweep takes or extends it only by compare-and-swap (creating the branch, or fast-forwarding it). Before each change it checks it still holds the lease for longer than the change can take. A sweep that finds the lease held leaves the Macs alone. One whose change gets no answer in time keeps the lease for two hours, since that change may still be running at Revyl, and every sweep in that window exits 2 naming it. The branch holds only a `LEASE` file and no workflows, so moving it runs no CI. Never delete it; to clear a stuck lease, wait for its expiry.
 
 ## Add or re-register a Mac
 
@@ -62,20 +64,21 @@ revyl computer create --persistent --name otel-ci-mac-N --label purpose=otel-swi
 ID=$(revyl computer list --persistent --label purpose=otel-swift-fork-ci --json |
   jq -r '.computers[] | select(.name == "otel-ci-mac-N") | .computer_id')
 
-# 2. Register the runner and install it as a service. Rerunning replaces the old registration.
+# 2. Build with Xcode 26.6 (see Pool), before the runner registers so no job lands on a half-set-up Mac.
+#    On an existing Mac, drain the runner first.
+aws s3 presign s3://revyl-simulator-runtimes/xcode/Xcode_26.6.xip --expires-in 3600 > xcode-url
+revyl computer upload "$ID" xcode-url xcode-url && rm xcode-url
+revyl computer upload "$ID" Scripts/fork/runner/install-xcode.sh install-xcode.sh
+revyl computer upload "$ID" Scripts/fork/runner/select-xcode.sh select-xcode.sh
+revyl computer exec "$ID" --timeout 40m -- bash -c 'bash ./install-xcode.sh 26.6 ./xcode-url && bash ./select-xcode.sh 26.6'
+
+# 3. Register the runner and install it as a service. Rerunning replaces the old registration.
 revyl computer upload "$ID" Scripts/fork/runner/setup-mac.sh setup-mac.sh
 revyl computer upload "$ID" Scripts/fork/runner/pin-simulators.sh pin-simulators.sh
 revyl computer upload "$ID" Scripts/fork/runner/install-guard.sh install-guard.sh
 revyl computer upload "$ID" Scripts/fork/runner/disk-guard.sh disk-guard.sh
 export RUNNER_TOKEN=$(gh api -X POST repos/williazz/opentelemetry-swift/actions/runners/registration-token --jq .token)
 revyl computer exec "$ID" --timeout 20m --env RUNNER_TOKEN --env RUNNER_NAME=otel-ci-mac-N -- bash ./setup-mac.sh
-
-# 3. Build with Xcode 26.6 (see Pool). Drain an existing runner first.
-aws s3 presign s3://revyl-simulator-runtimes/xcode/Xcode_26.6.xip --expires-in 3600 > xcode-url
-revyl computer upload "$ID" xcode-url xcode-url && rm xcode-url
-revyl computer upload "$ID" Scripts/fork/runner/install-xcode.sh install-xcode.sh
-revyl computer upload "$ID" Scripts/fork/runner/select-xcode.sh select-xcode.sh
-revyl computer exec "$ID" --timeout 40m -- bash -c 'bash ./install-xcode.sh 26.6 ./xcode-url && bash ./select-xcode.sh 26.6'
 revyl computer upload "$ID" Scripts/fork/runner/prune-runtimes.sh prune-runtimes.sh
 revyl computer exec "$ID" --timeout 15m -- bash ./prune-runtimes.sh
 
