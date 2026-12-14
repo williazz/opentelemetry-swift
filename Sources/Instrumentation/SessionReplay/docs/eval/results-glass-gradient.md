@@ -16,3 +16,9 @@ All four Potato arms scored ten valid tours. Title loss passed. The in-round A/A
 **Post-hoc timing check, not a gate change.** The median total emitted replay body size did not rise (454,254 bytes on H, 443,640 on N). Median capture span was 137.2 seconds on H versus 103.6 on N. The scripted action sequence took about 85 seconds on both; the last record came 55.0 seconds after the last action on H versus 20.7 seconds on N. A longer tail diluted H’s bytes/min. The registered rate and motion limits nevertheless failed.
 
 Cashew and dotnetconf collected 30 valid tours each. Scoring stopped once the binding Potato failures were known (10 Cashew and 12 dotnetconf scores complete); `cm1` collected no tours. These are **not** passing guard lanes. No merge, replacement reference, threshold change or promotion followed this result.
+
+## Post-hoc neutral tint check and stop
+
+Re-rendering the ten fixed candidate recordings with a neutral veil **only where a gradient was visible** lowered sampled motion error from 0.5450 to 0.4902, compared with 0.5125 on last-known-good at the same sample times. This was not a new device round. The apparent gain hid opposing errors: on game-motion frames, the board contributed −8.84 pp of whole-frame mismatch, but the palette contributed +6.88 pp. Early merges worsened. Neither the switch between two same-length colors nor removal of the final wait explains the registered payload and motion failures.
+
+**Captain ruling, December 14:** park both gg1 and the neutral-tint variant. Do not run more Potato Game tours or relax any guard. The materials regression from dd479d29 remains a known issue on main; a future candidate must preserve motion, the palette and payload together. No tint code merged.
