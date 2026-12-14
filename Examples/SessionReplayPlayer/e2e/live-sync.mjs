@@ -111,12 +111,19 @@ async function installProbe({ kind, decode, palette }) {
       image.src = `data:${r.mimeType};base64,${r.data}`;
     })));
     frameTimes = timeline.frames.map((f) => f.timeMs);
+    // Each reference is rasterized at the scale the page draws the measured canvas at, and the page stops
+    // drawing touch markers: a reference drawn at another scale, or without the marker the canvas shows, can
+    // match a neighbouring frame better than the frame the canvas shows, which reads as a false recovery.
+    const measured = canvasOf();
+    const displayHeight = Number(measured.dataset.drawHeight) || measured.height;
+    ReplayPlayer.touchesNear = () => [];
     const ref = document.createElement("canvas");
     refs = timeline.frames.map((f, i) => {
       const frame = kind.manifestDefault.includes("h2h") ? f : ReplayPlayer.composeAt(timeline, f.timeMs);
-      ref.width = Math.round(frame.viewport.width); ref.height = Math.round(frame.viewport.height);
+      const scale = displayHeight / frame.viewport.height;
+      ref.width = Math.round(frame.viewport.width * scale); ref.height = Math.round(frame.viewport.height * scale);
       const ctx = ref.getContext("2d");
-      ReplayPlayer.render(ctx, frame, { scale: 1, images });
+      ReplayPlayer.render(ctx, frame, { scale, images });
       return gray(grab(ref));
     });
   }
