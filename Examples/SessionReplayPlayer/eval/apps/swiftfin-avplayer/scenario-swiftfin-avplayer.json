@@ -2,6 +2,7 @@
   "name": "swiftfin-avplayer-v1",
   "flush_wait": 8,
   "screens": "screens-swiftfin-avplayer.json",
+  "prepare": [["python3", "../../../drive/jellyfin_reset.py", "https://demo.jellyfin.org/stable", "demo", "Caminandes: Llama Drama"]],
   "notes": "Steps 1-7 are copied from swiftfin-v1. The rest were checked on a Revyl iPhone 18 Pro Max (440 x 956 pt, iOS 27.0) against the accessibility hierarchy. Swiftfin defaults to MPV and stores the player per user, so every fresh install switches it to AVPlayer before playing. The demo server's content changes; the tour opens whichever movie is second in Latest Movies.",
   "steps": [
     {"name": "launch, connect prompt", "action": "wait", "screen": "connect-start", "wait": 6},

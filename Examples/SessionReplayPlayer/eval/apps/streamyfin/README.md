@@ -46,7 +46,9 @@ flowchart LR
 - `revyl.yaml`
   - : The `replay` build profile for the checkout's `.revyl/config.yaml`.
 - `scenario-streamyfin.json`
-  - : `streamyfin-v1` for `drive/run.py`: 25 steps, 82 s of waits plus action time and the 8 s flush wait (about 115 s of video).
+  - : `streamyfin-v2` for `drive/run.py`: 25 steps, about 115 s of video. Before the session it clears the
+    demo account's saved position on Jungle Book (`drive/jellyfin_reset.py`), opens the film from the movies
+    grid rather than from home rows other visitors change, and checks that the player clock reads under 0:30.
 - `screens-streamyfin.json`
   - : Screen anchors for `score_run.py`, read from Revyl screenshots of the app.
 

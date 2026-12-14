@@ -1,6 +1,7 @@
 {
   "name": "swiftfin-v2",
   "flush_wait": 8,
+  "prepare": [["python3", "../../../drive/jellyfin_reset.py", "https://demo.jellyfin.org/stable", "demo", "Dracula"]],
   "steps": [
     {"name": "launch, connect prompt", "action": "wait", "screen": "connect-start", "wait": 6},
     {"name": "open connect sheet", "action": "tap", "x": 220, "y": 571, "screen": "connect", "wait": 1.5},

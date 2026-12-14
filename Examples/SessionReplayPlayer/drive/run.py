@@ -10,8 +10,13 @@ device performance, stops the session, and downloads the Revyl recording and act
 A scenario may list app-specific launch settings as "launch_env": ["KEY=VALUE", ...], such as a
 flag that keeps a seasonal modal from covering the scripted taps; they go before --launch-env.
 
-A step may check that it landed: "expect": {"words": [...]} (any of them on screen) or {"screen": label}
-(the screen classifier of the scenario's "screens" file, a path beside the scenario), with "retry": n.
+A scenario may list "prepare": commands (argv lists, run in the scenario's directory) that put the app's
+server in a fixed state before the session starts, such as clearing a shared demo account's resume
+positions. run.json records their output; a failing command fails the run before any session starts.
+
+A step may check that it landed: "expect": {"words": [...]} (any of them on screen), {"screen": label}
+(the screen classifier of the scenario's "screens" file, a path beside the scenario) and {"regex": pattern}
+(matched against the OCR text), every given key required, with "retry": n.
 After the step's wait the device screen is OCRed up to EXPECT_POLLS times; if the expectation is unmet,
 the step's action runs again, up to n times. run.json records each such step's "expect_met" (null when
 no screenshot could be read, which never retries) and "attempts"; a step whose expectation stayed unmet
@@ -28,6 +33,7 @@ host times), perf.jsonl, revyl/timeline.json and recording.mp4.
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -67,12 +73,16 @@ def error_words_in(text, error_words):
 
 
 def expectation_met(expect, text, screens):
-    if "words" in expect:
-        lowered = " ".join(text.split()).lower()
-        return any(word.lower() in lowered for word in expect["words"])
-    sys.path.insert(0, os.path.join(HERE, "..", "eval"))
-    import fidelity
-    return fidelity.classify_screen(fidelity.tokens(text), screens)[0] == expect["screen"]
+    lowered = " ".join(text.split()).lower()
+    if "words" in expect and not any(word.lower() in lowered for word in expect["words"]):
+        return False
+    if "regex" in expect and not re.search(expect["regex"], " ".join(text.split())):
+        return False
+    if "screen" in expect:
+        sys.path.insert(0, os.path.join(HERE, "..", "eval"))
+        import fidelity
+        return fidelity.classify_screen(fidelity.tokens(text), screens)[0] == expect["screen"]
+    return True
 
 
 def main():
@@ -111,6 +121,8 @@ def main():
         start_args += ["--device-model", a.device_model]
     for e in env:
         start_args += ["--launch-env", e]
+    prepared = [subprocess.run(cmd, cwd=os.path.dirname(os.path.abspath(a.scenario)), capture_output=True, text=True,
+                               timeout=120, check=True).stdout.strip() for cmd in scenario.get("prepare", [])]
     requested = now_ms()
     session = json.loads(revyl(*start_args, timeout=600))
     sid = session["session_id"]
@@ -119,6 +131,8 @@ def main():
               "viewport_points": [session.get("screen_width"), session.get("screen_height")],
               "start_requested_epoch_ms": requested, "device_ready_epoch_ms": now_ms(), "started_at": session.get("started_at"),
               "masking": a.masking, "images": a.images, "scenario": scenario["name"], "video_start_epoch_ms": None, "steps": []}
+    if prepared:
+        record["prepared"] = prepared
     perf_file = open(os.path.join(run_dir, "perf.jsonl"), "w")
     perf = subprocess.Popen(["revyl", "device", "perf", "--session-id", sid, "--interval", "1s", "--json"],
                             stdout=perf_file, stderr=subprocess.DEVNULL)
