@@ -1,0 +1,17 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+NSAttributedString,Foundation,feature,UIKitText,text-display-and-fonts / Attributed strings,3.2,,https://developer.apple.com/documentation/foundation/nsattributedstring
+AttributedString,Foundation,feature,UIKitText,text-display-and-fonts / Attributed strings,15.0,,https://developer.apple.com/documentation/foundation/attributedstring
+UITextField.BorderStyle,UIKit,feature,UIKitText,text-display-and-fonts / Text fields,2.0,,https://developer.apple.com/documentation/uikit/uitextfield/borderstyle-swift.enum
+UITextField.leftView,UIKit,feature,UIKitText,text-display-and-fonts / Text fields,2.0,,https://developer.apple.com/documentation/uikit/uitextfield/leftview
+UITextField.clearButtonMode,UIKit,feature,UIKitText,text-display-and-fonts / Text fields,2.0,,https://developer.apple.com/documentation/uikit/uitextfield/clearbuttonmode
+UITextField.isSecureTextEntry,UIKit,feature,UIKitText,keyboards-and-input / Text input traits,2.0,,https://developer.apple.com/documentation/uikit/uitextinputtraits/issecuretextentry
+UITextField.inputAccessoryView,UIKit,feature,UIKitText,keyboards-and-input / Custom input views,3.2,,https://developer.apple.com/documentation/uikit/uitextfield/inputaccessoryview
+UITextView.dataDetectorTypes,UIKit,feature,UIKitText,text-display-and-fonts / Text views,3.0,,https://developer.apple.com/documentation/uikit/uitextview/datadetectortypes
+UISearchToken,UIKit,feature,UIKitText,views-and-controls / Search field,13.0,,https://developer.apple.com/documentation/uikit/uisearchtoken
+UILabel.numberOfLines,UIKit,feature,UIKitText,text-display-and-fonts / Labels,2.0,,https://developer.apple.com/documentation/uikit/uilabel/numberoflines
+UILabel.lineBreakMode,UIKit,feature,UIKitText,text-display-and-fonts / Labels,2.0,,https://developer.apple.com/documentation/uikit/uilabel/linebreakmode
+UILabel.adjustsFontSizeToFitWidth,UIKit,feature,UIKitText,text-display-and-fonts / Labels,2.0,,https://developer.apple.com/documentation/uikit/uilabel/adjustsfontsizetofitwidth
+UIFontDescriptor.SystemDesign,UIKit,feature,UIKitText,text-display-and-fonts / Fonts,13.0,,https://developer.apple.com/documentation/uikit/uifontdescriptor/systemdesign
+NSTextAttachment,UIKit,feature,UIKitText,text-display-and-fonts / Attributed strings,7.0,,https://developer.apple.com/documentation/uikit/nstextattachment
+NSParagraphStyle,UIKit,feature,UIKitText,text-display-and-fonts / Attributed strings,6.0,,https://developer.apple.com/documentation/uikit/nsparagraphstyle
+NSTextList,UIKit,feature,UIKitText,text-display-and-fonts / Attributed strings,7.0,,https://developer.apple.com/documentation/uikit/nstextlist

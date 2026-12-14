@@ -1,0 +1,5 @@
+component,reason,note
+buttonRepeatBehavior(_:),non-rendering,Repeats the action while pressed; no visual change
+sensoryFeedback(_:trigger:),non-rendering,Haptics only
+sensoryFeedback(_:trigger:condition:),non-rendering,Haptics only
+sensoryFeedback(trigger:_:),non-rendering,Haptics only

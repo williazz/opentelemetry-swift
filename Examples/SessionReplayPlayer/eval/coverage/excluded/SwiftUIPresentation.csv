@@ -1,0 +1,6 @@
+component,reason,note
+dialogIcon(_:),not-iphone,applied in swiftui.presentation.confirmation-dialog; iOS 27.2 iPhone draws no icon
+dialogSuppressionToggle(_:isSuppressed:),not-iphone,applied in swiftui.presentation.confirmation-dialog; iOS 27.2 iPhone draws no toggle
+dialogSuppressionToggle(isSuppressed:),not-iphone,applied in swiftui.presentation.confirmation-dialog; iOS 27.2 iPhone draws no toggle
+inspectorColumnWidth(_:),not-iphone,inspector presents as a sheet on iPhone; width applies only to a trailing column
+inspectorColumnWidth(min:ideal:max:),not-iphone,inspector presents as a sheet on iPhone; width applies only to a trailing column

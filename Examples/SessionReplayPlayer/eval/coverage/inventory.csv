@@ -1,0 +1,616 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+AVPlayerLayer,AVFoundation,layer,UIKitMedia,framework integration,4.0,,https://developer.apple.com/documentation/avfoundation/avplayerlayer
+AVPlayerViewController,AVKit,view controller,UIKitMedia,framework integration,8.0,,https://developer.apple.com/documentation/avkit/avplayerviewcontroller
+MKMapView,MapKit,view,UIKitMedia,framework integration,3.0,,https://developer.apple.com/documentation/mapkit/mkmapview
+PHPickerViewController,PhotosUI,view controller,UIKitMedia,framework integration,14.0,,https://developer.apple.com/documentation/photosui/phpickerviewcontroller
+CAEmitterLayer,QuartzCore,layer,UIKitGraphics,framework integration,5.0,,https://developer.apple.com/documentation/quartzcore/caemitterlayer
+CAGradientLayer,QuartzCore,layer,UIKitGraphics,framework integration,3.0,,https://developer.apple.com/documentation/quartzcore/cagradientlayer
+CALayer,QuartzCore,layer,UIKitGraphics,framework integration,2.0,,https://developer.apple.com/documentation/quartzcore/calayer
+CAReplicatorLayer,QuartzCore,layer,UIKitGraphics,framework integration,3.0,,https://developer.apple.com/documentation/quartzcore/careplicatorlayer
+CAShapeLayer,QuartzCore,layer,UIKitGraphics,framework integration,3.0,,https://developer.apple.com/documentation/quartzcore/cashapelayer
+CATextLayer,QuartzCore,layer,UIKitGraphics,framework integration,2.0,,https://developer.apple.com/documentation/quartzcore/catextlayer
+CATransformLayer,QuartzCore,layer,UIKitGraphics,framework integration,3.0,,https://developer.apple.com/documentation/quartzcore/catransformlayer
+alert(_:isPresented:actions:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,16.0,,https://developer.apple.com/documentation/swiftui/view/alert(_:ispresented:actions:)
+alert(_:isPresented:actions:message:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,16.0,,https://developer.apple.com/documentation/swiftui/view/alert(_:ispresented:actions:message:)
+alert(_:isPresented:presenting:actions:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,16.0,,https://developer.apple.com/documentation/swiftui/view/alert(_:ispresented:presenting:actions:)
+alert(_:isPresented:presenting:actions:message:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,16.0,,https://developer.apple.com/documentation/swiftui/view/alert(_:ispresented:presenting:actions:message:)
+alert(_:item:actions:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,15.0,,https://developer.apple.com/documentation/swiftui/view/alert(_:item:actions:)
+alert(_:item:actions:message:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,15.0,,https://developer.apple.com/documentation/swiftui/view/alert(_:item:actions:message:)
+alert(error:actions:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,15.0,,https://developer.apple.com/documentation/swiftui/view/alert(error:actions:)
+alert(error:actions:message:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,15.0,,https://developer.apple.com/documentation/swiftui/view/alert(error:actions:message:)
+alert(isPresented:error:actions:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,15.0,,https://developer.apple.com/documentation/swiftui/view/alert(ispresented:error:actions:)
+alert(isPresented:error:actions:message:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an alert,15.0,,https://developer.apple.com/documentation/swiftui/view/alert(ispresented:error:actions:message:)
+allowsTightening(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Managing text layout,13.0,,https://developer.apple.com/documentation/swiftui/view/allowstightening(_:)
+animation(_:),SwiftUI,modifier,SwiftUIAnimation,animations / Adding state-based animation to a view,15.0,,https://developer.apple.com/documentation/swiftui/view/animation(_:)
+animation(_:body:),SwiftUI,modifier,SwiftUIAnimation,animations / Adding state-based animation to a view,17.0,,https://developer.apple.com/documentation/swiftui/view/animation(_:body:)
+animation(_:value:),SwiftUI,modifier,SwiftUIAnimation,animations / Adding state-based animation to a view,13.0,,https://developer.apple.com/documentation/swiftui/view/animation(_:value:)
+aspectRatio(_:contentMode:),SwiftUI,modifier,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/aspectratio(_:contentmode:)
+background(_:ignoresSafeAreaEdges:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,15.0,,https://developer.apple.com/documentation/swiftui/view/background(_:ignoressafeareaedges:)
+background(_:in:fillStyle:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,15.0,,https://developer.apple.com/documentation/swiftui/view/background(_:in:fillstyle:)
+background(alignment:content:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,15.0,,https://developer.apple.com/documentation/swiftui/view/background(alignment:content:)
+background(ignoresSafeAreaEdges:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,15.0,,https://developer.apple.com/documentation/swiftui/view/background(ignoressafeareaedges:)
+background(in:fillStyle:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,15.0,,https://developer.apple.com/documentation/swiftui/view/background(in:fillstyle:)
+backgroundStyle(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Styling content,16.0,,https://developer.apple.com/documentation/swiftui/view/backgroundstyle(_:)
+badge(_:),SwiftUI,modifier,SwiftUICollections,lists / Displaying a badge on a list item,16.0,,https://developer.apple.com/documentation/swiftui/view/badge(_:)
+badgeProminence(_:),SwiftUI,modifier,SwiftUICollections,lists / Displaying a badge on a list item,17.0,,https://developer.apple.com/documentation/swiftui/view/badgeprominence(_:)
+baselineOffset(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Managing text layout,16.0,,https://developer.apple.com/documentation/swiftui/view/baselineoffset(_:)
+blendMode(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Compositing views,13.0,,https://developer.apple.com/documentation/swiftui/view/blendmode(_:)
+blur(radius:opaque:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Applying blur and shadows,13.0,,https://developer.apple.com/documentation/swiftui/view/blur(radius:opaque:)
+bold(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Controlling text style,16.0,,https://developer.apple.com/documentation/swiftui/view/bold(_:)
+border(_:width:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Styling content,13.0,,https://developer.apple.com/documentation/swiftui/view/border(_:width:)
+brightness(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,13.0,,https://developer.apple.com/documentation/swiftui/view/brightness(_:)
+buttonBorderShape(_:),SwiftUI,modifier,SwiftUIControls,controls-and-indicators / Creating buttons,15.0,,https://developer.apple.com/documentation/swiftui/view/buttonbordershape(_:)
+buttonRepeatBehavior(_:),SwiftUI,modifier,SwiftUIControls,controls-and-indicators / Creating buttons,17.0,,https://developer.apple.com/documentation/swiftui/view/buttonrepeatbehavior(_:)
+buttonSizing(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling buttons,26.0,,https://developer.apple.com/documentation/swiftui/view/buttonsizing(_:)
+buttonStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling buttons,13.0,,https://developer.apple.com/documentation/swiftui/view/buttonstyle(_:)
+clipShape(_:style:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Masking and clipping,13.0,,https://developer.apple.com/documentation/swiftui/view/clipshape(_:style:)
+clipped(antialiased:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Masking and clipping,13.0,,https://developer.apple.com/documentation/swiftui/view/clipped(antialiased:)
+colorEffect(_:isEnabled:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Accessing Metal shaders,17.0,,https://developer.apple.com/documentation/swiftui/view/coloreffect(_:isenabled:)
+colorInvert(),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,13.0,,https://developer.apple.com/documentation/swiftui/view/colorinvert()
+colorMultiply(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,13.0,,https://developer.apple.com/documentation/swiftui/view/colormultiply(_:)
+compositingGroup(),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Compositing views,13.0,,https://developer.apple.com/documentation/swiftui/view/compositinggroup()
+confirmationDialog(_:isPresented:titleVisibility:actions:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Getting confirmation for an action,16.0,,https://developer.apple.com/documentation/swiftui/view/confirmationdialog(_:ispresented:titlevisibility:actions:)
+confirmationDialog(_:isPresented:titleVisibility:actions:message:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Showing a confirmation dialog with a message,16.0,,https://developer.apple.com/documentation/swiftui/view/confirmationdialog(_:ispresented:titlevisibility:actions:message:)
+confirmationDialog(_:isPresented:titleVisibility:presenting:actions:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Getting confirmation for an action,16.0,,https://developer.apple.com/documentation/swiftui/view/confirmationdialog(_:ispresented:titlevisibility:presenting:actions:)
+confirmationDialog(_:isPresented:titleVisibility:presenting:actions:message:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Showing a confirmation dialog with a message,16.0,,https://developer.apple.com/documentation/swiftui/view/confirmationdialog(_:ispresented:titlevisibility:presenting:actions:message:)
+containerBackground(_:for:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,17.0,,https://developer.apple.com/documentation/swiftui/view/containerbackground(_:for:)
+containerBackground(for:alignment:content:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,17.0,,https://developer.apple.com/documentation/swiftui/view/containerbackground(for:alignment:content:)
+contentTransition(_:),SwiftUI,modifier,SwiftUIAnimation,animations / Defining transitions,16.0,,https://developer.apple.com/documentation/swiftui/view/contenttransition(_:)
+contextMenu(forSelectionType:menu:primaryAction:),SwiftUI,modifier,SwiftUIPresentation,menus-and-commands / Creating context menus,16.0,,https://developer.apple.com/documentation/swiftui/view/contextmenu(forselectiontype:menu:primaryaction:)
+contextMenu(menuItems:),SwiftUI,modifier,SwiftUIPresentation,menus-and-commands / Creating context menus,13.0,,https://developer.apple.com/documentation/swiftui/view/contextmenu(menuitems:)
+contextMenu(menuItems:preview:),SwiftUI,modifier,SwiftUIPresentation,menus-and-commands / Creating context menus,16.0,,https://developer.apple.com/documentation/swiftui/view/contextmenu(menuitems:preview:)
+contrast(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,13.0,,https://developer.apple.com/documentation/swiftui/view/contrast(_:)
+controlGroupStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling groups,15.0,,https://developer.apple.com/documentation/swiftui/view/controlgroupstyle(_:)
+controlSize(_:),SwiftUI,modifier,SwiftUIControls,controls-and-indicators / Sizing controls,15.0,,https://developer.apple.com/documentation/swiftui/view/controlsize(_:)
+coordinateSpace(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Measuring a view,17.0,,https://developer.apple.com/documentation/swiftui/view/coordinatespace(_:)
+datePickerStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling pickers,13.0,,https://developer.apple.com/documentation/swiftui/view/datepickerstyle(_:)
+defaultAdaptableTabBarPlacement(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring a tab bar,18.0,,https://developer.apple.com/documentation/swiftui/view/defaultadaptabletabbarplacement(_:)
+defaultScrollAnchor(_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Managing scroll position,17.0,,https://developer.apple.com/documentation/swiftui/view/defaultscrollanchor(_:)
+defaultScrollAnchor(_:for:),SwiftUI,modifier,SwiftUICollections,scroll-views / Managing scroll position,18.0,,https://developer.apple.com/documentation/swiftui/view/defaultscrollanchor(_:for:)
+defaultTabBarPlacement(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring a tab bar,27.0,,https://developer.apple.com/documentation/swiftui/view/defaulttabbarplacement(_:)
+dialogIcon(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Configuring a dialog,17.0,,https://developer.apple.com/documentation/swiftui/view/dialogicon(_:)
+dialogSuppressionToggle(_:isSuppressed:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Configuring a dialog,17.0,,https://developer.apple.com/documentation/swiftui/view/dialogsuppressiontoggle(_:issuppressed:)
+dialogSuppressionToggle(isSuppressed:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Configuring a dialog,17.0,,https://developer.apple.com/documentation/swiftui/view/dialogsuppressiontoggle(issuppressed:)
+disclosureGroupStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling collection views,16.0,,https://developer.apple.com/documentation/swiftui/view/disclosuregroupstyle(_:)
+dismissalConfirmationDialog(_:shouldPresent:actions:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Getting confirmation for an action,27.0,,https://developer.apple.com/documentation/swiftui/view/dismissalconfirmationdialog(_:shouldpresent:actions:)
+dismissalConfirmationDialog(_:shouldPresent:actions:message:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Showing a confirmation dialog with a message,27.0,,https://developer.apple.com/documentation/swiftui/view/dismissalconfirmationdialog(_:shouldpresent:actions:message:)
+distortionEffect(_:maxSampleOffset:isEnabled:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Accessing Metal shaders,17.0,,https://developer.apple.com/documentation/swiftui/view/distortioneffect(_:maxsampleoffset:isenabled:)
+drawingGroup(opaque:colorMode:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Compositing views,13.0,,https://developer.apple.com/documentation/swiftui/view/drawinggroup(opaque:colormode:)
+dynamicTypeSize(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Adjusting text size,15.0,,https://developer.apple.com/documentation/swiftui/view/dynamictypesize(_:)
+findDisabled(_:),SwiftUI,modifier,SwiftUINavigation,search / Searching for text in a view,16.0,,https://developer.apple.com/documentation/swiftui/view/finddisabled(_:)
+findNavigator(isPresented:),SwiftUI,modifier,SwiftUINavigation,search / Searching for text in a view,16.0,,https://developer.apple.com/documentation/swiftui/view/findnavigator(ispresented:)
+flipsForRightToLeftLayoutDirection(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Managing text layout,13.0,,https://developer.apple.com/documentation/swiftui/view/flipsforrighttoleftlayoutdirection(_:)
+font(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Setting a font,13.0,,https://developer.apple.com/documentation/swiftui/view/font(_:)
+fontDesign(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Setting a font,16.1,,https://developer.apple.com/documentation/swiftui/view/fontdesign(_:)
+fontWeight(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Setting a font,16.0,,https://developer.apple.com/documentation/swiftui/view/fontweight(_:)
+fontWidth(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Setting a font,16.0,,https://developer.apple.com/documentation/swiftui/view/fontwidth(_:)
+foregroundStyle(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Styling content,15.0,,https://developer.apple.com/documentation/swiftui/view/foregroundstyle(_:)
+foregroundStyle(_:_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Styling content,15.0,,https://developer.apple.com/documentation/swiftui/view/foregroundstyle(_:_:)
+foregroundStyle(_:_:_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Styling content,15.0,,https://developer.apple.com/documentation/swiftui/view/foregroundstyle(_:_:_:)
+formStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling groups,16.0,,https://developer.apple.com/documentation/swiftui/view/formstyle(_:)
+fullScreenCover(isPresented:onDismiss:content:),SwiftUI,modifier,SwiftUIPresentation,"modal-presentations / Showing a sheet, cover, or popover",14.0,,https://developer.apple.com/documentation/swiftui/view/fullscreencover(ispresented:ondismiss:content:)
+fullScreenCover(item:onDismiss:content:),SwiftUI,modifier,SwiftUIPresentation,"modal-presentations / Showing a sheet, cover, or popover",14.0,,https://developer.apple.com/documentation/swiftui/view/fullscreencover(item:ondismiss:content:)
+gaugeStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling indicators,16.0,,https://developer.apple.com/documentation/swiftui/view/gaugestyle(_:)
+geometryGroup(),SwiftUI,modifier,SwiftUIAnimation,animations / Synchronizing geometries,17.0,,https://developer.apple.com/documentation/swiftui/view/geometrygroup()
+glassEffect(_:in:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/view/glasseffect(_:in:)
+glassEffectID(_:in:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/view/glasseffectid(_:in:)
+glassEffectTransition(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/view/glasseffecttransition(_:)
+glassEffectUnion(id:namespace:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/view/glasseffectunion(id:namespace:)
+grayscale(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,13.0,,https://developer.apple.com/documentation/swiftui/view/grayscale(_:)
+groupBoxStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling groups,14.0,,https://developer.apple.com/documentation/swiftui/view/groupboxstyle(_:)
+headerProminence(_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring headers,15.0,,https://developer.apple.com/documentation/swiftui/view/headerprominence(_:)
+hidden(),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Hiding views,13.0,,https://developer.apple.com/documentation/swiftui/view/hidden()
+hueRotation(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,13.0,,https://developer.apple.com/documentation/swiftui/view/huerotation(_:)
+ignoresSafeArea(_:edges:),SwiftUI,modifier,SwiftUICollections,layout-adjustments / Staying in the safe areas,14.0,,https://developer.apple.com/documentation/swiftui/view/ignoressafearea(_:edges:)
+ignoresSafeArea(_:edges:alignment:),SwiftUI,modifier,SwiftUICollections,layout-adjustments / Staying in the safe areas,27.0,,https://developer.apple.com/documentation/swiftui/view/ignoressafearea(_:edges:alignment:)
+imageScale(_:),SwiftUI,modifier,SwiftUIMedia,images / Configuring an image,13.0,,https://developer.apple.com/documentation/swiftui/view/imagescale(_:)
+indexViewStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling groups,14.0,,https://developer.apple.com/documentation/swiftui/view/indexviewstyle(_:)
+inspector(isPresented:content:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an inspector,17.0,,https://developer.apple.com/documentation/swiftui/view/inspector(ispresented:content:)
+inspectorColumnWidth(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an inspector,17.0,,https://developer.apple.com/documentation/swiftui/view/inspectorcolumnwidth(_:)
+inspectorColumnWidth(min:ideal:max:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Presenting an inspector,17.0,,https://developer.apple.com/documentation/swiftui/view/inspectorcolumnwidth(min:ideal:max:)
+interactive(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/glass/interactive(_:)
+italic(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Controlling text style,16.0,,https://developer.apple.com/documentation/swiftui/view/italic(_:)
+kerning(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Managing text layout,16.0,,https://developer.apple.com/documentation/swiftui/view/kerning(_:)
+keyframeAnimator(initialValue:repeating:content:keyframes:),SwiftUI,modifier,SwiftUIAnimation,animations / Creating keyframe-based animation,17.0,,https://developer.apple.com/documentation/swiftui/view/keyframeanimator(initialvalue:repeating:content:keyframes:)
+keyframeAnimator(initialValue:trigger:content:keyframes:),SwiftUI,modifier,SwiftUIAnimation,animations / Creating keyframe-based animation,17.0,,https://developer.apple.com/documentation/swiftui/view/keyframeanimator(initialvalue:trigger:content:keyframes:)
+labelStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling views that display text,14.0,,https://developer.apple.com/documentation/swiftui/view/labelstyle(_:)
+labeledContentStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling groups,16.0,,https://developer.apple.com/documentation/swiftui/view/labeledcontentstyle(_:)
+labelsHidden(),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Hiding system elements,13.0,,https://developer.apple.com/documentation/swiftui/view/labelshidden()
+labelsVisibility(_:),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Hiding system elements,18.0,,https://developer.apple.com/documentation/swiftui/view/labelsvisibility(_:)
+layerEffect(_:maxSampleOffset:isEnabled:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Accessing Metal shaders,17.0,,https://developer.apple.com/documentation/swiftui/view/layereffect(_:maxsampleoffset:isenabled:)
+lineLimit(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Limiting line count for multiline text,16.0,,https://developer.apple.com/documentation/swiftui/view/linelimit(_:)
+lineLimit(_:reservesSpace:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Limiting line count for multiline text,16.0,,https://developer.apple.com/documentation/swiftui/view/linelimit(_:reservesspace:)
+lineSpacing(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Formatting multiline text,13.0,,https://developer.apple.com/documentation/swiftui/view/linespacing(_:)
+listItemTint(_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring rows,14.0,,https://developer.apple.com/documentation/swiftui/view/listitemtint(_:)
+listRowBackground(_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring backgrounds,13.0,,https://developer.apple.com/documentation/swiftui/view/listrowbackground(_:)
+listRowInsets(_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring a list’s layout,13.0,,https://developer.apple.com/documentation/swiftui/view/listrowinsets(_:)
+listRowInsets(_:_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring a list’s layout,26.0,,https://developer.apple.com/documentation/swiftui/view/listrowinsets(_:_:)
+listRowSeparator(_:edges:),SwiftUI,modifier,SwiftUICollections,lists / Configuring separators,15.0,,https://developer.apple.com/documentation/swiftui/view/listrowseparator(_:edges:)
+listRowSeparatorTint(_:edges:),SwiftUI,modifier,SwiftUICollections,lists / Configuring separators,15.0,,https://developer.apple.com/documentation/swiftui/view/listrowseparatortint(_:edges:)
+listRowSpacing(_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring a list’s layout,15.0,,https://developer.apple.com/documentation/swiftui/view/listrowspacing(_:)
+listSectionIndexVisibility(_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring a section index,26.0,,https://developer.apple.com/documentation/swiftui/view/listsectionindexvisibility(_:)
+listSectionMargins(_:_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring a list’s layout,26.0,,https://developer.apple.com/documentation/swiftui/view/listsectionmargins(_:_:)
+listSectionSeparator(_:edges:),SwiftUI,modifier,SwiftUICollections,lists / Configuring separators,15.0,,https://developer.apple.com/documentation/swiftui/view/listsectionseparator(_:edges:)
+listSectionSeparatorTint(_:edges:),SwiftUI,modifier,SwiftUICollections,lists / Configuring separators,15.0,,https://developer.apple.com/documentation/swiftui/view/listsectionseparatortint(_:edges:)
+listSectionSpacing(_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring a list’s layout,17.0,,https://developer.apple.com/documentation/swiftui/view/listsectionspacing(_:)
+listStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling collection views,13.0,,https://developer.apple.com/documentation/swiftui/view/liststyle(_:)
+lookAroundViewer(isPresented:initialScene:allowsNavigation:showsRoadLabels:pointsOfInterest:onDismiss:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/lookaroundviewer(ispresented:initialscene:allowsnavigation:showsroadlabels:pointsofinterest:ondismiss:)
+lookAroundViewer(isPresented:scene:allowsNavigation:showsRoadLabels:pointsOfInterest:onDismiss:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/lookaroundviewer(ispresented:scene:allowsnavigation:showsroadlabels:pointsofinterest:ondismiss:)
+luminanceToAlpha(),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,13.0,,https://developer.apple.com/documentation/swiftui/view/luminancetoalpha()
+mapCameraKeyframeAnimator(trigger:keyframes:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/mapcamerakeyframeanimator(trigger:keyframes:)
+mapControlVisibility(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/mapcontrolvisibility(_:)
+mapControls(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/mapcontrols(_:)
+mapFeatureSelectionAccessory(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,18.0,,https://developer.apple.com/documentation/swiftui/view/mapfeatureselectionaccessory(_:)
+mapFeatureSelectionContent(content:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/mapfeatureselectioncontent(content:)
+mapFeatureSelectionDisabled(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/mapfeatureselectiondisabled(_:)
+mapItemDetailPopover(isPresented:item:displaysMap:attachmentAnchor:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,18.0,,https://developer.apple.com/documentation/swiftui/view/mapitemdetailpopover(ispresented:item:displaysmap:attachmentanchor:)
+mapItemDetailPopover(isPresented:item:displaysMap:attachmentAnchor:arrowEdge:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,18.0,,https://developer.apple.com/documentation/swiftui/view/mapitemdetailpopover(ispresented:item:displaysmap:attachmentanchor:arrowedge:)
+mapItemDetailPopover(item:displaysMap:attachmentAnchor:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,18.0,,https://developer.apple.com/documentation/swiftui/view/mapitemdetailpopover(item:displaysmap:attachmentanchor:)
+mapItemDetailPopover(item:displaysMap:attachmentAnchor:arrowEdge:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,18.0,,https://developer.apple.com/documentation/swiftui/view/mapitemdetailpopover(item:displaysmap:attachmentanchor:arrowedge:)
+mapItemDetailSheet(isPresented:item:displaysMap:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,18.0,,https://developer.apple.com/documentation/swiftui/view/mapitemdetailsheet(ispresented:item:displaysmap:)
+mapItemDetailSheet(item:displaysMap:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,18.0,,https://developer.apple.com/documentation/swiftui/view/mapitemdetailsheet(item:displaysmap:)
+mapScope(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/mapscope(_:)
+mapStyle(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/mapstyle(_:)
+mask(alignment:_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Masking and clipping,15.0,,https://developer.apple.com/documentation/swiftui/view/mask(alignment:_:)
+matchedGeometryEffect(id:in:properties:anchor:isSource:),SwiftUI,modifier,SwiftUIAnimation,animations / Synchronizing geometries,14.0,,https://developer.apple.com/documentation/swiftui/view/matchedgeometryeffect(id:in:properties:anchor:issource:)
+matchedTransitionSource(id:in:),SwiftUI,modifier,SwiftUIAnimation,animations / Defining matched transitions,18.0,,https://developer.apple.com/documentation/swiftui/view/matchedtransitionsource(id:in:)
+matchedTransitionSource(id:in:configuration:),SwiftUI,modifier,SwiftUIAnimation,animations / Defining matched transitions,18.0,,https://developer.apple.com/documentation/swiftui/view/matchedtransitionsource(id:in:configuration:)
+materialActiveAppearance(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,18.0,,https://developer.apple.com/documentation/swiftui/view/materialactiveappearance(_:)
+menuIndicator(_:),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Hiding system elements,15.0,,https://developer.apple.com/documentation/swiftui/view/menuindicator(_:)
+menuStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling menus,14.0,,https://developer.apple.com/documentation/swiftui/view/menustyle(_:)
+minimumScaleFactor(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Managing text layout,13.0,,https://developer.apple.com/documentation/swiftui/view/minimumscalefactor(_:)
+monospaced(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Controlling text style,16.0,,https://developer.apple.com/documentation/swiftui/view/monospaced(_:)
+monospacedDigit(),SwiftUI,modifier,SwiftUIText,text-input-and-output / Controlling text style,15.0,,https://developer.apple.com/documentation/swiftui/view/monospaceddigit()
+multilineTextAlignment(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Formatting multiline text,13.0,,https://developer.apple.com/documentation/swiftui/view/multilinetextalignment(_:)
+navigationBarBackButtonHidden(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring the navigation bar,13.0,,https://developer.apple.com/documentation/swiftui/view/navigationbarbackbuttonhidden(_:)
+navigationBarTitleDisplayMode(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring the navigation bar,14.0,,https://developer.apple.com/documentation/swiftui/view/navigationbartitledisplaymode(_:)
+navigationDestination(for:destination:),SwiftUI,modifier,SwiftUINavigation,navigation / Stacking views in one column,16.0,,https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)
+navigationDestination(isPresented:destination:),SwiftUI,modifier,SwiftUINavigation,navigation / Stacking views in one column,16.0,,https://developer.apple.com/documentation/swiftui/view/navigationdestination(ispresented:destination:)
+navigationDestination(item:destination:),SwiftUI,modifier,SwiftUINavigation,navigation / Stacking views in one column,17.0,,https://developer.apple.com/documentation/swiftui/view/navigationdestination(item:destination:)
+navigationDocument(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Setting titles for navigation content,16.0,,https://developer.apple.com/documentation/swiftui/view/navigationdocument(_:)
+navigationDocument(_:preview:),SwiftUI,modifier,SwiftUINavigation,navigation / Setting titles for navigation content,16.0,,https://developer.apple.com/documentation/swiftui/view/navigationdocument(_:preview:)
+navigationSplitViewColumnWidth(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Presenting views in columns,16.0,,https://developer.apple.com/documentation/swiftui/view/navigationsplitviewcolumnwidth(_:)
+navigationSplitViewColumnWidth(min:ideal:max:),SwiftUI,modifier,SwiftUINavigation,navigation / Presenting views in columns,16.0,,https://developer.apple.com/documentation/swiftui/view/navigationsplitviewcolumnwidth(min:ideal:max:)
+navigationSplitViewStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling navigation views,16.0,,https://developer.apple.com/documentation/swiftui/view/navigationsplitviewstyle(_:)
+navigationSubtitle(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Setting titles for navigation content,26.0,,https://developer.apple.com/documentation/swiftui/view/navigationsubtitle(_:)
+navigationTitle(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Setting titles for navigation content,16.0,,https://developer.apple.com/documentation/swiftui/view/navigationtitle(_:)
+navigationTransition(_:),SwiftUI,modifier,SwiftUIAnimation,animations / Defining navigation transitions,18.0,,https://developer.apple.com/documentation/swiftui/view/navigationtransition(_:)
+onGeometryChange(for:of:action:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Responding to a geometry change,16.0,,https://developer.apple.com/documentation/swiftui/view/ongeometrychange(for:of:action:)
+onMapCameraChange(frequency:_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Getting location information,17.0,,https://developer.apple.com/documentation/swiftui/view/onmapcamerachange(frequency:_:)
+onScrollGeometryChange(for:of:action:),SwiftUI,modifier,SwiftUICollections,scroll-views / Responding to scroll view changes,18.0,,https://developer.apple.com/documentation/swiftui/view/onscrollgeometrychange(for:of:action:)
+onScrollPhaseChange(_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Responding to scroll view changes,18.0,,https://developer.apple.com/documentation/swiftui/view/onscrollphasechange(_:)
+onScrollTargetVisibilityChange(idType:threshold:_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Responding to scroll view changes,18.0,,https://developer.apple.com/documentation/swiftui/view/onscrolltargetvisibilitychange(idtype:threshold:_:)
+onScrollVisibilityChange(threshold:_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Responding to scroll view changes,18.0,,https://developer.apple.com/documentation/swiftui/view/onscrollvisibilitychange(threshold:_:)
+opacity(_:),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Hiding views,13.0,,https://developer.apple.com/documentation/swiftui/view/opacity(_:)
+overlay(_:ignoresSafeAreaEdges:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,15.0,,https://developer.apple.com/documentation/swiftui/view/overlay(_:ignoressafeareaedges:)
+overlay(_:in:fillStyle:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,15.0,,https://developer.apple.com/documentation/swiftui/view/overlay(_:in:fillstyle:)
+overlay(alignment:content:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,15.0,,https://developer.apple.com/documentation/swiftui/view/overlay(alignment:content:)
+paletteSelectionEffect(_:),SwiftUI,modifier,SwiftUIControls,controls-and-indicators / Choosing from a set of options,17.0,,https://developer.apple.com/documentation/swiftui/view/paletteselectioneffect(_:)
+persistentSystemOverlays(_:),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Hiding system elements,16.0,,https://developer.apple.com/documentation/swiftui/view/persistentsystemoverlays(_:)
+phaseAnimator(_:content:animation:),SwiftUI,modifier,SwiftUIAnimation,animations / Creating phase-based animation,17.0,,https://developer.apple.com/documentation/swiftui/view/phaseanimator(_:content:animation:)
+phaseAnimator(_:trigger:content:animation:),SwiftUI,modifier,SwiftUIAnimation,animations / Creating phase-based animation,17.0,,https://developer.apple.com/documentation/swiftui/view/phaseanimator(_:trigger:content:animation:)
+pickerStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling pickers,13.0,,https://developer.apple.com/documentation/swiftui/view/pickerstyle(_:)
+popover(isPresented:attachmentAnchor:arrowEdge:content:),SwiftUI,modifier,SwiftUIPresentation,"modal-presentations / Showing a sheet, cover, or popover",13.0,,https://developer.apple.com/documentation/swiftui/view/popover(ispresented:attachmentanchor:arrowedge:content:)
+popover(item:attachmentAnchor:arrowEdge:content:),SwiftUI,modifier,SwiftUIPresentation,"modal-presentations / Showing a sheet, cover, or popover",13.0,,https://developer.apple.com/documentation/swiftui/view/popover(item:attachmentanchor:arrowedge:content:)
+preferredColorScheme(_:),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Detecting and requesting the light or dark appearance,13.0,,https://developer.apple.com/documentation/swiftui/view/preferredcolorscheme(_:)
+presentationBackground(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Styling a sheet and its background,16.4,,https://developer.apple.com/documentation/swiftui/view/presentationbackground(_:)
+presentationBackground(alignment:content:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Styling a sheet and its background,16.4,,https://developer.apple.com/documentation/swiftui/view/presentationbackground(alignment:content:)
+presentationBackgroundInteraction(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Styling a sheet and its background,16.4,,https://developer.apple.com/documentation/swiftui/view/presentationbackgroundinteraction(_:)
+presentationCompactAdaptation(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Adapting a presentation size,16.4,,https://developer.apple.com/documentation/swiftui/view/presentationcompactadaptation(_:)
+presentationCompactAdaptation(horizontal:vertical:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Adapting a presentation size,16.4,,https://developer.apple.com/documentation/swiftui/view/presentationcompactadaptation(horizontal:vertical:)
+presentationContentInteraction(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Configuring a sheet’s height and placement,16.4,,https://developer.apple.com/documentation/swiftui/view/presentationcontentinteraction(_:)
+presentationCornerRadius(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Styling a sheet and its background,16.4,,https://developer.apple.com/documentation/swiftui/view/presentationcornerradius(_:)
+presentationDetents(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Configuring a sheet’s height and placement,16.0,,https://developer.apple.com/documentation/swiftui/view/presentationdetents(_:)
+presentationDetents(_:selection:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Configuring a sheet’s height and placement,16.0,,https://developer.apple.com/documentation/swiftui/view/presentationdetents(_:selection:)
+presentationDragIndicator(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Configuring a sheet’s height and placement,16.0,,https://developer.apple.com/documentation/swiftui/view/presentationdragindicator(_:)
+presentationPlacement(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Configuring a sheet’s height and placement,27.0,,https://developer.apple.com/documentation/swiftui/view/presentationplacement(_:)
+presentationSizing(_:),SwiftUI,modifier,SwiftUIPresentation,modal-presentations / Adapting a presentation size,18.0,,https://developer.apple.com/documentation/swiftui/view/presentationsizing(_:)
+privacySensitive(_:),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Redacting private content,15.0,,https://developer.apple.com/documentation/swiftui/view/privacysensitive(_:)
+progressViewStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling indicators,14.0,,https://developer.apple.com/documentation/swiftui/view/progressviewstyle(_:)
+projectionEffect(_:),SwiftUI,modifier,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/projectioneffect(_:)
+redacted(reason:),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Redacting private content,14.0,,https://developer.apple.com/documentation/swiftui/view/redacted(reason:)
+refreshable(action:),SwiftUI,modifier,SwiftUICollections,lists / Refreshing a list’s content,15.0,,https://developer.apple.com/documentation/swiftui/view/refreshable(action:)
+replaceDisabled(_:),SwiftUI,modifier,SwiftUINavigation,search / Searching for text in a view,16.0,,https://developer.apple.com/documentation/swiftui/view/replacedisabled(_:)
+reservedRegions(kind:options:layoutDirectionBehavior:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Measuring a view,27.1,,https://developer.apple.com/documentation/swiftui/geometryproxy/reservedregions(kind:options:layoutdirectionbehavior:)
+rotation3DEffect(_:axis:anchor:anchorZ:perspective:),SwiftUI,modifier,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/rotation3deffect(_:axis:anchor:anchorz:perspective:)
+rotationEffect(_:anchor:),SwiftUI,modifier,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/rotationeffect(_:anchor:)
+safeAreaBar(edge:alignment:spacing:content:),SwiftUI,modifier,SwiftUICollections,scroll-views / Configuring scroll edge effects,26.0,,https://developer.apple.com/documentation/swiftui/view/safeareabar(edge:alignment:spacing:content:)
+safeAreaInset(edge:alignment:spacing:content:),SwiftUI,modifier,SwiftUICollections,layout-adjustments / Staying in the safe areas,15.0,,https://developer.apple.com/documentation/swiftui/view/safeareainset(edge:alignment:spacing:content:)
+safeAreaPadding(_:),SwiftUI,modifier,SwiftUICollections,layout-adjustments / Staying in the safe areas,17.0,,https://developer.apple.com/documentation/swiftui/view/safeareapadding(_:)
+safeAreaPadding(_:_:),SwiftUI,modifier,SwiftUICollections,layout-adjustments / Staying in the safe areas,17.0,,https://developer.apple.com/documentation/swiftui/view/safeareapadding(_:_:)
+saturation(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Transforming colors,13.0,,https://developer.apple.com/documentation/swiftui/view/saturation(_:)
+scaleEffect(x:y:anchor:),SwiftUI,modifier,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/scaleeffect(x:y:anchor:)
+scaledToFill(),SwiftUI,modifier,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/scaledtofill()
+scaledToFit(),SwiftUI,modifier,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/scaledtofit()
+scrollBounceBehavior(_:axes:),SwiftUI,modifier,SwiftUICollections,scroll-views / Configuring scroll bounce behavior,16.4,,https://developer.apple.com/documentation/swiftui/view/scrollbouncebehavior(_:axes:)
+scrollClipDisabled(_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Managing content visibility,17.0,,https://developer.apple.com/documentation/swiftui/view/scrollclipdisabled(_:)
+scrollContentBackground(_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Managing content visibility,16.0,,https://developer.apple.com/documentation/swiftui/view/scrollcontentbackground(_:)
+scrollDisabled(_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Disabling scrolling,16.0,,https://developer.apple.com/documentation/swiftui/view/scrolldisabled(_:)
+scrollDismissesKeyboard(_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Interacting with a software keyboard,16.0,,https://developer.apple.com/documentation/swiftui/view/scrolldismisseskeyboard(_:)
+scrollEdgeEffectHidden(_:for:),SwiftUI,modifier,SwiftUICollections,scroll-views / Configuring scroll edge effects,26.0,,https://developer.apple.com/documentation/swiftui/view/scrolledgeeffecthidden(_:for:)
+scrollEdgeEffectStyle(_:for:),SwiftUI,modifier,SwiftUICollections,scroll-views / Configuring scroll edge effects,26.0,,https://developer.apple.com/documentation/swiftui/view/scrolledgeeffectstyle(_:for:)
+scrollIndicators(_:axes:),SwiftUI,modifier,SwiftUICollections,scroll-views / Showing scroll indicators,16.0,,https://developer.apple.com/documentation/swiftui/view/scrollindicators(_:axes:)
+scrollIndicatorsFlash(onAppear:),SwiftUI,modifier,SwiftUICollections,scroll-views / Showing scroll indicators,17.0,,https://developer.apple.com/documentation/swiftui/view/scrollindicatorsflash(onappear:)
+scrollIndicatorsFlash(trigger:),SwiftUI,modifier,SwiftUICollections,scroll-views / Showing scroll indicators,17.0,,https://developer.apple.com/documentation/swiftui/view/scrollindicatorsflash(trigger:)
+scrollInputBehavior(_:for:),SwiftUI,modifier,SwiftUICollections,scroll-views / Managing scrolling for different inputs,18.0,,https://developer.apple.com/documentation/swiftui/view/scrollinputbehavior(_:for:)
+scrollPosition(_:anchor:),SwiftUI,modifier,SwiftUICollections,scroll-views / Managing scroll position,18.0,,https://developer.apple.com/documentation/swiftui/view/scrollposition(_:anchor:)
+scrollPosition(id:anchor:),SwiftUI,modifier,SwiftUICollections,scroll-views / Managing scroll position,17.0,,https://developer.apple.com/documentation/swiftui/view/scrollposition(id:anchor:)
+scrollTargetBehavior(_:),SwiftUI,modifier,SwiftUICollections,scroll-views / Defining scroll targets,17.0,,https://developer.apple.com/documentation/swiftui/view/scrolltargetbehavior(_:)
+scrollTargetLayout(isEnabled:),SwiftUI,modifier,SwiftUICollections,scroll-views / Defining scroll targets,17.0,,https://developer.apple.com/documentation/swiftui/view/scrolltargetlayout(isenabled:)
+scrollTransition(_:axis:transition:),SwiftUI,modifier,SwiftUICollections,scroll-views / Animating scroll transitions,17.0,,https://developer.apple.com/documentation/swiftui/view/scrolltransition(_:axis:transition:)
+scrollTransition(topLeading:bottomTrailing:axis:transition:),SwiftUI,modifier,SwiftUICollections,scroll-views / Animating scroll transitions,17.0,,https://developer.apple.com/documentation/swiftui/view/scrolltransition(topleading:bottomtrailing:axis:transition:)
+searchCompletion(_:),SwiftUI,modifier,SwiftUINavigation,search / Making search suggestions,15.0,,https://developer.apple.com/documentation/swiftui/view/searchcompletion(_:)
+searchPresentationToolbarBehavior(_:),SwiftUI,modifier,SwiftUINavigation,search / Displaying toolbar content during search,17.1,,https://developer.apple.com/documentation/swiftui/view/searchpresentationtoolbarbehavior(_:)
+searchScopes(_:activation:_:),SwiftUI,modifier,SwiftUINavigation,search / Limiting search scope,16.4,,https://developer.apple.com/documentation/swiftui/view/searchscopes(_:activation:_:)
+searchScopes(_:scopes:),SwiftUI,modifier,SwiftUINavigation,search / Limiting search scope,16.0,,https://developer.apple.com/documentation/swiftui/view/searchscopes(_:scopes:)
+searchSuggestions(_:),SwiftUI,modifier,SwiftUINavigation,search / Making search suggestions,16.0,,https://developer.apple.com/documentation/swiftui/view/searchsuggestions(_:)
+searchSuggestions(_:for:),SwiftUI,modifier,SwiftUINavigation,search / Making search suggestions,16.0,,https://developer.apple.com/documentation/swiftui/view/searchsuggestions(_:for:)
+searchable(text:editableTokens:isPresented:placement:prompt:token:),SwiftUI,modifier,SwiftUINavigation,"search / Detecting, activating, and dismissing search",17.0,,https://developer.apple.com/documentation/swiftui/view/searchable(text:editabletokens:ispresented:placement:prompt:token:)
+searchable(text:editableTokens:placement:prompt:token:),SwiftUI,modifier,SwiftUINavigation,search / Searching your app’s data model,17.0,,https://developer.apple.com/documentation/swiftui/view/searchable(text:editabletokens:placement:prompt:token:)
+searchable(text:isPresented:placement:prompt:),SwiftUI,modifier,SwiftUINavigation,"search / Detecting, activating, and dismissing search",17.0,,https://developer.apple.com/documentation/swiftui/view/searchable(text:ispresented:placement:prompt:)
+searchable(text:placement:prompt:),SwiftUI,modifier,SwiftUINavigation,search / Searching your app’s data model,16.0,,https://developer.apple.com/documentation/swiftui/view/searchable(text:placement:prompt:)
+searchable(text:tokens:isPresented:placement:prompt:token:),SwiftUI,modifier,SwiftUINavigation,"search / Detecting, activating, and dismissing search",17.0,,https://developer.apple.com/documentation/swiftui/view/searchable(text:tokens:ispresented:placement:prompt:token:)
+searchable(text:tokens:placement:prompt:token:),SwiftUI,modifier,SwiftUINavigation,search / Searching your app’s data model,16.0,,https://developer.apple.com/documentation/swiftui/view/searchable(text:tokens:placement:prompt:token:)
+searchable(text:tokens:suggestedTokens:isPresented:placement:prompt:token:),SwiftUI,modifier,SwiftUINavigation,"search / Detecting, activating, and dismissing search",17.0,,https://developer.apple.com/documentation/swiftui/view/searchable(text:tokens:suggestedtokens:ispresented:placement:prompt:token:)
+searchable(text:tokens:suggestedTokens:placement:prompt:token:),SwiftUI,modifier,SwiftUINavigation,search / Making search suggestions,16.0,,https://developer.apple.com/documentation/swiftui/view/searchable(text:tokens:suggestedtokens:placement:prompt:token:)
+sectionActions(content:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring a tab,18.0,,https://developer.apple.com/documentation/swiftui/view/sectionactions(content:)
+sectionIndexLabel(_:),SwiftUI,modifier,SwiftUICollections,lists / Configuring a section index,26.0,,https://developer.apple.com/documentation/swiftui/view/sectionindexlabel(_:)
+sensoryFeedback(_:trigger:),SwiftUI,modifier,SwiftUIControls,controls-and-indicators / Providing haptic feedback,17.0,,https://developer.apple.com/documentation/swiftui/view/sensoryfeedback(_:trigger:)
+sensoryFeedback(_:trigger:condition:),SwiftUI,modifier,SwiftUIControls,controls-and-indicators / Providing haptic feedback,17.0,,https://developer.apple.com/documentation/swiftui/view/sensoryfeedback(_:trigger:condition:)
+sensoryFeedback(trigger:_:),SwiftUI,modifier,SwiftUIControls,controls-and-indicators / Providing haptic feedback,17.0,,https://developer.apple.com/documentation/swiftui/view/sensoryfeedback(trigger:_:)
+shadow(color:radius:x:y:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Applying blur and shadows,13.0,,https://developer.apple.com/documentation/swiftui/view/shadow(color:radius:x:y:)
+sheet(isPresented:onDismiss:content:),SwiftUI,modifier,SwiftUIPresentation,"modal-presentations / Showing a sheet, cover, or popover",13.0,,https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)
+sheet(item:onDismiss:content:),SwiftUI,modifier,SwiftUIPresentation,"modal-presentations / Showing a sheet, cover, or popover",13.0,,https://developer.apple.com/documentation/swiftui/view/sheet(item:ondismiss:content:)
+signInWithAppleButtonStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling buttons,14.0,,https://developer.apple.com/documentation/swiftui/view/signinwithapplebuttonstyle(_:)
+strikethrough(_:pattern:color:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Controlling text style,16.0,,https://developer.apple.com/documentation/swiftui/view/strikethrough(_:pattern:color:)
+symbolEffect(_:options:isActive:),SwiftUI,modifier,SwiftUIMedia,images / Managing symbol effects,17.0,,https://developer.apple.com/documentation/swiftui/view/symboleffect(_:options:isactive:)
+symbolEffect(_:options:value:),SwiftUI,modifier,SwiftUIMedia,images / Managing symbol effects,17.0,,https://developer.apple.com/documentation/swiftui/view/symboleffect(_:options:value:)
+symbolEffectsRemoved(_:),SwiftUI,modifier,SwiftUIMedia,images / Managing symbol effects,17.0,,https://developer.apple.com/documentation/swiftui/view/symboleffectsremoved(_:)
+symbolRenderingMode(_:),SwiftUI,modifier,SwiftUIMedia,images / Setting symbol rendering modes,15.0,,https://developer.apple.com/documentation/swiftui/view/symbolrenderingmode(_:)
+symbolVariant(_:),SwiftUI,modifier,SwiftUIMedia,images / Setting a symbol variant,15.0,,https://developer.apple.com/documentation/swiftui/view/symbolvariant(_:)
+tabBarMinimizeBehavior(_:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring a tab bar,26.0,,https://developer.apple.com/documentation/swiftui/view/tabbarminimizebehavior(_:)
+tabViewSidebarBottomBar(content:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring a tab bar,18.0,,https://developer.apple.com/documentation/swiftui/view/tabviewsidebarbottombar(content:)
+tabViewSidebarFooter(content:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring a tab bar,18.0,,https://developer.apple.com/documentation/swiftui/view/tabviewsidebarfooter(content:)
+tabViewSidebarHeader(content:),SwiftUI,modifier,SwiftUINavigation,navigation / Configuring a tab bar,18.0,,https://developer.apple.com/documentation/swiftui/view/tabviewsidebarheader(content:)
+tabViewStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling navigation views,14.0,,https://developer.apple.com/documentation/swiftui/view/tabviewstyle(_:)
+tableColumnHeaders(_:),SwiftUI,modifier,SwiftUICollections,tables / Customizing columns,17.0,,https://developer.apple.com/documentation/swiftui/view/tablecolumnheaders(_:)
+tableStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling collection views,16.0,,https://developer.apple.com/documentation/swiftui/view/tablestyle(_:)
+textCase(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Controlling text style,14.0,,https://developer.apple.com/documentation/swiftui/view/textcase(_:)
+textEditorStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling views that display text,17.0,,https://developer.apple.com/documentation/swiftui/view/texteditorstyle(_:)
+textFieldStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling views that display text,13.0,,https://developer.apple.com/documentation/swiftui/view/textfieldstyle(_:)
+textRenderer(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Rendering text,18.0,,https://developer.apple.com/documentation/swiftui/view/textrenderer(_:)
+textScale(_:isEnabled:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Adjusting text size,17.0,,https://developer.apple.com/documentation/swiftui/view/textscale(_:isenabled:)
+tint(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Setting a color,15.0,,https://developer.apple.com/documentation/swiftui/view/tint(_:)
+toggleStyle(_:),SwiftUI,modifier,SwiftUIStyles,view-styles / Styling toggles,13.0,,https://developer.apple.com/documentation/swiftui/view/togglestyle(_:)
+toolbar(_:for:),SwiftUI,modifier,SwiftUINavigation,toolbars / Setting toolbar visibility,16.0,,https://developer.apple.com/documentation/swiftui/view/toolbar(_:for:)
+toolbar(content:),SwiftUI,modifier,SwiftUINavigation,toolbars / Populating a toolbar,14.0,,https://developer.apple.com/documentation/swiftui/view/toolbar(content:)
+toolbarBackground(_:for:),SwiftUI,modifier,SwiftUINavigation,toolbars / Styling a toolbar,16.0,,https://developer.apple.com/documentation/swiftui/view/toolbarbackground(_:for:)
+toolbarBackgroundVisibility(_:for:),SwiftUI,modifier,SwiftUINavigation,toolbars / Setting toolbar visibility,18.0,,https://developer.apple.com/documentation/swiftui/view/toolbarbackgroundvisibility(_:for:)
+toolbarColorScheme(_:for:),SwiftUI,modifier,SwiftUINavigation,toolbars / Styling a toolbar,16.0,,https://developer.apple.com/documentation/swiftui/view/toolbarcolorscheme(_:for:)
+toolbarContainerBehavior(_:),SwiftUI,modifier,SwiftUINavigation,toolbars / Configuring toolbar container behavior,27.3,,https://developer.apple.com/documentation/swiftui/view/toolbarcontainerbehavior(_:)
+toolbarMinimizationBehavior(_:for:),SwiftUI,modifier,SwiftUINavigation,toolbars / Minimizing a toolbar,27.0,,https://developer.apple.com/documentation/swiftui/view/toolbarminimizationbehavior(_:for:)
+toolbarMinimizationRestoration(_:for:),SwiftUI,modifier,SwiftUINavigation,toolbars / Minimizing a toolbar,27.0,,https://developer.apple.com/documentation/swiftui/view/toolbarminimizationrestoration(_:for:)
+toolbarMinimizationSafeAreaAdjustment(_:for:),SwiftUI,modifier,SwiftUINavigation,toolbars / Minimizing a toolbar,27.0,,https://developer.apple.com/documentation/swiftui/view/toolbarminimizationsafeareaadjustment(_:for:)
+toolbarOverflowMenu(content:),SwiftUI,modifier,SwiftUINavigation,toolbars / Populating a toolbar,27.0,,https://developer.apple.com/documentation/swiftui/view/toolbaroverflowmenu(content:)
+toolbarTitleAlignment(_:),SwiftUI,modifier,SwiftUINavigation,toolbars / Configuring the toolbar title display,27.2,,https://developer.apple.com/documentation/swiftui/view/toolbartitlealignment(_:)
+toolbarTitleDisplayMode(_:),SwiftUI,modifier,SwiftUINavigation,toolbars / Configuring the toolbar title display,17.0,,https://developer.apple.com/documentation/swiftui/view/toolbartitledisplaymode(_:)
+toolbarTitleMenu(content:),SwiftUI,modifier,SwiftUINavigation,toolbars / Setting the toolbar title menu,16.0,,https://developer.apple.com/documentation/swiftui/view/toolbartitlemenu(content:)
+toolbarVerticalBehavior(_:),SwiftUI,modifier,SwiftUINavigation,toolbars / Configuring vertical toolbar behavior,27.1,,https://developer.apple.com/documentation/swiftui/view/toolbarverticalbehavior(_:)
+toolbarVerticalCompressionBehavior(_:),SwiftUI,modifier,SwiftUINavigation,toolbars / Configuring vertical toolbar behavior,27.1,,https://developer.apple.com/documentation/swiftui/view/toolbarverticalcompressionbehavior(_:)
+toolbarVisibility(_:for:),SwiftUI,modifier,SwiftUINavigation,toolbars / Setting toolbar visibility,18.0,,https://developer.apple.com/documentation/swiftui/view/toolbarvisibility(_:for:)
+tracking(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Managing text layout,16.0,,https://developer.apple.com/documentation/swiftui/view/tracking(_:)
+transaction(_:),SwiftUI,modifier,SwiftUIAnimation,animations / Moving an animation to another view,13.0,,https://developer.apple.com/documentation/swiftui/view/transaction(_:)
+transaction(_:body:),SwiftUI,modifier,SwiftUIAnimation,animations / Moving an animation to another view,17.0,,https://developer.apple.com/documentation/swiftui/view/transaction(_:body:)
+transaction(value:_:),SwiftUI,modifier,SwiftUIAnimation,animations / Moving an animation to another view,17.0,,https://developer.apple.com/documentation/swiftui/view/transaction(value:_:)
+transformEffect(_:),SwiftUI,modifier,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/transformeffect(_:)
+transition(_:),SwiftUI,modifier,SwiftUIAnimation,animations / Defining transitions,17.0,,https://developer.apple.com/documentation/swiftui/view/transition(_:)
+truncationMode(_:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Managing text layout,13.0,,https://developer.apple.com/documentation/swiftui/view/truncationmode(_:)
+underline(_:pattern:color:),SwiftUI,modifier,SwiftUIText,text-input-and-output / Controlling text style,16.0,,https://developer.apple.com/documentation/swiftui/view/underline(_:pattern:color:)
+unredacted(),SwiftUI,modifier,SwiftUIGraphics,view-configuration / Redacting private content,14.0,,https://developer.apple.com/documentation/swiftui/view/unredacted()
+visualEffect(_:),SwiftUI,modifier,SwiftUIGraphics,drawing-and-graphics / Applying effects based on geometry,17.0,,https://developer.apple.com/documentation/swiftui/view/visualeffect(_:)
+webViewBackForwardNavigationGestures(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewbackforwardnavigationgestures(_:)
+webViewContentBackground(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewcontentbackground(_:)
+webViewElementFullscreenBehavior(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewelementfullscreenbehavior(_:)
+webViewLinkPreviews(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewlinkpreviews(_:)
+webViewMagnificationGestures(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewmagnificationgestures(_:)
+webViewOnScrollGeometryChange(for:of:action:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewonscrollgeometrychange(for:of:action:)
+webViewScrollInputBehavior(_:for:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewscrollinputbehavior(_:for:)
+webViewScrollPosition(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewscrollposition(_:)
+webViewTextSelection(_:),SwiftUI,modifier,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/swiftui/view/webviewtextselection(_:)
+withAnimation(_:_:),SwiftUI,modifier,SwiftUIAnimation,animations / Adding state-based animation to an action,13.0,,https://developer.apple.com/documentation/swiftui/withanimation(_:_:)
+withAnimation(_:completionCriteria:_:completion:),SwiftUI,modifier,SwiftUIAnimation,animations / Adding state-based animation to an action,17.0,,https://developer.apple.com/documentation/swiftui/withanimation(_:completioncriteria:_:completion:)
+withTransaction(_:_:),SwiftUI,modifier,SwiftUIAnimation,animations / Moving an animation to another view,13.0,,https://developer.apple.com/documentation/swiftui/withtransaction(_:_:)
+withTransaction(_:_:_:),SwiftUI,modifier,SwiftUIAnimation,animations / Moving an animation to another view,13.0,,https://developer.apple.com/documentation/swiftui/withtransaction(_:_:_:)
+zIndex(_:),SwiftUI,modifier,SwiftUICollections,layout-fundamentals / Layering views,13.0,,https://developer.apple.com/documentation/swiftui/view/zindex(_:)
+AnyShape,SwiftUI,shape,SwiftUIGraphics,shapes / Defining shape behavior,16.0,,https://developer.apple.com/documentation/swiftui/anyshape
+ButtonBorderShape,SwiftUI,shape,SwiftUIGraphics,controls-and-indicators / Creating buttons,15.0,,https://developer.apple.com/documentation/swiftui/buttonbordershape
+Capsule,SwiftUI,shape,SwiftUIGraphics,shapes / Creating circular shapes,13.0,,https://developer.apple.com/documentation/swiftui/capsule
+Circle,SwiftUI,shape,SwiftUIGraphics,shapes / Creating circular shapes,13.0,,https://developer.apple.com/documentation/swiftui/circle
+ConcentricRectangle,SwiftUI,shape,SwiftUIGraphics,shapes / Creating rectangular shapes,26.0,,https://developer.apple.com/documentation/swiftui/concentricrectangle
+ContainerRelativeShape,SwiftUI,shape,SwiftUIGraphics,shapes / Setting a container shape,14.0,,https://developer.apple.com/documentation/swiftui/containerrelativeshape
+DefaultGlassEffectShape,SwiftUI,shape,SwiftUIGraphics,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/defaultglasseffectshape
+Ellipse,SwiftUI,shape,SwiftUIGraphics,shapes / Creating circular shapes,13.0,,https://developer.apple.com/documentation/swiftui/ellipse
+OffsetShape,SwiftUI,shape,SwiftUIGraphics,shapes / Transforming a shape,13.0,,https://developer.apple.com/documentation/swiftui/offsetshape
+Path,SwiftUI,shape,SwiftUIGraphics,shapes / Drawing custom shapes,13.0,,https://developer.apple.com/documentation/swiftui/path
+Rectangle,SwiftUI,shape,SwiftUIGraphics,shapes / Creating rectangular shapes,13.0,,https://developer.apple.com/documentation/swiftui/rectangle
+RotatedShape,SwiftUI,shape,SwiftUIGraphics,shapes / Transforming a shape,13.0,,https://developer.apple.com/documentation/swiftui/rotatedshape
+RoundedRectangle,SwiftUI,shape,SwiftUIGraphics,shapes / Creating rectangular shapes,13.0,,https://developer.apple.com/documentation/swiftui/roundedrectangle
+ScaledShape,SwiftUI,shape,SwiftUIGraphics,shapes / Transforming a shape,13.0,,https://developer.apple.com/documentation/swiftui/scaledshape
+TextInputBorderShape,SwiftUI,shape,SwiftUIGraphics,text-input-and-output / Managing text entry,27.0,,https://developer.apple.com/documentation/swiftui/textinputbordershape
+TransformedShape,SwiftUI,shape,SwiftUIGraphics,shapes / Transforming a shape,13.0,,https://developer.apple.com/documentation/swiftui/transformedshape
+UnevenRoundedRectangle,SwiftUI,shape,SwiftUIGraphics,shapes / Creating rectangular shapes,16.0,,https://developer.apple.com/documentation/swiftui/unevenroundedrectangle
+AnyGradient,SwiftUI,shape style,SwiftUIGraphics,drawing-and-graphics / Styling content,16.0,,https://developer.apple.com/documentation/swiftui/anygradient
+AnyShapeStyle,SwiftUI,shape style,SwiftUIGraphics,drawing-and-graphics / Styling content,15.0,,https://developer.apple.com/documentation/swiftui/anyshapestyle
+Gradient,SwiftUI,shape style,SwiftUIGraphics,drawing-and-graphics / Styling content,13.0,,https://developer.apple.com/documentation/swiftui/gradient
+Shader,SwiftUI,shape style,SwiftUIGraphics,drawing-and-graphics / Accessing Metal shaders,17.0,,https://developer.apple.com/documentation/swiftui/shader
+AccessoryCircularCapacityGaugeStyle,SwiftUI,style,SwiftUIStyles,view-styles / GaugeStyle,16.0,,https://developer.apple.com/documentation/swiftui/accessorycircularcapacitygaugestyle
+AccessoryCircularGaugeStyle,SwiftUI,style,SwiftUIStyles,view-styles / GaugeStyle,16.0,,https://developer.apple.com/documentation/swiftui/accessorycirculargaugestyle
+AccessoryLinearCapacityGaugeStyle,SwiftUI,style,SwiftUIStyles,view-styles / GaugeStyle,16.0,,https://developer.apple.com/documentation/swiftui/accessorylinearcapacitygaugestyle
+AccessoryLinearGaugeStyle,SwiftUI,style,SwiftUIStyles,view-styles / GaugeStyle,16.0,,https://developer.apple.com/documentation/swiftui/accessorylineargaugestyle
+AutomaticArrangementViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / ArrangementViewStyle,27.1,,https://developer.apple.com/documentation/swiftui/automaticarrangementviewstyle
+AutomaticControlGroupStyle,SwiftUI,style,SwiftUIStyles,view-styles / ControlGroupStyle,15.0,,https://developer.apple.com/documentation/swiftui/automaticcontrolgroupstyle
+AutomaticDisclosureGroupStyle,SwiftUI,style,SwiftUIStyles,view-styles / DisclosureGroupStyle,16.0,,https://developer.apple.com/documentation/swiftui/automaticdisclosuregroupstyle
+AutomaticFormStyle,SwiftUI,style,SwiftUIStyles,view-styles / FormStyle,16.0,,https://developer.apple.com/documentation/swiftui/automaticformstyle
+AutomaticLabeledContentStyle,SwiftUI,style,SwiftUIStyles,view-styles / LabeledContentStyle,16.0,,https://developer.apple.com/documentation/swiftui/automaticlabeledcontentstyle
+AutomaticNavigationSplitViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / NavigationSplitViewStyle,16.0,,https://developer.apple.com/documentation/swiftui/automaticnavigationsplitviewstyle
+AutomaticTableStyle,SwiftUI,style,SwiftUIStyles,view-styles / TableStyle,16.0,,https://developer.apple.com/documentation/swiftui/automatictablestyle
+AutomaticTextEditorStyle,SwiftUI,style,SwiftUIStyles,view-styles / TextEditorStyle,17.0,,https://developer.apple.com/documentation/swiftui/automatictexteditorstyle
+BalancedNavigationSplitViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / NavigationSplitViewStyle,16.0,,https://developer.apple.com/documentation/swiftui/balancednavigationsplitviewstyle
+BorderedButtonStyle,SwiftUI,style,SwiftUIStyles,view-styles / PrimitiveButtonStyle,15.0,,https://developer.apple.com/documentation/swiftui/borderedbuttonstyle
+BorderedProminentButtonStyle,SwiftUI,style,SwiftUIStyles,view-styles / PrimitiveButtonStyle,15.0,,https://developer.apple.com/documentation/swiftui/borderedprominentbuttonstyle
+BorderedTextFieldStyle,SwiftUI,style,SwiftUIStyles,view-styles / TextFieldStyle,27.0,,https://developer.apple.com/documentation/swiftui/borderedtextfieldstyle
+BorderlessButtonMenuStyle,SwiftUI,style,SwiftUIStyles,view-styles / MenuStyle,14.0,,https://developer.apple.com/documentation/swiftui/borderlessbuttonmenustyle
+BorderlessButtonStyle,SwiftUI,style,SwiftUIStyles,view-styles / PrimitiveButtonStyle,13.0,,https://developer.apple.com/documentation/swiftui/borderlessbuttonstyle
+ButtonMenuStyle,SwiftUI,style,SwiftUIStyles,view-styles / MenuStyle,16.0,,https://developer.apple.com/documentation/swiftui/buttonmenustyle
+ButtonToggleStyle,SwiftUI,style,SwiftUIStyles,view-styles / ToggleStyle,15.0,,https://developer.apple.com/documentation/swiftui/buttontogglestyle
+CircularProgressViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / ProgressViewStyle,14.0,,https://developer.apple.com/documentation/swiftui/circularprogressviewstyle
+ColumnsFormStyle,SwiftUI,style,SwiftUIStyles,view-styles / FormStyle,16.0,,https://developer.apple.com/documentation/swiftui/columnsformstyle
+CompactDatePickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / DatePickerStyle,14.0,,https://developer.apple.com/documentation/swiftui/compactdatepickerstyle
+CompactMenuControlGroupStyle,SwiftUI,style,SwiftUIStyles,view-styles / ControlGroupStyle,16.4,,https://developer.apple.com/documentation/swiftui/compactmenucontrolgroupstyle
+DefaultButtonStyle,SwiftUI,style,SwiftUIStyles,view-styles / PrimitiveButtonStyle,13.0,,https://developer.apple.com/documentation/swiftui/defaultbuttonstyle
+DefaultDatePickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / DatePickerStyle,13.0,,https://developer.apple.com/documentation/swiftui/defaultdatepickerstyle
+DefaultGaugeStyle,SwiftUI,style,SwiftUIStyles,view-styles / GaugeStyle,16.0,,https://developer.apple.com/documentation/swiftui/defaultgaugestyle
+DefaultGroupBoxStyle,SwiftUI,style,SwiftUIStyles,view-styles / GroupBoxStyle,14.0,,https://developer.apple.com/documentation/swiftui/defaultgroupboxstyle
+DefaultLabelStyle,SwiftUI,style,SwiftUIStyles,view-styles / LabelStyle,14.0,,https://developer.apple.com/documentation/swiftui/defaultlabelstyle
+DefaultListStyle,SwiftUI,style,SwiftUIStyles,view-styles / ListStyle,13.0,,https://developer.apple.com/documentation/swiftui/defaultliststyle
+DefaultMenuStyle,SwiftUI,style,SwiftUIStyles,view-styles / MenuStyle,14.0,,https://developer.apple.com/documentation/swiftui/defaultmenustyle
+DefaultPickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / PickerStyle,13.0,,https://developer.apple.com/documentation/swiftui/defaultpickerstyle
+DefaultProgressViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / ProgressViewStyle,14.0,,https://developer.apple.com/documentation/swiftui/defaultprogressviewstyle
+DefaultTabViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / TabViewStyle,14.0,,https://developer.apple.com/documentation/swiftui/defaulttabviewstyle
+DefaultTextFieldStyle,SwiftUI,style,SwiftUIStyles,view-styles / TextFieldStyle,13.0,,https://developer.apple.com/documentation/swiftui/defaulttextfieldstyle
+DefaultToggleStyle,SwiftUI,style,SwiftUIStyles,view-styles / ToggleStyle,13.0,,https://developer.apple.com/documentation/swiftui/defaulttogglestyle
+GlassButtonStyle,SwiftUI,style,SwiftUIStyles,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/glassbuttonstyle
+GlassProminentButtonStyle,SwiftUI,style,SwiftUIStyles,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/glassprominentbuttonstyle
+GraphicalDatePickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / DatePickerStyle,14.0,,https://developer.apple.com/documentation/swiftui/graphicaldatepickerstyle
+GroupedFormStyle,SwiftUI,style,SwiftUIStyles,view-styles / FormStyle,16.0,,https://developer.apple.com/documentation/swiftui/groupedformstyle
+GroupedListStyle,SwiftUI,style,SwiftUIStyles,view-styles / ListStyle,13.0,,https://developer.apple.com/documentation/swiftui/groupedliststyle
+IconOnlyLabelStyle,SwiftUI,style,SwiftUIStyles,view-styles / LabelStyle,14.0,,https://developer.apple.com/documentation/swiftui/icononlylabelstyle
+InlinePickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / PickerStyle,14.0,,https://developer.apple.com/documentation/swiftui/inlinepickerstyle
+InsetGroupedListStyle,SwiftUI,style,SwiftUIStyles,view-styles / ListStyle,14.0,,https://developer.apple.com/documentation/swiftui/insetgroupedliststyle
+InsetListStyle,SwiftUI,style,SwiftUIStyles,view-styles / ListStyle,14.0,,https://developer.apple.com/documentation/swiftui/insetliststyle
+InsetTableStyle,SwiftUI,style,SwiftUIStyles,view-styles / TableStyle,16.0,,https://developer.apple.com/documentation/swiftui/insettablestyle
+LinearCapacityGaugeStyle,SwiftUI,style,SwiftUIStyles,view-styles / GaugeStyle,16.0,,https://developer.apple.com/documentation/swiftui/linearcapacitygaugestyle
+LinearProgressViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / ProgressViewStyle,14.0,,https://developer.apple.com/documentation/swiftui/linearprogressviewstyle
+MenuControlGroupStyle,SwiftUI,style,SwiftUIStyles,view-styles / ControlGroupStyle,16.4,,https://developer.apple.com/documentation/swiftui/menucontrolgroupstyle
+MenuPickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / PickerStyle,14.0,,https://developer.apple.com/documentation/swiftui/menupickerstyle
+NavigationControlGroupStyle,SwiftUI,style,SwiftUIStyles,view-styles / ControlGroupStyle,15.0,,https://developer.apple.com/documentation/swiftui/navigationcontrolgroupstyle
+NavigationLinkPickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / PickerStyle,16.0,,https://developer.apple.com/documentation/swiftui/navigationlinkpickerstyle
+OverlayArrangementViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / ArrangementViewStyle,27.1,,https://developer.apple.com/documentation/swiftui/overlayarrangementviewstyle
+PageIndexViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / IndexViewStyle,14.0,,https://developer.apple.com/documentation/swiftui/pageindexviewstyle
+PageTabViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / TabViewStyle,14.0,,https://developer.apple.com/documentation/swiftui/pagetabviewstyle
+PaletteControlGroupStyle,SwiftUI,style,SwiftUIStyles,view-styles / ControlGroupStyle,17.0,,https://developer.apple.com/documentation/swiftui/palettecontrolgroupstyle
+PalettePickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / PickerStyle,17.0,,https://developer.apple.com/documentation/swiftui/palettepickerstyle
+PlainButtonStyle,SwiftUI,style,SwiftUIStyles,view-styles / PrimitiveButtonStyle,13.0,,https://developer.apple.com/documentation/swiftui/plainbuttonstyle
+PlainListStyle,SwiftUI,style,SwiftUIStyles,view-styles / ListStyle,13.0,,https://developer.apple.com/documentation/swiftui/plainliststyle
+PlainTextEditorStyle,SwiftUI,style,SwiftUIStyles,view-styles / TextEditorStyle,17.0,,https://developer.apple.com/documentation/swiftui/plaintexteditorstyle
+PlainTextFieldStyle,SwiftUI,style,SwiftUIStyles,view-styles / TextFieldStyle,13.0,,https://developer.apple.com/documentation/swiftui/plaintextfieldstyle
+ProminentDetailNavigationSplitViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / NavigationSplitViewStyle,16.0,,https://developer.apple.com/documentation/swiftui/prominentdetailnavigationsplitviewstyle
+RoundedBorderTextFieldStyle,SwiftUI,style,SwiftUIStyles,view-styles / TextFieldStyle,13.0,,https://developer.apple.com/documentation/swiftui/roundedbordertextfieldstyle
+SegmentedPickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / PickerStyle,13.0,,https://developer.apple.com/documentation/swiftui/segmentedpickerstyle
+SidebarAdaptableTabViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / TabViewStyle,18.0,,https://developer.apple.com/documentation/swiftui/sidebaradaptabletabviewstyle
+SidebarListStyle,SwiftUI,style,SwiftUIStyles,view-styles / ListStyle,14.0,,https://developer.apple.com/documentation/swiftui/sidebarliststyle
+SplitArrangementViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / ArrangementViewStyle,27.1,,https://developer.apple.com/documentation/swiftui/splitarrangementviewstyle
+SwitchToggleStyle,SwiftUI,style,SwiftUIStyles,view-styles / ToggleStyle,13.0,,https://developer.apple.com/documentation/swiftui/switchtogglestyle
+TabBarOnlyTabViewStyle,SwiftUI,style,SwiftUIStyles,view-styles / TabViewStyle,18.0,,https://developer.apple.com/documentation/swiftui/tabbaronlytabviewstyle
+TabsPickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / PickerStyle,27.0,,https://developer.apple.com/documentation/swiftui/tabspickerstyle
+TitleAndIconLabelStyle,SwiftUI,style,SwiftUIStyles,view-styles / LabelStyle,14.5,,https://developer.apple.com/documentation/swiftui/titleandiconlabelstyle
+TitleOnlyLabelStyle,SwiftUI,style,SwiftUIStyles,view-styles / LabelStyle,14.0,,https://developer.apple.com/documentation/swiftui/titleonlylabelstyle
+WheelDatePickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / DatePickerStyle,13.0,,https://developer.apple.com/documentation/swiftui/wheeldatepickerstyle
+WheelPickerStyle,SwiftUI,style,SwiftUIStyles,view-styles / PickerStyle,13.0,,https://developer.apple.com/documentation/swiftui/wheelpickerstyle
+AddPassToWalletButton,SwiftUI,view,SwiftUIMedia,technology-specific-views / Accessing Apple Pay and Wallet,16.0,,https://developer.apple.com/documentation/passkit/addpasstowalletbutton
+AnyView,SwiftUI,view,SwiftUICollections,view-fundamentals / Supporting view types,13.0,,https://developer.apple.com/documentation/swiftui/anyview
+ArrangementView,SwiftUI,view,SwiftUICollections,layout-fundamentals / Dynamically arranging a primary and secondary view,27.1,,https://developer.apple.com/documentation/swiftui/arrangementview
+AsyncImage,SwiftUI,view,SwiftUIMedia,images / Loading images asynchronously,15.0,,https://developer.apple.com/documentation/swiftui/asyncimage
+AsyncShareablePassConfiguration,SwiftUI,view,SwiftUIMedia,technology-specific-views / Accessing Apple Pay and Wallet,16.0,,https://developer.apple.com/documentation/passkit/asyncshareablepassconfiguration
+Button,SwiftUI,view,SwiftUIControls,controls-and-indicators / Creating buttons,13.0,,https://developer.apple.com/documentation/swiftui/button
+CameraView,SwiftUI,view,SwiftUIMedia,technology-specific-views / Displaying media,14.0,,https://developer.apple.com/documentation/homekit/cameraview
+Canvas,SwiftUI,view,SwiftUIGraphics,drawing-and-graphics / Immediate mode drawing,15.0,,https://developer.apple.com/documentation/swiftui/canvas
+Color,SwiftUI,view,SwiftUIGraphics,drawing-and-graphics / Setting a color,13.0,,https://developer.apple.com/documentation/swiftui/color
+ColorPicker,SwiftUI,view,SwiftUIGraphics,controls-and-indicators / Choosing a color,14.0,,https://developer.apple.com/documentation/swiftui/colorpicker
+ContentUnavailableView,SwiftUI,view,SwiftUIMedia,controls-and-indicators / Indicating missing content,17.0,,https://developer.apple.com/documentation/swiftui/contentunavailableview
+ControlGroup,SwiftUI,view,SwiftUIControls,view-groupings / Presenting a group of controls,15.0,,https://developer.apple.com/documentation/swiftui/controlgroup
+DatePicker,SwiftUI,view,SwiftUIControls,controls-and-indicators / Choosing dates,13.0,,https://developer.apple.com/documentation/swiftui/datepicker
+DefaultButtonLabel,SwiftUI,view,SwiftUIControls,controls-and-indicators / Indicating a value,26.0,,https://developer.apple.com/documentation/swiftui/defaultbuttonlabel
+DefaultDateProgressLabel,SwiftUI,view,SwiftUIControls,controls-and-indicators / Indicating a value,16.0,,https://developer.apple.com/documentation/swiftui/defaultdateprogresslabel
+DeviceActivityReport,SwiftUI,view,SwiftUIMedia,technology-specific-views / Reporting on device activity,16.0,,https://developer.apple.com/documentation/deviceactivity/deviceactivityreport
+DevicePicker,SwiftUI,view,SwiftUIMedia,technology-specific-views / Interacting with networked devices,26.0,,https://developer.apple.com/documentation/devicediscoveryui/devicepicker
+DisclosureGroup,SwiftUI,view,SwiftUICollections,lists / Disclosing information progressively,14.0,,https://developer.apple.com/documentation/swiftui/disclosuregroup
+Divider,SwiftUI,view,SwiftUIGraphics,layout-fundamentals / Separators,13.0,,https://developer.apple.com/documentation/swiftui/divider
+EditButton,SwiftUI,view,SwiftUINavigation,controls-and-indicators / Creating special-purpose buttons,13.0,,https://developer.apple.com/documentation/swiftui/editbutton
+EditableCollectionContent,SwiftUI,view,SwiftUICollections,lists / Editing a list,16.0,,https://developer.apple.com/documentation/swiftui/editablecollectioncontent
+EmptyView,SwiftUI,view,SwiftUICollections,view-fundamentals / Supporting view types,13.0,,https://developer.apple.com/documentation/swiftui/emptyview
+EquatableView,SwiftUI,view,SwiftUICollections,view-fundamentals / Supporting view types,13.0,,https://developer.apple.com/documentation/swiftui/equatableview
+FamilyActivityPicker,SwiftUI,view,SwiftUIMedia,technology-specific-views / Configuring Family Sharing,15.0,,https://developer.apple.com/documentation/familycontrols/familyactivitypicker
+FillShapeView,SwiftUI,view,SwiftUIGraphics,shapes / Defining shape behavior,17.0,,https://developer.apple.com/documentation/swiftui/fillshapeview
+ForEach,SwiftUI,view,SwiftUICollections,view-groupings / Iterating over dynamic data,13.0,,https://developer.apple.com/documentation/swiftui/foreach
+Form,SwiftUI,view,SwiftUICollections,view-groupings / Grouping inputs,13.0,,https://developer.apple.com/documentation/swiftui/form
+Gauge,SwiftUI,view,SwiftUIControls,controls-and-indicators / Indicating a value,16.0,,https://developer.apple.com/documentation/swiftui/gauge
+GeometryReader,SwiftUI,view,SwiftUICollections,drawing-and-graphics / Measuring a view,13.0,,https://developer.apple.com/documentation/swiftui/geometryreader
+GlassEffectContainer,SwiftUI,view,SwiftUIGraphics,view-styles / Styling views with Liquid Glass,26.0,,https://developer.apple.com/documentation/swiftui/glasseffectcontainer
+Grid,SwiftUI,view,SwiftUICollections,layout-fundamentals / Statically arranging views in two dimensions,16.0,,https://developer.apple.com/documentation/swiftui/grid
+GridRow,SwiftUI,view,SwiftUICollections,layout-fundamentals / Statically arranging views in two dimensions,16.0,,https://developer.apple.com/documentation/swiftui/gridrow
+Group,SwiftUI,view,SwiftUICollections,view-groupings / Grouping views into a container,13.0,,https://developer.apple.com/documentation/swiftui/group
+GroupBox,SwiftUI,view,SwiftUICollections,view-groupings / Grouping views into a box,14.0,,https://developer.apple.com/documentation/swiftui/groupbox
+GroupElementsOfContent,SwiftUI,view,SwiftUICollections,view-groupings / Grouping views into a container,18.0,,https://developer.apple.com/documentation/swiftui/groupelementsofcontent
+GroupSectionsOfContent,SwiftUI,view,SwiftUICollections,view-groupings / Grouping views into a container,18.0,,https://developer.apple.com/documentation/swiftui/groupsectionsofcontent
+HStack,SwiftUI,view,SwiftUICollections,layout-fundamentals / Statically arranging views in one dimension,13.0,,https://developer.apple.com/documentation/swiftui/hstack
+Image,SwiftUI,view,SwiftUIMedia,images / Creating an image,13.0,,https://developer.apple.com/documentation/swiftui/image
+KeyframeAnimator,SwiftUI,view,SwiftUIAnimation,animations / Creating keyframe-based animation,17.0,,https://developer.apple.com/documentation/swiftui/keyframeanimator
+Label,SwiftUI,view,SwiftUIText,text-input-and-output / Displaying text,14.0,,https://developer.apple.com/documentation/swiftui/label
+LabeledContent,SwiftUI,view,SwiftUICollections,view-groupings / Grouping inputs,16.0,,https://developer.apple.com/documentation/swiftui/labeledcontent
+LazyHGrid,SwiftUI,view,SwiftUICollections,layout-fundamentals / Dynamically arranging views in two dimensions,14.0,,https://developer.apple.com/documentation/swiftui/lazyhgrid
+LazyHStack,SwiftUI,view,SwiftUICollections,layout-fundamentals / Dynamically arranging views in one dimension,14.0,,https://developer.apple.com/documentation/swiftui/lazyhstack
+LazyVGrid,SwiftUI,view,SwiftUICollections,layout-fundamentals / Dynamically arranging views in two dimensions,14.0,,https://developer.apple.com/documentation/swiftui/lazyvgrid
+LazyVStack,SwiftUI,view,SwiftUICollections,layout-fundamentals / Dynamically arranging views in one dimension,14.0,,https://developer.apple.com/documentation/swiftui/lazyvstack
+Link,SwiftUI,view,SwiftUIText,controls-and-indicators / Linking to other content,14.0,,https://developer.apple.com/documentation/swiftui/link
+List,SwiftUI,view,SwiftUICollections,lists / Creating a list,13.0,,https://developer.apple.com/documentation/swiftui/list
+LocationButton,SwiftUI,view,SwiftUIMedia,technology-specific-views / Getting location information,15.0,,https://developer.apple.com/documentation/corelocationui/locationbutton
+Map,SwiftUI,view,SwiftUIMedia,technology-specific-views / Getting location information,14.0,,https://developer.apple.com/documentation/mapkit/map
+Menu,SwiftUI,view,SwiftUIControls,menus-and-commands / Creating a menu,14.0,,https://developer.apple.com/documentation/swiftui/menu
+MeshGradient,SwiftUI,view,SwiftUIGraphics,drawing-and-graphics / Styling content,18.0,,https://developer.apple.com/documentation/swiftui/meshgradient
+ModifiedContent,SwiftUI,view,SwiftUICollections,view-fundamentals / Modifying a view,13.0,,https://developer.apple.com/documentation/swiftui/modifiedcontent
+MultiDatePicker,SwiftUI,view,SwiftUIControls,controls-and-indicators / Choosing dates,16.0,,https://developer.apple.com/documentation/swiftui/multidatepicker
+NavigationLink,SwiftUI,view,SwiftUINavigation,navigation / Presenting views in columns,13.0,,https://developer.apple.com/documentation/swiftui/navigationlink
+NavigationSplitView,SwiftUI,view,SwiftUINavigation,navigation / Presenting views in columns,16.0,,https://developer.apple.com/documentation/swiftui/navigationsplitview
+NavigationStack,SwiftUI,view,SwiftUINavigation,navigation / Stacking views in one column,16.0,,https://developer.apple.com/documentation/swiftui/navigationstack
+OutlineGroup,SwiftUI,view,SwiftUICollections,lists / Disclosing information progressively,14.0,,https://developer.apple.com/documentation/swiftui/outlinegroup
+PasteButton,SwiftUI,view,SwiftUIControls,controls-and-indicators / Creating special-purpose buttons,16.0,,https://developer.apple.com/documentation/swiftui/pastebutton
+PayWithApplePayButton,SwiftUI,view,SwiftUIMedia,technology-specific-views / Accessing Apple Pay and Wallet,16.0,,https://developer.apple.com/documentation/passkit/paywithapplepaybutton
+PhaseAnimator,SwiftUI,view,SwiftUIAnimation,animations / Creating phase-based animation,17.0,,https://developer.apple.com/documentation/swiftui/phaseanimator
+PhotosPicker,SwiftUI,view,SwiftUIMedia,technology-specific-views / Selecting photos,16.0,,https://developer.apple.com/documentation/photosui/photospicker
+Picker,SwiftUI,view,SwiftUIControls,controls-and-indicators / Choosing from a set of options,13.0,,https://developer.apple.com/documentation/swiftui/picker
+PlaceholderContentView,SwiftUI,view,SwiftUICollections,animations / Defining transitions,17.0,,https://developer.apple.com/documentation/swiftui/placeholdercontentview
+ProgressView,SwiftUI,view,SwiftUIControls,controls-and-indicators / Indicating a value,14.0,,https://developer.apple.com/documentation/swiftui/progressview
+RenameButton,SwiftUI,view,SwiftUIControls,controls-and-indicators / Creating special-purpose buttons,16.0,,https://developer.apple.com/documentation/swiftui/renamebutton
+ScrollView,SwiftUI,view,SwiftUICollections,scroll-views / Creating a scroll view,13.0,,https://developer.apple.com/documentation/swiftui/scrollview
+ScrollViewReader,SwiftUI,view,SwiftUICollections,scroll-views / Creating a scroll view,14.0,,https://developer.apple.com/documentation/swiftui/scrollviewreader
+Section,SwiftUI,view,SwiftUICollections,view-groupings / Organizing views into sections,13.0,,https://developer.apple.com/documentation/swiftui/section
+SecureField,SwiftUI,view,SwiftUIText,text-input-and-output / Getting text input,13.0,,https://developer.apple.com/documentation/swiftui/securefield
+ShareLink,SwiftUI,view,SwiftUIControls,controls-and-indicators / Linking to other content,16.0,,https://developer.apple.com/documentation/swiftui/sharelink
+SignInWithAppleButton,SwiftUI,view,SwiftUIMedia,technology-specific-views / Authorizing and authenticating,14.0,,https://developer.apple.com/documentation/authenticationservices/signinwithapplebutton
+Slider,SwiftUI,view,SwiftUIControls,controls-and-indicators / Getting numeric inputs,13.0,,https://developer.apple.com/documentation/swiftui/slider
+Spacer,SwiftUI,view,SwiftUICollections,layout-fundamentals / Separators,13.0,,https://developer.apple.com/documentation/swiftui/spacer
+SpriteView,SwiftUI,view,SwiftUIMedia,technology-specific-views / Creating graphics,14.0,,https://developer.apple.com/documentation/spritekit/spriteview
+Stepper,SwiftUI,view,SwiftUIControls,controls-and-indicators / Getting numeric inputs,13.0,,https://developer.apple.com/documentation/swiftui/stepper
+StrokeBorderShapeView,SwiftUI,view,SwiftUIGraphics,shapes / Defining shape behavior,17.0,,https://developer.apple.com/documentation/swiftui/strokebordershapeview
+StrokeShapeView,SwiftUI,view,SwiftUIGraphics,shapes / Defining shape behavior,17.0,,https://developer.apple.com/documentation/swiftui/strokeshapeview
+SubscriptionView,SwiftUI,view,SwiftUIMedia,view-fundamentals / Supporting view types,13.0,,https://developer.apple.com/documentation/swiftui/subscriptionview
+Subview,SwiftUI,view,SwiftUICollections,view-groupings / Accessing a container’s subviews,18.0,,https://developer.apple.com/documentation/swiftui/subview
+SubviewsCollection,SwiftUI,view,SwiftUICollections,view-groupings / Accessing a container’s subviews,18.0,,https://developer.apple.com/documentation/swiftui/subviewscollection
+SubviewsCollectionSlice,SwiftUI,view,SwiftUICollections,view-groupings / Accessing a container’s subviews,18.0,,https://developer.apple.com/documentation/swiftui/subviewscollectionslice
+TabView,SwiftUI,view,SwiftUINavigation,navigation / Presenting views in tabs,13.0,,https://developer.apple.com/documentation/swiftui/tabview
+Table,SwiftUI,view,SwiftUICollections,tables / Creating a table,16.0,,https://developer.apple.com/documentation/swiftui/table
+Text,SwiftUI,view,SwiftUIText,text-input-and-output / Displaying text,13.0,,https://developer.apple.com/documentation/swiftui/text
+TextEditor,SwiftUI,view,SwiftUIText,text-input-and-output / Getting text input,14.0,,https://developer.apple.com/documentation/swiftui/texteditor
+TextField,SwiftUI,view,SwiftUIText,text-input-and-output / Getting text input,13.0,,https://developer.apple.com/documentation/swiftui/textfield
+TimelineView,SwiftUI,view,SwiftUIAnimation,animations / Updating a view on a schedule,15.0,,https://developer.apple.com/documentation/swiftui/timelineview
+Toggle,SwiftUI,view,SwiftUIControls,controls-and-indicators / Getting numeric inputs,13.0,,https://developer.apple.com/documentation/swiftui/toggle
+TupleContent,SwiftUI,view,SwiftUICollections,view-fundamentals / Supporting content types,26.0,,https://developer.apple.com/documentation/swiftui/tuplecontent
+TupleView,SwiftUI,view,SwiftUICollections,view-fundamentals / Supporting view types,13.0,,https://developer.apple.com/documentation/swiftui/tupleview
+VStack,SwiftUI,view,SwiftUICollections,layout-fundamentals / Statically arranging views in one dimension,13.0,,https://developer.apple.com/documentation/swiftui/vstack
+VerifyIdentityWithWalletButton,SwiftUI,view,SwiftUIMedia,technology-specific-views / Accessing Apple Pay and Wallet,16.0,,https://developer.apple.com/documentation/passkit/verifyidentitywithwalletbutton
+VideoPlayer,SwiftUI,view,SwiftUIMedia,technology-specific-views / Displaying media,14.0,,https://developer.apple.com/documentation/avkit/videoplayer
+ViewThatFits,SwiftUI,view,SwiftUICollections,layout-fundamentals / Automatically choosing the layout that fits,16.0,,https://developer.apple.com/documentation/swiftui/viewthatfits
+WebView,SwiftUI,view,SwiftUIMedia,technology-specific-views / Displaying web content,26.0,,https://developer.apple.com/documentation/webkit/webview-swift.struct
+ZStack,SwiftUI,view,SwiftUICollections,layout-fundamentals / Layering views,13.0,,https://developer.apple.com/documentation/swiftui/zstack
+UIHostingController,SwiftUI,view controller,SwiftUICollections,uikit-integration / Displaying SwiftUI views in UIKit,13.0,,https://developer.apple.com/documentation/swiftui/uihostingcontroller
+UIAction,UIKit,bar item / effect,UIKitPresentation,menus-and-shortcuts / Menu elements and keyboard shortcuts,13.0,,https://developer.apple.com/documentation/uikit/uiaction
+UIBarButtonItem,UIKit,bar item / effect,UIKitNavigation,views-and-controls / Bars,2.0,,https://developer.apple.com/documentation/uikit/uibarbuttonitem
+UIBlurEffect,UIKit,bar item / effect,UIKitGraphics,views-and-controls / Visual effects,8.0,,https://developer.apple.com/documentation/uikit/uiblureffect
+UIColor,UIKit,bar item / effect,UIKitImages,drawing / Color,2.0,,https://developer.apple.com/documentation/uikit/uicolor
+UIColorEffect,UIKit,bar item / effect,UIKitImages,views-and-controls / Visual effects,11.0,,https://developer.apple.com/documentation/uikit/uicoloreffect
+UIFont,UIKit,bar item / effect,UIKitText,text-display-and-fonts / Fonts,2.0,,https://developer.apple.com/documentation/uikit/uifont
+UIGlassContainerEffect,UIKit,bar item / effect,UIKitGraphics,appearance-customization / Liquid Glass effects,26.0,,https://developer.apple.com/documentation/uikit/uiglasscontainereffect
+UIGlassEffect,UIKit,bar item / effect,UIKitGraphics,appearance-customization / Liquid Glass effects,26.0,,https://developer.apple.com/documentation/uikit/uiglasseffect
+UIImage,UIKit,bar item / effect,UIKitImages,images-and-pdf / Representations,2.0,,https://developer.apple.com/documentation/uikit/uiimage
+UIMenu,UIKit,bar item / effect,UIKitPresentation,menus-and-shortcuts / App menus,13.0,,https://developer.apple.com/documentation/uikit/uimenu
+UITabBarItem,UIKit,bar item / effect,UIKitNavigation,view-controllers / Container view controllers,2.0,,https://developer.apple.com/documentation/uikit/uitabbaritem
+UIVibrancyEffect,UIKit,bar item / effect,UIKitGraphics,views-and-controls / Visual effects,8.0,,https://developer.apple.com/documentation/uikit/uivibrancyeffect
+UIVisualEffect,UIKit,bar item / effect,UIKitGraphics,views-and-controls / Visual effects,8.0,,https://developer.apple.com/documentation/uikit/uivisualeffect
+UIBackgroundConfiguration,UIKit,configuration,UIKitCollections,appearance-customization / Appearance and content / Background configurations,14.0,,https://developer.apple.com/documentation/uikit/uibackgroundconfiguration-swift.struct
+UIContentUnavailableConfiguration,UIKit,configuration,UIKitCollections,appearance-customization / Appearance and content / Unavailable content configurations,17.0,,https://developer.apple.com/documentation/uikit/uicontentunavailableconfiguration-swift.struct
+UIListContentConfiguration,UIKit,configuration,UIKitCollections,appearance-customization / Appearance and content / Content configurations,14.0,,https://developer.apple.com/documentation/uikit/uilistcontentconfiguration-swift.struct
+UIButton,UIKit,control,UIKitControls,views-and-controls / Controls,2.0,,https://developer.apple.com/documentation/uikit/uibutton
+UIColorWell,UIKit,control,UIKitControls,views-and-controls / Controls,14.0,,https://developer.apple.com/documentation/uikit/uicolorwell
+UIDatePicker,UIKit,control,UIKitControls,views-and-controls / Controls,2.0,,https://developer.apple.com/documentation/uikit/uidatepicker
+UIPageControl,UIKit,control,UIKitControls,views-and-controls / Controls,2.0,,https://developer.apple.com/documentation/uikit/uipagecontrol
+UIRefreshControl,UIKit,control,UIKitControls,table-views / Data,6.0,,https://developer.apple.com/documentation/uikit/uirefreshcontrol
+UISearchTextField,UIKit,control,UIKitText,views-and-controls / Search field,13.0,,https://developer.apple.com/documentation/uikit/uisearchtextfield
+UISegmentedControl,UIKit,control,UIKitControls,views-and-controls / Controls,2.0,,https://developer.apple.com/documentation/uikit/uisegmentedcontrol
+UISlider,UIKit,control,UIKitControls,views-and-controls / Controls,2.0,,https://developer.apple.com/documentation/uikit/uislider
+UIStepper,UIKit,control,UIKitControls,views-and-controls / Controls,5.0,,https://developer.apple.com/documentation/uikit/uistepper
+UISwitch,UIKit,control,UIKitControls,views-and-controls / Controls,2.0,,https://developer.apple.com/documentation/uikit/uiswitch
+UITextField,UIKit,control,UIKitText,text-display-and-fonts / Text views,2.0,,https://developer.apple.com/documentation/uikit/uitextfield
+UIActivityIndicatorView,UIKit,view,UIKitControls,views-and-controls / Content views,2.0,,https://developer.apple.com/documentation/uikit/uiactivityindicatorview
+UIBackgroundExtensionView,UIKit,view,UIKitGraphics,appearance-customization / Interacting with adjacent views,26.0,,https://developer.apple.com/documentation/uikit/uibackgroundextensionview
+UICalendarView,UIKit,view,UIKitMedia,views-and-controls / Content views,16.0,,https://developer.apple.com/documentation/uikit/uicalendarview
+UICollectionReusableView,UIKit,view,UIKitCollections,collection-views / Cells,6.0,,https://developer.apple.com/documentation/uikit/uicollectionreusableview
+UICollectionView,UIKit,view,UIKitCollections,collection-views / View,6.0,,https://developer.apple.com/documentation/uikit/uicollectionview
+UICollectionViewCell,UIKit,view,UIKitCollections,collection-views / Cells,6.0,,https://developer.apple.com/documentation/uikit/uicollectionviewcell
+UICollectionViewListCell,UIKit,view,UIKitCollections,collection-views / Cells,14.0,,https://developer.apple.com/documentation/uikit/uicollectionviewlistcell
+UIContentUnavailableView,UIKit,view,UIKitMedia,views-and-controls / Content views,17.0,,https://developer.apple.com/documentation/uikit/uicontentunavailableview
+UIControl,UIKit,view,UIKitGraphics,views-and-controls / Controls,2.0,,https://developer.apple.com/documentation/uikit/uicontrol
+UIEventAttributionView,UIKit,view,UIKitMedia,views-and-controls / Private Click Measurement (PCM),14.5,,https://developer.apple.com/documentation/uikit/uieventattributionview
+UIImageView,UIKit,view,UIKitImages,views-and-controls / Content views,2.0,,https://developer.apple.com/documentation/uikit/uiimageview
+UIInputView,UIKit,view,UIKitText,keyboards-and-input / Custom keyboards,7.0,,https://developer.apple.com/documentation/uikit/uiinputview
+UILabel,UIKit,view,UIKitText,text-display-and-fonts / Text views,2.0,,https://developer.apple.com/documentation/uikit/uilabel
+UIListContentView,UIKit,view,UIKitCollections,appearance-customization / Appearance and content / Content configurations,14.0,,https://developer.apple.com/documentation/uikit/uilistcontentview
+UINavigationBar,UIKit,view,UIKitNavigation,view-controllers / Container view controllers,2.0,,https://developer.apple.com/documentation/uikit/uinavigationbar
+UIPickerView,UIKit,view,UIKitControls,views-and-controls / Content views,2.0,,https://developer.apple.com/documentation/uikit/uipickerview
+UIProgressView,UIKit,view,UIKitControls,views-and-controls / Content views,2.0,,https://developer.apple.com/documentation/uikit/uiprogressview
+UIScrollView,UIKit,view,UIKitCollections,views-and-controls / Container views,2.0,,https://developer.apple.com/documentation/uikit/uiscrollview
+UISearchBar,UIKit,view,UIKitNavigation,view-controllers / Search interface,2.0,,https://developer.apple.com/documentation/uikit/uisearchbar
+UIStackView,UIKit,view,UIKitCollections,views-and-controls / Container views,9.0,,https://developer.apple.com/documentation/uikit/uistackview
+UIStandardTextCursorView,UIKit,view,UIKitText,keyboards-and-input / Custom text selection,17.4,,https://developer.apple.com/documentation/uikit/uistandardtextcursorview
+UITabBar,UIKit,view,UIKitNavigation,view-controllers / Container view controllers,2.0,,https://developer.apple.com/documentation/uikit/uitabbar
+UITableView,UIKit,view,UIKitCollections,table-views / Essentials,2.0,,https://developer.apple.com/documentation/uikit/uitableview
+UITableViewCell,UIKit,view,UIKitCollections,"table-views / Cells, headers, and footers",2.0,,https://developer.apple.com/documentation/uikit/uitableviewcell
+UITableViewHeaderFooterView,UIKit,view,UIKitCollections,"table-views / Cells, headers, and footers",6.0,,https://developer.apple.com/documentation/uikit/uitableviewheaderfooterview
+UITextView,UIKit,view,UIKitText,text-display-and-fonts / Text views,2.0,,https://developer.apple.com/documentation/uikit/uitextview
+UIToolbar,UIKit,view,UIKitNavigation,views-and-controls / Bars,2.0,,https://developer.apple.com/documentation/uikit/uitoolbar
+UIView,UIKit,view,UIKitGraphics,views-and-controls / View fundamentals,2.0,,https://developer.apple.com/documentation/uikit/uiview
+UIVisualEffectView,UIKit,view,UIKitGraphics,views-and-controls / Visual effects,8.0,,https://developer.apple.com/documentation/uikit/uivisualeffectview
+UIActivityViewController,UIKit,view controller,UIKitPresentation,view-controllers / Activities interface,6.0,,https://developer.apple.com/documentation/uikit/uiactivityviewcontroller
+UIArrangementViewController,UIKit,view controller,UIKitNavigation,view-controllers / Container view controllers,27.1,,https://developer.apple.com/documentation/uikit/uiarrangementviewcontroller
+UICloudSharingController,UIKit,view controller,UIKitPresentation,view-controllers / iCloud Sharing,10.0,,https://developer.apple.com/documentation/uikit/uicloudsharingcontroller
+UICollectionViewController,UIKit,view controller,UIKitCollections,collection-views / View,6.0,,https://developer.apple.com/documentation/uikit/uicollectionviewcontroller
+UIColorPickerViewController,UIKit,view controller,UIKitPresentation,view-controllers / Color picker,14.0,,https://developer.apple.com/documentation/uikit/uicolorpickerviewcontroller
+UIDocumentBrowserViewController,UIKit,view controller,UIKitPresentation,view-controllers / Documents and directories,11.0,,https://developer.apple.com/documentation/uikit/uidocumentbrowserviewcontroller
+UIDocumentPickerViewController,UIKit,view controller,UIKitPresentation,view-controllers / Documents and directories,8.0,,https://developer.apple.com/documentation/uikit/uidocumentpickerviewcontroller
+UIDocumentViewController,UIKit,view controller,UIKitPresentation,view-controllers / Documents and directories,17.0,,https://developer.apple.com/documentation/uikit/uidocumentviewcontroller
+UIFontPickerViewController,UIKit,view controller,UIKitText,text-display-and-fonts / Font picker,13.0,,https://developer.apple.com/documentation/uikit/uifontpickerviewcontroller
+UIImagePickerController,UIKit,view controller,UIKitPresentation,view-controllers / Images and video,2.0,,https://developer.apple.com/documentation/uikit/uiimagepickercontroller
+UIInputViewController,UIKit,view controller,UIKitText,keyboards-and-input / Custom keyboards,8.0,,https://developer.apple.com/documentation/uikit/uiinputviewcontroller
+UINavigationController,UIKit,view controller,UIKitNavigation,view-controllers / Container view controllers,2.0,,https://developer.apple.com/documentation/uikit/uinavigationcontroller
+UIPageViewController,UIKit,view controller,UIKitNavigation,view-controllers / Container view controllers,5.0,,https://developer.apple.com/documentation/uikit/uipageviewcontroller
+UIReferenceLibraryViewController,UIKit,view controller,UIKitPresentation,view-controllers / Word lookup,5.0,,https://developer.apple.com/documentation/uikit/uireferencelibraryviewcontroller
+UISearchContainerViewController,UIKit,view controller,UIKitNavigation,view-controllers / Search interface,9.1,,https://developer.apple.com/documentation/uikit/uisearchcontainerviewcontroller
+UISearchController,UIKit,view controller,UIKitNavigation,view-controllers / Search interface,8.0,,https://developer.apple.com/documentation/uikit/uisearchcontroller
+UISplitViewController,UIKit,view controller,UIKitNavigation,view-controllers / Container view controllers,3.2,,https://developer.apple.com/documentation/uikit/uisplitviewcontroller
+UITabBarController,UIKit,view controller,UIKitNavigation,view-controllers / Container view controllers,2.0,,https://developer.apple.com/documentation/uikit/uitabbarcontroller
+UITableViewController,UIKit,view controller,UIKitCollections,table-views / Table management,2.0,,https://developer.apple.com/documentation/uikit/uitableviewcontroller
+UITextFormattingViewController,UIKit,view controller,UIKitText,view-controllers / Text formatting,18.0,,https://developer.apple.com/documentation/uikit/uitextformattingviewcontroller
+UIVideoEditorController,UIKit,view controller,UIKitPresentation,view-controllers / Images and video,3.1,,https://developer.apple.com/documentation/uikit/uivideoeditorcontroller
+UIViewController,UIKit,view controller,UIKitPresentation,view-controllers / Content view controllers,2.0,,https://developer.apple.com/documentation/uikit/uiviewcontroller
+WKWebView,WebKit,view,UIKitMedia,framework integration,8.0,,https://developer.apple.com/documentation/webkit/wkwebview
+AreaMark,charts,chart mark,SwiftUIMedia,charts / Marks,16.0,,https://developer.apple.com/documentation/charts/areamark
+AreaPlot,charts,chart mark,SwiftUIMedia,charts / Vectorized plots,18.0,,https://developer.apple.com/documentation/charts/areaplot
+BarMark,charts,chart mark,SwiftUIMedia,charts / Marks,16.0,,https://developer.apple.com/documentation/charts/barmark
+BarPlot,charts,chart mark,SwiftUIMedia,charts / Vectorized plots,18.0,,https://developer.apple.com/documentation/charts/barplot
+LineMark,charts,chart mark,SwiftUIMedia,charts / Marks,16.0,,https://developer.apple.com/documentation/charts/linemark
+LinePlot,charts,chart mark,SwiftUIMedia,charts / Vectorized plots,18.0,,https://developer.apple.com/documentation/charts/lineplot
+Plot,charts,chart mark,SwiftUIMedia,charts / Charts,16.0,,https://developer.apple.com/documentation/charts/plot
+PointMark,charts,chart mark,SwiftUIMedia,charts / Marks,16.0,,https://developer.apple.com/documentation/charts/pointmark
+PointPlot,charts,chart mark,SwiftUIMedia,charts / Vectorized plots,18.0,,https://developer.apple.com/documentation/charts/pointplot
+RectangleMark,charts,chart mark,SwiftUIMedia,charts / Marks,16.0,,https://developer.apple.com/documentation/charts/rectanglemark
+RectanglePlot,charts,chart mark,SwiftUIMedia,charts / Vectorized plots,18.0,,https://developer.apple.com/documentation/charts/rectangleplot
+RuleMark,charts,chart mark,SwiftUIMedia,charts / Marks,16.0,,https://developer.apple.com/documentation/charts/rulemark
+RulePlot,charts,chart mark,SwiftUIMedia,charts / Vectorized plots,18.0,,https://developer.apple.com/documentation/charts/ruleplot
+SectorMark,charts,chart mark,SwiftUIMedia,charts / Marks,17.0,,https://developer.apple.com/documentation/charts/sectormark
+SectorPlot,charts,chart mark,SwiftUIMedia,charts / Vectorized plots,18.0,,https://developer.apple.com/documentation/charts/sectorplot
+AnyChartSymbolShape,charts,shape,SwiftUIMedia,charts / Mark configuration,16.0,,https://developer.apple.com/documentation/charts/anychartsymbolshape
+BasicChartSymbolShape,charts,shape,SwiftUIMedia,charts / Mark configuration,16.0,,https://developer.apple.com/documentation/charts/basicchartsymbolshape
+Chart,charts,view,SwiftUIMedia,charts / Charts,16.0,,https://developer.apple.com/documentation/charts/chart
+Chart3D,charts,view,SwiftUIMedia,charts / 3D charts,26.0,,https://developer.apple.com/documentation/charts/chart3d
+ChartAxisContent,charts,view,SwiftUIMedia,charts / Axes,17.0,,https://developer.apple.com/documentation/charts/chartaxiscontent
+ChartPlotContent,charts,view,SwiftUIMedia,charts / Chart management,16.0,,https://developer.apple.com/documentation/charts/chartplotcontent

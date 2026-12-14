@@ -1,0 +1,11 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+UIAlertController,UIKit,feature,UIKitPresentation,view-controllers / Alerts,8.0,,https://developer.apple.com/documentation/uikit/uialertcontroller
+UIAlertAction,UIKit,feature,UIKitPresentation,view-controllers / Alerts,8.0,,https://developer.apple.com/documentation/uikit/uialertaction
+UISheetPresentationController,UIKit,feature,UIKitPresentation,view-controllers / Presentation management,15.0,,https://developer.apple.com/documentation/uikit/uisheetpresentationcontroller
+UIPopoverPresentationController,UIKit,feature,UIKitPresentation,view-controllers / Presentation management,8.0,,https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller
+UIModalPresentationStyle,UIKit,feature,UIKitPresentation,view-controllers / Presentation management,3.2,,https://developer.apple.com/documentation/uikit/uimodalpresentationstyle
+UIViewControllerTransitioningDelegate,UIKit,feature,UIKitPresentation,animation / custom transitions,7.0,,https://developer.apple.com/documentation/uikit/uiviewcontrollertransitioningdelegate
+UIViewController.Transition,UIKit,feature,UIKitPresentation,animation / zoom transition,18.0,,https://developer.apple.com/documentation/uikit/uiviewcontroller/transition
+UIDeferredMenuElement,UIKit,feature,UIKitPresentation,menus-and-shortcuts,14.0,,https://developer.apple.com/documentation/uikit/uideferredmenuelement
+UIContextMenuInteraction,UIKit,feature,UIKitPresentation,menus-and-shortcuts,13.0,,https://developer.apple.com/documentation/uikit/uicontextmenuinteraction
+UIEditMenuInteraction,UIKit,feature,UIKitPresentation,menus-and-shortcuts,16.0,,https://developer.apple.com/documentation/uikit/uieditmenuinteraction

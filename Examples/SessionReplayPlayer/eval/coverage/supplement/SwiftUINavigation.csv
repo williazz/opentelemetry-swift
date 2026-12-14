@@ -1,0 +1,5 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+NavigationView,SwiftUI,feature,SwiftUINavigation,navigation / Legacy,13.0,yes,https://developer.apple.com/documentation/swiftui/navigationview
+Tab,SwiftUI,feature,SwiftUINavigation,navigation / Tab views,18.0,,https://developer.apple.com/documentation/swiftui/tab
+TabSection,SwiftUI,feature,SwiftUINavigation,navigation / Tab views,18.0,,https://developer.apple.com/documentation/swiftui/tabsection
+tabViewBottomAccessory(content:),SwiftUI,feature,SwiftUINavigation,navigation / Tab views,26.0,,https://developer.apple.com/documentation/swiftui/view/tabviewbottomaccessory(content:)

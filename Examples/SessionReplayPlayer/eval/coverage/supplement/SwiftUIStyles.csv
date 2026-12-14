@@ -1,0 +1,8 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+ButtonStyle,SwiftUI,feature,SwiftUIStyles,view-styles,13.0,,https://developer.apple.com/documentation/swiftui/buttonstyle
+ToggleStyle,SwiftUI,feature,SwiftUIStyles,view-styles,13.0,,https://developer.apple.com/documentation/swiftui/togglestyle
+ProgressViewStyle,SwiftUI,feature,SwiftUIStyles,view-styles,14.0,,https://developer.apple.com/documentation/swiftui/progressviewstyle
+LabelStyle,SwiftUI,feature,SwiftUIStyles,view-styles,14.0,,https://developer.apple.com/documentation/swiftui/labelstyle
+GroupBoxStyle,SwiftUI,feature,SwiftUIStyles,view-styles,14.0,,https://developer.apple.com/documentation/swiftui/groupboxstyle
+DisclosureGroupStyle,SwiftUI,feature,SwiftUIStyles,view-styles,16.0,,https://developer.apple.com/documentation/swiftui/disclosuregroupstyle
+LabeledContentStyle,SwiftUI,feature,SwiftUIStyles,view-styles,16.0,,https://developer.apple.com/documentation/swiftui/labeledcontentstyle

@@ -1,0 +1,2 @@
+component,reason,note
+UIEventAttributionView,non-rendering,transparent overlay that only authorizes ad taps for Private Click Measurement; draws no pixels

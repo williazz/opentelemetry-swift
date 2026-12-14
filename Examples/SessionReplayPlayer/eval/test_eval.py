@@ -19,6 +19,10 @@ import fidelity as fx  # noqa: E402
 import gap_cost  # noqa: E402
 import pixel_diff  # noqa: E402
 import privacy_check  # noqa: E402
+import score_run  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "coverage"))
+import guard_compare  # noqa: E402
 
 SCREENS: dict = json.loads((Path(__file__).resolve().parent / "screens.json").read_text())["screens"]
 
@@ -269,3 +273,38 @@ def test_pixel_diff_counts_a_changed_block_and_ignores_an_anti_aliased_edge():
     softened[:, 20] = 128
     assert pixel_diff.mismatch(edge, softened).sum() == 0
     assert pixel_diff.scores(white, white)["pixel_diff"] == 0
+
+
+def test_keyboard_needs_letter_keycaps_in_the_lower_screen():
+    keycaps = [(c, 90.0, [20.0 * i, 700.0, 10.0, 20.0]) for i, c in enumerate("QWERTYUIO")]
+    assert score_run.shows_keyboard(keycaps, 874.0)
+    assert not score_run.shows_keyboard(keycaps[:7], 874.0)
+    raised = [(text, conf, [box[0], 100.0, box[2], box[3]]) for text, conf, box in keycaps]
+    assert not score_run.shows_keyboard(raised, 874.0)
+    assert not score_run.shows_keyboard([("Connect", 90.0, [0.0, 700.0, 80.0, 20.0])] * 9, 874.0)
+
+
+def test_guard_screens_match_motion_by_video_pts_and_split_keyboard_frames():
+    with tempfile.TemporaryDirectory() as tmp:
+        run = Path(tmp)
+        (run / "eval").mkdir()
+        frames = ["sample,video_pts_ms,video_epoch_ms,video_label,video_keyboard",
+                  "0,1000,9001000,start,0", "1,1250,9001250,start,0",
+                  "2,2000,9002000,connect,0", "3,2250,9002250,connect,1"]
+        (run / "eval" / "frames.csv").write_text("\n".join(frames) + "\n")
+        motion = ["pts_ms,app_ms,pixel_diff", "1000,8000000,0.01", "1250,8000250,0.01",
+                  "2000,8001000,0.2", "2250,8001250,0.6"]
+        (run / "eval" / "motion-v1-x.csv").write_text("\n".join(motion) + "\n")
+        screens, known, share = guard_compare.run_screens(run)
+    assert screens == {"start": 0.01, "connect": 0.2, "connect+keyboard": 0.6}
+    assert known == ["connect", "start"]
+    assert share == 1.0
+
+
+def test_named_screen_effect_needs_three_runs_per_arm():
+    base = [{"connect": 0.30}, {"connect": 0.31}, {"connect": 0.32}, {"home": 0.1}]
+    new = [{"connect": 0.33}, {"connect": 0.35}, {"connect": 0.34}]
+    assert abs(guard_compare.screen_effect(base, new, "connect") - 0.03) < 1e-12
+    assert guard_compare.screen_effect(base, new, "home") is None
+    out = guard_compare.effects([{"screens": r} for r in base], [{"screens": r} for r in new], ("connect",))
+    assert abs(out["pixel_diff_screen:connect"] - 0.03) < 1e-12

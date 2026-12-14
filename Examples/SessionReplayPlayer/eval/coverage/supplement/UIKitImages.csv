@@ -1,0 +1,11 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+UIView.ContentMode,UIKit,feature,UIKitImages,views-and-controls / Content views,2.0,,https://developer.apple.com/documentation/uikit/uiview/contentmode-swift.enum
+UIImage.SymbolConfiguration,UIKit,feature,UIKitImages,images-and-pdf / Symbol images,13.0,,https://developer.apple.com/documentation/uikit/uiimage/symbolconfiguration-swift.class
+UIImage.RenderingMode,UIKit,feature,UIKitImages,images-and-pdf / Representations,7.0,,https://developer.apple.com/documentation/uikit/uiimage/renderingmode-swift.enum
+UIImage.SymbolVariableValueMode,UIKit,feature,UIKitImages,images-and-pdf / Symbol images,26.0,,https://developer.apple.com/documentation/uikit/uiimage/symbolvariablevaluemode
+UIImage.SymbolColorRenderingMode,UIKit,feature,UIKitImages,images-and-pdf / Symbol images,26.0,,https://developer.apple.com/documentation/uikit/uiimage/symbolcolorrenderingmode
+UIImage.resizableImage,UIKit,feature,UIKitImages,images-and-pdf / Representations,6.0,,https://developer.apple.com/documentation/uikit/uiimage/resizableimage(withcapinsets:resizingmode:)
+UIImage.animatedImage,UIKit,feature,UIKitImages,images-and-pdf / Representations,5.0,,https://developer.apple.com/documentation/uikit/uiimage/animatedimage(with:duration:)
+UIGraphicsImageRenderer,UIKit,feature,UIKitImages,images-and-pdf / Drawing,10.0,,https://developer.apple.com/documentation/uikit/uigraphicsimagerenderer
+UIImageView.addSymbolEffect,UIKit,feature,UIKitImages,images-and-pdf / Symbol effects,17.0,,https://developer.apple.com/documentation/uikit/uiimageview/addsymboleffect(_:options:animated:completion:)-18jqj
+UIImageView.setSymbolImage,UIKit,feature,UIKitImages,images-and-pdf / Symbol effects,17.0,,https://developer.apple.com/documentation/uikit/uiimageview/setsymbolimage(_:contenttransition:options:completion:)

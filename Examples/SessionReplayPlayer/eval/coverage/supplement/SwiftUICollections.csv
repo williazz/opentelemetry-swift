@@ -1,0 +1,4 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+swipeActions(edge:allowsFullSwipe:content:),SwiftUI,feature,SwiftUICollections,lists,15.0,,https://developer.apple.com/documentation/swiftui/view/swipeactions(edge:allowsfullswipe:content:)
+contentMargins(_:_:for:),SwiftUI,feature,SwiftUICollections,scroll-views,17.0,,https://developer.apple.com/documentation/swiftui/view/contentmargins(_:_:for:)
+EditMode,SwiftUI,feature,SwiftUICollections,lists,13.0,,https://developer.apple.com/documentation/swiftui/editmode

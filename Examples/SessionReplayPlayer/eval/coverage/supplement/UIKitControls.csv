@@ -1,0 +1,11 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+UIButton.Configuration,UIKit,feature,UIKitControls,views-and-controls / Buttons,15.0,,https://developer.apple.com/documentation/uikit/uibutton/configuration-swift.struct
+UIButton.ButtonType,UIKit,feature,UIKitControls,views-and-controls / Buttons,2.0,,https://developer.apple.com/documentation/uikit/uibutton/buttontype-swift.enum
+UIButton.menu,UIKit,feature,UIKitControls,views-and-controls / Buttons,14.0,,https://developer.apple.com/documentation/uikit/uibutton/menu
+UIButton.showsMenuAsPrimaryAction,UIKit,feature,UIKitControls,views-and-controls / Buttons,14.0,,https://developer.apple.com/documentation/uikit/uicontrol/showsmenuasprimaryaction
+UIButton.changesSelectionAsPrimaryAction,UIKit,feature,UIKitControls,views-and-controls / Buttons,15.0,,https://developer.apple.com/documentation/uikit/uibutton/changesselectionasprimaryaction
+UISlider.TrackConfiguration,UIKit,feature,UIKitControls,views-and-controls / Sliders,26.0,,https://developer.apple.com/documentation/uikit/uislider/trackconfiguration-swift.struct
+UISlider.Style,UIKit,feature,UIKitControls,views-and-controls / Sliders,26.0,,https://developer.apple.com/documentation/uikit/uislider/style
+UIPageControlTimerProgress,UIKit,feature,UIKitControls,views-and-controls / Page controls,16.0,,https://developer.apple.com/documentation/uikit/uipagecontroltimerprogress
+UIDatePickerStyle,UIKit,feature,UIKitControls,views-and-controls / Date pickers,13.4,,https://developer.apple.com/documentation/uikit/uidatepickerstyle
+UIProgressView.Style,UIKit,feature,UIKitControls,views-and-controls / Progress views,2.0,,https://developer.apple.com/documentation/uikit/uiprogressview/style

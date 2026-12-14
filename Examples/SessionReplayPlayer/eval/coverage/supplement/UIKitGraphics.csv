@@ -1,0 +1,23 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+CALayer.border,QuartzCore,feature,UIKitGraphics,layer styling,2.0,,https://developer.apple.com/documentation/quartzcore/calayer/borderwidth
+CALayer.cornerRadius,QuartzCore,feature,UIKitGraphics,layer styling,2.0,,https://developer.apple.com/documentation/quartzcore/calayer/cornerradius
+CALayer.cornerCurve,QuartzCore,feature,UIKitGraphics,layer styling,13.0,,https://developer.apple.com/documentation/quartzcore/calayer/cornercurve
+CALayer.maskedCorners,QuartzCore,feature,UIKitGraphics,layer styling,11.0,,https://developer.apple.com/documentation/quartzcore/calayer/maskedcorners
+CALayer.shadow,QuartzCore,feature,UIKitGraphics,layer styling,2.0,,https://developer.apple.com/documentation/quartzcore/calayer/shadowopacity
+CALayer.shadowPath,QuartzCore,feature,UIKitGraphics,layer styling,3.2,,https://developer.apple.com/documentation/quartzcore/calayer/shadowpath
+CALayer.mask,QuartzCore,feature,UIKitGraphics,layer styling,3.0,,https://developer.apple.com/documentation/quartzcore/calayer/mask
+CALayer.opacity,QuartzCore,feature,UIKitGraphics,layer styling,2.0,,https://developer.apple.com/documentation/quartzcore/calayer/opacity
+CALayer.contents,QuartzCore,feature,UIKitGraphics,layer content,2.0,,https://developer.apple.com/documentation/quartzcore/calayer/contents
+CALayer.transform,QuartzCore,feature,UIKitGraphics,layer geometry,2.0,,https://developer.apple.com/documentation/quartzcore/calayer/transform
+CALayer.sublayerTransform,QuartzCore,feature,UIKitGraphics,layer geometry,2.0,,https://developer.apple.com/documentation/quartzcore/calayer/sublayertransform
+CALayer.isDoubleSided,QuartzCore,feature,UIKitGraphics,layer geometry,2.0,,https://developer.apple.com/documentation/quartzcore/calayer/isdoublesided
+UIView.draw,UIKit,feature,UIKitGraphics,custom drawing,2.0,,https://developer.apple.com/documentation/uikit/uiview/draw(_:)
+UIBezierPath,UIKit,feature,UIKitGraphics,custom drawing,3.2,,https://developer.apple.com/documentation/uikit/uibezierpath
+UICornerConfiguration,UIKit,feature,UIKitGraphics,appearance-customization,26.0,,https://developer.apple.com/documentation/uikit/uicornerconfiguration
+UIScrollEdgeEffect,UIKit,feature,UIKitGraphics,appearance-customization,26.0,,https://developer.apple.com/documentation/uikit/uiscrolledgeeffect
+UIView.animate,UIKit,feature,UIKitGraphics,animation,4.0,,https://developer.apple.com/documentation/uikit/uiview/animate(withduration:delay:options:animations:completion:)
+UIViewPropertyAnimator,UIKit,feature,UIKitGraphics,animation,10.0,,https://developer.apple.com/documentation/uikit/uiviewpropertyanimator
+UIView.transition,UIKit,feature,UIKitGraphics,animation,4.0,,https://developer.apple.com/documentation/uikit/uiview/transition(with:duration:options:animations:completion:)
+CABasicAnimation,QuartzCore,feature,UIKitGraphics,animation,2.0,,https://developer.apple.com/documentation/quartzcore/cabasicanimation
+CAKeyframeAnimation,QuartzCore,feature,UIKitGraphics,animation,2.0,,https://developer.apple.com/documentation/quartzcore/cakeyframeanimation
+CASpringAnimation,QuartzCore,feature,UIKitGraphics,animation,9.0,,https://developer.apple.com/documentation/quartzcore/caspringanimation

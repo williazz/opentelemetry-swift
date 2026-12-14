@@ -1,0 +1,15 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+LinearGradient,SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Gradients,13.0,,https://developer.apple.com/documentation/swiftui/lineargradient
+RadialGradient,SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Gradients,13.0,,https://developer.apple.com/documentation/swiftui/radialgradient
+AngularGradient,SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Gradients,13.0,,https://developer.apple.com/documentation/swiftui/angulargradient
+EllipticalGradient,SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Gradients,15.0,,https://developer.apple.com/documentation/swiftui/ellipticalgradient
+ImagePaint,SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Styling content,13.0,,https://developer.apple.com/documentation/swiftui/imagepaint
+Material,SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Styling content,15.0,,https://developer.apple.com/documentation/swiftui/material
+ShadowStyle,SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Styling content,16.0,,https://developer.apple.com/documentation/swiftui/shadowstyle
+Shape,SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Shapes,13.0,,https://developer.apple.com/documentation/swiftui/shape
+stroke(_:lineWidth:antialiased:),SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Shapes,17.0,,https://developer.apple.com/documentation/swiftui/shape/stroke(_:linewidth:antialiased:)
+strokeBorder(_:lineWidth:antialiased:),SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Shapes,17.0,,https://developer.apple.com/documentation/swiftui/insettableshape/strokeborder(_:linewidth:antialiased:)
+trim(from:to:),SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Shapes,13.0,,https://developer.apple.com/documentation/swiftui/shape/trim(from:to:)
+offset(x:y:),SwiftUI,feature,SwiftUIGraphics,"drawing-and-graphics / Scaling, rotating, or transforming a view",13.0,,https://developer.apple.com/documentation/swiftui/view/offset(x:y:)
+containerShape(_:),SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Shapes,15.0,,https://developer.apple.com/documentation/swiftui/view/containershape(_:)
+backgroundExtensionEffect(),SwiftUI,feature,SwiftUIGraphics,drawing-and-graphics / Visual effects,26.0,,https://developer.apple.com/documentation/swiftui/view/backgroundextensioneffect()

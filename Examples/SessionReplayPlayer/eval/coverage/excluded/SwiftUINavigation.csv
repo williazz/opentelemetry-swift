@@ -1,0 +1,12 @@
+component,reason,note
+defaultAdaptableTabBarPlacement(_:),not-iphone,picks tab bar or sidebar for sidebarAdaptable on iPad and Mac; iPhone always shows the tab bar
+navigationSplitViewColumnWidth(_:),not-iphone,split view collapses to a stack on iPhone; column widths apply only side by side
+navigationSplitViewColumnWidth(min:ideal:max:),not-iphone,split view collapses to a stack on iPhone; column widths apply only side by side
+sectionActions(content:),not-iphone,actions of a TabSection in the iPad and Mac sidebar
+tabViewSidebarBottomBar(content:),not-iphone,sidebarAdaptable sidebar only shows on iPad and Mac
+tabViewSidebarFooter(content:),not-iphone,sidebarAdaptable sidebar only shows on iPad and Mac
+tabViewSidebarHeader(content:),not-iphone,sidebarAdaptable sidebar only shows on iPad and Mac
+toolbarContainerBehavior(_:),not-iphone,introduced in iOS 27.3; unavailable on iOS 27.0
+toolbarTitleAlignment(_:),not-iphone,introduced in iOS 27.2; unavailable on iOS 27.0
+toolbarVerticalBehavior(_:),not-iphone,introduced in iOS 27.1; unavailable on iOS 27.0
+toolbarVerticalCompressionBehavior(_:),not-iphone,introduced in iOS 27.1; unavailable on iOS 27.0

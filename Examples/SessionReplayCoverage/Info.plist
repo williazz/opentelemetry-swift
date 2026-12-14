@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- The collector is reached over plain HTTP. This relaxes App Transport Security for
+		     private, link-local and .local addresses only, so a device can post to a collector
+		     on the same network. Internet HTTP stays blocked. -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<!-- iOS 14 and later prompt before the app connects to a local network address, which a
+	     collector on the Mac is. Without this string the prompt can't be shown and the
+	     connection fails. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>SessionReplayCoverage exports OpenTelemetry spans and logs to a collector on your local network.</string>
+</dict>
+</plist>

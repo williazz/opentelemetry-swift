@@ -1,0 +1,5 @@
+component,framework,category,family,doc_topic,ios,deprecated,doc
+UIBarButtonItemGroup,UIKit,feature,UIKitNavigation,views-and-controls / Bars,9.0,,https://developer.apple.com/documentation/uikit/uibarbuttonitemgroup
+UITab,UIKit,feature,UIKitNavigation,view-controllers / Container view controllers,18.0,,https://developer.apple.com/documentation/uikit/uitab
+UISearchTab,UIKit,feature,UIKitNavigation,view-controllers / Container view controllers,18.0,,https://developer.apple.com/documentation/uikit/uisearchtab
+UITabAccessory,UIKit,feature,UIKitNavigation,view-controllers / Container view controllers,26.0,,https://developer.apple.com/documentation/uikit/uitabaccessory
