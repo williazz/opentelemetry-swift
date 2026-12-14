@@ -177,13 +177,37 @@ For each app, every metric is the median over its runs, with the run range [min,
 ### Event offset on real apps
 
 On the sync fixture, event offset measures only the player: the bar there is p95 ≤ 100 ms
-(`eval/README.md`). On a real app the runner computes it from live-sync's samples
-(`sync-<browser>.samples.json`): each onset of a visible change in the recording (mean grey change
-over 4 after a quiet frame) is paired with the first unused replay change from 250 ms before it to
-1500 ms after it, within the same stretch of playback: a pair never straddles one of live-sync's
-seeks, speed changes, hidden intervals or stalls. The offset is the time between the two, so it includes the SDK's capture latency,
-the time from a change on screen to the walk that records it. Onsets with no replay change in that
-window are left out; missing changes are counted by `missing in replay`.
+(`eval/README.md`). On a real app `eval/event_offset.py` computes it from live-sync's samples
+(`sync-<browser>.samples.json`) and writes every onset's pairing to `sync-event-offset.json`.
+Each onset of a visible change in the recording (mean grey change over 4 after a quiet frame) is
+paired with the replay frame that makes the same change, judged on pixels rather than on timing:
+
+- The recording frames before the onset and after it settles (the next quiet frame, within 1500 ms)
+  give the cells of an 8 pt grid that changed; the region is those of them the replay doesn't show
+  yet, in the frame it shows 250 ms before the onset.
+- Each replay frame from then until 1500 ms after the recording settles is rendered on its own by the
+  viewer. The pair is the first frame that brings the replay a quarter of the way or more toward the
+  recording's settled state over that region. A later frame that only refines the same region never
+  pairs, and a frame pairs with the first onset of its transition only.
+- The offset is the time from the recording's change to the live sample that first shows that frame:
+  0 when the replay shows it while the recording is still changing, otherwise the time before the
+  onset or after the recording settles. Every pair stays within one stretch of playback, never
+  across one of live-sync's seeks, speed changes, hidden intervals or stalls.
+
+The offset includes the SDK's capture latency, the time from a change on screen to the walk that
+records it. An onset is left out, with its reason in `sync-event-offset.json`, when the recording
+doesn't settle within 1500 ms, when the replay already showed the change, or when no replay frame in
+the window makes it, which covers replays that draw the region as a placeholder. Pairing by timing
+alone paired a loader opening with the later populated screen on Swiftfin, which read as 1.5 s of lag.
+
+Each pair is named by its transition: the scenario step it falls in (`<index> <step name>`, the last
+step started before the onset). Live-sync samples about 20 s of each tour, so two tours rarely see the
+same transitions. A run comparison therefore scores both sides again over the transitions matched on
+both: each run's and each baseline run's p50 and p95 count only pairs of those transitions (a samples
+file with fewer than 3 such pairs has none), and `baseline.json` keeps every baseline run's pairs in
+`event_offset_pairs` for this. A transition matched on one side only is missing. When any run of
+either side matched fewer than 3 shared transitions, the app's event offset is inconclusive: the report
+names it at the top, and it is neither a regression, an improvement nor a bar failure.
 
 Playback schedules records by their app timestamps, so export batching (about 2.6 s p50 and 5.1 s
 p95 from record to receiver on real apps) and tunnel transit don't enter the offset.

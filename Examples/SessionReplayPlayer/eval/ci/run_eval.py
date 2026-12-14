@@ -428,56 +428,30 @@ def score_run(slug: str, run_dir: Path, v1_bin: Path) -> None:
     log(f"scored {run_dir.name}")
 
 
-ONSET_VIDEO_CHANGE: float = 4.0
-ONSET_LOOK_BACK_MS: float = 250.0
-ONSET_LOOK_AHEAD_MS: float = 1500.0
-DISRUPTION_SETTLE_MS: float = 500.0
 SYNC_PASSES: int = 2
-SYNC_METRICS: tuple[str, ...] = ("drift_p95_ms", "event_offset_p50_ms", "event_offset_p95_ms", "recovery_max_ms")
+SYNC_METRICS: tuple[str, ...] = ("drift_p95_ms", "recovery_max_ms")
+EVENT_OFFSET_METRICS: tuple[str, ...] = ("event_offset_p50_ms", "event_offset_p95_ms")
+EVENT_OFFSET_MIN_PAIRS: int = 3
+EVENT_OFFSET_MIN_TRANSITIONS: int = 3
 
 
-def onset_offsets_ms(raw: dict[str, Any]) -> list[float]:
-    """Replay latency per visual change: each video onset paired with the first unused replay change near it.
-
-    live-sync.mjs pairs every replay change with its nearest video onset instead, so the later walks of one
-    sustained motion count their distance from the motion's start, and replay changes too small to cross the
-    video threshold count up to 1500 ms. Neither is replay latency. Windows and offsets are in app time
-    (wall time × playback rate), because live-sync plays most of the run at 2x after its speed test.
-    """
-    marks = raw["marks"]
-    def disrupted(wall: float) -> bool:
-        return any(m["wall"] <= wall < m["endWall"] + DISRUPTION_SETTLE_MS for m in marks)
-    def segment(wall: float) -> int:
-        return sum(m["wall"] <= wall for m in marks)
-    playing = [s for s in raw["samples"] if not s["paused"]]
-    onsets = [(s["wall"], s["rate"]) for i, s in enumerate(playing)
-              if s.get("videoChange", 0) > ONSET_VIDEO_CHANGE and not (i and playing[i - 1].get("videoChange", 0) > ONSET_VIDEO_CHANGE)
-              and not disrupted(s["wall"])]
-    changes = []
-    for before, after in zip(playing, playing[1:]):
-        a, b = before.get("replayRange"), after.get("replayRange")
-        if a and b and a[1] < b[0] <= a[1] + 3 and not disrupted(after["wall"]):
-            changes.append(after["wall"])
-    offsets, used = [], set()
-    for onset, rate in onsets:
-        change = next((c for c in changes
-                       if onset - ONSET_LOOK_BACK_MS / rate <= c <= onset + ONSET_LOOK_AHEAD_MS / rate and c not in used
-                       and segment(c) == segment(onset)), None)
-        if change is not None:
-            used.add(change)
-            offsets.append(abs(change - onset) * rate)
-    return offsets
+def event_offsets(slug: str, run_dir: Path, v1_bin: Path) -> dict[str, Any]:
+    """eval/event_offset.py's pairing of each sync samples file, scored again whenever a samples file is newer."""
+    path = run_dir / "eval" / "sync-event-offset.json"
+    samples = list((run_dir / "eval").glob("sync-*.samples.json"))
+    if not path.exists() or any(s.stat().st_mtime > path.stat().st_mtime for s in samples):
+        run([sys.executable, str(EVAL_DIR / "event_offset.py"), str(run_dir), "--screens", str(APPS_DIR / slug / f"screens-{slug}.json"),
+             "--v1-bin", str(v1_bin)], timeout=1800, env={"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
+    return json.loads(path.read_text())
 
 
-def load_sync(out: Path) -> dict[str, Any]:
+def load_sync(out: Path, offsets: dict[str, Any]) -> dict[str, Any]:
     result = json.loads(out.read_text())
-    offsets = onset_offsets_ms(json.loads(out.with_name(out.stem + ".samples.json").read_text()))
-    q = lambda p: round(statistics.quantiles(offsets, n=100, method="inclusive")[p - 1], 1) if len(offsets) > 1 else (round(offsets[0], 1) if offsets else None)
-    result["eventOffsetOnsetMs"] = {"n": len(offsets), "p50": q(50), "p95": q(95)}
+    result["eventOffsetPairs"] = [[p["transition"], p["offset_ms"]] for p in offsets[out.stem]["pairs"] if "offset_ms" in p]
     return result
 
 
-def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path) -> dict[tuple[str, str], list[dict[str, dict[str, Any]]]]:
+def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path, v1_bin: Path) -> dict[tuple[str, str], list[dict[str, dict[str, Any]]]]:
     """Time sync on live playback: one h2h entry per run (that run as the C0 cell), measured SYNC_PASSES times in
     Chromium and WebKit, since one live measurement of the same recording can move a p95 by hundreds of ms.
     Returns each run's passes, each pass by browser."""
@@ -500,17 +474,15 @@ def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path) -
         link.symlink_to(PLAYER_DIR / "replay-player.js")
     results: dict[tuple[str, str], list[dict[str, dict[str, Any]]]] = {}
     for slug, run_id, run_dir in entries:
-        passes = []
-        for n in range(1, SYNC_PASSES + 1):
-            measured = {}
-            for browser in ("chromium", "webkit"):
-                out = run_dir / "eval" / (f"sync-{browser}.json" if n == 1 else f"sync-{browser}-{n}.json")
+        outs = [{browser: run_dir / "eval" / (f"sync-{browser}.json" if n == 1 else f"sync-{browser}-{n}.json") for browser in ("chromium", "webkit")}
+                for n in range(1, SYNC_PASSES + 1)]
+        for measured in outs:
+            for browser, out in measured.items():
                 if not out.exists():
                     run(["node", "e2e/live-sync.mjs", "--root", str(site), "--page", f"h2h.html?app={slug}~{run_id}", "--kind", "h2h",
                          "--browser", browser, "--decode", "match", "--out", str(out)], cwd=PLAYER_DIR, timeout=1200)
-                measured[browser] = load_sync(out)
-            passes.append(measured)
-        results[(slug, run_id)] = passes
+        offsets = event_offsets(slug, run_dir, v1_bin)
+        results[(slug, run_id)] = [{browser: load_sync(out, offsets) for browser, out in measured.items()} for measured in outs]
     return results
 
 
@@ -519,8 +491,58 @@ def sync_metrics(sync: dict[str, dict[str, Any]]) -> dict[str, float | None]:
     def worst(key: str, stat: str) -> float | None:
         values = [s[key][stat] for s in sync.values() if s[key][stat] is not None]
         return max(values) if values else None
-    return {"drift_p95_ms": worst("driftReportedMs", "p95"), "event_offset_p50_ms": worst("eventOffsetOnsetMs", "p50"),
-            "event_offset_p95_ms": worst("eventOffsetOnsetMs", "p95"), "recovery_max_ms": worst("recoveryMs", "max")}
+    return {"drift_p95_ms": worst("driftReportedMs", "p95"), "recovery_max_ms": worst("recoveryMs", "max")}
+
+
+def event_offset_fields(pairs: dict[str, list[list[Any]]], transitions: set[str] | None) -> dict[str, Any]:
+    """A run's event offsets over the given named transitions (all when None), aggregated like the other sync
+    metrics: each samples file's p50 and p95 (none under EVENT_OFFSET_MIN_PAIRS pairs), the worse browser per
+    pass, the median of passes. `pairs` maps "<browser>-<pass>" to that file's [transition, offset ms] pairs."""
+    kept = {name: [ms for transition, ms in file_pairs if transitions is None or transition in transitions] for name, file_pairs in pairs.items()}
+    def quantile(values: list[float], p: int) -> float | None:
+        return round(statistics.quantiles(values, n=100, method="inclusive")[p - 1], 1) if len(values) >= EVENT_OFFSET_MIN_PAIRS else None
+    fields: dict[str, Any] = {"event_offset_transitions": len({transition for file_pairs in pairs.values() for transition, _ in file_pairs
+                                                               if transitions is None or transition in transitions})}
+    passes: dict[str, list[float | None]] = {}
+    for metric, p in zip(EVENT_OFFSET_METRICS, (50, 95)):
+        by_pass = [[v for name, ms in kept.items() if name.endswith(f"-{n}") and (v := quantile(ms, p)) is not None]
+                   for n in range(1, SYNC_PASSES + 1)]
+        passes[metric] = [max(values) if values else None for values in by_pass]
+        present = [v for v in passes[metric] if v is not None]
+        fields[metric] = round(statistics.median(present), 1) if present else None
+    fields["event_offset_passes"] = passes
+    return fields
+
+
+def event_offsets_against(current: dict[str, dict[str, Any]], baseline: dict[str, Any] | None
+                          ) -> tuple[dict[str, dict[str, Any]], dict[str, Any] | None, dict[str, dict[str, Any]]]:
+    """Event offsets compared only over named transitions matched on both sides: each app's runs and its baseline
+    runs are scored again over the transitions both matched. An app is inconclusive, with no event offset on either
+    side, when any run of either side matched fewer than EVENT_OFFSET_MIN_TRANSITIONS of them."""
+    current = json.loads(json.dumps(current))
+    view = json.loads(json.dumps(baseline)) if baseline else None
+    inconclusive: dict[str, dict[str, Any]] = {}
+    for app, metrics in current.items():
+        base_app = (view or {}).get("apps", {}).get(app)
+        base_pairs = (base_app or {}).get("event_offset_pairs")
+        named = lambda runs: {t for files in runs.values() for file_pairs in files.values() for t, _ in file_pairs}
+        shared = named(metrics["event_offset_pairs"]) & named(base_pairs) if base_pairs else None
+        runs = {run_id: event_offset_fields(pairs, shared) for run_id, pairs in metrics["event_offset_pairs"].items()}
+        base_runs = {run_id: event_offset_fields(pairs, shared) for run_id, pairs in base_pairs.items()} if base_pairs else {}
+        counts = {"current": [r["event_offset_transitions"] for r in runs.values()],
+                  "baseline": [r["event_offset_transitions"] for r in base_runs.values()]}
+        if min(counts["current"] + counts["baseline"]) < EVENT_OFFSET_MIN_TRANSITIONS:
+            inconclusive[app] = {**counts, "shared": None if shared is None else len(shared)}
+            for r in (*runs.values(), *base_runs.values()):
+                r.update({m: None for m in EVENT_OFFSET_METRICS}, event_offset_passes={m: [None] * SYNC_PASSES for m in EVENT_OFFSET_METRICS})
+        for run_id, r in runs.items():
+            metrics["per_run"][run_id].update({m: r[m] for m in (*EVENT_OFFSET_METRICS, "event_offset_transitions")})
+            metrics["per_run"][run_id]["sync_passes"].update(r["event_offset_passes"])
+        for m in (*EVENT_OFFSET_METRICS, "event_offset_transitions"):
+            metrics[m] = spread([r[m] for r in runs.values()])
+            if base_runs:
+                base_app[m] = spread([r[m] for r in base_runs.values()])
+    return current, view, inconclusive
 
 
 def run_metrics(run_dir: Path, passes: list[dict[str, dict[str, Any]]]) -> dict[str, Any]:
@@ -530,6 +552,8 @@ def run_metrics(run_dir: Path, passes: list[dict[str, dict[str, Any]]]) -> dict[
     holes = json.loads((run_dir / "eval" / "trace_holes.json").read_text())
     every = summary.get("per_screen", {}).get("all", {})
     measured = [sync_metrics(p) for p in passes]
+    pairs = {f"{browser}-{n}": result["eventOffsetPairs"] for n, measured_pass in enumerate(passes, 1) for browser, result in measured_pass.items()}
+    offsets = event_offset_fields(pairs, None)
     def median_of_passes(metric: str) -> float | None:
         values = [m[metric] for m in measured if m[metric] is not None]
         return round(statistics.median(values), 1) if values else None
@@ -545,9 +569,20 @@ def run_metrics(run_dir: Path, passes: list[dict[str, dict[str, Any]]]) -> dict[
         "sdk_holes": holes.get("sdk_holes"), "sdk_gap_ms_max": holes.get("sdk_gap_ms_max"),
         "main_thread_gaps_over_1s": holes.get("main_thread_gaps_over_1s"),
         **{metric: median_of_passes(metric) for metric in SYNC_METRICS},
+        **{metric: offsets[metric] for metric in EVENT_OFFSET_METRICS},
+        "event_offset_transitions": offsets["event_offset_transitions"],
         "touches_matched": summary["alignment"].get("touches", {}).get("matched"),
-        "sync_passes": {metric: [m[metric] for m in measured] for metric in SYNC_METRICS},
+        "sync_passes": {**{metric: [m[metric] for m in measured] for metric in SYNC_METRICS}, **offsets["event_offset_passes"]},
+        "event_offset_pairs": pairs,
     }
+
+
+def app_metrics(per_run: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    metrics: dict[str, Any] = {metric: spread([m[metric] for m in per_run.values()]) for metric in next(iter(per_run.values()))
+                               if metric not in ("sync_passes", "event_offset_pairs")}
+    metrics.update(runs=sorted(per_run), per_run={run_id: {k: v for k, v in m.items() if k != "event_offset_pairs"} for run_id, m in per_run.items()},
+                   event_offset_pairs={run_id: m["event_offset_pairs"] for run_id, m in per_run.items()})
+    return metrics
 
 
 def spread(values: list[float | None]) -> dict[str, float | None]:
@@ -606,13 +641,17 @@ def fmt(value: Any) -> str:
 
 
 def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, Any], changes: list[dict[str, Any]],
-                 baseline: dict[str, Any] | None, failed: dict[str, str]) -> None:
+                 baseline: dict[str, Any] | None, failed: dict[str, str], inconclusive: dict[str, dict[str, Any]]) -> None:
     own_references = {app: entry["reference_sdk"] for app, entry in (baseline or {}).get("apps", {}).items()
                       if entry.get("reference_sdk") not in (None, baseline.get("sdk"))} if baseline else {}
     references = "".join(f" {app}'s reference SDK: {sha[:8]}." for app, sha in sorted(own_references.items()))
     lines = [f"# Session replay eval: {ref} ({sdk[:8]})", "", f"SDK: `{ref}` resolved to {sdk}.", "",
              f"Baseline: {baseline.get('sdk', '?')[:8] if baseline else 'none'}.{references} Viewer: {viewer[:8]}. "
              "n per app: runs listed below. Medians [min–max].", ""]
+    if inconclusive:
+        lines += [f"Event offset inconclusive (a run matched fewer than {EVENT_OFFSET_MIN_TRANSITIONS} named transitions shared with the "
+                  "baseline; not scored): " + ", ".join(f"{app} (shared {c['shared']}, runs {c['current']}, baseline runs {c['baseline']})"
+                                                     for app, c in sorted(inconclusive.items())) + ".", ""]
     regressions = [c for c in changes if c["kind"] == "regression"]
     improvements = [c for c in changes if c["kind"] == "improvement"]
     for title, rows in (("Regressions", regressions), ("Improvements", improvements)):
@@ -829,7 +868,7 @@ def main() -> None:
             log(f"{entry}: {scoring[entry].exception()}")
     entries = [e for e in entries if not scoring[e].exception()]
     v1_dist = a.v1_bin.resolve().parent.parent / "dist"
-    sync = sync_runs(entries, out / "sync-site", v1_dist) if entries else {}
+    sync = sync_runs(entries, out / "sync-site", v1_dist, a.v1_bin) if entries else {}
 
     current: dict[str, dict[str, Any]] = {}
     for slug in toured:
@@ -837,16 +876,14 @@ def main() -> None:
         if not per_run:
             failed[slug] = "no scored run"
             continue
-        current[slug] = {metric: spread([m[metric] for m in per_run.values()]) for metric in next(iter(per_run.values()))
-                         if metric != "sync_passes"}
-        current[slug]["runs"] = sorted(per_run)
-        current[slug]["per_run"] = per_run
+        current[slug] = app_metrics(per_run)
         current[slug]["build_version_id"] = builds[slug]
-    changes = compare(current, baseline) if baseline else []
-    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_refname": sdk_refname, "sdk_built": build_sdk, "viewer": viewer, "n": a.n, "apps": current, "changes": changes, "failed": failed,
-               "bar_failures": bar_failures(current)}
+    compared, baseline_view, inconclusive = event_offsets_against(current, baseline)
+    changes = compare(compared, baseline_view) if baseline_view else []
+    results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_refname": sdk_refname, "sdk_built": build_sdk, "viewer": viewer, "n": a.n, "apps": compared, "changes": changes, "failed": failed,
+               "bar_failures": bar_failures(compared), "event_offset_inconclusive": inconclusive}
     (out / "results.json").write_text(json.dumps(results, indent=1))
-    write_report(out, sdk, sdk_refname, viewer, current, changes, baseline, failed)
+    write_report(out, sdk, sdk_refname, viewer, compared, changes, baseline, failed, inconclusive)
     if a.write_baseline:
         a.write_baseline.write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "viewer": viewer, "n": a.n,
                                                 "apps": {k: {m: v for m, v in d.items() if m != "per_run"} for k, d in current.items()}}, indent=1))
