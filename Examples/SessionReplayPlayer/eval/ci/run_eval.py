@@ -607,8 +607,11 @@ def fmt(value: Any) -> str:
 
 def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, Any], changes: list[dict[str, Any]],
                  baseline: dict[str, Any] | None, failed: dict[str, str]) -> None:
+    own_references = {app: entry["reference_sdk"] for app, entry in (baseline or {}).get("apps", {}).items()
+                      if entry.get("reference_sdk") not in (None, baseline.get("sdk"))} if baseline else {}
+    references = "".join(f" {app}'s reference SDK: {sha[:8]}." for app, sha in sorted(own_references.items()))
     lines = [f"# Session replay eval: {ref} ({sdk[:8]})", "", f"SDK: `{ref}` resolved to {sdk}.", "",
-             f"Baseline: {baseline.get('sdk', '?')[:8] if baseline else 'none'}. Viewer: {viewer[:8]}. "
+             f"Baseline: {baseline.get('sdk', '?')[:8] if baseline else 'none'}.{references} Viewer: {viewer[:8]}. "
              "n per app: runs listed below. Medians [min–max].", ""]
     regressions = [c for c in changes if c["kind"] == "regression"]
     improvements = [c for c in changes if c["kind"] == "improvement"]

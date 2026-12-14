@@ -217,7 +217,10 @@ A metric is a **regression** when its median gets worse by more than its thresho
 outside the baseline's run range. It is an **improvement** in the opposite direction under the same
 two conditions. At n = 3 the run range is the only noise estimate available. An event offset moves
 only if each sync pass alone moves it the same way, unless a regression takes the median from within
-its bar to over it. Severity is the change
+its bar to over it. An app whose entry in
+`baseline.json` has `reference_sdk` is compared against tours of that SDK instead of the file's `sdk`:
+the last-known-good build when the baseline SDK's own replay of the app is broken (a blank or
+one-colour replay is no reference). The report header names each such app. Severity is the change
 divided by the threshold, and the table is ranked by it.
 
 | Metric | Threshold |
