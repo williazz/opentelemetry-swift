@@ -1,0 +1,37 @@
+[
+ {
+  "app": "sync",
+  "runs": {
+   "c0": {
+    "id": "sync",
+    "sessionId": "sync-fixture",
+    "logs": "e2e/fixtures/sync/logs.jsonl",
+    "taps": [
+     1765000000000
+    ],
+    "steps": [
+     1765000000000
+    ]
+   },
+   "c1": {
+    "id": "sync",
+    "sessionId": "sync-fixture",
+    "logs": "e2e/fixtures/sync/logs.jsonl",
+    "taps": [
+     1765000000000
+    ],
+    "steps": [
+     1765000000000
+    ]
+   }
+  },
+  "video": "e2e/fixtures/sync/recording.webm",
+  "videoStartEpochMs": 1764999999500,
+  "endEpochMs": 1765000060000,
+  "alignment": {
+   "method": "synthetic",
+   "offsetMs": 0
+  },
+  "segments": []
+ }
+]

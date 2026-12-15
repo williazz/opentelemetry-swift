@@ -1,0 +1,13 @@
+# Python 3.12. System tools: tesseract 5 (/usr/bin/tesseract), ffmpeg, node with ../node_modules (npm ci in ..).
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+scikit-image==0.26.0
+scipy==1.18.1
+pillow==13.0.0
+pytesseract==0.3.13
+# otlp_receiver.py
+opentelemetry-proto==1.46.1
+protobuf==7.36.2
+# added for the unit tests
+pytest==9.2.0
+libzim==4.1.0

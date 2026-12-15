@@ -1,0 +1,13 @@
+{
+  "name": "otel-session-replay-webview-capture",
+  "private": true,
+  "type": "module",
+  "description": "Builds the rrweb capture script SessionReplay injects into WKWebView pages, as ../ReplayWebCaptureScript.swift.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@rrweb/record": "2.4.0",
+    "esbuild": "0.28.2"
+  }
+}
