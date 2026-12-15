@@ -170,7 +170,12 @@ final class HangTests: XCTestCase {
 
   /// The finite hangs the launches are known to produce, as "<launch> | <first frame in the app's
   /// binary>". The demo app links the SDK statically, so that frame is in the app or the SDK.
-  private static let baselineHangs: Set<String> = []
+  private static let baselineHangs: Set<String> = [
+    // UIKit's first push onto a SwiftUI navigation stack loads a feature flag from disk under the
+    // screen instrumentation's push hook, which only calls through.
+    "screen-navigation | closure #1 @Swift.MainActor () -> () in (extension in ScreenInstrumentation):"
+      + "__C.UINavigationController.otelTracePushViewController(_: __C.UIViewController, animated: Swift.Bool) -> ()"
+  ]
 
   /// First app frames of a hang spent in system frameworks alone, such as a slow simulator
   /// rasterizing glyphs or laying out a pushed screen: the app's only frame is its entry point, or
