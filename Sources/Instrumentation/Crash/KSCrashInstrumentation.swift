@@ -35,6 +35,11 @@ public class KSCrashInstrumentationConfig: KSCrashConfiguration {
   /// https://github.com/kstenerud/KSCrash/blob/2.6.0/Sources/KSCrashFilters/include/KSCrashReportFilterAppleFmt.h
   public var reportStyle: AppleReportStyle = .unsymbolicated
 
+  /// The event crashes are reported as. The default, `.deviceCrash`, keeps the `device.crash`
+  /// event this instrumentation has always emitted; `.appCrash` opts in to the `app.crash` event of
+  /// the OpenTelemetry client-side semantic conventions instead. Only one is emitted per crash.
+  public var crashEventName: CrashEventName = .deviceCrash
+
   /// A fresh configuration with the defaults, so changes made by one caller never leak to another.
   public static var `default`: KSCrashInstrumentationConfig {
     KSCrashInstrumentationConfig()
@@ -182,24 +187,29 @@ public class KSCrashInstrumentation: Instrumentation {
         continue
       }
 
-      // Report crash as log event
-      reportCrash(crashReport: crashReport, reportJSON: reportStore.reportData(for: id)?.value)
-      // Delete processed report
+      // A partly written report that cannot be decoded is still reported, from its Apple-format text.
+      let report = reportStore.reportData(for: id).flatMap {
+        try? JSONDecoder().decode(CrashSummary.Report.self, from: $0.value)
+      }
+      if report.map(ProcessKill.isProcessKill) != true {
+        reportCrash(crashReport: crashReport, report: report)
+      }
       reportStore.deleteReport(with: id)
     }
     reportStore.cleanupOrphanedRunSidecars()
   }
 
   // Report a KSCrash report in Apple format
-  private static func reportCrash(crashReport: CrashReportDictionary, reportJSON: Data?) {
+  private static func reportCrash(crashReport: CrashReportDictionary, report: CrashSummary.Report?) {
     let rawCrash: [String: Any] = crashReport.value
+    let eventName = installedConfig.crashEventName
     let log: any LogRecordBuilder = logger.logRecordBuilder()
-      .setEventName("device.crash")
+      .setEventName(eventName.rawValue)
 
     // Type and message come from KSCrash's structured report. The Apple-format text is only parsed
     // for the message when the report cannot be decoded, e.g. one that was only partly written.
-    let summary = reportJSON.flatMap {
-      CrashSummary(reportJSON: $0, diagnosis: CrashReportFilterDoctor.diagnoseCrash(rawCrash))
+    let summary = report.map {
+      CrashSummary(report: $0, diagnosis: CrashReportFilterDoctor.diagnoseCrash(rawCrash))
     }
 
     var attributes: [String: AttributeValue] = [
@@ -209,6 +219,10 @@ public class KSCrashInstrumentation: Instrumentation {
     // Attempt to recover the original crash context
     attributes = recoverCrashContext(from: rawCrash, log: log, attributes: attributes)
 
+    if eventName == .appCrash, let report {
+      attributes.merge(CrashEventName.appCrashAttributes(of: report)) { current, _ in current }
+    }
+
     // Get stack trace in Apple format and emit log event in async callback. Symbols are demangled
     // first so any that the report style shows are readable.
     let filter = CrashReportFilterPipeline(filters: [
@@ -216,7 +230,7 @@ public class KSCrashInstrumentation: Instrumentation {
       CrashReportFilterAppleFmt(reportStyle: installedConfig.reportStyle),
     ])
     filter.filterReports([crashReport]) { reports, _ in
-      let appleFormatReport = UTF8Truncation.truncate(
+      let appleFormatReport = AppleReportFitting.fit(
         (reports?.first as? CrashReportString)?.value ?? "Failed to format crash report",
         maxBytes: maxStackTraceBytes
       )
