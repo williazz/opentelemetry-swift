@@ -16,5 +16,6 @@ printf 'ACTIONS_RUNNER_HOOK_JOB_STARTED=%s\nACTIONS_RUNNER_HOOK_JOB_COMPLETED=%s
   "$DIR/job-started.sh" "$DIR/job-completed.sh" >> .env.new
 mv .env.new .env
 ./svc.sh stop >/dev/null 2>&1 || true
-./svc.sh start >/dev/null
+s=$(./svc.sh start 2>&1)
+grep -qE "^[0-9]+ " <<<"$s" || { echo "runner service not started: $s" >&2; exit 1; }
 ./disk-guard.sh clean

@@ -136,6 +136,11 @@ revyl_change() {
   done
   return $rc
 }
+# `revyl computer exec` sets HOME to the workspace, where svc.sh finds no launch agent and
+# still exits 0, so the restart runs from the real home and fails unless the agent is running.
+service_restart='export HOME=/Users/$(id -un); cd "$HOME/actions-runner" || exit 1
+./svc.sh stop >/dev/null 2>&1; s=$(./svc.sh start 2>&1); echo "$s"
+grep -qE "^[0-9]+ " <<<"$s" || { echo "Error: runner service not started: $(grep -m1 -iE "not installed|error" <<<"$s")"; exit 1; }'
 unlabel() {
   fence 60
   for l in revyl-mac macos-latest; do
@@ -206,8 +211,7 @@ while IFS=$'\t' read -r -u 3 id name state durable saved; do
   left=$(( $(epoch "$ends") - now ))
   if [ "$status" != online ]; then
     echo "$name: running, runner ${status:-unregistered}; starting the runner service"
-    revyl_change 180 computer exec "$id" --timeout 2m -- /bin/bash -lc \
-      'cd /Users/$(id -un)/actions-runner && ./svc.sh start' ||
+    revyl_change 180 computer exec "$id" --timeout 2m -- /bin/bash -c "$service_restart" ||
       echo "$name: service start failed ($(reason "$out"))"
     down+=("$name"); out_of_service=$((out_of_service + 1))
     queue+=("$left $id $name busy $rid")
