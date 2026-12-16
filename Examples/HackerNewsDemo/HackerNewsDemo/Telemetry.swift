@@ -181,13 +181,16 @@ enum Telemetry {
       let exporter = OtlpHttpMetricExporter(endpoint: TelemetryConfig.logsEndpoint.deletingLastPathComponent()
         .appendingPathComponent("metrics"),
         envVarHeaders: TelemetryConfig.exporterHeaders)
-      let provider = MeterProviderSdk.builder()
+      let builder = MeterProviderSdk.builder()
         .setResource(resource: resource)
-        .registerView(selector: InstrumentSelector.builder().setInstrument(name: ".*").build(), view: View.builder().build())
         .registerMetricReader(reader: PeriodicMetricReaderBuilder(exporter: exporter)
           .setInterval(timeInterval: InstrumentsEvalScenario.metricInterval)
           .build())
-        .build()
+      if InstrumentsEvalScenario.registersMetricView {
+        _ = builder.registerView(selector: InstrumentSelector.builder().setInstrument(name: ".*").build(),
+                                 view: View.builder().build())
+      }
+      let provider = builder.build()
       OpenTelemetry.registerMeterProvider(meterProvider: provider)
       meterProvider = provider
     }

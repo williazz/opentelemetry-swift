@@ -39,6 +39,11 @@ enum InstrumentsEvalScenario {
     TelemetryConfig.setting(metricIntervalSetting).flatMap(TimeInterval.init) ?? 1
   }
 
+  /// `all` (the default) registers a View selecting every instrument; `none` registers no View, so only the SDK's
+  /// default aggregation can export an instrument.
+  static let metricViewSetting = "INSTRUMENTS_EVAL_METRIC_VIEW"
+  static var registersMetricView: Bool { TelemetryConfig.setting(metricViewSetting) != "none" }
+
   static func signpostProcessor() -> SpanProcessor {
     TelemetryConfig.setting(signpostSetting) == "modern" ? OSSignposterIntegration() : SignPostIntegration()
   }

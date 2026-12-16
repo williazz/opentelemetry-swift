@@ -480,6 +480,68 @@
    "env": {
     "INSTRUMENTS_EVAL_METRIC_INTERVAL": "60"
    }
+  },
+  {
+   "id": "dv-vmtrace",
+   "app_scenario": "mem-vm",
+   "recipe": "mem-vmtrace",
+   "seconds": 24,
+   "round": false,
+   "device_recipe": "device-mem-vmtrace",
+   "env": {
+    "INSTRUMENTS_EVAL_METRIC_VIEW": "none"
+   }
+  },
+  {
+   "id": "dv-alloc",
+   "app_scenario": "mem-vm",
+   "recipe": "mem-alloc",
+   "seconds": 40,
+   "round": false,
+   "device_recipe": "device-mem-alloc",
+   "env": {
+    "INSTRUMENTS_EVAL_METRIC_VIEW": "none"
+   }
+  },
+  {
+   "id": "dv-vmtracker",
+   "app_scenario": "mem-vm",
+   "recipe": "mem-vmtracker",
+   "seconds": 24,
+   "round": false,
+   "device_recipe": "device-mem-vmtracker",
+   "footprint": true,
+   "env": {
+    "INSTRUMENTS_EVAL_METRIC_VIEW": "none"
+   }
+  },
+  {
+   "id": "dv-tour-none",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "noreplay",
+   "footprint": true,
+   "round": false,
+   "device_recipe": "device-tour",
+   "env": {
+    "INSTRUMENTS_EVAL_METRIC_INTERVAL": "60",
+    "INSTRUMENTS_EVAL_METRIC_VIEW": "none"
+   }
+  },
+  {
+   "id": "dv-tour-all",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "noreplay",
+   "footprint": true,
+   "round": false,
+   "device_recipe": "device-tour",
+   "env": {
+    "INSTRUMENTS_EVAL_METRIC_INTERVAL": "60",
+    "INSTRUMENTS_EVAL_METRIC_VIEW": "all"
+   }
   }
  ],
  "crash_types": [
