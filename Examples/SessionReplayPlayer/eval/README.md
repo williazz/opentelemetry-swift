@@ -191,7 +191,9 @@ default) are left out of OCR, replay text, boxes, SSIM and alignment on both sid
 - **Screen identity** (`video_label`, `replay_label`, `label_agree`, `both_unknown`)
   - : Both frames are classified from their tokens with [`screens.json`](screens.json): each screen
     lists `[phrase, weight]` anchors (strings from `HackerNewsDemo.swift`, `SettingsView.swift` and
-    `ReplayLab.swift`), a `min_score` and a `priority`. Qualifying screens compete by priority, then
+    `ReplayLab.swift`), a `min_score` and a `priority`. An anchor may add `{"literal": [token, ...]}`:
+    those tokens must appear exactly, not fuzzily, as when Pocket Casts' feed text `expert` would
+    otherwise match the Settings anchor `export`. Qualifying screens compete by priority, then
     score; a tie or none is `unknown`. Agreement leaves out frames unknown on both sides, counted
     separately. `screen_names` (the SDK's `scr`) are documentation only.
 - **Pixel diff** (`motion_score.py`: `pixel_diff`, `mae_rgb`, `pixel_diff_boxes`, `mae_rgb_boxes`)

@@ -282,15 +282,17 @@ UNKNOWN: str = "unknown"
 
 def classify_screen(frame_tokens: Iterable[str], screens: dict[str, Any]) -> tuple[str, dict[str, float]]:
     """Scores each screen by the weights of its anchors present in the frame (every anchor token
-    must fuzzily match a frame token), keeps screens reaching min_score, and picks the highest
-    priority, then the highest score. Returns unknown when none qualifies or the top two tie."""
+    must fuzzily match a frame token, or match exactly when the anchor's options list it under
+    "literal"), keeps screens reaching min_score, and picks the highest priority, then the highest
+    score. Returns unknown when none qualifies or the top two tie."""
     present = set(frame_tokens)
     scores: dict[str, float] = {}
     for label, spec in screens.items():
         total = 0.0
-        for phrase, weight in spec["anchors"]:
+        for phrase, weight, *options in spec["anchors"]:
             words = tokens(phrase)
-            if words and all(w in present or any(fuzzy_equal(w, p) for p in present) for w in words):
+            literal = set(options[0].get("literal", [])) if options else set()
+            if words and all(w in present or (w not in literal and any(fuzzy_equal(w, p) for p in present)) for w in words):
                 total += weight
         scores[label] = total
     qualified = [(screens[l].get("priority", 1), s, l) for l, s in scores.items() if s >= screens[l].get("min_score", 1)]

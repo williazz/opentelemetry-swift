@@ -56,7 +56,7 @@
   "settings": {
    "priority": 2, "min_score": 3,
    "screen_names": ["SettingsViewController"],
-   "anchors": [["Settings", 1], ["Pocket Casts Plus", 1.5], ["Auto Archive", 1.5], ["Auto Download", 1.5], ["Auto Add to Up Next", 1.5], ["Storage & Data Use", 1.5], ["Siri Shortcuts", 1.5], ["Headphone Controls", 1.5], ["Import Podcasts", 1.5], ["Export Podcasts", 1.5], ["Up Next History", 1.5], ["Folders History", 1.5], ["Privacy", 1], ["About", 1]]
+   "anchors": [["Settings", 1], ["Pocket Casts Plus", 1.5], ["Auto Archive", 1.5], ["Auto Download", 1.5], ["Auto Add to Up Next", 1.5], ["Storage & Data Use", 1.5], ["Siri Shortcuts", 1.5], ["Headphone Controls", 1.5], ["Import Podcasts", 1.5], ["Export Podcasts", 1.5, {"literal": ["export"]}], ["Up Next History", 1.5], ["Folders History", 1.5], ["Privacy", 1], ["About", 1]]
   }
  }
 }
