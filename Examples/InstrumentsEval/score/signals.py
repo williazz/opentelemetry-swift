@@ -14,6 +14,9 @@ from datetime import datetime
 
 import xctrace_tables as X
 
+# Logical cores by product type, for device runs whose run.json has no target_cpus (mac/run.py).
+DEVICE_CORES = {"iPhone17,2": 6, "iPhone18,3": 6}
+
 SDK_PATTERNS = [
     ("SessionReplay", r"SessionReplay|Replay[A-Z]|SwiftUIDisplayList|RenderBox|Wireframe"),
     ("AppHang", r"AppHang|HangDetector|HangWatchdog|JitterRecorder|BusyWindow|RunLoopObserver"),
@@ -362,7 +365,8 @@ def cpu(run):
     pairs, metrics = [], []
     if run.info["app_scenario"] != "cpu" or not run.aligned:
         return pairs, metrics
-    cores = run.info.get("target_cpus") or run.info.get("host_cpus") or 1
+    cores = (run.info.get("target_cpus") or DEVICE_CORES.get(run.info.get("device_product_type"))
+             or (run.info.get("host_cpus") if run.info.get("target") != "device" else None) or 1)
     samples = []
     for r in run.table("time-profile"):
         if run.is_app(r, "process") or run.is_app(r, "thread"):

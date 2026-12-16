@@ -43,6 +43,8 @@ EVAL_HOME = os.path.expanduser(os.environ.get("EVAL_HOME", "~/eval"))
 # EVAL_SERVER_PORT moves the fault server off 4400, so a second phone can run beside the first.
 SERVER_PORT = int(os.environ.get("EVAL_SERVER_PORT", "4400"))
 DEVICE_PAGE_SIZE = 16384
+# Logical cores by product type, for when devicectl doesn't report them.
+DEVICE_CORES = {"iPhone17,2": 6, "iPhone18,3": 6}
 # EVAL_COLLECTOR_PORT moves the collector off 4318 when something else on the Mac listens there.
 COLLECTOR_PORT = int(os.environ.get("EVAL_COLLECTOR_PORT", "4318"))
 # Same pin as Scripts/run-integration-tests.sh.
@@ -389,6 +391,8 @@ class Device:
         hardware = (details or {}).get("hardwareProperties", {})
         device = (details or {}).get("deviceProperties", {})
         cpus = (details or {}).get("properties", {}).get("hardware", {}).get("cpuCount", {}).get("logicalCores")
+        # devicectl from Xcode 26 reports no core count; fall back to the model's.
+        cpus = cpus or DEVICE_CORES.get(hardware.get("productType"))
         return {"target": "device", "udid_sha256": hashlib.sha256(self.args.udid.encode()).hexdigest(),
                 "device_model": hardware.get("marketingName"), "device_product_type": hardware.get("productType"),
                 "device_os_version": device.get("osVersionNumber"), "device_os_build": device.get("osBuildUpdate"),
