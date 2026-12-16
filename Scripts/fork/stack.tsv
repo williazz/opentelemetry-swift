@@ -2,9 +2,12 @@
 #
 # pr      <number>  <commit title>  <resolver|->  <pin sha|->
 #   An open, non-draft upstream PR by williazz. Skipped once it is merged or closed.
-# branch  <name>    <commit title>  <resolver|->  [<base branch>]
+# branch  <name>    <commit title>  <resolver|->  [<base branch|base sha|->]  [<pin sha|->]
 #   A fork-only branch. Skipped when the fork has no such branch. With a base
-#   branch that it contains, only what it adds over that branch is squashed.
+#   branch or commit that it contains, only what it adds over that base is
+#   squashed; a branch cut from the fork's main names the main commit it was cut
+#   from, since main is rebuilt each sync. A pin squashes the branch at that
+#   commit, which must be in the branch, instead of at its head.
 # fold    <branch>  <into branch>
 #   Squashes <branch> into the item for <into branch> when <branch> exists.
 # patch   <name>
@@ -26,6 +29,9 @@ branch	dev/signpost-accuracy	fix(signpost): pair overlapping spans and honour ex
 branch	dev/crash-accuracy	fix(crash): drop false crashes after kills, symbolicate, add app.crash opt-in	-
 branch	dev/network-connectivity	feat(network): add connectivity to every signal and network.change	-
 branch	dev/applaunch-accuracy	fix(applaunch): end launch and resume at first commit, add lifecycle events	applaunch
+# Instruments parity. Each passed its device gate (handoffs/instruments/results/ in the captain
+# drive) at its pin. A branch stacked on the previous one replaces that line rather than adding to it.
+branch	dev/instruments-memory-pressure	feat(vitals): emit device.memory.pressure on memory warnings	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	6dace99e0ef5c185686bf51616da81e4a1a05f4b
 patch	firstcommitfix
 patch	navhangfix
 patch	fossaguard

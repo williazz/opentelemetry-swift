@@ -96,13 +96,28 @@ def main(stack_path):
             if name not in branches:
                 note(f"fork branch {name} is gone; dropped")
                 continue
-            refs = [f"origin/{name}"] + [f"origin/{f}" for f, _ in folds.get(name, [])]
+            head = f"origin/{name}"
+            pin = r[5] if len(r) > 5 and r[5] != "-" else ""
+            if pin:
+                if not is_ancestor(pin, head):
+                    sys.exit(f"{name}: pin {pin} is not an ancestor of its head {git('rev-parse', head)}")
+                if git("rev-parse", pin) != git("rev-parse", head):
+                    note(f"{name} is pinned at {pin[:8]}; its head is {git('rev-parse', head)[:8]}")
+                head = "refs/fork-pins/" + name
+                git("update-ref", head, pin)
+            refs = [head] + [f"origin/{f}" for f, _ in folds.get(name, [])]
             for f, _ in folds.get(name, []):
                 note(f"folding {f} into {name}")
-            source = "fork-only, branch " + " and ".join(f"{x.split('/', 1)[1]} at {git('rev-parse', x)}" for x in refs)
+            source = "fork-only, " + " and ".join(
+                f"branch {x.split('/', 1)[1] if x.startswith('origin/') else name} at {git('rev-parse', x)}" for x in refs)
             refspec = [refs[0]] + [f"origin/{f}:{res}" for f, res in folds.get(name, [])]
-            base = r[4] if len(r) > 4 else ""
-            if base:
+            base = r[4] if len(r) > 4 and r[4] != "-" else ""
+            if re.fullmatch(r"[0-9a-f]{7,40}", base):
+                if not is_ancestor(base, refs[0]):
+                    sys.exit(f"{name}: its base commit {base} is not in the branch")
+                refspec[0] = f"{refspec[0]}^{base}"
+                source += f", on top of {git('rev-parse', '--short=8', base)}"
+            elif base:
                 if base not in branches:
                     sys.exit(f"{name}: its base branch {base} is gone")
                 refspec[0] = f"{refspec[0]}^origin/{base}"
