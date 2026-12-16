@@ -122,6 +122,13 @@
 					<true/>
 					<key>jitter_busy_rate</key>
 					<real>0.5</real>
+					<key>jitter_hitch_time_ratio</key>
+					<real>0.05</real>
+				</dict>
+				<key>sessions</key>
+				<dict>
+					<key>session_timeout</key>
+					<integer>300000</integer>
 				</dict>
 				<key>session_replay</key>
 				<dict>
