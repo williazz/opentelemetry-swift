@@ -217,12 +217,12 @@ enum InstrumentsEvalScenario {
   static let jankPhases = ["stall60", "stall12", "commit", "static"]
 
   private static func runJank() {
-    let animator = DispatchQueue.main.sync { MainActor.assumeIsolated { JankAnimator() } }
+    var animator = DispatchQueue.main.sync { MainActor.assumeIsolated { JankAnimator() } }
     Thread.sleep(forTimeInterval: 2)
     var generator = SeededGenerator(seed: seed)
     for phase in jankPhases.shuffled(using: &generator) {
       if phase == "static" {
-        DispatchQueue.main.sync { MainActor.assumeIsolated { animator.pause() } }
+        DispatchQueue.main.sync { MainActor.assumeIsolated { animator.stop() } }
         Thread.sleep(forTimeInterval: 0.5)
       }
       truth("kind=jank phase=\(phase)") {
@@ -242,7 +242,7 @@ enum InstrumentsEvalScenario {
       }
       if phase == "static" {
         Thread.sleep(forTimeInterval: 0.5)
-        DispatchQueue.main.sync { MainActor.assumeIsolated { animator.resume() } }
+        animator = DispatchQueue.main.sync { MainActor.assumeIsolated { JankAnimator() } }
         Thread.sleep(forTimeInterval: 3)
       } else {
         Thread.sleep(forTimeInterval: 3.5)
@@ -521,7 +521,9 @@ final class JankAnimator: NSObject {
     slow.backgroundColor = .systemTeal
     keyWindow()?.addSubview(view)
     keyWindow()?.addSubview(slow)
-    resume()
+    let link = CADisplayLink(target: self, selector: #selector(frame))
+    link.add(to: .main, forMode: .common)
+    self.link = link
   }
 
   @objc private func frame() {
@@ -530,22 +532,9 @@ final class JankAnimator: NSObject {
     slow.setNeedsLayout()
   }
 
-  func pause() {
+  func stop() {
     link?.invalidate()
     link = nil
-  }
-
-  func resume() {
-    guard link == nil else {
-      return
-    }
-    let link = CADisplayLink(target: self, selector: #selector(frame))
-    link.add(to: .main, forMode: .common)
-    self.link = link
-  }
-
-  func stop() {
-    pause()
     view.removeFromSuperview()
     slow.removeFromSuperview()
   }
