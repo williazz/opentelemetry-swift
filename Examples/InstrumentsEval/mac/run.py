@@ -298,10 +298,25 @@ class Simulator:
     def background(self):
         simctl("launch", self.args.udid, "com.apple.Preferences")
 
+    def reset_instruments(self):
+        """Xcode 27.2's host DTServiceHub can fail to start kernel tracing for the next recording,
+        and crashes in `authorized_ktrace_start_fd`; xctrace then never stops. Each recording gets
+        a fresh hub, which xctrace launches on demand, and reset kernel tracing."""
+        subprocess.run(["pkill", "-f", "SharedFrameworks/DVTInstrumentsFoundation.framework/Resources/DTServiceHub"])
+        # A hub that exits mid-recording leaves kernel tracing configured with no owner, which the
+        # next hub's ktrace start trips on.
+        subprocess.run(["sudo", "-n", "ktrace", "reset"])
+        time.sleep(1)
+
     def foreground(self):
         simctl("launch", self.args.udid, self.args.bundle_id)
 
     def xctrace_target(self):
+        # xctrace launches a simulator app properly only from a bundle named after its executable:
+        # from `manual.app` it starts a process that never runs the scenario.
+        name = os.path.splitext(os.path.basename(os.path.normpath(self.args.app)))[0]
+        if name != "HackerNewsDemo":
+            sys.exit("--app must be a bundle named HackerNewsDemo.app, not %s" % os.path.basename(self.args.app))
         return self.args.app
 
     def copy_crash_report(self, since_ns, destination):
@@ -505,6 +520,8 @@ def record(target, args, scenario, recipe, trace):
         # xctrace drops --env for a simulator launch, so the settings go in as `-NAME value` launch
         # arguments, which the app reads from UserDefaults.
         command += ["--launch", "--", target.xctrace_target()] + launch_arguments(app_environment(args, scenario))
+    if hasattr(target, "reset_instruments"):
+        target.reset_instruments()
     log(" ".join(command))
     actions_log = []
     pathwatch = None
