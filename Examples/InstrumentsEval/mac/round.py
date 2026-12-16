@@ -43,6 +43,14 @@ def usb_host():
     return subprocess.run(["ipconfig", "getifaddr", "en0"], capture_output=True, text=True).stdout.strip()
 
 
+def is_void(out):
+    """A run whose trace has no sync signposts never ran its scenario, so the harness voids it."""
+    try:
+        return json.load(open(os.path.join(out, "run.json"))).get("sync_signposts") == 0
+    except (OSError, ValueError):
+        return True
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--round", type=int, required=True)
@@ -55,6 +63,9 @@ def main():
     parser.add_argument("--app", default=APP)
     parser.add_argument("--bundle-id", default=BUNDLE_ID)
     parser.add_argument("--max-failures-in-a-row", type=int, default=2, help="stop the round after this many failed runs")
+    parser.add_argument("--rerun-void", type=int, default=0,
+                        help="re-run a run the harness voids (no sync signposts) in place up to this many times; "
+                             "each earlier attempt is kept as <out>/.void/<run>.attemptN")
     parser.add_argument("--host", help="Mac address the app reaches (with --device; default: the USB link's)")
     args = parser.parse_args()
 
@@ -95,6 +106,14 @@ def main():
         if scenario == "crash":
             command += ["--crash-type", crash_type]
         result = subprocess.run(command)
+        attempt = 1
+        while result.returncode and attempt <= args.rerun_void and is_void(out):
+            void_dir = os.path.join(args.out, ".void")
+            os.makedirs(void_dir, exist_ok=True)
+            os.rename(out, os.path.join(void_dir, "%s.attempt%d" % (os.path.basename(out), attempt)))
+            print("round %d %s %s void (no sync), re-running in place" % (args.round, seq, scenario), flush=True)
+            attempt += 1
+            result = subprocess.run(command)
         print("round %d %s %s exit=%d" % (args.round, seq, scenario, result.returncode), flush=True)
         failed_in_a_row = failed_in_a_row + 1 if result.returncode else 0
         if failed_in_a_row >= args.max_failures_in_a_row:

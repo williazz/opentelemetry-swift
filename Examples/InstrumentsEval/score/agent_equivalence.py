@@ -41,9 +41,10 @@ def read_csv(path):
 
 
 def run_dirs(root):
+    """The runs the harness didn't void: a run.json with `failed` set never ran its scenario."""
     for name in sorted(os.listdir(root)):
         path = os.path.join(root, name)
-        if os.path.isfile(os.path.join(path, "run.json")):
+        if os.path.isfile(os.path.join(path, "run.json")) and not json.load(open(os.path.join(path, "run.json"))).get("failed"):
             yield path
 
 
