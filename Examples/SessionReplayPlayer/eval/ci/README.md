@@ -302,6 +302,20 @@ commit, and its nights are those since the candidate last changed: a new candida
   candidate for good and is reported as such.
 - A regression no later night compared yet holds the candidate until one does, so a clean night never
   promotes past an open flag.
+- A confirmed regression gets a **reference check** on the next nightly: the app is also built on the
+  current `dev/session-replay-evaluated` commit and toured n times, in the same run. If those tours
+  regress the same metric against `baseline.json` by the same rule, the app's content moved, not the
+  SDK: the app is re-baselined from them, recorded as content drift, and the flag cleared. Otherwise the
+  flag stands as a regression and isn't checked again for that candidate. Re-baselined entries are kept
+  under `baselines` in `history.json` and replace the file's entries for as long as the file's `sdk`
+  and `viewer` are the ones they were measured against. A check costs one build and n tours of each
+  flagged app, scored and synced like the candidate's, in the same nightly.
+- Each night also records each app's **inputs**: a digest of its `eval/apps/<app>/` files other than
+  docs (build patch, pin, scenario, screens). When an app's inputs change, its cells start again at
+  night 1 for the same candidate: a flag, confirmed or not, measured with the old scenario or screens
+  doesn't stand. Reference checks and re-baselined entries carry the inputs too and lapse with them.
+  A change to shared scoring code in `eval/` doesn't reset any app, so one that moves scores ships
+  with a new `baseline.json`.
 
 On the 2026-12-14 and 12-15 nightlies of one SDK, a day-level shift moved several apps' runs together
 on one night only; a real regression recurs every night.

@@ -15,6 +15,7 @@ import argparse
 import concurrent.futures as cf
 import contextlib
 import csv
+import hashlib
 import json
 import os
 import random
@@ -729,6 +730,25 @@ def gate_cells(current: dict[str, dict[str, Any]], baseline: dict[str, Any], cha
     return flags, scored
 
 
+def app_inputs(slug: str) -> str:
+    """A digest of what decides an app's scores besides the SDK and viewer: its build patch, pin, scenario and
+    screens, every file in its eval/apps directory but the docs."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in (APPS_DIR / slug).iterdir() if p.is_file() and p.suffix != ".md"):
+        digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()[:16]
+
+
+def same_inputs_since(streak: list[dict[str, Any]], app: str) -> int:
+    """Index of the first night of `streak` from which the app's inputs match the last night's: an app whose scenario,
+    screens or build changed starts again at night 1 even while the candidate stays the same."""
+    last = streak[-1].get("inputs", {}).get(app)
+    start = len(streak) - 1
+    while start > 0 and last is not None and streak[start - 1].get("inputs", {}).get(app) == last:
+        start -= 1
+    return start
+
+
 def candidate_nights(nights: list[dict[str, Any]], sdk: str, viewer: str) -> list[dict[str, Any]]:
     """The nightlies of this SDK and viewer since the candidate last changed: a new candidate starts at night 1."""
     streak: list[dict[str, Any]] = []
@@ -737,25 +757,63 @@ def candidate_nights(nights: list[dict[str, Any]], sdk: str, viewer: str) -> lis
     return streak
 
 
-def promotion_gate(streak: list[dict[str, Any]]) -> dict[str, Any]:
-    """Whether the candidate of the last night in `streak` may promote. Any gating regression holds that night. Each
-    earlier night's flag is settled by the next night of the same candidate that compared its cell: confirmed if
-    flagged again, cleared if not; one never compared since is unconfirmed. A confirmed flag holds the candidate
-    for good, and an unconfirmed one until a later night settles it, so no clean night promotes past an open flag."""
-    tonight = streak[-1]
+def drifted(resolutions: list[dict[str, Any]], night: str) -> set[tuple[str, str]]:
+    """Cells whose baseline a reference check found stale on or after `night`: flags raised up to then were content drift."""
+    return {(r["app"], r["metric"]) for r in resolutions if r["kind"] == "content drift" and r["night"] >= night}
+
+
+def flag_status(streak: list[dict[str, Any]], resolutions: list[dict[str, Any]]) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
+    """Confirmed and unconfirmed flags of the nights before the last. Each night's flag is settled by the next night of the
+    same candidate that compared its cell: confirmed if flagged again, cleared if not; one never compared since is
+    unconfirmed. A flag a reference check called content drift is cleared, and so is one raised before the app's
+    inputs last changed."""
     confirmed: set[tuple[str, str]] = set()
     unconfirmed: set[tuple[str, str]] = set()
+    since = {app: same_inputs_since(streak, app) for app in {flag[0] for night in streak for flag in night["flags"]}}
     for i, night in enumerate(streak[:-1]):
         for flag in night["flags"]:
+            if i < since[flag[0]] or tuple(flag) in drifted(resolutions, night["out"]):
+                continue
             settled_by = next((later for later in streak[i + 1:] if flag in later["scored"]), None)
             if settled_by is None:
                 unconfirmed.add(tuple(flag))
             elif flag in settled_by["flags"]:
                 confirmed.add(tuple(flag))
+    return confirmed, unconfirmed
+
+
+def pending_reference_checks(history: dict[str, Any], sdk: str, viewer: str, inputs: dict[str, str]) -> list[tuple[str, str]]:
+    """Confirmed flags of this candidate, with tonight's app inputs, that no reference check has judged yet. The nights so
+    far stand in for tonight."""
+    streak = candidate_nights(history["nights"], sdk, viewer)
+    resolutions = history.get("resolutions", [])
+    confirmed, _ = flag_status([*streak, {"out": "", "flags": [], "scored": [], "inputs": inputs}], resolutions)
+    judged = {(r["app"], r["metric"]) for r in resolutions
+              if r["sdk"] == sdk and r["viewer"] == viewer and r.get("inputs") == inputs.get(r["app"])}
+    return sorted(confirmed - judged)
+
+
+def promotion_gate(streak: list[dict[str, Any]], resolutions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Whether the candidate of the last night in `streak` may promote. Any gating regression holds that night. A
+    confirmed flag holds the candidate for good unless a reference check calls it content drift, and an unconfirmed
+    one until a later night settles it, so no clean night promotes past an open flag."""
+    tonight = streak[-1]
+    confirmed, unconfirmed = flag_status(streak, resolutions or [])
     held = [reason for reason, items in (("tonight's regressions", tonight["flags"]), ("confirmed regressions", confirmed),
                                          ("unconfirmed earlier flags", unconfirmed), ("failed apps", tonight.get("failed"))) if items]
     return {"night": len(streak), "promotable": not held, "held_by": held, "confirmed": sorted(map(list, confirmed)),
             "unconfirmed": sorted(map(list, unconfirmed)), "nights": [n["out"] for n in streak]}
+
+
+def with_rebaselines(baseline: dict[str, Any], history: dict[str, Any]) -> dict[str, Any]:
+    """baseline.json with the app entries reference checks re-baselined since, for the baseline SDK and viewer they
+    were measured against and the app's current inputs; a new baseline file or changed inputs supersede them."""
+    merged = json.loads(json.dumps(baseline))
+    for app, entry in history.get("baselines", {}).items():
+        stamp = entry["rebaselined"]
+        if (APPS_DIR / app).is_dir() and (stamp["baseline_sdk"], stamp["viewer"], stamp.get("inputs")) == (baseline.get("sdk"), baseline.get("viewer"), app_inputs(app)):
+            merged["apps"][app] = entry
+    return merged
 
 
 def read_history(work: Path) -> tuple[dict[str, Any], str | None]:
@@ -817,6 +875,18 @@ def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, 
             lines += [f"- Confirmed regression (flagged on consecutive nights): {app} {metric}" for app, metric in gate["confirmed"]]
             lines += [f"- Unconfirmed earlier flag (not compared since): {app} {metric}" for app, metric in gate["unconfirmed"]]
             lines.append("")
+            if gate.get("reference_checks") or gate.get("reference_unchecked"):
+                lines += [f"### Reference checks on {(gate.get('reference_sdk') or '?')[:8]}", "",
+                          "Each confirmed flag's app toured on the current -evaluated SDK: a shift there past the threshold means the "
+                          "baseline went stale (content drift), so the app is re-baselined from these tours and the flag cleared; "
+                          "otherwise the flag stands as a regression.", "",
+                          "| App | Metric | Baseline | Reference [runs] | Verdict |", "|---|---|---|---|---|"]
+                lines += [f"| {c['app']} | {c['metric']} | {fmt(c['baseline'])} | {fmt(c['reference'])} [{', '.join(c['runs'])}] | "
+                          f"{'content drift: re-baselined, flag cleared' if c['kind'] == 'content drift' else 'regression stands'} |"
+                          for c in gate.get("reference_checks", [])]
+                lines += [f"| {app} | {metric} | – | {why} | not checked: flag stands, checked again next night |"
+                          for app, metric, why in gate.get("reference_unchecked", [])]
+                lines.append("")
     for title, rows in (("Regressions", regressions), ("Improvements", improvements),
                         (f"Reported only, not gated ({', '.join(f'{a}: {why}' for a, why in sorted(REPORTED_ONLY.items()))})", reported_only)):
         lines += [f"## {title} ({len(rows)})", ""]
@@ -1025,67 +1095,127 @@ def main() -> None:
     if build_sdk != sdk:
         log(f"traced SDK {build_sdk}")
 
+    pending: list[tuple[str, str]] = []
+    inputs = {slug: app_inputs(slug) for slug in apps}
+    if a.promote:
+        try:
+            history, _ = read_history(out)
+            baseline = with_rebaselines(baseline, history) if baseline else baseline
+            pending = [(app, metric) for app, metric in pending_reference_checks(history, sdk, viewer, inputs) if app in apps]
+        except RuntimeError as error:
+            log(f"gate history unreadable before touring, so no reference check tonight: {error}")
+    reference_apps = sorted({app for app, _ in pending})
+    reference_out = out / "reference"
+    reference_state = State(reference_out / "state.json") if reference_apps else state
+    reference_sdk: str | None = None
+    reference_failed: dict[str, str] = {}
+    lines: dict[str, tuple[Path, State, str | None, Path, str]] = {"candidate": (out, state, build_sdk, out / "runs", stamp)}
+    if reference_apps:
+        reference_out.mkdir(exist_ok=True)
+        reference_sdk = reference_state.get("sdk") or remote_head("dev/session-replay-evaluated")
+        reference_state.set(reference_sdk, "sdk")
+        reference_stamp = reference_state.get("stamp") or uuid.uuid4().hex[:4]
+        reference_state.set(reference_stamp, "stamp")
+        try:
+            if not reference_sdk:
+                raise TraceError("dev/session-replay-evaluated is not on the fork")
+            reference_build_sdk = reference_state.get("sdk_traced") or traced_sdk(reference_sdk, reference_out)
+            reference_state.set(reference_build_sdk, "sdk_traced")
+            lines["reference"] = (reference_out, reference_state, reference_build_sdk, reference_out / "runs", reference_stamp)
+            log(f"reference checks on {reference_sdk} for {', '.join(f'{app} {metric}' for app, metric in pending)}")
+        except TraceError as error:
+            reference_failed.update({app: f"trace: {error}" for app in reference_apps})
+
     runs_root = out / "runs"
-    builds: dict[str, str] = {}
+    builds: dict[tuple[str, str], str] = {}
     slots = Slots(max(1, a.sessions))
     tour_sessions = max(1, min(a.n, 3, a.sessions))
     scoring: dict[tuple[str, str, Path], cf.Future[None]] = {}
-    syncing: dict[str, cf.Future[dict[tuple[str, str], dict[str, Any]]]] = {}
+    syncing: dict[tuple[str, str], cf.Future[dict[tuple[str, str], dict[str, Any]]]] = {}
     v1_dist = a.v1_bin.resolve().parent.parent / "dist"
 
-    def sync_app(slug: str, app_entries: list[tuple[str, str, Path]]) -> dict[tuple[str, str], dict[str, Any]]:
+    def sync_app(slug: str, app_entries: list[tuple[str, str, Path]], work: Path) -> dict[tuple[str, str], dict[str, Any]]:
         """One app's time sync, once all its runs are scored, while later apps tour."""
         cf.wait([scoring[e] for e in app_entries])
         for entry in app_entries:
             if scoring[entry].exception():
                 log(f"{entry}: {scoring[entry].exception()}")
         scored = [e for e in app_entries if not scoring[e].exception()]
-        return sync_runs(scored, out / "sync-site" / slug, v1_dist, a.v1_bin) if scored else {}
+        return sync_runs(scored, work / "sync-site" / slug, v1_dist, a.v1_bin) if scored else {}
 
     with cf.ThreadPoolExecutor(max(1, a.score_workers)) as scorer, cf.ThreadPoolExecutor(max(1, a.sync_workers)) as syncer:
-        def build_tour_score(slug: str) -> list[str]:
+        def build_tour_score(item: tuple[str, str]) -> list[str]:
+            """Builds, tours and queues scoring of one app on the candidate SDK, or on the reference SDK for a reference check."""
+            line, slug = item
+            work, line_state, line_sdk, root, line_stamp = lines[line]
+            lost = failed if line == "candidate" else reference_failed
             try:
                 with slots.hold(1):
-                    builds[slug] = build_app(slug, build_sdk, out, state)
+                    builds[item] = build_app(slug, line_sdk, work, line_state)
             except Exception as error:
-                failed[slug] = f"build: {error}"
+                lost[slug] = f"build: {error}"
                 raise
             with slots.hold(tour_sessions):
-                runs = tour_app(slug, builds[slug], a.n, tour_sessions, receiver, runs_root, stamp, state)
-            left = {run_id: round(silence, 1) for run_id in runs if (silence := replay_silence_s(runs_root / slug / run_id)) > TOUR_LEFT_APP_S}
+                runs = tour_app(slug, builds[item], a.n, tour_sessions, receiver, root, line_stamp, line_state)
+            left = {run_id: round(silence, 1) for run_id in runs if (silence := replay_silence_s(root / slug / run_id)) > TOUR_LEFT_APP_S}
             if left:
                 log(f"{slug}: not scoring {', '.join(left)}, which left the app")
-                state.set({**(state.get("left_app", slug) or {}), **left}, "left_app", slug)
+                line_state.set({**(line_state.get("left_app", slug) or {}), **left}, "left_app", slug)
                 runs = [run_id for run_id in runs if run_id not in left]
-            app_entries = [(slug, run_id, runs_root / slug / run_id) for run_id in runs]
+            app_entries = [(slug, run_id, root / slug / run_id) for run_id in runs]
             for entry in app_entries:
                 scoring[entry] = scorer.submit(score_run, slug, entry[2], a.v1_bin)
-            syncing[slug] = syncer.submit(sync_app, slug, app_entries)
+            syncing[item] = syncer.submit(sync_app, slug, app_entries, work)
             return runs
 
+        items = [("reference", slug) for slug in reference_apps if "reference" in lines] + [("candidate", slug) for slug in apps]
         with contextlib.nullcontext(None) if a.rescore else Receiver(out / "receiver") as receiver:
-            tours = parallel(build_tour_score, apps, max(1, a.sessions))
+            tours = parallel(build_tour_score, items, max(1, a.sessions))
         sync: dict[tuple[str, str], dict[str, Any]] = {}
-        for slug, job in syncing.items():
+        for (line, slug), job in syncing.items():
             if job.exception():
                 log(f"{slug} sync: {job.exception()}")
-                failed.setdefault(slug, f"sync: {job.exception()}")
+                (failed if line == "candidate" else reference_failed).setdefault(slug, f"sync: {job.exception()}")
             else:
                 sync.update(job.result())
-    for slug, result in tours.items():
-        if slug not in failed and (isinstance(result, Exception) or not result):
-            failed[slug] = f"tour: {result or 'no usable run'}"
-    toured = [slug for slug in apps if slug not in failed]
-    entries = [e for e in scoring if e[0] in toured and (e[0], e[1]) in sync]
+    for (line, slug), result in tours.items():
+        lost = failed if line == "candidate" else reference_failed
+        if slug not in lost and (isinstance(result, Exception) or not result):
+            lost[slug] = f"tour: {result or 'no usable run'}"
 
-    current: dict[str, dict[str, Any]] = {}
-    for slug in toured:
-        per_run = {run_id: run_metrics(run_dir, sync[(s, run_id)]) for s, run_id, run_dir in entries if s == slug}
-        if not per_run:
-            failed[slug] = "no scored run"
-            continue
-        current[slug] = app_metrics(per_run)
-        current[slug]["build_version_id"] = builds[slug]
+    def line_metrics(line: str, slugs: list[str], lost: dict[str, str]) -> dict[str, dict[str, Any]]:
+        root = lines[line][3]
+        metrics: dict[str, dict[str, Any]] = {}
+        for slug in slugs:
+            per_run = {run_id: run_metrics(run_dir, sync[(s, run_id)]) for s, run_id, run_dir in scoring
+                       if s == slug and run_dir.parent.parent == root and (s, run_id) in sync}
+            if not per_run:
+                lost[slug] = "no scored run"
+                continue
+            metrics[slug] = app_metrics(per_run)
+            metrics[slug]["build_version_id"] = builds[(line, slug)]
+        return metrics
+
+    current = line_metrics("candidate", [slug for slug in apps if slug not in failed], failed)
+    reference_checks: list[dict[str, Any]] = []
+    rebaselined: dict[str, dict[str, Any]] = {}
+    if "reference" in lines and baseline:
+        reference = line_metrics("reference", [slug for slug in reference_apps if slug not in reference_failed], reference_failed)
+        reference_view, reference_baseline, _ = event_offsets_against(reference, baseline)
+        reference_changes = compare(reference_view, reference_baseline)
+        for app, metric in pending:
+            if app not in reference_view or reference_view[app].get(metric, {}).get("median") is None:
+                continue
+            shifted = any(c["app"] == app and c["metric"] == metric and c["kind"] == "regression" for c in reference_changes)
+            reference_checks.append({"night": out.name, "sdk": sdk, "viewer": viewer, "app": app, "metric": metric,
+                                     "kind": "content drift" if shifted else "regression", "reference_sdk": reference_sdk, "inputs": inputs[app],
+                                     "runs": reference_view[app]["runs"], "baseline": reference_baseline["apps"][app][metric]["median"],
+                                     "reference": reference_view[app][metric]["median"]})
+        for app in sorted({check["app"] for check in reference_checks if check["kind"] == "content drift"}):
+            rebaselined[app] = {**{m: v for m, v in reference[app].items() if m != "per_run"}, "reference_sdk": reference_sdk,
+                                "rebaselined": {"night": out.name, "reason": "content drift", "baseline_sdk": baseline.get("sdk"), "viewer": baseline.get("viewer"), "inputs": inputs[app],
+                                                "metrics": [c["metric"] for c in reference_checks if c["app"] == app and c["kind"] == "content drift"]}}
+        baseline = {**baseline, "apps": {**baseline["apps"], **rebaselined}}
     compared, baseline_view, inconclusive = event_offsets_against(current, baseline)
     changes = compare(compared, baseline_view) if baseline_view else []
     left_app = {slug: state.get("left_app", slug) or {} for slug in apps}
@@ -1093,12 +1223,17 @@ def main() -> None:
     gate: dict[str, Any] | None = None
     if a.promote:
         flags, scored = gate_cells(compared, baseline_view or {}, changes)
-        night = {"out": out.name, "sdk": sdk, "viewer": viewer, "flags": flags, "scored": scored, "failed": sorted(failed)}
+        night = {"out": out.name, "sdk": sdk, "viewer": viewer, "flags": flags, "scored": scored, "failed": sorted(failed), "inputs": inputs}
         try:
             history, head = read_history(out)
             nights = [n for n in history["nights"] if (n["out"], n["sdk"]) != (out.name, sdk)] + [night]
-            gate = promotion_gate(candidate_nights(nights, sdk, viewer))
-            gate["history"] = write_history(out, {"nights": nights}, head, out.name)
+            resolutions = [r for r in history.get("resolutions", []) if (r["night"], r["sdk"]) != (out.name, sdk)] + reference_checks
+            gate = promotion_gate(candidate_nights(nights, sdk, viewer), resolutions)
+            judged = {(c["app"], c["metric"]) for c in reference_checks}
+            gate.update(reference_sdk=reference_sdk, reference_checks=reference_checks,
+                        reference_unchecked=[[app, metric, reference_failed.get(app, "not measured")] for app, metric in pending if (app, metric) not in judged])
+            gate["history"] = write_history(out, {"nights": nights, "resolutions": resolutions,
+                                                  "baselines": {**history.get("baselines", {}), **rebaselined}}, head, out.name)
         except RuntimeError as error:
             gate = {"error": str(error), "promotable": False}
     results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_refname": sdk_refname, "sdk_built": build_sdk, "viewer": viewer, "n": a.n, "apps": compared, "changes": changes, "failed": failed,
