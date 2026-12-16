@@ -67,7 +67,8 @@ class Run:
         return self.table("os-signpost")
 
     def intervals(self):
-        return self.table("OSSignpostIntervals")
+        # xctrace 26 names the interval table os-signpost-interval, with the same columns.
+        return self.table("OSSignpostIntervals") or self.table("os-signpost-interval")
 
     def eval_events(self, name):
         rows = [r for r in self.signposts() if r.text("subsystem") == EVAL_SUBSYSTEM and r.text("name") == name]
