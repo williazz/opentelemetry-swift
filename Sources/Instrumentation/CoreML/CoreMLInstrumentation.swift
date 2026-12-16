@@ -127,7 +127,8 @@
       let selector = NSSelectorFromString("modelWithContentsOfURL:error:")
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
-      let block: @convention(block) (AnyClass, NSURL, ErrorPointer) -> MLModel? = { [self] receiver, url, error in
+      typealias Block = @convention(block) (AnyClass, NSURL, ErrorPointer) -> MLModel?
+      let block: Block = { [self] receiver, url, error in
         outermost(url: url as URL) { isOutermost in
           let span = isOutermost
             ? startSpan(Self.loadSpanName, url: url as URL, configuration: nil, asynchronous: false) : nil
@@ -147,8 +148,8 @@
       let selector = NSSelectorFromString("modelWithContentsOfURL:configuration:error:")
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
-      let block: @convention(block) (AnyClass, NSURL, MLModelConfiguration, ErrorPointer) -> MLModel? = {
-        [self] receiver, url, configuration, error in
+      typealias Block = @convention(block) (AnyClass, NSURL, MLModelConfiguration, ErrorPointer) -> MLModel?
+      let block: Block = { [self] receiver, url, configuration, error in
         outermost(url: url as URL) { isOutermost in
           let span = isOutermost
             ? startSpan(Self.loadSpanName, url: url as URL, configuration: configuration, asynchronous: false) : nil
@@ -169,8 +170,8 @@
       let selector = NSSelectorFromString("loadContentsOfURL:configuration:completionHandler:")
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
-      let block: @convention(block) (AnyClass, NSURL, MLModelConfiguration, @escaping Completion) -> Void = {
-        [self] receiver, url, configuration, completion in
+      typealias Block = @convention(block) (AnyClass, NSURL, MLModelConfiguration, @escaping Completion) -> Void
+      let block: Block = { [self] receiver, url, configuration, completion in
         outermost(url: url as URL) { isOutermost in
           guard isOutermost else {
             original(receiver, selector, url, configuration, completion)
@@ -179,7 +180,7 @@
           let span = startSpan(Self.loadSpanName, url: url as URL, configuration: configuration, asynchronous: true)
           beginAsync(url: url as URL)
           original(receiver, selector, url, configuration) { model, error in
-            endAsync(url: url as URL)
+            self.endAsync(url: url as URL)
             Self.end(span, error: model == nil ? error : nil)
             completion(model, error)
           }
@@ -194,7 +195,8 @@
       let selector = NSSelectorFromString("compileModelAtURL:error:")
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
-      let block: @convention(block) (AnyClass, NSURL, ErrorPointer) -> NSURL? = { [self] receiver, url, error in
+      typealias Block = @convention(block) (AnyClass, NSURL, ErrorPointer) -> NSURL?
+      let block: Block = { [self] receiver, url, error in
         outermost(url: url as URL) { isOutermost in
           let span = isOutermost
             ? startSpan(Self.compileSpanName, url: url as URL, configuration: nil, asynchronous: false) : nil
@@ -215,7 +217,8 @@
       let selector = NSSelectorFromString("compileModelAtURL:completionHandler:")
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
-      let block: @convention(block) (AnyClass, NSURL, @escaping Completion) -> Void = { [self] receiver, url, completion in
+      typealias Block = @convention(block) (AnyClass, NSURL, @escaping Completion) -> Void
+      let block: Block = { [self] receiver, url, completion in
         outermost(url: url as URL) { isOutermost in
           guard isOutermost else {
             original(receiver, selector, url, completion)
@@ -224,7 +227,7 @@
           let span = startSpan(Self.compileSpanName, url: url as URL, configuration: nil, asynchronous: true)
           beginAsync(url: url as URL)
           original(receiver, selector, url) { compiled, error in
-            endAsync(url: url as URL)
+            self.endAsync(url: url as URL)
             Self.end(span, error: compiled == nil ? error : nil)
             completion(compiled, error)
           }
