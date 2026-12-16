@@ -14,7 +14,7 @@ xctrace 27.2 `dyld Activity`, table `dyld-activity-interval`: distinct `Map Imag
 
 IOProbe embeds three dynamic frameworks (`ProbeKitA`, `ProbeKitB` and `ProbeKitC`) and links them at launch. It is launched cold by `xctrace record --launch` and stays up 5 s.
 
-## Rules (n = 5 launches per phone; each phone must pass on its own)
+## Rules (n = 10 launches on Anam's iPhone 17)
 
 1. Every launch has one `app.start` span carrying `app.start.dyld.embedded_images`.
 2. In every launch it equals the truth's count of distinct in-bundle Map Image paths (exact).
@@ -33,7 +33,7 @@ One pass over the loaded images at initializer time, on a list the page sampler 
 - **Branch build**: `dev/instruments-io-eval`, which is `dev/instruments-io-eval-base` plus the merges of `dev/instruments-core-data`, `dev/instruments-network-connections` and `dev/instruments-dyld`. The three branches touch disjoint modules, so one build measures each.
 - **Base build**: `dev/instruments-io-eval-base`, which is main ce5b1300 plus this probe, with no CoreDataInstrumentation product.
 - Both are IOProbe, built Release for iphoneos. Each launch is a fresh process started by `xctrace record --launch`. The probe installs MincoreLaunchInstrumentation, URLSessionInstrumentation and, in the branch build only, CoreDataInstrumentation. A SimpleSpanProcessor writes spans to `Documents/spans.jsonl`.
-- **Phones**: phone A and phone B, the two iPhone 17s (iPhone18,3, iOS 27.0), tagged separately. Each runs the full n.
+- **Phone**: Anam's iPhone 17 (iPhone18,3, iOS 27.0), the lab's one gate phone since 2026-12-16.
 
 ## Clock
 
@@ -42,7 +42,7 @@ The app writes three `sync` signposts before its script and one after it, each c
 ## Overhead and payload (shared by the three branches)
 
 - Scenario `tour`, 60 s. Every 5 s the probe runs one 50-row fetch on a main-queue context, one fetch and save on a background context, and one HTTPS GET.
-- Branch build vs base build, n = 5 per phone per build, interleaved base, branch, base, and so on.
+- Branch build vs base build, n = 10 per build, interleaved base, branch, base, and so on.
 - The probe reports its own cost in `run.json`:
   - process CPU (`CLOCK_PROCESS_CPUTIME_ID`)
   - main-thread CPU (`thread_info`)

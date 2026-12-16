@@ -41,4 +41,4 @@ python3 score/score.py dyld out/A/dyld/*
 python3 score/overhead.py --base out/A/tour-base/* --branch out/A/tour-branch/*
 ```
 
-Score each phone separately; the verdict needs both to pass.
+The gate is n = 10 per scenario on one phone; `score.py` passes nothing below 10 runs.
