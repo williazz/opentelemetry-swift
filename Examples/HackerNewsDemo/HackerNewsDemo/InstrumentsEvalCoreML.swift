@@ -8,11 +8,11 @@ import Foundation
 import os
 
 extension InstrumentsEvalScenario {
-  /// A 257-byte linear regressor (y = 2x) made with Create ML, so the eval needs no model file in the repository.
+  /// A 156-byte neural network (one inner product layer, y = 2x over 4 values) made with coremltools, so the eval
+  /// needs no model file in the repository.
   static let evalModelBase64 = """
-  CAESawoHCgF4GgISAFIHCgF5GgISAFoBeaIGUwoYSW5zdHJ1bWVudHMgZXZhbDogeSA9IDJ4EgExGg1PcGVuVGVsZW1ldHJ5ogYkChpjb20uYXBwbGUu\
-  Y3JlYXRlbWwudmVyc2lvbhIGMjYuNi4yygyOAQqLAQo5CAESKwoHCgF4GgISAFIgChN2ZWN0b3JpemVkX2ZlYXR1cmVzGgkqBwoBARDAgATSJQcKBQoB\
-  eBABCk4IARIxCiAKE3ZlY3Rvcml6ZWRfZmVhdHVyZXMaCSoHCgEBEMCABFIHCgF5GgISAFoBeaIGAOISFgoKCghrUdYxh8L/PxIIeXRiXbG2sT8=
+  CAESPQoOCgF4GgkqBwoBBBDAgARSDgoBeRoJKgcKAQQQwIAEogYaChhJbnN0cnVtZW50cyBldmFsOiB5ID0gMniiH1gKVgoCZmMSAXgaAXniCEkIBBAE\
+  ogFCCkAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAABA
   """
 
   /// Compiles the model, loads it synchronously with three compute-unit settings and once asynchronously, runs 20
@@ -21,7 +21,7 @@ extension InstrumentsEvalScenario {
   static func runCoreML() {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("eval-coreml-\(seed)")
     try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let source = directory.appendingPathComponent("EvalLinear.mlmodel")
+    let source = directory.appendingPathComponent("EvalNN.mlmodel")
     guard let data = Data(base64Encoded: evalModelBase64), (try? data.write(to: source)) != nil else {
       mark("coreml model-write-failed")
       return
@@ -61,10 +61,12 @@ extension InstrumentsEvalScenario {
   }
 
   private static func predict(_ model: MLModel?) {
-    guard let model else { return }
+    guard let model, let array = try? MLMultiArray(shape: [4], dataType: .double) else { return }
     for x in 0 ..< 20 {
-      let input = try? MLDictionaryFeatureProvider(dictionary: ["x": Double(x)])
-      if let input {
+      for index in 0 ..< 4 {
+        array[index] = NSNumber(value: Double(x + index))
+      }
+      if let input = try? MLDictionaryFeatureProvider(dictionary: ["x": MLFeatureValue(multiArray: array)]) {
         _ = try? model.prediction(from: input)
       }
     }
