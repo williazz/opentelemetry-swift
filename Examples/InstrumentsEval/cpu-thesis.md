@@ -6,8 +6,8 @@ every gated rule for it holds on each of the two iPhone 17s, with n = 5 runs per
 
 | Branch | Head | Base | Signal |
 | --- | --- | --- | --- |
-| dev/instruments-hang-anr | dcbfc6c0 | dev/instruments-hitches d948c2cb | a recovered ANR is also a `device.hang` |
-| dev/instruments-main-thread | 179dd984 | dev/instruments-hang-anr dcbfc6c0 | `device.profile`, `device.runloop` (AppHang) |
+| dev/instruments-hang-anr | 33bf8adc | dev/instruments-hitches d948c2cb | `device.anr.recovered` for a recovered ANR |
+| dev/instruments-main-thread | 071e2e9f | dev/instruments-hang-anr 33bf8adc | `device.profile`, `device.runloop` (AppHang) |
 | dev/instruments-device-activity | 3c72395a | main ce5b1300 | `device.activity`, `device.thermal`, `device.power` (Vitals) |
 
 Builds: **treatment** dev/instruments-cpu-eval (eval-main c36a6872 plus the three branches) and,
@@ -16,10 +16,12 @@ and the same eval code). Every signal is on by default; neither build sets anyth
 
 ## Signals
 
-- **`device.hang` for a recovered ANR.** Until now a hang that reached the 5 s ANR threshold was
-  reported only as `device.anr`. Now, when the main thread recovers, it is also a `device.hang`
-  span over the whole hang, with `device.hang.anr_record_uid` set to the ANR's `log.record.uid` so a
-  backend counts it once.
+- **`device.anr.recovered`** (event, scope `io.opentelemetry.apphang`). A hang that reaches the 5 s
+  ANR threshold is reported as `device.anr` at the threshold, and, as documented, never also as a
+  `device.hang`, so its end was lost. Now, within one watchdog poll of the main thread's recovery,
+  a `device.anr.recovered` event carries `device.anr.record_uid` (the ANR's `log.record.uid`) and
+  `device.anr.duration` (the whole hang, in seconds), with the ANR's timestamp. Additive: existing
+  records are unchanged.
 - **`device.profile`** (event, scope `io.opentelemetry.apphang`). While a pass of the main run loop
   is in progress, a sampler on the watchdog queue reads the main thread's run state with
   `thread_info` and walks its stack by frame pointer every 10 ms. The samples build a call tree,
@@ -76,12 +78,14 @@ All times go on the wall clock through the `sync` signposts, as every other scor
 
 ### dev/instruments-hang-anr
 
-1. Every run: a `device.anr` and a `device.hang` overlapping the block, the hang naming
-   the ANR's uid (`anr_hang_detected` = 1, `anr_logged` = 1).
+1. Every run: exactly one `device.anr` and exactly one `device.anr.recovered` naming it
+   (`anr_logged` = 1, `anr_recovered` = 1), and still no `device.hang` overlapping the block by more
+   than 1 s (`anr_hang_spans` = 0).
    A run whose block ends less than 3 s before the recording does (a slow launch; the app is
    killed before it can export) is invalid and re-run in place (`anr_invalid_late_block`).
-2. Hang start within 5 ms of `potential-hangs` and duration within 20 ms, every run
-   (`hang_start_err_ms`, `hang_duration_err_ms`). Simulator pilots: 0.01 to 0.07 ms and −0.03 ms.
+2. The ANR's timestamp within 5 ms of the `potential-hangs` start, and `device.anr.duration` within
+   20 ms of its duration, every run (`anr_start_err_ms`, `anr_duration_err_ms`). Simulator pilots
+   of the earlier span design, same detector clock: 0.01 to 0.07 ms and −0.03 ms.
 
 ### dev/instruments-main-thread
 

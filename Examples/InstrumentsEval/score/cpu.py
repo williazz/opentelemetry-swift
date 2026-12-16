@@ -8,8 +8,8 @@
 Writes `cpu-runs.csv`, one row per run and metric, and `cpu-summary.csv`, the p50, its
 order-statistic CI, p95, min and max per scenario, metric and phone. The truth for each signal:
 
-- `anr`: `potential-hangs` (Hangs) for the 6.5 s block, against the `device.hang` naming the
-  `device.anr` (`device.hang.anr_record_uid`).
+- `anr`: `potential-hangs` (Hangs) for the 6.5 s block, against the `device.anr` and the
+  `device.anr.recovered` naming it (`device.anr.record_uid`).
 - `mainthread`: `time-profile` (Time Profiler) main-thread samples for `device.profile`, and
   `runloop-events` (the run loop intervals the Hangs instrument records) for `device.runloop`.
 - `activity`: on a device, `sysmon-process` and `sysmon-system` (Activity Monitor), which read the
@@ -98,12 +98,12 @@ def trace_duration(run):
 
 
 def score_anr(run):
+    """The 6.5 s block against `potential-hangs`: one `device.anr` at its start, one
+    `device.anr.recovered` naming it with the block's whole duration, and, as before, no
+    `device.hang` for it."""
     out = []
     truth = [t for t in run.truths() if t[2].get("kind") == "anr"]
     hangs = [r for r in run.table("potential-hangs") if app_thread(r, run)] if run.has_table("potential-hangs") else []
-    anrs = run.otel_logs("device.anr")
-    uids = {a["attributes"].get("log.record.uid") for a in anrs}
-    spans = [s for s in run.otel_spans("device.hang") if s["attributes"].get("device.hang.anr_record_uid") in uids]
     end_of_recording = trace_duration(run)
     for start, duration, _ in truth:
         # The app is killed when the recording ends: a block that ends less than 3 s before then
@@ -114,14 +114,20 @@ def score_anr(run):
         apple = [h for h in hangs if overlap(h.num("start") / 1e9, (h.num("start") + h.num("duration")) / 1e9,
                                              start, start + duration) > 0]
         apple = max(apple, key=lambda h: h.num("duration")) if apple else None
-        sdk = [s for s in spans if overlap(run.t(s["start_ns"]), run.t(s["end_ns"]), start, start + duration) > 0]
-        out.append(("anr", "anr_hang_detected", 1.0 if sdk else 0.0))
-        out.append(("anr", "anr_logged", 1.0 if anrs else 0.0))
-        if sdk and apple:
-            s = sdk[0]
-            out.append(("anr", "hang_start_err_ms", (run.t(s["start_ns"]) - apple.num("start") / 1e9) * 1e3))
-            out.append(("anr", "hang_duration_err_ms",
-                        ((s["end_ns"] - s["start_ns"]) - apple.num("duration")) / 1e6))
+        anrs = [a for a in run.otel_logs("device.anr") if start - 1 <= run.t(a["time_ns"]) <= start + duration]
+        uids = {a["attributes"].get("log.record.uid") for a in anrs}
+        recoveries = [r for r in run.otel_logs("device.anr.recovered")
+                      if r["attributes"].get("device.anr.record_uid") in uids]
+        hang_spans = [s for s in run.otel_spans("device.hang")
+                      if overlap(run.t(s["start_ns"]), run.t(s["end_ns"]), start, start + duration) > 1]
+        out.append(("anr", "anr_logged", float(len(anrs))))
+        out.append(("anr", "anr_recovered", float(len(recoveries))))
+        out.append(("anr", "anr_hang_spans", float(len(hang_spans))))
+        if anrs and apple:
+            out.append(("anr", "anr_start_err_ms", (run.t(anrs[0]["time_ns"]) - apple.num("start") / 1e9) * 1e3))
+        if recoveries and apple:
+            out.append(("anr", "anr_duration_err_ms",
+                        (recoveries[0]["attributes"]["device.anr.duration"] - apple.num("duration") / 1e9) * 1e3))
     return out
 
 
