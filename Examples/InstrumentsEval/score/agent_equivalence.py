@@ -25,8 +25,8 @@ import stats  # noqa: E402
 
 # Attribute keys whose presence depends on the moment, not on the pipeline: the network type at
 # the instant, a battery reading the simulator may not have, an error only some runs hit.
-VOLATILE_KEYS = {"battery.charge", "battery.state", "error.type", "exception.type", "exception.message",
-                 "exception.stacktrace", "network.connection.subtype", "network.carrier.name"}
+VOLATILE_KEYS = {"battery.charge", "battery.state", "hw.battery.charge", "hw.battery.state", "error.type",
+                 "exception.type", "exception.message", "exception.stacktrace", "network.connection.subtype", "network.carrier.name"}
 SCENARIOS = json.load(open(os.path.join(os.path.dirname(__file__), "..", "scenarios.json")))
 SECONDS = {s["id"]: s.get("seconds", 0) for s in (SCENARIOS["scenarios"] if isinstance(SCENARIOS, dict) else SCENARIOS)}
 SECONDS.update({s.get("app_scenario", s["id"]): s.get("seconds", 0) for s in (SCENARIOS["scenarios"] if isinstance(SCENARIOS, dict) else SCENARIOS)})
@@ -168,9 +168,10 @@ def main():
             a = [float(m["value"]) for m in base_metrics if m["metric"] == metric and m["value"] not in ("", "None")]
             b = [float(m["value"]) for m in other_metrics if m["metric"] == metric and m["value"] not in ("", "None")]
             if a and b:
-                diff = stats.bootstrap_median_difference(a, b)
-                lines.append("- R5 %s: %s p50 %.4f, %s p50 %.4f, difference %s" % (
-                    metric, base_name, statistics.median(a), name, statistics.median(b), json.dumps(diff, default=str)))
+                diff = stats.bootstrap_median_difference(b, a)
+                lines.append("- R5 %s: %s p50 %.4f, %s p50 %.4f, %s - %s %s" % (
+                    metric, base_name, statistics.median(a), name, statistics.median(b), name, base_name,
+                    json.dumps(diff, default=str)))
         for label, runs in ((base_name, described[base_name]), (name, described[name])):
             tours = [r for s, rs in runs.items() if s.startswith("tour") for r in rs if r["seconds"]]
             if tours:
