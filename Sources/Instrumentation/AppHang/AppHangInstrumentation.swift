@@ -58,9 +58,10 @@ public final class AppHangInstrumentation {
         return nil
       }
       let reader = makeStackTraceReader(configuration: configuration)
+      let detector = HangDetector(configuration: configuration)
       let watchdog = AppHangWatchdog(
         configuration: configuration,
-        detector: HangDetector(configuration: configuration),
+        detector: detector,
         recorder: HangRecorder(
           scope: instrumentationScope,
           stackTraceReader: reader,
@@ -85,7 +86,15 @@ public final class AppHangInstrumentation {
           isTraced: DebuggerDetection.isTraced,
           recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
         ),
-        stackTraceReader: reader
+        stackTraceReader: reader,
+        makeProfiler: reader is NoMainThreadStackTraceReader ? nil : { queue in
+          MainThreadProfiler(scope: instrumentationScope,
+                             detector: detector,
+                             reader: reader,
+                             queue: queue,
+                             isTraced: DebuggerDetection.isTraced,
+                             recordsWhileTraced: configuration.recordsHangsWhileTraced)
+        }
       )
       Self.watchdog = watchdog
       return watchdog
