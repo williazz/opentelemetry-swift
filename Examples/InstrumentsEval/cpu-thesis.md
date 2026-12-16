@@ -193,8 +193,10 @@ stands for those builds.
   and a branch passes on it alone. Row 12 already ran there.
 - **n = 10 per arm.** Overhead runs 10 rounds of base, treatment and the A/A base arm on that phone.
   Rules 16 to 20 and amendment 1's paired analysis are unchanged.
-- **Fidelity carries over.** Rules 1 to 15 stand from row 12 for all three branches, and row 20
-  runs overhead only. For main-thread this overrides amendment 1's re-run of rules 3 to 8: row 12
-  measured them on 071e2e9f, before the 16 ms gate, so the gated profile's fidelity on the phone is
-  not measured. Its simulator pilot (2 runs): shares +2.6, −1.2 and −1.3 pp, coverage 0.90, wait
-  share −0.6 pp, `cpu_time` −0.7 %, run loop passes exact, busy −6.7 %.
+- **Fidelity.** Rules 1, 2 and 9 to 15 stand from row 12: the hang-anr and device-activity code is
+  unchanged apart from the rebase. Main-thread rules 3 to 8 are re-run at n = 10 on e056feab,
+  because the 16 ms gate changes what the profiler samples, with their bars unchanged. Amendment 1's
+  expected values for the gated profile (coverage about 0.90, shares within 2 pp) sit inside those
+  bars, so no rule changes. Simulator pilot of e056feab (2 runs): shares +2.6, −1.2 and −1.3 pp,
+  coverage 0.90, wait share −0.6 pp, `cpu_time` −0.7 %, run loop passes exact, busy −6.7 %,
+  buckets 0.
