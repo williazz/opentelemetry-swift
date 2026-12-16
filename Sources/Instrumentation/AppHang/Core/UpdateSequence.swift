@@ -11,8 +11,9 @@ struct UpdateHitch: Equatable, Sendable {
   let duration: TimeInterval
   /// The display refreshes the app produced no frame for.
   let missedFrames: Int
-  /// Whether the previous update's Core Animation commit ran past its completion deadline, so the
-  /// update itself made the frame late rather than other work on the main thread.
+  /// Whether the previous update ran past its completion deadline and took more than half a frame
+  /// to get there, so the update itself made the frame late rather than other work on the main
+  /// thread.
   let isCommit: Bool
   let frameInterval: TimeInterval
 }
@@ -78,9 +79,11 @@ struct UpdateSequence {
                        frameInterval: frameInterval)
   }
 
-  /// The update's Core Animation commit ended at `end`; it was due by `deadline`.
-  mutating func commitEnded(at end: TimeInterval, deadline: TimeInterval) {
-    lastCommitWasLate = end > deadline
+  /// The update that began at `updateStart` ended its Core Animation commit at `end`; it was due by
+  /// `deadline`. It made the next frame late itself only if it also took more than half a frame: an
+  /// update that starts late, behind other work, can miss its deadline in a few microseconds.
+  mutating func commitEnded(at end: TimeInterval, deadline: TimeInterval, updateStart: TimeInterval) {
+    lastCommitWasLate = end > deadline && end - updateStart > frameInterval / 2
   }
 
   /// Forgets the last update, so the gap across a suspension or a scene leaving the screen isn't

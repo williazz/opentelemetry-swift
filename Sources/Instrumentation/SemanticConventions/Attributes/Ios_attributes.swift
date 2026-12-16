@@ -20,7 +20,7 @@ extension FederatedSemanticConventions {
     case displayRefreshRate = "ios.display.refresh_rate"
 
     /**
-     Late frames in `app.jank.frame_count` that came after an update whose Core Animation commit finished past its completion deadline.
+     Late frames in `app.jank.frame_count` that came after an update whose Core Animation commit finished past its completion deadline, the update having taken more than half a frame.
 
      - Note: Apple's commit hitches: the layout, drawing and commit of the update itself made the next frame late. The rest were held back by other work on the main thread.
 
