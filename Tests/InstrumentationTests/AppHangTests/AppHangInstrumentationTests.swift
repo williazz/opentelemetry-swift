@@ -368,6 +368,9 @@ final class AppHangInstrumentationTests: XCTestCase {
       jitterRecorder: JitterRecorder(scope: AppHangInstrumentation.instrumentationScope,
                                      isTraced: DebuggerDetection.isTraced,
                                      recordsHangsWhileTraced: configuration.recordsHangsWhileTraced),
+      jankRecorder: JankRecorder(scope: AppHangInstrumentation.instrumentationScope,
+                                 isTraced: DebuggerDetection.isTraced,
+                                 recordsHangsWhileTraced: configuration.recordsHangsWhileTraced),
       stackTraceReader: reader
     )
   }
