@@ -32,6 +32,7 @@ branch	dev/applaunch-accuracy	fix(applaunch): end launch and resume at first com
 # Instruments parity. Each passed its device gate (handoffs/instruments/results/ in the captain
 # drive) at its pin. A branch stacked on the previous one replaces that line rather than adding to it.
 branch	dev/instruments-memory-pressure	feat(vitals): emit device.memory.pressure on memory warnings	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	6dace99e0ef5c185686bf51616da81e4a1a05f4b
+branch	dev/instruments-dyld	feat(applaunch): count the libraries dyld loads from the app's bundle	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	d12c807336c6224acf4d2a7e460c12d25af70c2e
 patch	firstcommitfix
 patch	navhangfix
 patch	fossaguard
