@@ -83,6 +83,23 @@ So:
 11. Median hangs and missed frames with `on` not above `off`.
 12. Added OTLP bytes on the wire (medians, on − off) ≤ 20 KB per minute of tour.
 
+## No disturbance to Instruments (added before any v2 run, at the Captain's direction)
+
+The plan allows no behaviour change to the host. A developer's own Instruments recording is part of the host.
+Simulator pilots of `tour-steady-noreplay` at 8fd2ec3c (n = 3 `on`, 2 `off`):
+- `on`: 3 of 3 runs disturbed. Two hung xctrace at stop. One lost every signpost from before the bridge's first read,
+  opening `sync` included.
+- `off`: 0 of 2 disturbed.
+
+13. **Disturbance.** Over every attempt of `tour-steady-noreplay`, re-runs included, the runs the app disturbed with
+    `on` are no more than with `off`. A run is disturbed when xctrace was killed, or fewer than its five `sync`
+    signposts reached the trace. `score/disturbance.py --on … --off …` prints `rule_13`; keep each first attempt
+    as `<run>.attempt1` before re-running. Reported: signposts per second in the first 10 s after launch over the
+    last 30 s, p50 per arm.
+
+If rule 13 fails, os-log does not ship as is. It ships only with a mitigation that keeps the signal and passes rule
+13 the same way, or it goes in the matrix as n/a-in-prod.
+
 ## Expected
 
 - **Signal:** rules 1–7 hold.
