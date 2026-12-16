@@ -40,7 +40,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL_DIR = os.path.dirname(HERE)
 BUNDLE_ID = "io.opentelemetry.HackerNewsDemo"
 EVAL_HOME = os.path.expanduser(os.environ.get("EVAL_HOME", "~/eval"))
-SERVER_PORT = 4400
+# EVAL_SERVER_PORT moves the fault server off 4400, so a second phone can run beside the first.
+SERVER_PORT = int(os.environ.get("EVAL_SERVER_PORT", "4400"))
 DEVICE_PAGE_SIZE = 16384
 # EVAL_COLLECTOR_PORT moves the collector off 4318 when something else on the Mac listens there.
 COLLECTOR_PORT = int(os.environ.get("EVAL_COLLECTOR_PORT", "4318"))

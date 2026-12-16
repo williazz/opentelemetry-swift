@@ -60,6 +60,9 @@ python3 score/analyze.py <score dir> [--measured 1]
   - : Environment variable; directory that caches the collector (default `~/eval`).
 - `EVAL_COLLECTOR_PORT` Optional
   - : Environment variable; the collector's port when something else listens on 4318.
+- `EVAL_SERVER_PORT` Optional
+  - : Environment variable; the fault server's port (default 4400). Give each phone its own, with its
+    own `EVAL_COLLECTOR_PORT`, to run two phones from one Mac at once.
 
 ### Return value
 
