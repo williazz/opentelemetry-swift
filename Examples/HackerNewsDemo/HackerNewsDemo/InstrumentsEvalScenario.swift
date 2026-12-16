@@ -97,6 +97,9 @@ enum InstrumentsEvalScenario {
       case "tour": runTour()
       case "netflap": runNetworkFlap()
       case "netcost": runNetworkCost()
+      case "mainthread": InstrumentsEvalCPU.runMainThread()
+      case "activity": InstrumentsEvalCPU.runActivity()
+      case "thermal": InstrumentsEvalCPU.runThermal()
       default: mark("unknown-scenario=\(scenario)")
       }
       finish()
