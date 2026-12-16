@@ -1,0 +1,149 @@
+# Thesis: CPU, concurrency and energy counterparts against Instruments
+
+Written before the first measured run. Scored by `score/cpu.py` (fidelity) and `score/cpu_ab.py`
+(overhead). Three SDK branches are judged separately from the same runs. A branch passes only if
+every gated rule for it holds on each of the two iPhone 17s, with n = 5 runs per scenario per phone.
+
+| Branch | Head | Base | Signal |
+| --- | --- | --- | --- |
+| dev/instruments-hang-anr | dcbfc6c0 | dev/instruments-hitches d948c2cb | a recovered ANR is also a `device.hang` |
+| dev/instruments-main-thread | 179dd984 | dev/instruments-hang-anr dcbfc6c0 | `device.profile`, `device.runloop` (AppHang) |
+| dev/instruments-device-activity | 3c72395a | main ce5b1300 | `device.activity`, `device.thermal`, `device.power` (Vitals) |
+
+Builds: **treatment** dev/instruments-cpu-eval (eval-main c36a6872 plus the three branches) and,
+for overhead only, **base** dev/instruments-cpu-eval-base (eval-main plus dev/instruments-hitches
+and the same eval code). Every signal is on by default; neither build sets anything.
+
+## Signals
+
+- **`device.hang` for a recovered ANR.** Until now a hang that reached the 5 s ANR threshold was
+  reported only as `device.anr`. Now, when the main thread recovers, it is also a `device.hang`
+  span over the whole hang, with `device.hang.anr_record_uid` set to the ANR's `log.record.uid` so a
+  backend counts it once.
+- **`device.profile`** (event, scope `io.opentelemetry.apphang`). While a pass of the main run loop
+  is in progress, a sampler on the watchdog queue reads the main thread's run state with
+  `thread_info` and walks its stack by frame pointer every 10 ms. The samples build a call tree,
+  emitted every 60 s with at least 10 samples, and when the app leaves the foreground. Attributes:
+  `period`, `sample_interval`, `running_sample_count`, `blocked_sample_count`, `cpu_time` (the main
+  thread's CPU time over the window), `nodes` (`<parent> <image>+0x<offset> <running> <blocked>`,
+  heaviest subtrees first, within 8000 bytes), `images` (`<name> <LC_UUID>`), `truncated`.
+- **`device.runloop`** (event, same scope). Per 60 s and on leaving the foreground: `pass_count`,
+  `busy_time`, `max_pass_duration` and a histogram of pass durations over bounds 8, 16, 33, 100,
+  250, 1000 and 5000 ms. A pass runs from the watchdog's `afterWaiting` observer to its
+  `beforeWaiting` observer, both at order 0: the definition `device.hang` already uses. Observers
+  that run later in `beforeWaiting`, such as Core Animation's commit, count as idle.
+- **`device.activity`** (event, scope `io.opentelemetry.vitals`). Every 60 s and on leaving the
+  foreground: `system_cpu_utilization` (`host_statistics` CPU ticks, share of all cores),
+  `process_cpu_time`, `thread_count`, `running_thread_count`, `threads` (top 8 by CPU in the
+  window: `<tid> <s> <name>`), `syscall_count` and `mach_trap_count` (`TASK_EVENTS_INFO`
+  `syscalls_unix`, `syscalls_mach`), `context_switch_count`, `fault_count`, `port_count`, plus
+  `process.memory.usage` and `device.thermal.state`.
+- **`device.thermal`** (`device.thermal.state`) and **`device.power`**
+  (`device.power.low_power_mode`, `device.power.battery_state`, `hw.battery.charge`): 5 s after
+  start and on every change.
+
+## Truth
+
+All times go on the wall clock through the `sync` signposts, as every other scorer does.
+
+- `anr`: Hangs' `potential-hangs` row covering the injected 6.5 s block.
+- `mainthread`: Time Profiler's `time-profile` main-thread samples (1 ms) in the profile's window;
+  the app's dSYM symbol table (`--app`) maps profile nodes to the injected functions. Hangs'
+  `runloop-events` (`waiting_for_events` intervals of the main run loop, polls with a zero timeout
+  left out) for `device.runloop`: busy time is the window minus the waits; a pass ends at each wait.
+- `activity`: Activity Monitor's `sysmon-process` (the app's cumulative `sys-calls-unix`,
+  `sys-calls-mach`, `context-switch`, `faults`, CPU time, and `thread-count`, `mach-port-count`,
+  about 1 Hz, interpolated to the window's ends) and `sysmon-system` (`cpu-total-load`); and the
+  injected burn threads, whose CPU time is their spin time. System Load and System Call Trace are
+  left out on purpose: on the simulator one 75 s recording left an 8 GB kernel-trace spool that the
+  host's DTServiceHub held open, filling the disk and wedging the next recording.
+- `thermal`: Thermal State's `device-thermal-state-intervals`; Power Profiler's
+  `DeviceChargingState` for `device.power`.
+
+## Scenarios
+
+- `anr` (18 s, `device-common`): one 6.5 s block of the main thread.
+- `mainthread` (75 s, `device-mainthread`): 24 main-thread blocks in a seeded order: functions A,
+  B and C spin 250, 150 and 100 ms six times each (5 : 3 : 2) and `profileWait` blocks 100 ms on a
+  semaphore six times; then run loop phases of 150 × 4 ms every 20 ms, 60 × 12 ms every 50 ms,
+  20 × 40 ms every 150 ms and 4 × 300 ms every 800 ms. The script outlasts the first 60 s window.
+- `activity` (75 s, `device-activity`): threads `eval.burn.3s` and `eval.burn.1500ms` spin 3 s and
+  1.5 s, `eval.syscalls` makes 50 000 `close(-1)` calls, 16 idle threads start; all live to the
+  window's end.
+- `thermal` (380 s, `device-thermal`, device only): every core busy for 240 s, then 120 s idle.
+
+## Rules (per phone, n = 5 runs of each scenario)
+
+### dev/instruments-hang-anr
+
+1. Every run: a `device.anr` and a `device.hang` overlapping the block, the hang naming
+   the ANR's uid (`anr_hang_detected` = 1, `anr_logged` = 1).
+   A run whose block ends less than 3 s before the recording does (a slow launch; the app is
+   killed before it can export) is invalid and re-run in place (`anr_invalid_late_block`).
+2. Hang start within 5 ms of `potential-hangs` and duration within 20 ms, every run
+   (`hang_start_err_ms`, `hang_duration_err_ms`). Simulator pilots: 0.01 to 0.07 ms and −0.03 ms.
+
+### dev/instruments-main-thread
+
+3. `device.profile` is emitted in every run (`profile_emitted`).
+4. Shares among A, B and C: |SDK share − Time Profiler share| ≤ 5 pp for each function, p50 over
+   the runs, and ≤ 10 pp in every run (`share_err_pp_*`). Pilot: −1.1 to +1.5 pp.
+5. Coverage: SDK running samples × 10 ms over Time Profiler's samples in A, B and C, p50 in
+   [0.8, 1.2] (`busy_coverage`). Pilot: 0.98.
+6. Blocked time: |`profileWait`'s share of the injected functions' samples − 1/6| ≤ 5 pp, p50
+   (`wait_share_err_pp`). Time Profiler can't see it; the injection is the truth. Pilot: +0.7 pp.
+7. |`cpu_time` / Time Profiler's main-thread time − 1| ≤ 10 %, p50 (`cpu_time_rel_err`). Pilots:
+   −1.3 %, −0.8 %, +2.3 %.
+8. `device.runloop` is emitted in every run; |pass count error| ≤ 5 %, p50
+   (`runloop_pass_rel_err`; pilots 0 %); busy time error in [−15 %, +5 %], p50
+   (`runloop_busy_rel_err`; pilots −5.2 %, −6.6 %, −8.5 %, from the definition above); histogram
+   counts at 33 ms and up within 2 of truth per bucket in every run (`runloop_bucket{3..7}_abs_err`;
+   pilots 0).
+
+### dev/instruments-device-activity
+
+9. `device.activity` is emitted in every run (`activity_emitted`).
+10. Counters over the window, |SDK / Activity Monitor − 1| ≤ 5 %, p50: `syscall_count_rel_err`,
+    `mach_trap_count_rel_err`, `context_switch_count_rel_err`, `fault_count_rel_err`,
+    `process_cpu_time_rel_err`. Activity Monitor reads the same task counters about once a
+    second, so the bound covers its sampling at the window's ends.
+11. Gauges at the window's end: |thread count error| ≤ 2 and |port count error| ≤ 10, p50
+    (`thread_count_abs_err`, `port_count_abs_err`).
+12. Burn threads: |listed CPU / injected spin − 1| ≤ 5 % for both, p50
+    (`thread_cpu_injected_rel_err_*`). Simulator pilots: 2.998 s and 1.499 s.
+13. |`system_cpu_utilization` − Activity Monitor's total load| ≤ 5 pp, p50
+    (`system_cpu_err_pp_sysmon`). Simulator pilot against System Load: +2.4 pp.
+14. Thermal: every `device.thermal` event names the state Thermal State shows at its time
+    (`thermal_agreement` = 1). For each transition Thermal State records, an event within 2 s
+    (`thermal_transition_lag_s`). If no run leaves nominal, the transition half is reported
+    untested and Thermal State stays partial.
+15. Power: `device.power` carries a battery state in every thermal run
+    (`power_battery_state_reported`), and plugged in (charging or full) against unplugged agrees
+    with `DeviceChargingState` for every event where that table names a state
+    (`power_plugged_agreement` = 1).
+
+## Overhead (per phone, `tour-noreplay`, n = 5 base and 5 treatment, interleaved)
+
+Scored by `score/cpu_ab.py --base <base runs> --treatment <treatment runs>`; each gate holds when
+the 95 % bootstrap upper bound of median(treatment) − median(base) is within the budget.
+
+16. App CPU ≤ +0.01 cores (`cpu_per_s`).
+17. Main-thread share ≤ +0.2 pp (`main_thread_share_pp`).
+18. Footprint p50 ≤ +2 MB (`footprint_p50_mb`).
+19. No added hangs, missed frames or Instruments hitches (`hangs`, `missed_frames`,
+    `instrument_hitches`, budget 0).
+20. Payload ≤ 20 KB per minute (`otlp_bytes_per_min`: the whole run's OTLP bytes over the scored
+    window, an overstatement). From the fidelity runs, the five events' own attributes at their
+    largest, `payload_bytes_per_min_upper` ≤ 20 KB, p50. Pilots: 7.5 to 7.7 KB, of which
+    `device.profile` 6.4 to 6.7 KB.
+
+Rules 16 to 20 apply to the three branches together, so a failure there fails each branch until
+the A/B is split by branch.
+
+## Expected
+
+Rules 1 to 20 hold. Device-only unknowns: whether `host_statistics`, `TASK_EVENTS_INFO` and
+`THREAD_EXTENDED_INFO` read the phone as they read the simulator's host; whether Activity Monitor's
+total load is per core (the scorer divides by the cores when any sample passes 100 %); whether
+240 s of every core busy moves an iPhone 17 off nominal (REVL-48008's phone stayed nominal in 80 of
+80 runs).
