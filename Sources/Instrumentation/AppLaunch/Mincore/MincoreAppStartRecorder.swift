@@ -27,6 +27,10 @@
       static let appResumeDuration = FederatedSemanticConventions.MetricName.appResumeDuration.rawValue
     }
 
+    // Defined in Sources/Instrumentation/SemanticConventions/model/swift/registry.yaml; declared here rather than
+    // generated, so branches that each add to the federated registry don't conflict in its generated files.
+    static let embeddedImages = "app.start.dyld.embedded_images"
+
     let dependencies: AppLaunchRuntime.Dependencies
     let pageSampler: LaunchPageSampler
 
@@ -97,6 +101,9 @@
       if let pageIns = pageSampler.readPageIns() {
         root.setAttribute(key: App.startPageInsBeforeTextSample.rawValue, value: pageIns.beforeTextSample)
         root.setAttribute(key: App.startPageInsAfterTextSample.rawValue, value: pageIns.afterTextSample)
+      }
+      if let embeddedImages = pageSampler.readEmbeddedImageCount() {
+        root.setAttribute(key: Self.embeddedImages, value: embeddedImages)
       }
 
       if isPrewarmed {
