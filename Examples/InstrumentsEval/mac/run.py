@@ -325,11 +325,13 @@ class Device:
     def pids(self):
         _, apps, _ = devicectl("device", "info", "apps", "--device", self.args.udid, "--bundle-id", self.args.bundle_id)
         _, processes, _ = devicectl("device", "info", "processes", "--device", self.args.udid)
-        if not apps or not apps.get("apps") or not processes:
+        if not processes:
             return []
-        url = apps["apps"][0]["url"]
+        # devicectl from Xcode 26 lists no apps on an iOS 27 phone, so fall back to the bundle's name.
+        bundle = "/%s/" % os.path.basename(os.path.normpath(self.args.app))
+        url = apps["apps"][0]["url"] if apps and apps.get("apps") else None
         return [p["processIdentifier"] for p in processes.get("runningProcesses", [])
-                if p.get("executable", "").startswith(url)]
+                if (p.get("executable", "").startswith(url) if url else bundle in p.get("executable", ""))]
 
     def terminate(self):
         for pid in self.pids():
