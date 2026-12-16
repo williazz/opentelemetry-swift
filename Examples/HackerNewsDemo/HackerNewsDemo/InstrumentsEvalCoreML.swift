@@ -54,8 +54,16 @@ extension InstrumentsEvalScenario {
     done.wait()
     predict(asyncModel)
     Thread.sleep(forTimeInterval: 0.5)
-    _ = truth("kind=coreml step=load-missing expect=error") {
-      try? MLModel(contentsOf: directory.appendingPathComponent("Missing.mlmodelc"))
+    let missing = truth("kind=coreml step=load-missing expect=error") { () -> Error? in
+      do {
+        _ = try MLModel(contentsOf: directory.appendingPathComponent("Missing.mlmodelc"))
+        return nil
+      } catch {
+        return error
+      }
+    }
+    if missing == nil {
+      mark("coreml missing-model-loaded")
     }
     Thread.sleep(forTimeInterval: 1)
   }
@@ -66,8 +74,11 @@ extension InstrumentsEvalScenario {
       for index in 0 ..< 4 {
         array[index] = NSNumber(value: Double(x + index))
       }
-      if let input = try? MLDictionaryFeatureProvider(dictionary: ["x": MLFeatureValue(multiArray: array)]) {
-        _ = try? model.prediction(from: input)
+      guard let input = try? MLDictionaryFeatureProvider(dictionary: ["x": MLFeatureValue(multiArray: array)]),
+            let output = try? model.prediction(from: input).featureValue(for: "y")?.multiArrayValue,
+            output[0].doubleValue == Double(2 * x) else {
+        mark("coreml prediction-mismatch x=\(x)")
+        continue
       }
     }
   }
