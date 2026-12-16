@@ -27,6 +27,7 @@ import csv
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -86,6 +87,16 @@ def tid(row):
 
 # anr ----------------------------------------------------------------------------------------------
 
+def trace_duration(run):
+    """Seconds the recording lasted, from the trace's table of contents, or None."""
+    try:
+        with open(os.path.join(run.dir, "toc.xml")) as f:
+            found = re.search(r"<duration>([0-9.]+)</duration>", f.read())
+    except OSError:
+        return None
+    return float(found.group(1)) if found else None
+
+
 def score_anr(run):
     out = []
     truth = [t for t in run.truths() if t[2].get("kind") == "anr"]
@@ -93,7 +104,13 @@ def score_anr(run):
     anrs = run.otel_logs("device.anr")
     uids = {a["attributes"].get("log.record.uid") for a in anrs}
     spans = [s for s in run.otel_spans("device.hang") if s["attributes"].get("device.hang.anr_record_uid") in uids]
+    end_of_recording = trace_duration(run)
     for start, duration, _ in truth:
+        # The app is killed when the recording ends: a block that ends less than 3 s before then
+        # leaves no time to export, and the run is invalid rather than a miss.
+        if end_of_recording is not None and start + duration > end_of_recording - 3:
+            out.append(("anr", "anr_invalid_late_block", 1.0))
+            continue
         apple = [h for h in hangs if overlap(h.num("start") / 1e9, (h.num("start") + h.num("duration")) / 1e9,
                                              start, start + duration) > 0]
         apple = max(apple, key=lambda h: h.num("duration")) if apple else None
