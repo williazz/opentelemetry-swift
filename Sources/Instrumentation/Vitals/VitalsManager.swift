@@ -28,6 +28,7 @@ public final class VitalsManager: @unchecked Sendable {
   private static let maximumAge: UInt64 = 60_000_000_000
 
   private let configuration: VitalsConfig
+  private let registersMemoryMetrics: Bool
   private let processReader: ProcessReader
   private let makeBatteryDevice: @MainActor @Sendable () -> BatteryDevice?
   @MainActor private lazy var batteryReader = BatteryReader(
@@ -60,16 +61,26 @@ public final class VitalsManager: @unchecked Sendable {
     var batteryCharge: Double?
   }
 
+  /// Also starts emitting a `device.memory.pressure` event at each memory warning and memory pressure change, and
+  /// reports memory metrics once a `MeterProvider` is registered, once per process, unless `configuration` turns
+  /// memory readings off.
   public convenience init(configuration: VitalsConfig = VitalsConfig()) {
     self.init(configuration: configuration,
               processReader: SystemProcessReader(),
-              makeBatteryDevice: { BatteryReader.systemDevice })
+              makeBatteryDevice: { BatteryReader.systemDevice },
+              registersMemoryMetrics: true)
+    if configuration.memory {
+      MemoryPressureMonitor.startOnce()
+      MemoryMetrics.registerIfReady()
+    }
   }
 
   init(configuration: VitalsConfig = VitalsConfig(),
        processReader: ProcessReader,
-       makeBatteryDevice: @escaping @MainActor @Sendable () -> BatteryDevice?) {
+       makeBatteryDevice: @escaping @MainActor @Sendable () -> BatteryDevice?,
+       registersMemoryMetrics: Bool = false) {
     self.configuration = configuration
+    self.registersMemoryMetrics = registersMemoryMetrics && configuration.memory
     self.processReader = processReader
     self.makeBatteryDevice = makeBatteryDevice
     cpuExpiration = max(Self.nanoseconds(configuration.cpuExpiration), Self.minimumCPUWindow)
@@ -142,6 +153,9 @@ public final class VitalsManager: @unchecked Sendable {
   }
 
   func readings() -> Readings {
+    if registersMemoryMetrics {
+      MemoryMetrics.registerIfReady()
+    }
     let isBatteryDue: Bool = lock.withLock {
       let now = processReader.now()
       refreshCPUIfDue(at: now)
