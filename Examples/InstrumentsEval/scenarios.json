@@ -1,0 +1,383 @@
+{
+ "recipes": {
+  "common": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost"
+   ]
+  },
+  "launch": {
+   "instruments": [
+    "os_signpost"
+   ],
+   "all_processes": true,
+   "launch_at": 3
+  },
+  "memory": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "os_log"
+   ]
+  },
+  "device-common": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost",
+    "Thermal State"
+   ]
+  },
+  "device-frames": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost",
+    "Thermal State",
+    "Hitches"
+   ]
+  },
+  "device-tour": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost",
+    "Thermal State",
+    "Hitches",
+    "Activity Monitor"
+   ]
+  },
+  "device-network": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost",
+    "Thermal State",
+    "HTTP Traffic",
+    "Network Connections"
+   ]
+  },
+  "device-cpu": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost",
+    "Thermal State",
+    "Activity Monitor"
+   ]
+  },
+  "device-memory": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "os_log",
+    "Thermal State",
+    "Activity Monitor"
+   ]
+  },
+  "device-launch": {
+   "instruments": [
+    "os_signpost",
+    "Thermal State",
+    "Virtual Memory Trace"
+   ],
+   "all_processes": true,
+   "launch_at": 3
+  },
+  "device-app-launch": {
+   "template": "App Launch",
+   "instruments": [
+    "os_signpost",
+    "Thermal State",
+    "Virtual Memory Trace"
+   ]
+  },
+  "device-power": {
+   "template": "Power Profiler",
+   "instruments": [
+    "os_signpost",
+    "Thermal State"
+   ]
+  },
+  "device-fps": {
+   "template": "Animation Hitches",
+   "instruments": [
+    "os_signpost",
+    "Core Animation FPS",
+    "Thermal State"
+   ]
+  },
+  "launch-vm": {
+   "instruments": [
+    "os_signpost",
+    "Virtual Memory Trace"
+   ],
+   "all_processes": true,
+   "launch_at": 3
+  }
+ },
+ "scenarios": [
+  {
+   "id": "launch-cold",
+   "app_scenario": "launch",
+   "recipe": "launch",
+   "seconds": 14,
+   "prepare": "reinstall",
+   "device_recipe": "device-launch"
+  },
+  {
+   "id": "launch-warm",
+   "app_scenario": "launch",
+   "recipe": "launch",
+   "seconds": 14,
+   "prepare": "prime",
+   "device_recipe": "device-launch"
+  },
+  {
+   "id": "bgfg",
+   "app_scenario": "bgfg",
+   "recipe": "launch",
+   "seconds": 32,
+   "drive": [
+    [
+     9,
+     "background"
+    ],
+    [
+     13,
+     "foreground"
+    ],
+    [
+     17,
+     "background"
+    ],
+    [
+     21,
+     "foreground"
+    ]
+   ],
+   "device_recipe": "device-launch"
+  },
+  {
+   "id": "hang",
+   "app_scenario": "hang",
+   "recipe": "common",
+   "seconds": 26,
+   "device_recipe": "device-common"
+  },
+  {
+   "id": "anr",
+   "app_scenario": "anr",
+   "recipe": "common",
+   "seconds": 18,
+   "device_recipe": "device-common"
+  },
+  {
+   "id": "jitter",
+   "app_scenario": "jitter",
+   "recipe": "common",
+   "seconds": 26,
+   "device_recipe": "device-frames"
+  },
+  {
+   "id": "nav",
+   "app_scenario": "nav",
+   "recipe": "common",
+   "seconds": 42,
+   "device_recipe": "device-frames"
+  },
+  {
+   "id": "network",
+   "app_scenario": "network",
+   "recipe": "common",
+   "seconds": 20,
+   "device_recipe": "device-network"
+  },
+  {
+   "id": "retry",
+   "app_scenario": "retry",
+   "recipe": "common",
+   "seconds": 34,
+   "fault": "retry",
+   "device_recipe": "device-common"
+  },
+  {
+   "id": "cpu",
+   "app_scenario": "cpu",
+   "recipe": "common",
+   "seconds": 30,
+   "device_recipe": "device-cpu"
+  },
+  {
+   "id": "memory",
+   "app_scenario": "memory",
+   "recipe": "memory",
+   "seconds": 24,
+   "footprint": true,
+   "device_recipe": "device-memory"
+  },
+  {
+   "id": "signpost",
+   "app_scenario": "signpost",
+   "recipe": "common",
+   "seconds": 12,
+   "device_recipe": "device-common"
+  },
+  {
+   "id": "crash",
+   "app_scenario": "crash",
+   "recipe": "common",
+   "seconds": 14,
+   "after": "crash-report",
+   "device_recipe": "device-common"
+  },
+  {
+   "id": "tour-on",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "on",
+   "footprint": true,
+   "device_recipe": "device-tour"
+  },
+  {
+   "id": "tour-noreplay",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "noreplay",
+   "footprint": true,
+   "device_recipe": "device-tour"
+  },
+  {
+   "id": "tour-off",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "off",
+   "footprint": true,
+   "device_recipe": "device-tour"
+  },
+  {
+   "id": "launch-cold-applaunch",
+   "app_scenario": "launch",
+   "recipe": "launch",
+   "seconds": 14,
+   "prepare": "reinstall",
+   "device_recipe": "device-app-launch",
+   "device_only": true
+  },
+  {
+   "id": "launch-warm-applaunch",
+   "app_scenario": "launch",
+   "recipe": "launch",
+   "seconds": 14,
+   "prepare": "prime",
+   "device_recipe": "device-app-launch",
+   "device_only": true
+  },
+  {
+   "id": "tour-power",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "on",
+   "footprint": true,
+   "device_recipe": "device-power",
+   "device_only": true
+  },
+  {
+   "id": "jitter-fps",
+   "app_scenario": "jitter",
+   "recipe": "common",
+   "seconds": 26,
+   "device_recipe": "device-fps",
+   "device_only": true
+  },
+  {
+   "id": "netflap",
+   "round": false,
+   "app_scenario": "netflap",
+   "recipe": "common",
+   "seconds": 60,
+   "pathwatch": true,
+   "drive": [
+    [
+     18,
+     "net-down"
+    ],
+    [
+     21,
+     "net-up"
+    ],
+    [
+     24,
+     "net-down"
+    ],
+    [
+     25,
+     "net-up"
+    ],
+    [
+     28,
+     "net-flap:250:24"
+    ],
+    [
+     44,
+     "net-down"
+    ],
+    [
+     46,
+     "net-up"
+    ]
+   ]
+  },
+  {
+   "id": "netcost",
+   "round": false,
+   "app_scenario": "netcost",
+   "recipe": "common",
+   "seconds": 30
+  },
+  {
+   "id": "launch-cold-vm",
+   "app_scenario": "launch",
+   "recipe": "launch-vm",
+   "seconds": 14,
+   "prepare": "reinstall",
+   "round": false
+  },
+  {
+   "id": "launch-purge-vm",
+   "app_scenario": "launch",
+   "recipe": "launch-vm",
+   "seconds": 14,
+   "prepare": "reinstall-purge",
+   "round": false
+  },
+  {
+   "id": "launch-over-vm",
+   "app_scenario": "launch",
+   "recipe": "launch-vm",
+   "seconds": 14,
+   "prepare": "install-over",
+   "round": false
+  },
+  {
+   "id": "launch-warm-vm",
+   "app_scenario": "launch",
+   "recipe": "launch-vm",
+   "seconds": 14,
+   "prepare": "prime",
+   "round": false
+  }
+ ],
+ "crash_types": [
+  "bad-access",
+  "force-unwrap",
+  "ns-exception",
+  "fatal-error",
+  "stack-overflow"
+ ]
+}

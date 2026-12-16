@@ -15,11 +15,14 @@
 		DD0000012EC3007300F39808 /* ScreenInstrumentation in Frameworks */ = {isa = PBXBuildFile; productRef = DD0000022EC3007300F39808 /* ScreenInstrumentation */; };
 		DB2870012ED0000000F39808 /* SessionReplay in Frameworks */ = {isa = PBXBuildFile; productRef = DB2870002ED0000000F39808 /* SessionReplay */; };
 		DB2870032ED0000000F39808 /* InteractionInstrumentation in Frameworks */ = {isa = PBXBuildFile; productRef = DB2870022ED0000000F39808 /* InteractionInstrumentation */; };
+		DB286FF12ED0000000F3A808 /* NetworkStatus in Frameworks */ = {isa = PBXBuildFile; productRef = DB286FF02ED0000000F3A808 /* NetworkStatus */; };
 		DB286F4E2EC3007300F39808 /* ResourceExtension in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F4D2EC3007300F39808 /* ResourceExtension */; };
 		DB286F502EC3007300F39808 /* Crash in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F4F2EC3007300F39808 /* Crash */; };
 		DB286F542EC3007300F39808 /* MincoreLaunchInstrumentation in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F532EC3007300F39808 /* MincoreLaunchInstrumentation */; };
 		DB286F562EC3007300F39808 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = DB286F552EC3007300F39808 /* SwiftProtobuf */; };
 		A17C4E022F10AA0100000002 /* AppHang in Frameworks */ = {isa = PBXBuildFile; productRef = A17C4E012F10AA0100000001 /* AppHang */; };
+		A17C4E062F10AA0100000006 /* MetricKitInstrumentation in Frameworks */ = {isa = PBXBuildFile; productRef = A17C4E052F10AA0100000005 /* MetricKitInstrumentation */; };
+		A17C4E042F10AA0100000004 /* SignPostIntegration in Frameworks */ = {isa = PBXBuildFile; productRef = A17C4E032F10AA0100000003 /* SignPostIntegration */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,11 +66,14 @@
 				DD0000012EC3007300F39808 /* ScreenInstrumentation in Frameworks */,
 				DB2870012ED0000000F39808 /* SessionReplay in Frameworks */,
 				DB2870032ED0000000F39808 /* InteractionInstrumentation in Frameworks */,
+				DB286FF12ED0000000F3A808 /* NetworkStatus in Frameworks */,
 				DB286F4E2EC3007300F39808 /* ResourceExtension in Frameworks */,
 				DB286F502EC3007300F39808 /* Crash in Frameworks */,
 				DB286F542EC3007300F39808 /* MincoreLaunchInstrumentation in Frameworks */,
 				DB286F562EC3007300F39808 /* SwiftProtobuf in Frameworks */,
 				A17C4E022F10AA0100000002 /* AppHang in Frameworks */,
+				A17C4E062F10AA0100000006 /* MetricKitInstrumentation in Frameworks */,
+				A17C4E042F10AA0100000004 /* SignPostIntegration in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -135,11 +141,14 @@
 				DD0000022EC3007300F39808 /* ScreenInstrumentation */,
 				DB2870002ED0000000F39808 /* SessionReplay */,
 				DB2870022ED0000000F39808 /* InteractionInstrumentation */,
+				DB286FF02ED0000000F3A808 /* NetworkStatus */,
 				DB286F4D2EC3007300F39808 /* ResourceExtension */,
 				DB286F4F2EC3007300F39808 /* Crash */,
 				DB286F532EC3007300F39808 /* MincoreLaunchInstrumentation */,
 				DB286F552EC3007300F39808 /* SwiftProtobuf */,
 				A17C4E012F10AA0100000001 /* AppHang */,
+				A17C4E032F10AA0100000003 /* SignPostIntegration */,
+				A17C4E052F10AA0100000005 /* MetricKitInstrumentation */,
 			);
 			productName = HackerNewsDemo;
 			productReference = 306BC6982E00C6AA00F19E48 /* HackerNewsDemo.app */;
@@ -573,6 +582,11 @@
 			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
 			productName = InteractionInstrumentation;
 		};
+		DB286FF02ED0000000F3A808 /* NetworkStatus */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
+			productName = NetworkStatus;
+		};
 		DB2870002ED0000000F39808 /* SessionReplay */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
@@ -602,6 +616,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
 			productName = AppHang;
+		};
+		A17C4E032F10AA0100000003 /* SignPostIntegration */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
+			productName = SignPostIntegration;
+		};
+		A17C4E052F10AA0100000005 /* MetricKitInstrumentation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
+			productName = MetricKitInstrumentation;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
