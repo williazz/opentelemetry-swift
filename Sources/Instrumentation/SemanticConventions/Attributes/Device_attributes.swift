@@ -147,5 +147,49 @@ extension FederatedSemanticConventions {
      - Requires: Value type should be `Bool`
     */
     case profileTruncated = "device.profile.truncated"
+
+    /**
+     Seconds the main thread spent in those passes: the period minus the time it slept waiting for events.
+
+     - Requires: Value type should be `Double`
+    */
+    case runloopBusyTime = "device.runloop.busy_time"
+
+    /**
+     The longest pass, in seconds.
+
+     - Requires: Value type should be `Double`
+    */
+    case runloopMaxPassDuration = "device.runloop.max_pass_duration"
+
+    /**
+     How many passes the main run loop made, each from waking to going back to sleep.
+
+     - Requires: Value type should be `Int`
+    */
+    case runloopPassCount = "device.runloop.pass_count"
+
+    /**
+     Upper bounds, in seconds, of the buckets `device.runloop.pass_duration_counts` counts passes in.
+
+     - Note: Always `[0.008, 0.016, 0.033, 0.1, 0.25, 1, 5]`: a 120 Hz and a 60 Hz frame, two 60 Hz frames, a tenth of a second, the hang threshold, a second and the ANR threshold.
+
+     - Requires: Value type should be `double[]`
+    */
+    case runloopPassDurationBounds = "device.runloop.pass_duration_bounds"
+
+    /**
+     Passes per duration bucket: one count per bound, of passes longer than the previous bound and at most this one, then one count of passes longer than the last bound.
+
+     - Requires: Value type should be `int[]`
+    */
+    case runloopPassDurationCounts = "device.runloop.pass_duration_counts"
+
+    /**
+     The seconds the event covers, from the record's timestamp.
+
+     - Requires: Value type should be `Double`
+    */
+    case runloopPeriod = "device.runloop.period"
   }
 }

@@ -87,6 +87,11 @@ public final class AppHangInstrumentation {
           recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
         ),
         stackTraceReader: reader,
+        runLoopRecorder: RunLoopRecorder(
+          scope: instrumentationScope,
+          isTraced: DebuggerDetection.isTraced,
+          recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
+        ),
         makeProfiler: { queue in
           MainThreadProfiler(scope: instrumentationScope,
                              detector: detector,
