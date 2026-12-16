@@ -133,7 +133,7 @@
     /// `+[MLModel loadContentsOfURL:configuration:completionHandler:]`
     private func wrapAsyncLoad(_ meta: AnyClass) {
       typealias Completion = @convention(block) (MLModel?, NSError?) -> Void
-      typealias Original = @convention(c) (AnyClass, Selector, NSURL, MLModelConfiguration, Completion) -> Void
+      typealias Original = @convention(c) (AnyClass, Selector, NSURL, MLModelConfiguration, @escaping Completion) -> Void
       let selector = NSSelectorFromString("loadContentsOfURL:configuration:completionHandler:")
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
@@ -168,7 +168,7 @@
     /// `+[MLModel compileModelAtURL:completionHandler:]`
     private func wrapAsyncCompile(_ meta: AnyClass) {
       typealias Completion = @convention(block) (NSURL?, NSError?) -> Void
-      typealias Original = @convention(c) (AnyClass, Selector, NSURL, Completion) -> Void
+      typealias Original = @convention(c) (AnyClass, Selector, NSURL, @escaping Completion) -> Void
       let selector = NSSelectorFromString("compileModelAtURL:completionHandler:")
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
