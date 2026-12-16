@@ -23,7 +23,7 @@ public struct OSLogBridgeConfig: Sendable {
   public let interval: TimeInterval
 
   /// A burst under 1 counts as 1, and a negative or undefined interval as 0, which exports every entry.
-  public init(minimumLevel: OSLogEntryLog.Level = .error, burst: Int = 20, interval: TimeInterval = 4) {
+  public init(minimumLevel: OSLogEntryLog.Level = .error, burst: Int = 40, interval: TimeInterval = 4) {
     self.minimumLevel = minimumLevel
     self.burst = max(burst, 1)
     self.interval = interval > 0 ? interval : 0
