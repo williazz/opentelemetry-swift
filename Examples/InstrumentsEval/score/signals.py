@@ -25,6 +25,7 @@ SDK_PATTERNS = [
     ("Sessions", r"SessionManager|SessionSpanProcessor|SessionLogRecordProcessor|SessionEvent"),
     ("Users", r"UserSpanProcessor|UserLogRecordProcessor|UserManager"),
     ("SignPost", r"SignPostIntegration|os_signpost"),
+    ("OSLog", r"OSLogInstrumentation|OSLogStore|OSLogEntry|OSLogEnumerator|OSLogRateLimiter"),
     ("Export", r"Otlp|OTLP|SwiftProtobuf|Protobuf|BatchSpanProcessor|BatchLogRecordProcessor|HTTPClient"),
     ("SDK core", r"OpenTelemetry|SpanSdk|RecordEventsReadableSpan|SpanBuilderSdk|LoggerSdk|LogRecordBuilderSdk|AttributesDictionary"),
 ]

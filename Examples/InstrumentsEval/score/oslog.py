@@ -68,9 +68,14 @@ def score_run(run_dir):
     last = max((run.t(r["time_ns"]) for r in records), default=0)
     covered = [p for p in pairs if p["t"] <= last + 1e-6]
     dropped = sum(int(r["attributes"].get("ios.log.dropped") or 0) for r in records)
+    start, end = run.window()
+    record_bytes = sum(len(json.dumps({"body": r["body"], "attributes": r["attributes"], "time": r["time_ns"],
+                                       "observed": r["observed_ns"], "severity": r["severity_number"]}))
+                       for r in records)
     below = [r for r in records if r["attributes"].get("ios.log.subsystem") == EVAL_LOG and severity(r) < 17]
     out.update({
         "truth_rows": len(truth), "records": len(records),
+        "record_json_bytes_per_min": round(record_bytes / max(end - start, 1) * 60),
         "steady_truth": len(steady), "steady_matched": sum(p["matched"] for p in steady),
         "false_positives": len(records) - len(used),
         "below_level": len(below),
@@ -115,6 +120,7 @@ def main():
         "abs_err_ms_max": max(errors) if errors else None,
         "latency_s_p50": stats.percentile(latencies, 0.5) if latencies else None,
         "latency_s_max": max(latencies) if latencies else None,
+        "record_json_bytes_per_min_max": max((r["record_json_bytes_per_min"] for r in scored), default=None),
     }
     result = {"summary": summary, "runs": runs}
     text = json.dumps(result, indent=1)
