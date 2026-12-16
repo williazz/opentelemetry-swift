@@ -15,6 +15,17 @@
     convenience init(config: SessionReplayConfig = .default,
                      loggerProvider: LoggerProvider = OpenTelemetry.instance.loggerProvider,
                      sessionManager: SessionManager? = nil) {
+      ReplayTrace.appState = {
+        guard pthread_main_np() != 0 else { return "" }
+        return MainActor.assumeIsolated {
+          switch UIApplication.shared.applicationState {
+          case .active: "active"
+          case .inactive: "inactive"
+          case .background: "background"
+          @unknown default: "unknown"
+          }
+        }
+      }
       let relay = TouchRelay()
       let source = UIKitCaptureSource(config: config, touches: { relay.forward($0) }, clicks: { relay.forward($0) })
       self.init(config: config, source: source, loggerProvider: loggerProvider, sessionManager: sessionManager)
