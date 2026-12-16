@@ -226,6 +226,11 @@ final class HangDetector {
     }
   }
 
+  /// Whether the main thread is in the foreground and inside a pass of its run loop.
+  func isInPass() -> Bool {
+    lock.withLock { busy != nil }
+  }
+
   /// Whether the main thread is still in the pass of its run loop that started at `startUptime`.
   func isBusy(since startUptime: TimeInterval) -> Bool {
     lock.withLock { busy?.startUptime == startUptime }

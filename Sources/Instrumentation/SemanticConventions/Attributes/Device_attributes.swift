@@ -62,5 +62,76 @@ extension FederatedSemanticConventions {
      - Requires: Value type should be `Double`
     */
     case jitterPeriod = "device.jitter.period"
+
+    /**
+     Samples taken with the main thread waiting inside a run loop pass, on a lock, a semaphore, I/O or another thread.
+
+     - Requires: Value type should be `Int`
+    */
+    case profileBlockedSampleCount = "device.profile.blocked_sample_count"
+
+    /**
+     The main thread's CPU time, user and system, over the profile, in seconds, read from the kernel rather than estimated from samples.
+
+     - Requires: Value type should be `Double`
+    */
+    case profileCpuTime = "device.profile.cpu_time"
+
+    /**
+     The binary images `device.profile.nodes` refers to, one per line, `<name> <uuid>`, so a backend can pick each image's dSYM.
+
+     - Requires: Value type should be `String`
+    */
+    case profileImages = "device.profile.images"
+
+    /**
+     The call tree of the samples, one node per line, parents before children.
+
+     - Note: Each line is `<parent> <frame> <running> <blocked>`. `<parent>` is the line number of
+       the parent node, counting from 0. Line 0 is the root, `-1 - <running> <blocked>`.
+       `<frame>` is `<image>+0x<offset>`: `<image>` is a line number in
+       `device.profile.images` and `<offset>` the frame's address minus that image's load
+       address, in hexadecimal, as in the frames of `exception.stacktrace`. A frame outside
+       every known image is `?+0x<address>`. The innermost frame of a sample is the program
+       counter; outer frames are return addresses.
+
+       `<running>` and `<blocked>` count the samples whose innermost emitted frame is this
+       node. The path from the root to a node is a stack, outermost frame first. Nodes are
+       emitted heaviest subtree first within a byte budget; a node left out adds its samples
+       to its nearest emitted ancestor, and `device.profile.truncated` is then true.
+
+     - Requires: Value type should be `String`
+    */
+    case profileNodes = "device.profile.nodes"
+
+    /**
+     The seconds the profile covers, from the record's timestamp.
+
+     - Requires: Value type should be `Double`
+    */
+    case profilePeriod = "device.profile.period"
+
+    /**
+     Samples taken with the main thread on a CPU or ready for one.
+
+     - Note: These are the samples Instruments' Time Profiler counts. Times `device.profile.sample_interval`, they estimate the main thread's CPU time over the profile.
+
+     - Requires: Value type should be `Int`
+    */
+    case profileRunningSampleCount = "device.profile.running_sample_count"
+
+    /**
+     The seconds between samples while the main thread was working.
+
+     - Requires: Value type should be `Double`
+    */
+    case profileSampleInterval = "device.profile.sample_interval"
+
+    /**
+     Whether some call tree nodes were left out to fit the payload, their samples counted at their nearest emitted ancestor.
+
+     - Requires: Value type should be `Bool`
+    */
+    case profileTruncated = "device.profile.truncated"
   }
 }

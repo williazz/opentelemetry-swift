@@ -29,6 +29,15 @@ struct HangStackTrace: Equatable, Sendable {
 protocol MainThreadStackTraceReader {
   func capture(thread: MainThreadID) -> CapturedStackTrace?
   func format(_ capture: CapturedStackTrace, duration: TimeInterval) -> HangStackTrace
+  /// The image each address falls in, as an index into `images`, each `<name> <uuid>`. An
+  /// address in no known image is left out. Runs with every thread free, so it may allocate.
+  func resolveImages(_ addresses: [UInt]) -> (frames: [UInt: ProfileTree.Frame], images: [String])
+}
+
+extension MainThreadStackTraceReader {
+  func resolveImages(_ addresses: [UInt]) -> (frames: [UInt: ProfileTree.Frame], images: [String]) {
+    ([:], [])
+  }
 }
 
 /// Records no stack trace. Used when `capturesStackTrace` is off, and on a build without the

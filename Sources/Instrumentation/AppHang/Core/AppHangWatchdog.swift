@@ -32,6 +32,8 @@ final class AppHangWatchdog: @unchecked Sendable {
   private let jitterRecorder: JitterRecorder
   private let stackTraceReader: MainThreadStackTraceReader
   private let queue: DispatchQueue
+  /// Only touched on the watchdog queue.
+  private let profiler: MainThreadProfiler?
 
   private var mainThread: MainThreadID = 0
   private var timer: DispatchSourceTimer?
@@ -51,7 +53,8 @@ final class AppHangWatchdog: @unchecked Sendable {
        jitterRecorder: JitterRecorder,
        stackTraceReader: MainThreadStackTraceReader,
        queue: DispatchQueue = DispatchQueue(label: AppHangInstrumentation.instrumentationScope,
-                                            qos: .userInitiated)) {
+                                            qos: .userInitiated),
+       makeProfiler: ((DispatchQueue) -> MainThreadProfiler)? = nil) {
     self.configuration = configuration
     self.detector = detector
     self.recorder = recorder
@@ -59,6 +62,7 @@ final class AppHangWatchdog: @unchecked Sendable {
     self.jitterRecorder = jitterRecorder
     self.stackTraceReader = stackTraceReader
     self.queue = queue
+    profiler = makeProfiler?(queue)
   }
 
   /// Starts watching. The run loop observer must be added on the main thread, so a call from
@@ -85,8 +89,10 @@ final class AppHangWatchdog: @unchecked Sendable {
     observeLifecycle()
     monitorFrames()
     // Dispatched after `mainThread` is set, so the first poll already has a thread to capture.
+    let mainThread = mainThread
     queue.async {
       self.anrRecorder.replayStored()
+      self.profiler?.start(mainThread: mainThread)
       self.startPolling()
     }
   }
@@ -110,6 +116,7 @@ final class AppHangWatchdog: @unchecked Sendable {
     queue.sync {
       timer?.cancel()
       timer = nil
+      profiler?.stop()
     }
   }
 
@@ -149,6 +156,7 @@ final class AppHangWatchdog: @unchecked Sendable {
         observe(UIApplication.didEnterBackgroundNotification) { [weak self] in
           self?.detector.enteredBackground()
           self?.resetFrames()
+          self?.queue.async { self?.profiler?.flush() }
         },
         observe(UIApplication.willEnterForegroundNotification) { [weak self] in
           self?.detector.enteringForeground()
@@ -219,6 +227,7 @@ final class AppHangWatchdog: @unchecked Sendable {
       self?.captureStackTraceIfHanging()
       self?.reportANRIfDue()
       self?.reportJitterIfDue()
+      self?.profiler?.poll()
     }
     timer.resume()
     self.timer = timer

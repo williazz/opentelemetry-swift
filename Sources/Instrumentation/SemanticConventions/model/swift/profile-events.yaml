@@ -1,0 +1,45 @@
+groups:
+  - id: event.device.profile
+    type: event
+    name: device.profile
+    stability: development
+    brief: >
+      Stack samples of the app's main thread over a window, merged into a call tree: what the
+      thread the user waits on spent its time doing.
+    note: |
+      **Event name** MUST be `device.profile`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.apphang`.
+
+      The main thread is sampled every `device.profile.sample_interval`, 10 ms, but only while
+      it is inside a pass of its run loop: a watchdog poll every 100 ms starts sampling when it
+      finds a pass in progress, and sampling stops after 20 samples in a row find the thread
+      idle. Each sample reads the thread's run state with `thread_info`, then suspends it to walk
+      its stack, as a `device.hang` stack trace is taken. A sample with the thread on a CPU or
+      ready for one counts as running, which is what Instruments' Time Profiler counts; a sample
+      with it waiting counts as blocked, which only a wall-clock sampler sees.
+
+      One event is emitted per window of 60 s that holds at least 10 samples, and when the app
+      leaves the foreground. The record's timestamp is when the window began, and
+      `device.profile.period` how long it ran. Nothing is sampled in the background, and nothing
+      is emitted while a debugger has the process traced.
+
+      Sampling needs the `CrashReporting` package trait, as a hang's stack trace does.
+    attributes:
+      - ref: device.profile.period
+        requirement_level: required
+      - ref: device.profile.sample_interval
+        requirement_level: required
+      - ref: device.profile.running_sample_count
+        requirement_level: required
+      - ref: device.profile.blocked_sample_count
+        requirement_level: required
+      - ref: device.profile.cpu_time
+        requirement_level:
+          conditionally_required: If the main thread's CPU time could be read.
+      - ref: device.profile.nodes
+        requirement_level: required
+      - ref: device.profile.images
+        requirement_level: required
+      - ref: device.profile.truncated
+        requirement_level: required
