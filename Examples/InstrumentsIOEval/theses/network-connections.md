@@ -20,7 +20,7 @@ How each kind of task gets its metrics:
 xctrace 27.2 `Network Connections`, device only: the simulator refuses it, and on a macOS VM it misses URLSession's flows.
 
 - `network-connection-detected`: pid, local and remote address, kind, serial.
-- `network-connection-update`: rx/tx bytes per serial, sampled each second.
+- `network-connection-update`: rx/tx bytes per serial for each one-second sample (a delta, not a running total).
 
 A truth connection is a detected row for the app's pid with remote port 443.
 

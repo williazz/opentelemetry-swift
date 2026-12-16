@@ -215,7 +215,8 @@ def score_net(run):
             truth[local_port] = {"remote": remote_ip, "kind": fmt(row, "kind"), "serial": raw(row, "serial-number")}
     rx = {}
     for row in load(run, "network-connection-update.json"):
-        rx[raw(row, "connection-serial")] = int(raw(row, "rx-bytes") or 0)
+        serial = raw(row, "connection-serial")
+        rx[serial] = rx.get(serial, 0) + int(raw(row, "rx-bytes") or 0)
     network = [s for s in spans if attr(s, "network.local.port")]
     opened = [s for s in network if attr(s, "ios.network.connection.reused") == "false"]
     reused = [s for s in network if attr(s, "ios.network.connection.reused") == "true"]
