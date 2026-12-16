@@ -8,11 +8,24 @@ import sys
 import xml.etree.ElementTree as ET
 
 
+def table_count(trace, schema):
+    toc = subprocess.run(["xcrun", "xctrace", "export", "--input", trace, "--toc"],
+                         capture_output=True, text=True, timeout=300).stdout
+    return sum(1 for t in ET.fromstring(toc).iter("table") if t.get("schema") == schema) if toc.strip() else 0
+
+
 def table(trace, schema):
-    xml = subprocess.run(
-        ["xcrun", "xctrace", "export", "--input", trace, "--xpath",
-         f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"]'],
-        capture_output=True, text=True, timeout=600).stdout
+    """Every table of the schema, concatenated: a trace can hold several, such as one os-signpost table per
+    instrument that records signposts."""
+    rows = []
+    for index in range(1, table_count(trace, schema) + 1):
+        rows += one_table(trace, f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"][{index}]')
+    return rows
+
+
+def one_table(trace, xpath):
+    xml = subprocess.run(["xcrun", "xctrace", "export", "--input", trace, "--xpath", xpath],
+                         capture_output=True, text=True, timeout=600).stdout
     if not xml.strip():
         return []
     root = ET.fromstring(xml)
