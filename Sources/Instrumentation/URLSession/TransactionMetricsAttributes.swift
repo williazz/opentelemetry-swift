@@ -39,10 +39,10 @@ enum TransactionMetricsAttributes {
     if let address = transaction.remoteAddress {
       attributes[SemanticConventions.Network.peerAddress.rawValue] = .string(address)
     }
-    if let port = transaction.remotePort?.intValue {
+    if let port = transaction.remotePort {
       attributes[SemanticConventions.Network.peerPort.rawValue] = .int(port)
     }
-    if let port = transaction.localPort?.intValue {
+    if let port = transaction.localPort {
       attributes[SemanticConventions.Network.localPort.rawValue] = .int(port)
     }
     if let version = transaction.negotiatedTLSProtocolVersion, let name = tlsVersion(version) {
