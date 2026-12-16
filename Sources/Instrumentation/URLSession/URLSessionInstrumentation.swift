@@ -1197,6 +1197,11 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
 final class FakeDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
   func urlSession(_ session: URLSession, task: URLSessionTask,
                   didCompleteWithError error: Error?) {}
+
+  func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+    guard let taskId = objc_getAssociatedObject(task, &idKey) as? String else { return }
+    URLSessionLogger.recordTransactionMetrics(metrics, sessionTaskId: taskId)
+  }
 }
 
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
@@ -1225,6 +1230,10 @@ final class AsyncTaskDelegate: NSObject, URLSessionTaskDelegate, @unchecked Send
       URLSessionLogger.logResponse(response, dataOrFile: nil, request: instrumentation.request(forTaskId: taskId),
                                    instrumentation: instrumentation, sessionTaskId: taskId)
     }
+  }
+
+  func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+    URLSessionLogger.recordTransactionMetrics(metrics, sessionTaskId: sessionTaskId)
   }
 }
 
