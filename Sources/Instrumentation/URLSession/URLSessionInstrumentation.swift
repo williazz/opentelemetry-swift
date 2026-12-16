@@ -918,13 +918,14 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
   /// Gives a task that has no delegate, nor a session delegate, one that only receives its metrics, so a completion
   /// handler or async task still reports its connection. URLSession asks a task delegate before the session delegate
   /// and only for the methods it implements, so nothing else about the task changes.
-  private func collectMetricsIfUndelegated(_ task: URLSessionTask) {
+  private func collectMetricsIfUndelegated(_ task: URLSessionTask, sessionTaskId: String) {
     guard #available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *),
           task.delegate == nil,
           (task.value(forKey: "session") as? URLSession)?.delegate == nil
     else {
       return
     }
+    URLSessionLogger.expectMetrics(sessionTaskId: sessionTaskId)
     task.delegate = TaskMetricsDelegate(instrumentation: self)
   }
 
@@ -967,7 +968,7 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
 
     let taskId = idKeyForTask(task)
     // Deferred so the delegate this adds doesn't feed the iOS 15 async-context check below.
-    defer { collectMetricsIfUndelegated(task) }
+    defer { collectMetricsIfUndelegated(task, sessionTaskId: taskId) }
 
     // A session delegate that implements none of the selectors scanned in injectInNSURLClasses is
     // never discovered there, so it is instrumented here instead. Skipped for classes excluded by

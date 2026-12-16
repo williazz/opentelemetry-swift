@@ -213,14 +213,57 @@ class URLSessionLogger {
     return returnRequest
   }
 
-  /// Adds the connection that carried the request to its span, if the span is still running.
+  /// Tasks whose metrics arrive through `TaskMetricsDelegate`, which URLSession may call after the completion
+  /// handler: their spans wait up to `metricsWait` seconds for the metrics before they're ended.
+  nonisolated(unsafe) static var tasksExpectingMetrics = Set<String>()
+  /// Spans whose request finished before its metrics arrived, with the time it finished.
+  nonisolated(unsafe) static var endsAwaitingMetrics = [String: (span: Span, time: Date)]()
+  static let metricsWait: TimeInterval = 1
+
+  static func expectMetrics(sessionTaskId: String) {
+    runningSpansQueue.sync { _ = tasksExpectingMetrics.insert(sessionTaskId) }
+  }
+
+  /// Adds the connection that carried the request to its span, and ends the span if it was only waiting for this.
   @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
   static func recordTransactionMetrics(_ metrics: URLSessionTaskMetrics, sessionTaskId: String) {
-    guard let span = runningSpansQueue.sync(execute: { runningSpans[sessionTaskId] }) else {
-      return
+    let (span, endTime) = runningSpansQueue.sync { () -> (Span?, Date?) in
+      tasksExpectingMetrics.remove(sessionTaskId)
+      if let waiting = endsAwaitingMetrics.removeValue(forKey: sessionTaskId) {
+        return (waiting.span, waiting.time)
+      }
+      return (runningSpans[sessionTaskId], nil)
     }
+    guard let span else { return }
     TransactionMetricsAttributes.attributes(of: metrics).forEach {
       span.setAttribute(key: $0.key, value: $0.value)
+    }
+    if let endTime {
+      span.end(time: endTime)
+    }
+  }
+
+  /// Ends `span` now, or, if its metrics are still to come, at this time once they arrive or `metricsWait` has passed.
+  private static func end(_ span: Span, sessionTaskId: String) {
+    let time = Date()
+    let waits = runningSpansQueue.sync { () -> Bool in
+      guard tasksExpectingMetrics.contains(sessionTaskId) else { return false }
+      endsAwaitingMetrics[sessionTaskId] = (span, time)
+      return true
+    }
+    guard waits else {
+      span.end()
+      return
+    }
+    // Ended off the queue: a processor that exports synchronously may start a request, which takes the queue.
+    DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + metricsWait) {
+      let waiting = runningSpansQueue.sync { () -> (span: Span, time: Date)? in
+        tasksExpectingMetrics.remove(sessionTaskId)
+        return endsAwaitingMetrics.removeValue(forKey: sessionTaskId)
+      }
+      if let waiting {
+        waiting.span.end(time: waiting.time)
+      }
     }
   }
 
@@ -263,7 +306,7 @@ class URLSessionLogger {
 
     instrumentation.configuration.receivedResponse?(response, dataOrFile, span)
     instrumentation.configuration.receivedResponseWithRequest?(response, dataOrFile, span, request)
-    span.end()
+    end(span, sessionTaskId: sessionTaskId)
   }
 
   /// This methods ends a Span when a error arrives
@@ -287,7 +330,7 @@ class URLSessionLogger {
     span.status = URLSessionLogger.statusForStatusCode(code: statusCode)
     instrumentation.configuration.receivedError?(error, dataOrFile, statusCode, span)
 
-    span.end()
+    end(span, sessionTaskId: sessionTaskId)
   }
 
   #if os(watchOS)
