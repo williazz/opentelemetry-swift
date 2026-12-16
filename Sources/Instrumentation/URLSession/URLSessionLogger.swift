@@ -219,9 +219,14 @@ class URLSessionLogger {
   /// Spans whose request finished before its metrics arrived, with the time it finished.
   nonisolated(unsafe) static var endsAwaitingMetrics = [String: (span: Span, time: Date)]()
   static let metricsWait: TimeInterval = 1
+  /// Bounds the tasks waited for, in case URLSession drops some tasks' metrics; past it a span ends without them.
+  static let maxTasksExpectingMetrics = 512
 
   static func expectMetrics(sessionTaskId: String) {
-    runningSpansQueue.sync { _ = tasksExpectingMetrics.insert(sessionTaskId) }
+    runningSpansQueue.sync {
+      guard tasksExpectingMetrics.count < maxTasksExpectingMetrics else { return }
+      tasksExpectingMetrics.insert(sessionTaskId)
+    }
   }
 
   /// Adds the connection that carried the request to its span, and ends the span if it was only waiting for this.

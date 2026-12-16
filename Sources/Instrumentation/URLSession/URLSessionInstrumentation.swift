@@ -915,18 +915,26 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
     }
   }
 
-  /// Gives a task that has no delegate, nor a session delegate, one that only receives its metrics, so a completion
-  /// handler or async task still reports its connection. URLSession asks a task delegate before the session delegate
-  /// and only for the methods it implements, so nothing else about the task changes.
+  /// Makes sure a task without a session delegate reports its metrics, so a completion handler or async task still
+  /// describes its connection: one that has no delegate gets one that only receives them, and one that has this
+  /// instrumentation's own already reads them. URLSession asks a task delegate before the session delegate and only
+  /// for the methods it implements, so nothing else about the task changes. Either way the metrics can come after the
+  /// completion handler, so the span waits for them.
   private func collectMetricsIfUndelegated(_ task: URLSessionTask, sessionTaskId: String) {
     guard #available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *),
-          task.delegate == nil,
           (task.value(forKey: "session") as? URLSession)?.delegate == nil
     else {
       return
     }
-    URLSessionLogger.expectMetrics(sessionTaskId: sessionTaskId)
-    task.delegate = TaskMetricsDelegate(instrumentation: self)
+    switch task.delegate {
+    case nil:
+      URLSessionLogger.expectMetrics(sessionTaskId: sessionTaskId)
+      task.delegate = TaskMetricsDelegate(instrumentation: self)
+    case is AsyncTaskDelegate, is FakeDelegate:
+      URLSessionLogger.expectMetrics(sessionTaskId: sessionTaskId)
+    default:
+      break
+    }
   }
 
   fileprivate func urlSession(_ session: URLSession, task: URLSessionTask,
