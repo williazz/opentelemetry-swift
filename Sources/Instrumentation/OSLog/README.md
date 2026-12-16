@@ -44,7 +44,7 @@ public leaves the device.
 ## Configuration
 
 `OSLogBridgeConfig` sets the lowest level exported (default `.error`, which exports errors and faults) and a token
-bucket (default 20 records, then one every 4 seconds). One subsystem gets at most half the burst, so a noisy framework
+bucket (default 40 records, then one every 4 seconds). One subsystem gets at most half the burst, so a noisy framework
 cannot crowd out the app's own entries. Entries below the level are never read. Entries over the limit are counted in
 `ios.log.dropped` on the next record.
 
