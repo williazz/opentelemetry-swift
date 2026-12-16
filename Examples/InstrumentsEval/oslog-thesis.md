@@ -74,3 +74,10 @@ errors used up a 20-record burst (now 40, with a per-subsystem cap), and the sim
 values unredacted (the body is now rebuilt from the format string). The device may redact before the bridge sees the
 entry; rule 7 holds either way. A one-run simulator tour pair added 2.6 KB of OTLP (about 11 KB/min, launch
 burst included) and 0.004 s of CPU in `OSLog` frames.
+
+## Amendment 1 (after device row 2, 2026-12-16)
+
+Scoring only; no rule or bar changes. xctrace 16.0 pads each interpolated argument in the `os-log` message column
+with spaces (`seq= 0  phase=steady secret= CANARY-0`); Apple's own rows show the same padding. Rule 6 now compares
+against the row message with `= +` collapsed to `=` and runs of spaces to one (`unpadded` in `score/oslog.py`).
+The device run failed rule 8b (OSLog frames 0.006 s p50 per tour against 0.005 s); that verdict stands.

@@ -26,6 +26,11 @@ EXPORTED = {"Error": 17, "Fault": 19}
 MATCH_S = 0.05
 
 
+def unpadded(message):
+    """xctrace 16 pads each interpolated argument in the `os-log` message column with spaces."""
+    return re.sub(r" +", " ", re.sub(r"= +", "=", message)).strip()
+
+
 def severity(record):
     value = record.get("severity_number")
     names = {"SEVERITY_NUMBER_ERROR": 17, "SEVERITY_NUMBER_ERROR3": 19}
@@ -82,7 +87,7 @@ def score_run(run_dir):
         "severity_wrong": sum(1 for p in pairs if p["matched"] and not p["severity_ok"]),
         "covered_truth": len(covered), "covered_matched": sum(p["matched"] for p in covered), "dropped_reported": dropped,
         "body_mismatch": sum(1 for p in eval_pairs if p["matched"] and
-                             re.sub(r"secret=\S+", "secret=", p["body"]) != re.sub(r"secret=\S+", "secret=", p["message"])),
+                             re.sub(r"secret=\S+", "secret=", p["body"]) != re.sub(r"secret=\S+", "secret=", unpadded(p["message"]))),
         "canary_in_body": sum(1 for r in records if "CANARY" in (r["body"] or "")),
         "private_redacted": sum(1 for p in steady if p["matched"] and "secret=<private>" in p["body"]),
         "err_ms": [round(p["err_ms"], 3) for p in pairs if p["matched"]],
