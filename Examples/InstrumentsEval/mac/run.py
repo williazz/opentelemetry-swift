@@ -58,6 +58,8 @@ EXPORTED_SCHEMAS = {
     # HTTP Traffic (task intervals, above), Power Profiler and Virtual Memory Trace.
     "sysmon-process", "hitches", "hitches-updates", "core-animation-fps-estimate", "NetworkConnectionStats",
     "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel", "virtual-memory",
+    # Core ML: model loads, compilations and predictions.
+    "coreml-os-signpost",
 }
 
 
@@ -249,6 +251,8 @@ def app_environment(args, scenario):
         environment["INSTRUMENTS_EVAL_CRASH"] = args.crash_type
     if os.environ.get("EVAL_SIGNPOST"):
         environment["INSTRUMENTS_EVAL_SIGNPOST"] = os.environ["EVAL_SIGNPOST"]
+    if os.environ.get("EVAL_COREML"):
+        environment["INSTRUMENTS_EVAL_COREML"] = os.environ["EVAL_COREML"]
     return environment
 
 

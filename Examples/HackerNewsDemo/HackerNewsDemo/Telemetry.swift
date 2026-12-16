@@ -15,6 +15,7 @@ import OpenTelemetrySdk
 import ResourceExtension
 import ScreenInstrumentation
 import InteractionInstrumentation
+import CoreMLInstrumentation
 import SignPostIntegration
 import MetricKitInstrumentation
 import NetworkStatus
@@ -244,6 +245,9 @@ enum Telemetry {
         .build()
     )
 
+    if TelemetryConfig.setting("INSTRUMENTS_EVAL_COREML") != "off" {
+      CoreMLInstrumentation.install()
+    }
     SessionEventInstrumentation.install()
     NetworkChangeInstrumentation.install()
 

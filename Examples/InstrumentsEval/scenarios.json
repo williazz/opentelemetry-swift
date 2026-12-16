@@ -115,6 +115,21 @@
    ],
    "all_processes": true,
    "launch_at": 3
+  },
+  "coreml": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "Core ML"
+   ]
+  },
+  "device-coreml": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "Core ML",
+    "Thermal State"
+   ]
   }
  },
  "scenarios": [
@@ -371,6 +386,13 @@
    "seconds": 14,
    "prepare": "prime",
    "round": false
+  },
+  {
+   "id": "coreml",
+   "app_scenario": "coreml",
+   "recipe": "coreml",
+   "seconds": 20,
+   "device_recipe": "device-coreml"
   }
  ],
  "crash_types": [
