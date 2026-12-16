@@ -15,6 +15,9 @@ import OpenTelemetrySdk
 import ResourceExtension
 import ScreenInstrumentation
 import InteractionInstrumentation
+import SignPostIntegration
+import MetricKitInstrumentation
+import NetworkStatus
 import SessionReplay
 import Sessions
 import Users
@@ -146,6 +149,14 @@ enum Telemetry {
   nonisolated(unsafe) private static var urlSessionInstrumentation: URLSessionInstrumentation?
   nonisolated(unsafe) private(set) static var sessionReplay: SessionReplayInstrumentation?
   nonisolated(unsafe) private(set) static var interaction: InteractionInstrumentation?
+  nonisolated(unsafe) private static var metricKitInstrumentation: MetricKitInstrumentation?
+  nonisolated(unsafe) private static var batchLogProcessor: LogRecordProcessor?
+
+  /// Exports every span and log record recorded so far.
+  static func forceFlush() {
+    (OpenTelemetry.instance.tracerProvider as? TracerProviderSdk)?.forceFlush()
+    _ = batchLogProcessor?.forceFlush(explicitTimeout: nil)
+  }
 
   /// The scopes of telemetry about an earlier time, which the Vitals and Screen processors would
   /// stamp with readings and the screen from now: launch spans start in the past, and a crash is
@@ -189,23 +200,35 @@ enum Telemetry {
       tracerProviderBuilder = tracerProviderBuilder
         .add(spanProcessor: ScopeSkippingSpanProcessor(ScreenSpanProcessor(), skipping: scopesAboutThePast))
     }
+    tracerProviderBuilder = tracerProviderBuilder
+      .add(spanProcessor: ScopeSkippingSpanProcessor(NetworkConnectivitySpanProcessor(), skipping: scopesAboutThePast))
+    tracerProviderBuilder = tracerProviderBuilder.add(spanProcessor: BatchSpanProcessor(spanExporter: spanExporter))
+    // The eval measures the SDK, so it leaves out the demo's own timeline and records every span
+    // as a signpost interval, which is how SignPostIntegration reaches Instruments.
+    tracerProviderBuilder = InstrumentsEvalScenario.isEnabled
+      ? tracerProviderBuilder.add(spanProcessor: InstrumentsEvalScenario.signpostProcessor())
+      : tracerProviderBuilder.add(spanProcessor: TimelineSpanProcessor())
     OpenTelemetry.registerTracerProvider(tracerProvider:
-      tracerProviderBuilder
-        .add(spanProcessor: BatchSpanProcessor(spanExporter: spanExporter))
-        .add(spanProcessor: TimelineSpanProcessor())
-        .build()
+      tracerProviderBuilder.build()
     )
 
     let logExporter = OtlpHttpLogExporter(endpoint: logsEndpoint,
                                           httpClient: ExportMonitor.shared.client(for: .logs),
                                           envVarHeaders: TelemetryConfig.exporterHeaders)
-    let exportLogProcessor = TimelineLogRecordProcessor(
-      nextProcessor: BatchLogRecordProcessor(logRecordExporter: logExporter)
+    let batchLogProcessor = BatchLogRecordProcessor(logRecordExporter: logExporter)
+    Self.batchLogProcessor = batchLogProcessor
+    let exportLogProcessor: LogRecordProcessor = InstrumentsEvalScenario.isEnabled
+      ? batchLogProcessor
+      : TimelineLogRecordProcessor(nextProcessor: batchLogProcessor)
+    let connectivityLogProcessor: LogRecordProcessor = ScopeSkippingLogRecordProcessor(
+      NetworkConnectivityLogRecordProcessor(nextProcessor: exportLogProcessor),
+      skipping: scopesAboutThePast,
+      nextProcessor: exportLogProcessor
     )
     let vitalsLogProcessor = ScopeSkippingLogRecordProcessor(
-      VitalsLogRecordProcessor(nextProcessor: exportLogProcessor),
+      VitalsLogRecordProcessor(nextProcessor: connectivityLogProcessor),
       skipping: scopesWithoutVitals,
-      nextProcessor: exportLogProcessor
+      nextProcessor: connectivityLogProcessor
     )
     OpenTelemetry.registerLoggerProvider(loggerProvider:
       LoggerProviderBuilder()
@@ -222,6 +245,7 @@ enum Telemetry {
     )
 
     SessionEventInstrumentation.install()
+    NetworkChangeInstrumentation.install()
 
     // Installed in didFinishLaunching, before the app first becomes active, so it sees the
     // activation that ends the cold start.
@@ -251,7 +275,8 @@ enum Telemetry {
 
     // Started here, before the first window: it walks nothing until a scene is in the
     // foreground, and its first record in each session is a full snapshot.
-    if TelemetryConfig.replayEnabled && !IntegrationTestScenario.isEnabled {
+    if TelemetryConfig.replayEnabled && !IntegrationTestScenario.isEnabled
+      && (!InstrumentsEvalScenario.isEnabled || InstrumentsEvalScenario.replayEnabled) {
       MainActor.assumeIsolated {
         let replay = SessionReplayInstrumentation(config: TelemetryConfig.replayConfig)
         replay.start()
@@ -260,7 +285,7 @@ enum Telemetry {
     }
 
     // The click-dedup eval turns the Interaction instrumentation on beside replay.
-    if TelemetryConfig.setting("INTERACTION_TAPS") == "on" {
+    if TelemetryConfig.setting("INTERACTION_TAPS") == "on" || InstrumentsEvalScenario.isEnabled {
       MainActor.assumeIsolated {
         interaction = InteractionInstrumentation()
       }
@@ -269,6 +294,14 @@ enum Telemetry {
     // Installed from didFinishLaunching, on the main thread, so the run loop observer is in
     // place for the first hang. Hangs are reported through the TracerProvider registered above.
     AppHangInstrumentation.install(configuration: TelemetryConfig.hangConfig)
+
+    // The demo leaves MetricKit out; the eval subscribes so the coverage matrix can say what it
+    // delivers on the device it runs on.
+    if InstrumentsEvalScenario.isEnabled {
+      let metricKit = MetricKitInstrumentation()
+      metricKit.start()
+      metricKitInstrumentation = metricKit
+    }
 
     // TODO: no UIKit/SwiftUI view instrumentation
   }
