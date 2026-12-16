@@ -92,8 +92,12 @@ def score_coredata(run):
     offset = clock_offset(marks)
     intervals = truth_intervals(marks, offset)
     spans = [s for s in load(run, "spans.jsonl") if s["scope"] == "io.opentelemetry.coredata"]
-    fetch_truth = sorted(load(run, "core-data-fetch.json"), key=lambda r: int(raw(r, "start")))
     save_truth = sorted(load(run, "core-data-save.json"), key=lambda r: int(raw(r, "start")))
+    within = lambda r, outer: int(raw(outer, "start")) <= int(raw(r, "start")) and \
+        int(raw(r, "start")) + int(raw(r, "duration")) <= int(raw(outer, "start")) + int(raw(outer, "duration"))
+    all_fetches = load(run, "core-data-fetch.json")
+    fetch_truth = sorted([r for r in all_fetches if not any(within(r, o) for o in save_truth)],
+                         key=lambda r: int(raw(r, "start")))
     fetch_spans = sorted([s for s in spans if attr(s, "db.operation.name") in ("fetch", "count")], key=lambda s: s["start_ns"])
     save_spans = sorted([s for s in spans if attr(s, "db.operation.name") == "save"], key=lambda s: s["start_ns"])
 
@@ -150,7 +154,7 @@ def score_coredata(run):
     lag = [(s["end_ns"] - (int(raw(r, "start")) + offset + int(raw(r, "duration")))) / 1e3 for r, s in save_pairs]
     return {
         "run": str(run), "offset_ok": offset is not None,
-        "fetch_truth": len(fetch_truth), "fetch_spans": len(fetch_spans), "fetch_matched": len(fetch_pairs),
+        "fetch_truth": len(fetch_truth), "fetch_truth_in_save": len(all_fetches) - len(fetch_truth), "fetch_spans": len(fetch_spans), "fetch_matched": len(fetch_pairs),
         "fetch_rows_ok": rows_ok, "fetch_start_err_us": start_err, "fetch_dur_err_us": dur_err,
         "save_truth": len(save_truth), "store_save_spans": len(store_saves), "save_matched": len(save_pairs),
         "child_save_spans": len(save_spans) - len(store_saves), "save_counts_ok": counts_ok, "save_counted": counted,

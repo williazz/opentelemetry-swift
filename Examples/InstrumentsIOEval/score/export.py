@@ -15,11 +15,15 @@ def table_count(trace, schema):
 
 
 def table(trace, schema):
-    """Every table of the schema, concatenated: a trace can hold several, such as one os-signpost table per
-    instrument that records signposts."""
-    rows = []
+    """Rows of every table of the schema, once each: a trace can hold an instrument's filtered os-signpost table
+    beside the unfiltered one, which repeats its rows."""
+    rows, seen = [], set()
     for index in range(1, table_count(trace, schema) + 1):
-        rows += one_table(trace, f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"][{index}]')
+        for row in one_table(trace, f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"][{index}]'):
+            key = json.dumps(row, sort_keys=True)
+            if key not in seen:
+                seen.add(key)
+                rows.append(row)
     return rows
 
 
