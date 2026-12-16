@@ -1,0 +1,19 @@
+{
+ "bluewallet": {
+  "top": [
+   "currency",
+   "language",
+   "network",
+   "about",
+   "scroll about"
+  ],
+  "bottom": [
+   "license"
+  ]
+ },
+ "kotlinconf": {
+  "top": [
+   "open settings"
+  ]
+ }
+}

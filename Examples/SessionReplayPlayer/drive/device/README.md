@@ -30,15 +30,24 @@ flowchart LR
     each frame's arrival time kept), sample app CPU with xctrace's Activity Monitor
     (`perf_sampler.py`, `perf_export.py`) and OCR `expect` checks with Apple Vision (`ocr.swift`).
     Scenario points (iPhone 18 Pro Max, 440×956) map to the phone: top and bottom 160 pt bands keep
-    their distance to their edge, the middle scales.
+    their distance to their edge, the middle scales. Steps listed for the app in
+    `device-anchors.json` keep their distance to the top or bottom edge instead, as rows of a list
+    scrolled to its top or its end do, and their swipes travel the simulator's distance. An edge
+    swipe (a right swipe from x ≤ 4) becomes a tap on the navigation bar's back button: on a
+    phone, neither a W3C pointer swipe nor WebDriverAgent's drag reliably starts the interactive
+    pop once a list has scrolled.
 - `tour.sh <A|B> <app> <run-id>`
-  - : `phone_run.py` with one phone's identifiers from an uncommitted `phones.env`.
+  - : `phone_run.py` with one phone's identifiers from an uncommitted `phones.env`. `EXTRA=--no-record`
+    skips the MJPEG recording, for a cost-only control.
 - `make_earlier.py <flat-runs> <earlier-out> <run-id>...`
   - : Lays tours out as an earlier `run_eval.py` output for `--rescore`.
 - `recorder.swift`
   - : AVFoundation USB screen capture. Unused: the host process needs Camera permission first.
 
 ## Known limits
+
+- The scenarios carry no `expect` checks, so a tour that goes off-script still exits 0. Check
+  `steps_not_reached` in each scored `summary.json` before comparing a tour with the simulator.
 
 - The MJPEG stream lags the screen by about 300 ms. `score_run.py`'s touch-latency fit corrects the
   alignment; time-sync metrics may still carry its jitter.

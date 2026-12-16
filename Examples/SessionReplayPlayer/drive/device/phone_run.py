@@ -7,6 +7,7 @@ import argparse, base64, json, os, re, signal, subprocess, sys, time, urllib.req
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL = os.environ.get("EVAL_DIR")
 SRC_W, SRC_H = 440.0, 956.0
+BACK_BUTTON = (40, 84)
 EXPECT_POLLS, EXPECT_POLL_S = 3, 0.7
 
 
@@ -34,13 +35,14 @@ class WDA:
         with urllib.request.urlopen(rq, timeout=timeout) as resp:
             return json.loads(resp.read())
 
-    def pt(self, x, y):
+    def pt(self, x, y, anchor="scale"):
         """Scenario points (iPhone 18 Pro Max, 440x956) to this phone: top and bottom bands keep their distance to
-        their edge (status, navigation and tab bars), the rest scales."""
+        their edge (status, navigation and tab bars), the rest scales. anchor="top" or "bottom" keeps the distance
+        to that edge, for rows of a list scrolled to its top or its end, whose heights are fixed in points."""
         nx = x * self.w / SRC_W
-        if y <= 160:
+        if (y <= 160 and anchor != "bottom") or anchor == "top":
             ny = y
-        elif y >= SRC_H - 160:
+        elif y >= SRC_H - 160 or anchor == "bottom":
             ny = self.h - (SRC_H - y)
         else:
             ny = 160 + (y - 160) * (self.h - 320) / (SRC_H - 320)
@@ -50,15 +52,19 @@ class WDA:
         self.req("POST", f"/session/{self.sid}/actions", {"actions": [{"type": "pointer", "id": "finger1",
                  "parameters": {"pointerType": "touch"}, "actions": seq}]})
 
-    def tap(self, x, y):
-        x, y = self.pt(x, y)
+    def tap(self, x, y, anchor="scale"):
+        x, y = self.pt(x, y, anchor)
         self.actions([{"type": "pointerMove", "duration": 0, "x": x, "y": y}, {"type": "pointerDown", "button": 0},
                       {"type": "pause", "duration": 60}, {"type": "pointerUp", "button": 0}])
 
-    def swipe(self, x, y, direction, duration):
-        x, y = self.pt(x, y)
-        dx, dy = {"up": (0, -0.5 * self.h), "down": (0, 0.5 * self.h), "left": (-0.5 * self.w, 0), "right": (0.5 * self.w, 0)}[direction]
+    def swipe(self, x, y, direction, duration, anchor="scale"):
+        x, y = self.pt(x, y, anchor)
+        h = SRC_H if anchor != "scale" else self.h
+        dx, dy = {"up": (0, -0.5 * h), "down": (0, 0.5 * h), "left": (-0.5 * self.w, 0), "right": (0.5 * self.w, 0)}[direction]
         ex, ey = max(1, min(self.w - 1, x + dx)), max(1, min(self.h - 1, y + dy))
+        if direction == "right" and x <= 4:
+            self.tap(*BACK_BUTTON)
+            return
         self.actions([{"type": "pointerMove", "duration": 0, "x": x, "y": y}, {"type": "pointerDown", "button": 0},
                       {"type": "pointerMove", "duration": int(duration), "x": round(ex), "y": round(ey)}, {"type": "pointerUp", "button": 0}])
 
@@ -125,6 +131,8 @@ def main():
     p.add_argument("--scenario", required=True)
     p.add_argument("--device-label", default="iPhone 17")
     p.add_argument("--os-version", default="27.0")
+    p.add_argument("--no-record", action="store_true", help="no MJPEG recording: a cost-only control")
+    p.add_argument("--anchors", help="device-anchors.json: per app, the steps whose points keep their distance to the top or bottom edge")
     a = p.parse_args()
 
     run_dir = os.path.abspath(os.path.join(a.out, a.run_id))
@@ -132,6 +140,8 @@ def main():
     scenario = json.load(open(a.scenario))
     screens = (json.load(open(os.path.join(os.path.dirname(a.scenario), scenario["screens"])))["screens"] if "screens" in scenario else None)
     error_words, errors_seen = scenario.get("error_words", []), []
+    anchors = json.load(open(a.anchors)).get(scenario["name"].split("-")[0], {}) if a.anchors else {}
+    step_anchor = {name: anchor for anchor, names in anchors.items() for name in names}
     env = [f"OTEL_EXPORTER_OTLP_ENDPOINT={a.endpoint.rstrip('/')}/r/{a.run_id}", f"SESSION_REPLAY_TEXT_MASKING={a.masking}",
            f"SESSION_REPLAY_IMAGES={a.images}", f"SESSION_REPLAY={'off' if a.arm == 'off' else 'on'}", "SESSION_REPLAY_TOUCHES=on",
            *scenario.get("launch_env", [])]
@@ -141,11 +151,14 @@ def main():
     wda = WDA(a.wda)
     wda.req("POST", "/wda/homescreen")
     rec_path = os.path.join(run_dir, "recording.mp4")
-    wda.req("POST", f"/session/{wda.sid}/appium/settings", {"settings": {"mjpegServerFramerate": 30, "mjpegScalingFactor": 75, "mjpegServerScreenshotQuality": 75}})
-    rec = subprocess.Popen([sys.executable, os.path.join(HERE, "mjpeg_rec.py"), a.mjpeg, rec_path], stdout=subprocess.PIPE,
-                           stderr=open(os.path.join(run_dir, "recorder.log"), "w"), text=True)
-    first = json.loads(rec.stdout.readline())
-    first.update(width=round(wda.w * 3 * 0.75), height=round(wda.h * 3 * 0.75))
+    if a.no_record:
+        rec, first = None, {"first_frame_epoch_ms": now_ms(), "width": None, "height": None}
+    else:
+        wda.req("POST", f"/session/{wda.sid}/appium/settings", {"settings": {"mjpegServerFramerate": 30, "mjpegScalingFactor": 75, "mjpegServerScreenshotQuality": 75}})
+        rec = subprocess.Popen([sys.executable, os.path.join(HERE, "mjpeg_rec.py"), a.mjpeg, rec_path], stdout=subprocess.PIPE,
+                               stderr=open(os.path.join(run_dir, "recorder.log"), "w"), text=True)
+        first = json.loads(rec.stdout.readline())
+        first.update(width=round(wda.w * 3 * 0.75), height=round(wda.h * 3 * 0.75))
     perf = subprocess.Popen([sys.executable, os.path.join(HERE, "perf_sampler.py"), a.hw_udid, a.bundle_id, os.path.join(run_dir, "perf.jsonl")],
                             stderr=open(os.path.join(run_dir, "perf.log"), "w"))
     requested = now_ms()
@@ -162,10 +175,11 @@ def main():
     try:
         def act(step):
             t = now_ms()
+            anchor = step_anchor.get(step["name"], "scale")
             if step["action"] == "tap":
-                wda.tap(step["x"], step["y"])
+                wda.tap(step["x"], step["y"], anchor)
             elif step["action"] == "swipe":
-                wda.swipe(step["x"], step["y"], step["direction"], step.get("duration", 400))
+                wda.swipe(step["x"], step["y"], step["direction"], step.get("duration", 400), anchor)
             elif step["action"] == "type":
                 wda.type(step["x"], step["y"], step["text"])
             elif step["action"] != "wait":
@@ -221,8 +235,9 @@ def main():
             perf.kill()
         sh("xcrun", "devicectl", "device", "process", "terminate", "--device", a.udid, "--pid",
            str(perf_pid(a.udid, a.bundle_id) or 0), check=False, timeout=60)
-        rec.send_signal(signal.SIGINT)
-        rec.wait(timeout=300)
+        if rec:
+            rec.send_signal(signal.SIGINT)
+            rec.wait(timeout=300)
         wda.close()
         crashes = sh("xcrun", "devicectl", "device", "info", "files", "--device", a.udid, "--domain-type", "systemCrashLogs",
                      check=False, timeout=60).stdout
