@@ -185,3 +185,16 @@ stands for those builds.
 - **Hitches base.** The base build moves to hitches f795ee81. Rules 1 to 15 carry over from row 12
   for hang-anr and device-activity, whose code is unchanged apart from that rebase. The rebase only
   replayed patches onto f795ee81's observer change. For main-thread, rules 3 to 8 are re-run.
+
+## Amendment 2 (before any run of these builds)
+
+- **One phone.** The lab has one iPhone 17 (Anam's); the second went to another project's evals on
+  2026-12-16. Every "per phone" and "on each of the two iPhone 17s" above now means that one phone,
+  and a branch passes on it alone. Row 12 already ran there.
+- **n = 10 per arm.** Overhead runs 10 rounds of base, treatment and the A/A base arm on that phone.
+  Rules 16 to 20 and amendment 1's paired analysis are unchanged.
+- **Fidelity carries over.** Rules 1 to 15 stand from row 12 for all three branches, and row 20
+  runs overhead only. For main-thread this overrides amendment 1's re-run of rules 3 to 8: row 12
+  measured them on 071e2e9f, before the 16 ms gate, so the gated profile's fidelity on the phone is
+  not measured. Its simulator pilot (2 runs): shares +2.6, −1.2 and −1.3 pp, coverage 0.90, wait
+  share −0.6 pp, `cpu_time` −0.7 %, run loop passes exact, busy −6.7 %.
