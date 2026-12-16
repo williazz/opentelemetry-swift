@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+# Copyright The OpenTelemetry Authors
+# SPDX-License-Identifier: Apache-2.0
+"""Scores the CPU, concurrency and energy instrumentations against Instruments.
+
+  python3 score/cpu.py <runs dir>... --out <score dir>
+
+Writes `cpu-runs.csv`, one row per run and metric, and `cpu-summary.csv`, the p50, its
+order-statistic CI, p95, min and max per scenario, metric and phone. The truth for each signal:
+
+- `anr`: `potential-hangs` (Hangs) for the 6.5 s block, against the `device.hang` naming the
+  `device.anr` (`device.hang.anr_record_uid`).
+- `mainthread`: `time-profile` (Time Profiler) main-thread samples for `device.profile`, and
+  `runloop-events` (the run loop intervals the Hangs instrument records) for `device.runloop`.
+- `activity`: `SystemCPUUsage` (System Load), `thread-state` (System Load), `syscall` (System Call
+  Trace) and, on a device, `sysmon-process` (Activity Monitor) for `device.activity`.
+- `thermal`: `device-thermal-state-intervals` (Thermal State) for `device.thermal`, and
+  `DeviceChargingState` (Power Profiler) for `device.power`.
+"""
+
+import argparse
+import collections
+import csv
+import glob
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import run_data  # noqa: E402
+import stats  # noqa: E402
+import xctrace_tables as X  # noqa: E402
+
+PROFILE_FUNCTIONS = {"a": "profileLeafA", "b": "profileLeafB", "c": "profileLeafC", "wait": "profileWait"}
+
+
+def overlap(a0, a1, b0, b1):
+    return max(0.0, min(a1, b1) - max(a0, b0))
+
+
+def app_thread(row, run):
+    text = row.text("thread") or ""
+    return run.pid is not None and ("pid: %d)" % run.pid) in text
+
+
+def tid(row):
+    element = row.child("thread", "tid")
+    return int(element.text) if element is not None and element.text else None
+
+
+# anr ----------------------------------------------------------------------------------------------
+
+def score_anr(run):
+    out = []
+    truth = [t for t in run.truths() if t[2].get("kind") == "anr"]
+    hangs = [r for r in run.table("potential-hangs") if app_thread(r, run)] if run.has_table("potential-hangs") else []
+    anrs = run.otel_logs("device.anr")
+    uids = {a["attributes"].get("log.record.uid") for a in anrs}
+    spans = [s for s in run.otel_spans("device.hang") if s["attributes"].get("device.hang.anr_record_uid") in uids]
+    for start, duration, _ in truth:
+        apple = [h for h in hangs if overlap(h.num("start") / 1e9, (h.num("start") + h.num("duration")) / 1e9,
+                                             start, start + duration) > 0]
+        apple = max(apple, key=lambda h: h.num("duration")) if apple else None
+        sdk = [s for s in spans if overlap(run.t(s["start_ns"]), run.t(s["end_ns"]), start, start + duration) > 0]
+        out.append(("anr", "anr_hang_detected", 1.0 if sdk else 0.0))
+        out.append(("anr", "anr_logged", 1.0 if anrs else 0.0))
+        if sdk and apple:
+            s = sdk[0]
+            out.append(("anr", "hang_start_err_ms", (run.t(s["start_ns"]) - apple.num("start") / 1e9) * 1e3))
+            out.append(("anr", "hang_duration_err_ms",
+                        ((s["end_ns"] - s["start_ns"]) - apple.num("duration")) / 1e6))
+    return out
+
+
+# mainthread: device.profile ---------------------------------------------------------------------
+
+def app_offsets(run, image="HackerNewsDemo"):
+    """Offsets into the app binary of every Time Profiler frame, by function name."""
+    names = collections.defaultdict(set)
+    for path in glob.glob(os.path.join(run.dir, "tables", "time-profile*.xml.gz")):
+        for row in X.load(path):
+            stack = row.get("stack")
+            if stack is None:
+                continue
+            for frame in stack.iter("frame"):
+                frame = X.resolve(frame, row.by_id)
+                binary = frame.find("binary")
+                binary = X.resolve(binary, row.by_id) if binary is not None else None
+                if binary is None or binary.get("name") != image:
+                    continue
+                address = int(frame.get("addr"), 16)
+                load = int(binary.get("load-addr"), 16)
+                names[frame.get("name") or "?"].add(address - load)
+    return names
+
+
+def parse_profile(record):
+    a = record["attributes"]
+    images = [line.split(" ")[0] for line in (a.get("device.profile.images") or "").split("\n") if line]
+    nodes = []
+    for line in (a.get("device.profile.nodes") or "").split("\n"):
+        parent, frame, running, blocked = line.split(" ")
+        parent = int(parent)
+        if frame == "-":
+            image, offset = None, None
+        else:
+            image_index, offset = frame.split("+0x")
+            image = images[int(image_index)] if image_index != "?" else None
+            offset = int(offset, 16)
+        nodes.append({"parent": parent, "image": image, "offset": offset,
+                      "running": int(running), "blocked": int(blocked)})
+    return nodes
+
+
+def node_functions(nodes, offsets, image="HackerNewsDemo", slack=8):
+    """For each node, the set of profile functions on its path from the root."""
+    lookup = {}
+    for name, values in offsets.items():
+        for function in PROFILE_FUNCTIONS.values():
+            if function in name:
+                for value in values:
+                    lookup[value] = function
+    on_path = []
+    for node in nodes:
+        functions = set(on_path[node["parent"]]) if node["parent"] >= 0 else set()
+        if node["image"] == image and node["offset"] is not None:
+            for delta in range(-slack, slack + 1):
+                if node["offset"] + delta in lookup:
+                    functions.add(lookup[node["offset"] + delta])
+                    break
+        on_path.append(functions)
+    return on_path
+
+
+def score_profile(run):
+    out = []
+    profiles = run.otel_logs("device.profile")
+    marks = [t for t, m in run.marks() if m.startswith("scenario=")]
+    if not marks or not profiles:
+        out.append(("mainthread", "profile_emitted", 0.0))
+        return out
+    scenario_start = marks[0]
+    record = max(profiles, key=lambda p: p["attributes"].get("device.profile.running_sample_count", 0))
+    a = record["attributes"]
+    w0 = run.t(record["time_ns"])
+    w1 = w0 + a["device.profile.period"]
+    out.append(("mainthread", "profile_emitted", 1.0))
+    out.append(("mainthread", "profile_bytes", float(len(a.get("device.profile.nodes", "")) + len(a.get("device.profile.images", "")))))
+
+    offsets = app_offsets(run)
+    nodes = parse_profile(record)
+    paths = node_functions(nodes, offsets)
+    sdk_running = collections.Counter()
+    sdk_blocked = collections.Counter()
+    total_running = sum(n["running"] for n in nodes)
+    for node, functions in zip(nodes, paths):
+        for function in functions:
+            sdk_running[function] += node["running"]
+            sdk_blocked[function] += node["blocked"]
+
+    t0 = max(w0, scenario_start)
+    truth_running = collections.Counter()
+    truth_total = 0
+    main_weight_ms = 0.0
+    for row in run.table("time-profile"):
+        if not app_thread(row, run) or "Main Thread" not in (row.text("thread") or ""):
+            continue
+        t = row.num("time") / 1e9
+        weight = (row.num("weight") or 1_000_000) / 1e6
+        if w0 <= t <= w1:
+            main_weight_ms += weight
+        if not (t0 <= t <= w1):
+            continue
+        truth_total += 1
+        names = X.frames(row.get("stack"), row.by_id)
+        for function in PROFILE_FUNCTIONS.values():
+            if any(function in name for name in names):
+                truth_running[function] += 1
+
+    for function in ("profileLeafA", "profileLeafB", "profileLeafC"):
+        if total_running and truth_total:
+            sdk_share = sdk_running[function] / total_running
+            truth_share = truth_running[function] / truth_total
+            out.append(("mainthread", "share_err_pp_%s" % function, (sdk_share - truth_share) * 100))
+            out.append(("mainthread", "share_sdk_%s" % function, sdk_share))
+            out.append(("mainthread", "share_truth_%s" % function, truth_share))
+
+    injected = [t for t in run.truths() if t[2].get("kind") == "profile"]
+    injected_wait = sum(d for _, d, f in injected if f.get("fn") == "wait")
+    injected_all = sum(d for _, d, f in injected)
+    sdk_injected = sum(sdk_running[f] + sdk_blocked[f] for f in PROFILE_FUNCTIONS.values())
+    if injected_all and sdk_injected:
+        sdk_wait_share = (sdk_blocked["profileWait"] + sdk_running["profileWait"]) / sdk_injected
+        out.append(("mainthread", "wait_share_err_pp", (sdk_wait_share - injected_wait / injected_all) * 100))
+    if "device.profile.cpu_time" in a and main_weight_ms:
+        out.append(("mainthread", "cpu_time_rel_err", a["device.profile.cpu_time"] / (main_weight_ms / 1e3) - 1))
+    return out
+
+
+# mainthread: device.runloop ---------------------------------------------------------------------
+
+def score_runloop(run):
+    out = []
+    events = run.otel_logs("device.runloop")
+    if not events or not run.has_table("runloop-events"):
+        out.append(("mainthread", "runloop_emitted", 1.0 if events else 0.0))
+        return out
+    record = max(events, key=lambda e: e["attributes"]["device.runloop.pass_count"])
+    a = record["attributes"]
+    w0 = run.t(record["time_ns"])
+    w1 = w0 + a["device.runloop.period"]
+    starts = {}
+    waits = []
+    for row in run.table("runloop-events"):
+        if row.text("is-main") != "Yes" or not app_thread(row, run):
+            continue
+        if row.text("interval-type") != "waiting_for_events":
+            continue
+        key = row.text("interval-identifier")
+        t = row.num("timestamp") / 1e9
+        if row.text("event-type") == "START":
+            starts[key] = t
+        elif key in starts:
+            waits.append((starts.pop(key), t))
+    waits.sort()
+    waiting = sum(overlap(s, e, w0, w1) for s, e in waits)
+    truth_busy = (w1 - w0) - waiting
+    truth_passes = sum(1 for s, e in waits if w0 <= e < w1)
+    out.append(("mainthread", "runloop_emitted", 1.0))
+    out.append(("mainthread", "runloop_busy_rel_err", a["device.runloop.busy_time"] / truth_busy - 1 if truth_busy else 0))
+    out.append(("mainthread", "runloop_pass_rel_err", a["device.runloop.pass_count"] / truth_passes - 1 if truth_passes else 0))
+    bounds = a["device.runloop.pass_duration_bounds"]
+    truth_buckets = [0] * (len(bounds) + 1)
+    for (s0, e0), (s1, _) in zip(waits, waits[1:]):
+        if w0 <= e0 < w1:
+            duration = s1 - e0
+            truth_buckets[next((i for i, b in enumerate(bounds) if duration <= b), len(bounds))] += 1
+    for index, (sdk, truth) in enumerate(zip(a["device.runloop.pass_duration_counts"], truth_buckets)):
+        if index >= 3:
+            out.append(("mainthread", "runloop_bucket%d_abs_err" % index, float(sdk - truth)))
+    return out
+
+
+# activity ---------------------------------------------------------------------------------------
+
+def score_activity(run):
+    out = []
+    events = run.otel_logs("device.activity")
+    if not events:
+        out.append(("activity", "activity_emitted", 0.0))
+        return out
+    marks = [t for t, m in run.marks() if m.startswith("scenario=")]
+    covering = [e for e in events if marks and run.t(e["time_ns"]) <= marks[0] <= run.t(e["time_ns"]) + e["attributes"]["device.activity.period"]]
+    record = covering[0] if covering else events[0]
+    a = record["attributes"]
+    w0 = run.t(record["time_ns"])
+    w1 = w0 + a["device.activity.period"]
+    out.append(("activity", "activity_emitted", 1.0))
+
+    if run.has_table("SystemCPUUsage") and "device.activity.system_cpu_utilization" in a:
+        weighted = total = 0.0
+        for row in run.table("SystemCPUUsage"):
+            s = row.num("start") / 1e9
+            e = s + row.num("duration") / 1e9
+            o = overlap(s, e, w0, w1)
+            if o > 0:
+                weighted += o * (row.num("cpu-usage") or 0)
+                total += o
+        if total:
+            out.append(("activity", "system_cpu_err_pp", a["device.activity.system_cpu_utilization"] * 100 - weighted / total))
+
+    if run.has_table("thread-state"):
+        cpu_by_tid = collections.Counter()
+        for row in run.table("thread-state"):
+            if not app_thread(row, run):
+                continue
+            s = row.num("start") / 1e9
+            d = row.num("duration") / 1e9
+            cputime = (row.num("cputime") or 0) / 1e9
+            if d > 0 and cputime > 0:
+                cpu_by_tid[tid(row)] += cputime * overlap(s, s + d, w0, w1) / d
+        for line in (a.get("device.activity.threads") or "").split("\n"):
+            parts = line.split(" ", 2)
+            if len(parts) < 3 or not parts[2].startswith("eval.burn") and parts[2] != "eval.syscalls":
+                continue
+            truth = cpu_by_tid.get(int(parts[0]))
+            if truth:
+                out.append(("activity", "thread_cpu_rel_err_%s" % parts[2], float(parts[1]) / truth - 1))
+
+    if run.has_table("syscall") and "device.activity.syscall_count" in a:
+        count = sum(1 for row in run.table("syscall") if app_thread(row, run) and w0 <= row.num("start") / 1e9 < w1)
+        if count:
+            out.append(("activity", "syscall_rel_err", a["device.activity.syscall_count"] / count - 1))
+
+    if run.has_table("sysmon-process"):
+        rows = [r for r in run.table("sysmon-process") if run.is_app(r)]
+        if rows:
+            last = min(rows, key=lambda r: abs(r.num("time") / 1e9 - w1))
+            threads = last.num("thread-count")
+            if threads:
+                out.append(("activity", "thread_count_abs_err", float(a["device.activity.thread_count"] - threads)))
+    return out
+
+
+# thermal ----------------------------------------------------------------------------------------
+
+def score_thermal(run):
+    out = []
+    intervals = []
+    for row in run.table("device-thermal-state-intervals"):
+        s = row.num("start") / 1e9
+        intervals.append((s, s + (row.num("duration") or 0) / 1e9, (row.text("thermal-state") or "").lower()))
+    events = run.otel_logs("device.thermal")
+    agree = []
+    for event in events:
+        t = run.t(event["time_ns"])
+        truth = [state for s, e, state in intervals if s <= t - 2 <= e or s <= t <= e]
+        agree.append(1.0 if event["attributes"].get("device.thermal.state") in truth else 0.0)
+    if agree:
+        out.append(("thermal", "thermal_agreement", sum(agree) / len(agree)))
+    transitions = [s for s, _, _ in intervals[1:]]
+    for t in transitions:
+        lag = [run.t(e["time_ns"]) - t for e in events if run.t(e["time_ns"]) >= t - 1]
+        out.append(("thermal", "thermal_transition_lag_s", min(lag) if lag else float("nan")))
+    out.append(("thermal", "thermal_transitions_truth", float(len(transitions))))
+    return out
+
+
+SCORERS = {"anr": [score_anr], "mainthread": [score_profile, score_runloop], "activity": [score_activity],
+           "thermal": [score_thermal]}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("runs", nargs="+")
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args()
+    os.makedirs(args.out, exist_ok=True)
+    rows = []
+    for root in args.runs:
+        for directory in sorted(glob.glob(os.path.join(root, "r*-*"))):
+            if not os.path.exists(os.path.join(directory, "run.json")):
+                continue
+            run = run_data.Run(directory)
+            scenario = run.info.get("scenario")
+            if scenario not in SCORERS or not run.aligned:
+                continue
+            phone = (run.info.get("udid_sha256") or "")[:8] or "simulator"
+            for scorer in SCORERS[scenario]:
+                for signal, metric, value in scorer(run):
+                    rows.append({"run": run.id, "phone": phone, "scenario": scenario, "metric": metric, "value": value})
+    with open(os.path.join(args.out, "cpu-runs.csv"), "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["run", "phone", "scenario", "metric", "value"])
+        writer.writeheader()
+        writer.writerows(rows)
+    groups = collections.defaultdict(list)
+    for row in rows:
+        groups[(row["scenario"], row["metric"], row["phone"])].append(row["value"])
+    with open(os.path.join(args.out, "cpu-summary.csv"), "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["scenario", "metric", "phone", "n", "p50", "ci_low", "ci_high", "p95", "min", "max"])
+        for (scenario, metric, phone), values in sorted(groups.items()):
+            values = [v for v in values if v == v]
+            if not values:
+                continue
+            summary = stats.summary(values)
+            writer.writerow([scenario, metric, phone, len(values)] + [summary.get(k) for k in ("p50", "ci_low", "ci_high", "p95", "min", "max")])
+            print("%-10s %-38s %-10s n=%-3d p50=%s" % (scenario, metric, phone, len(values), summary.get("p50")))
+
+
+if __name__ == "__main__":
+    main()
