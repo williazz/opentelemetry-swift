@@ -568,7 +568,7 @@ final class TourFlow {
 
 @MainActor
 /// Set by the first memory warning after it is made.
-private final class MemoryWarningLatch: @unchecked Sendable {
+nonisolated private final class MemoryWarningLatch: @unchecked Sendable {
   private let lock = NSLock()
   private var _isSet = false
   private var observer: NSObjectProtocol?
