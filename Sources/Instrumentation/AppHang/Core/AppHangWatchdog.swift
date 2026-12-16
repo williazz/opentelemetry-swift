@@ -49,6 +49,8 @@ final class AppHangWatchdog: @unchecked Sendable {
   #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
     /// Only touched on the main thread; an `UpdateLinkMonitor` where `UIUpdateLink` exists.
     private var updateMonitor: AnyObject?
+    /// Only touched on the main thread; the update monitor's, told of each run loop sleep.
+    private var updateTimings: UpdateTimings?
   #endif
 
   init(configuration: AppHangInstrumentationConfiguration,
@@ -122,6 +124,7 @@ final class AppHangWatchdog: @unchecked Sendable {
         MainActor.assumeIsolated { (updateMonitor as? UpdateLinkMonitor)?.stop() }
       }
       updateMonitor = nil
+      updateTimings = nil
     #endif
     queue.sync {
       timer?.cancel()
@@ -150,6 +153,15 @@ final class AppHangWatchdog: @unchecked Sendable {
       } else if let hang = detector.willSleep() {
         queue.async { self.recorder.record(hang) }
       }
+      #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
+        if let updateTimings {
+          if activity == .afterWaiting {
+            updateTimings.didWake(at: CACurrentMediaTime())
+          } else {
+            updateTimings.willSleep(at: CACurrentMediaTime())
+          }
+        }
+      #endif
     }
     CFRunLoopAddObserver(CFRunLoopGetMain(), observer, CFRunLoopMode.commonModes)
     self.observer = observer
@@ -211,6 +223,7 @@ final class AppHangWatchdog: @unchecked Sendable {
           monitor.resume()
         }
         self.updateMonitor = monitor
+        self.updateTimings = monitor.timings
       }
     #endif
   }

@@ -133,17 +133,17 @@ A `CADisplayLink` on the main run loop then times every frame. A callback that a
 
 Frames the app made late are reported by default as OpenTelemetry's [`app.jank`](#appjank) event, on iOS and tvOS 18 and visionOS 2 and later. Nothing needs setting.
 
-A `UIUpdateLink` on each window scene is called at the start of every UI update UIKit runs and around its Core Animation commit. Each update is for one display refresh, its model time, and the next is due one frame interval later. An update whose model time is more than one and a half intervals after the previous one came late, the same rule Apple's Hitches template reads from UIKit's update sequence. Its hitch time is the delay past one interval.
+A `UIUpdateLink` on each window scene is called at the start of every UI update UIKit runs and around its Core Animation commit. Each update is for one display refresh, its model time, and the next is due one frame interval later. An update whose model time is more than one and a half intervals after the previous one came late, the same rule Apple's Hitches template reads from UIKit's update sequence. Its hitch time is the delay past one interval. The interval is UIKit's completion deadline less the model time, but never shorter than a 60 Hz frame: on a ProMotion iPhone the deadline is one 120 Hz refresh away even for an app held to 60 Hz, which is every app without `CADisableMinimumFrameDurationOnPhone`. An app drawing at 120 Hz has its lateness counted in 60 Hz frames, as OpenTelemetry Android counts a slow render past 16 ms.
 
-UIKit runs an update only when something asks for one, so a gap can also mean nothing changed. A run loop observer records when the main thread sleeps, and a gap counts only if the main thread was busy at every display refresh in it: a frame that was due runs at the first refresh that finds the main thread free.
+UIKit runs an update only when something asks for one, so a gap can also mean nothing changed. The hang detector's run loop observer also records when the main thread sleeps, and a gap counts only if the main thread was busy at every display refresh in it: a frame that was due runs at the first refresh that finds the main thread free.
 
 The late frames, their hitch time and the commit time are added up from the first late frame over the next 5 s, then reported once, so a janky screen reports every 5 s and a smooth one never.
 
 <dl>
 <dt>Cost</dt>
-<dd>The links leave <code>requiresContinuousUpdates</code> off, so they never ask for a frame: they ride the updates the app makes anyway. An idle screen gets no callbacks and keeps the low refresh rate a ProMotion display drops to, unlike a <code>CADisplayLink</code>. Each update adds three closure calls, two clock reads and one uncontended lock to the main thread; each sleep of the run loop adds two clock reads.</dd>
+<dd>The links leave <code>requiresContinuousUpdates</code> off, so they never ask for a frame: they ride the updates the app makes anyway. An idle screen gets no callbacks and keeps the low refresh rate a ProMotion display drops to, unlike a <code>CADisplayLink</code>. Each update adds three closure calls, three clock reads and two uncontended locks to the main thread; each sleep of the run loop adds two clock reads to the hang detector's observer.</dd>
 <dt>What it sees</dt>
-<dd>Frames held back by the main thread: by other work, or by the update's own layout, drawing and commit, which is counted as a commit hitch when that commit finished past its deadline. A render hitch, in the render server, is outside the app's process and is not seen.</dd>
+<dd>Frames held back by the main thread: by other work, or by the update's own layout, drawing and commit, which is counted as a commit hitch when that commit finished more than one frame interval after the update's model time and the update took more than half a frame. A render hitch, in the render server, is outside the app's process and is not seen.</dd>
 <dt>What it doesn't</dt>
 <dd>A change made at the end of work on a static screen is drawn at the next refresh, so it is not late by this rule even if the work kept the user waiting; a long one is a <a href="#hangs">hang</a>. Animations Core Animation runs in the render server, such as <code>UIView.animate</code>, need no update per frame and can't be held back by the main thread.</dd>
 <dt>When nothing is counted</dt>
@@ -343,13 +343,13 @@ OpenTelemetry's event for substandard UI rendering, at most two per 5 s window t
 <dt><code>ios.jank.missed_frame_count</code></dt>
 <dd>Display refreshes the late frames held back, an int.</dd>
 <dt><code>ios.jank.commit_hitch_count</code></dt>
-<dd>Late frames after an update whose Core Animation commit ran past its deadline, an int.</dd>
+<dd>Late frames after an update that took more than half a frame and whose Core Animation commit finished more than one frame interval after its model time, an int.</dd>
 <dt><code>ios.ui_update.count</code></dt>
 <dd>UI updates in the window, an int. Over <code>app.jank.period</code> while the app animates, the frame rate Core Animation FPS reports.</dd>
 <dt><code>ios.ui_update.commit_time</code></dt>
 <dd>Seconds the main thread spent in those updates' Core Animation commits, a double: layout, drawing and encoding, which Core Animation Commits times.</dd>
 <dt><code>ios.display.refresh_rate</code></dt>
-<dd>The refresh rate the updates were paced at, in hertz, a double.</dd>
+<dd>The fastest the display has refreshed the app, in hertz, a double: one over the shortest gap between its updates.</dd>
 <dt><code>session.id</code>, <code>session.previous_id</code>, <code>app.screen.name</code></dt>
 <dd>Added by <code>SessionLogRecordProcessor</code> and <code>ScreenLogRecordProcessor</code> when the app uses them, as on any other log record.</dd>
 </dl>

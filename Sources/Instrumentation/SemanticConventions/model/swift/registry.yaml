@@ -425,8 +425,8 @@ groups:
         stability: development
         brief: >
           Late frames in `app.jank.frame_count` that came after an update whose Core Animation
-          commit finished past its completion deadline, the update having taken more than half a
-          frame.
+          commit finished more than one frame interval after its model time, the update having
+          taken more than half a frame.
         note: >
           Apple's commit hitches: the layout, drawing and commit of the update itself made the next
           frame late. The rest were held back by other work on the main thread.
@@ -448,7 +448,8 @@ groups:
         type: double
         stability: development
         brief: >
-          The display's refresh rate the app's updates were paced at, in hertz.
+          The fastest the display has refreshed the app's updates, in hertz.
         note: >
-          One over the frame interval UIKit gives the updates. 60 on a display capped at 60 Hz;
-          up to 120 on a ProMotion display for an app that allows it.
+          One over the shortest gap between consecutive updates. 60 for an app held to 60 Hz,
+          including any iPhone app without `CADisableMinimumFrameDurationOnPhone`; up to 120 on a
+          ProMotion display for an app that allows it.

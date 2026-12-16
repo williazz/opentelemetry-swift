@@ -16,13 +16,19 @@ struct UpdateHitch: Equatable, Sendable {
   /// thread.
   let isCommit: Bool
   let frameInterval: TimeInterval
+  /// The shortest gap between updates the scene has had, the fastest the display refreshed it.
+  let refreshInterval: TimeInterval
 }
 
 /// Finds the late frames in one window scene's sequence of UI updates, from the timing UIKit
 /// gives each update and when the main thread slept.
 ///
 /// Each update is for the display refresh at its model time, and the next one is due one frame
-/// interval later. A frame is late when the next update's model time is more than one and a half
+/// interval later. The frame interval is UIKit's completion deadline less the model time, but
+/// never shorter than a 60 Hz frame: on a ProMotion iPhone the deadline is one 120 Hz refresh
+/// after the model time even for an app the system holds to 60 Hz, which is every app without
+/// `CADisableMinimumFrameDurationOnPhone`. An app drawing faster than 60 Hz has its
+/// lateness counted in 60 Hz frames, as OpenTelemetry Android counts slow renders past 16 ms. A frame is late when the next update's model time is more than one and a half
 /// intervals after the previous one, the rule Apple's Hitches template and the eval's truth use.
 ///
 /// UIKit only runs an update when something asked for one, so a gap can also mean the app had
@@ -35,6 +41,10 @@ struct UpdateHitch: Equatable, Sendable {
 /// Every call is on the main thread.
 struct UpdateSequence {
   private static let tolerance: TimeInterval = 0.001
+  static let minimumFrameInterval: TimeInterval = 1.0 / 60
+
+  /// The shortest gap between consecutive updates so far.
+  private(set) var refreshInterval: TimeInterval = .infinity
 
   private var lastModelTime: TimeInterval?
   private var frameInterval: TimeInterval = 0
@@ -56,10 +66,11 @@ struct UpdateSequence {
 
   /// An update began for the display refresh at `modelTime`. Returns the hitch it ends, if its
   /// frame is late.
-  mutating func updateBegan(modelTime: TimeInterval, frameInterval newInterval: TimeInterval) -> UpdateHitch? {
+  /// `deadline` is UIKit's completion deadline for the update.
+  mutating func updateBegan(modelTime: TimeInterval, deadline: TimeInterval) -> UpdateHitch? {
     defer {
       lastModelTime = modelTime
-      frameInterval = newInterval
+      frameInterval = max(deadline - modelTime, Self.minimumFrameInterval)
       firstIdleRefresh = nil
       lastCommitWasLate = false
     }
@@ -67,6 +78,9 @@ struct UpdateSequence {
       return nil
     }
     let gap = modelTime - lastModelTime
+    if gap > Self.tolerance {
+      refreshInterval = min(refreshInterval, gap)
+    }
     guard gap > 1.5 * frameInterval else {
       return nil
     }
@@ -76,14 +90,19 @@ struct UpdateSequence {
     return UpdateHitch(duration: gap - frameInterval,
                        missedFrames: Int((gap / frameInterval).rounded()) - 1,
                        isCommit: lastCommitWasLate,
-                       frameInterval: frameInterval)
+                       frameInterval: frameInterval,
+                       refreshInterval: refreshInterval)
   }
 
-  /// The update that began at `updateStart` ended its Core Animation commit at `end`; it was due by
-  /// `deadline`. It made the next frame late itself only if it also took more than half a frame: an
-  /// update that starts late, behind other work, can miss its deadline in a few microseconds.
-  mutating func commitEnded(at end: TimeInterval, deadline: TimeInterval, updateStart: TimeInterval) {
-    lastCommitWasLate = end > deadline && end - updateStart > frameInterval / 2
+  /// The update that began at `updateStart` ended its Core Animation commit at `end`. It made the
+  /// next frame late itself if it ended past one frame interval after its model time and took more
+  /// than half a frame: an update that starts late, behind other work, can miss its deadline in a
+  /// few microseconds.
+  mutating func commitEnded(at end: TimeInterval, updateStart: TimeInterval) {
+    guard let lastModelTime else {
+      return
+    }
+    lastCommitWasLate = end > lastModelTime + frameInterval && end - updateStart > frameInterval / 2
   }
 
   /// Forgets the last update, so the gap across a suspension or a scene leaving the screen isn't
@@ -109,7 +128,8 @@ struct Jank: Equatable, Sendable {
   let commitHitchCount: Int
   let updateCount: Int
   let commitTime: TimeInterval
-  let frameInterval: TimeInterval
+  /// The shortest gap between updates, the fastest the display refreshed the app.
+  let refreshInterval: TimeInterval
 }
 
 /// Adds up hitches, updates and commit time into windows that open at a hitch and close `period`
@@ -134,6 +154,7 @@ final class JankWindow: @unchecked Sendable {
     var updateCount = 0
     var commitTime: TimeInterval = 0
     var frameInterval: TimeInterval = 0
+    var refreshInterval: TimeInterval = .infinity
   }
 
   private let lock = NSLock()
@@ -163,6 +184,7 @@ final class JankWindow: @unchecked Sendable {
       window.missedFrameCount += hitch.missedFrames
       window.commitHitchCount += hitch.isCommit ? 1 : 0
       window.frameInterval = max(window.frameInterval, hitch.frameInterval)
+      window.refreshInterval = min(window.refreshInterval, hitch.refreshInterval)
       totals = window
     }
   }
@@ -200,6 +222,6 @@ final class JankWindow: @unchecked Sendable {
                 commitHitchCount: window.commitHitchCount,
                 updateCount: window.updateCount,
                 commitTime: window.commitTime,
-                frameInterval: window.frameInterval)
+                refreshInterval: window.refreshInterval)
   }
 }
