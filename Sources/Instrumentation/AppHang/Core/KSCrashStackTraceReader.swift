@@ -82,27 +82,6 @@
       return HangStackTrace(message: message(for: frames), stacktrace: lines.joined(separator: "\n"))
     }
 
-    func resolveImages(_ addresses: [UInt]) -> (frames: [UInt: ProfileTree.Frame], images: [String]) {
-      var frames: [UInt: ProfileTree.Frame] = [:]
-      var imageIndex: [UInt: Int] = [:]
-      var images: [String] = []
-      for address in addresses {
-        let frame = resolve(index: 0, address: address)
-        guard let header = frame.imageHeader, frame.imageBase != 0 else {
-          continue
-        }
-        let index = imageIndex[frame.imageBase] ?? images.count
-        if index == images.count {
-          imageIndex[frame.imageBase] = index
-          var image = KSBinaryImage()
-          let uuid = ksdl_binaryImageForHeader(header, frame.imagePathC, &image) ? uuidString(image.uuid) : nil
-          images.append("\(frame.imageName) \(uuid ?? "???")")
-        }
-        frames[address] = ProfileTree.Frame(image: index, offset: frame.offsetIntoImage)
-      }
-      return (frames, images)
-    }
-
     // MARK: - Frames
 
     private struct ResolvedFrame {

@@ -19,7 +19,8 @@ import OpenTelemetryApi
 /// thread's run state, then suspends it just long enough to walk its stack, with the same reader
 /// a hang's stack trace uses. A sample is `running` when the thread was on a CPU or ready for
 /// one, which is what Time Profiler counts, and `blocked` when it was waiting inside the pass,
-/// which only a wall-clock sampler such as Instruments' Sampler sees.
+/// which only a wall-clock sampler such as Instruments' Sampler sees. Stacks are walked by frame
+/// pointer, with `FramePointerSampler`, which needs no KSCrash.
 ///
 /// Everything here runs on the watchdog queue.
 final class MainThreadProfiler {
@@ -33,13 +34,14 @@ final class MainThreadProfiler {
     var minimumSamples = 10
     var idleTicksBeforeStopping = 20
     var maxNodes = 4000
+    var maxFrames = 128
     var byteBudget = 8000
   }
 
   private let settings: Settings
   private let scope: String
   private let detector: HangDetector
-  private let reader: MainThreadStackTraceReader
+  private let sampler: FramePointerSampler
   private let queue: DispatchQueue
   private let clock: HangClock
   private let isTraced: () -> Bool
@@ -56,7 +58,6 @@ final class MainThreadProfiler {
   init(settings: Settings = Settings(),
        scope: String,
        detector: HangDetector,
-       reader: MainThreadStackTraceReader,
        queue: DispatchQueue,
        clock: HangClock = .system,
        isTraced: @escaping () -> Bool,
@@ -64,7 +65,7 @@ final class MainThreadProfiler {
     self.settings = settings
     self.scope = scope
     self.detector = detector
-    self.reader = reader
+    sampler = FramePointerSampler(maxFrames: settings.maxFrames)
     self.queue = queue
     self.clock = clock
     self.isTraced = isTraced
@@ -76,6 +77,11 @@ final class MainThreadProfiler {
 
   var logger: Logger {
     OpenTelemetry.instance.loggerProvider.get(instrumentationScopeName: scope)
+  }
+
+  /// Reads the main thread's stack bounds. Call on the main thread.
+  func prepareOnMainThread() {
+    sampler.readStackBounds()
   }
 
   /// Starts the first window. Call on the watchdog queue once the main thread's port is known.
@@ -109,7 +115,7 @@ final class MainThreadProfiler {
       return
     }
     let end = clock.uptime()
-    let encoded = tree.encoded(byteBudget: settings.byteBudget, resolve: reader.resolveImages)
+    let encoded = tree.encoded(byteBudget: settings.byteBudget, resolve: ImageResolver.resolve)
     typealias Device = FederatedSemanticConventions.Device
     var attributes: [String: AttributeValue] = [
       Device.profilePeriod.rawValue: .double(end - windowStartUptime),
@@ -163,10 +169,10 @@ final class MainThreadProfiler {
       return
     }
     idleTicks = 0
-    guard let capture = reader.capture(thread: mainThread) else {
+    guard let addresses = sampler.sample(thread: mainThread) else {
       return
     }
-    tree.add(addresses: capture.addresses, isRunning: info.isRunning)
+    tree.add(addresses: addresses, isRunning: info.isRunning)
   }
 
   struct ThreadInfo {

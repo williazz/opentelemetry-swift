@@ -17,14 +17,14 @@ groups:
       idle. Each sample reads the thread's run state with `thread_info`, then suspends it to walk
       its stack, as a `device.hang` stack trace is taken. A sample with the thread on a CPU or
       ready for one counts as running, which is what Instruments' Time Profiler counts; a sample
-      with it waiting counts as blocked, which only a wall-clock sampler sees.
+      with it waiting counts as blocked, which only a wall-clock sampler sees. The stack is walked
+      by frame pointer, so a leaf function without a frame of its own shows as its caller.
 
       One event is emitted per window of 60 s that holds at least 10 samples, and when the app
       leaves the foreground. The record's timestamp is when the window began, and
       `device.profile.period` how long it ran. Nothing is sampled in the background, and nothing
       is emitted while a debugger has the process traced.
 
-      Sampling needs the `CrashReporting` package trait, as a hang's stack trace does.
     attributes:
       - ref: device.profile.period
         requirement_level: required
