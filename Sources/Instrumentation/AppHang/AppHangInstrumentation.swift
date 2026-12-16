@@ -80,7 +80,12 @@ public final class AppHangInstrumentation {
           isTraced: DebuggerDetection.isTraced,
           recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
         ),
-        stackTraceReader: reader
+        stackTraceReader: reader,
+        runLoopRecorder: RunLoopRecorder(
+          scope: instrumentationScope,
+          isTraced: DebuggerDetection.isTraced,
+          recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
+        )
       )
       Self.watchdog = watchdog
       return watchdog

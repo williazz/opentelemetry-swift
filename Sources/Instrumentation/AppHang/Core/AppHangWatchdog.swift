@@ -30,6 +30,7 @@ final class AppHangWatchdog: @unchecked Sendable {
   private let recorder: HangRecorder
   private let anrRecorder: ANRRecorder
   private let jitterRecorder: JitterRecorder
+  private let runLoopRecorder: RunLoopRecorder?
   private let stackTraceReader: MainThreadStackTraceReader
   private let queue: DispatchQueue
 
@@ -51,12 +52,14 @@ final class AppHangWatchdog: @unchecked Sendable {
        jitterRecorder: JitterRecorder,
        stackTraceReader: MainThreadStackTraceReader,
        queue: DispatchQueue = DispatchQueue(label: AppHangInstrumentation.instrumentationScope,
-                                            qos: .userInitiated)) {
+                                            qos: .userInitiated),
+       runLoopRecorder: RunLoopRecorder? = nil) {
     self.configuration = configuration
     self.detector = detector
     self.recorder = recorder
     self.anrRecorder = anrRecorder
     self.jitterRecorder = jitterRecorder
+    self.runLoopRecorder = runLoopRecorder
     self.stackTraceReader = stackTraceReader
     self.queue = queue
   }
@@ -149,6 +152,7 @@ final class AppHangWatchdog: @unchecked Sendable {
         observe(UIApplication.didEnterBackgroundNotification) { [weak self] in
           self?.detector.enteredBackground()
           self?.resetFrames()
+          self?.queue.async { self?.reportRunLoopIfDue() }
         },
         observe(UIApplication.willEnterForegroundNotification) { [weak self] in
           self?.detector.enteringForeground()
@@ -219,6 +223,7 @@ final class AppHangWatchdog: @unchecked Sendable {
       self?.captureStackTraceIfHanging()
       self?.reportANRIfDue()
       self?.reportJitterIfDue()
+      self?.reportRunLoopIfDue()
     }
     timer.resume()
     self.timer = timer
@@ -250,6 +255,16 @@ final class AppHangWatchdog: @unchecked Sendable {
       pendingANR = (anr.startUptime, uid)
     }
   }
+
+  private func reportRunLoopIfDue() {
+    guard let runLoopRecorder, let summary = detector.runLoopIsDue(period: Self.runLoopPeriod) else {
+      return
+    }
+    runLoopRecorder.record(summary)
+  }
+
+  /// How long each `device.runloop` window lasts.
+  static let runLoopPeriod: TimeInterval = 60
 
   private func reportJitterIfDue() {
     if let jitter = detector.jitterIsDue() {

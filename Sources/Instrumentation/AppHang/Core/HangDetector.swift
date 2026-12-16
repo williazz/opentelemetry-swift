@@ -70,6 +70,10 @@ final class HangDetector {
   private var pendingJitter: Jitter?
   /// When the last jitter was found, so sustained jitter reports at most once per period.
   private var lastJitterUptime: TimeInterval?
+  /// Every foreground pass since the window began, for `device.runloop`.
+  private var runLoopWindow: RunLoopWindow
+  /// A window cut short by the app leaving the foreground, waiting for the watchdog.
+  private var pendingRunLoop: RunLoopWindow.Summary?
 
   init(configuration: AppHangInstrumentationConfiguration,
        clock: HangClock = .system,
@@ -77,6 +81,7 @@ final class HangDetector {
     self.configuration = configuration
     self.clock = clock
     self.isForeground = isForeground
+    runLoopWindow = RunLoopWindow(start: clock.now(), startUptime: clock.uptime())
     if configuration.jitterBusyRate != nil || configuration.jitterHitchTimeRatio != nil {
       jitterWindow = JitterWindow(period: configuration.jitterPeriod)
     }
@@ -106,6 +111,7 @@ final class HangDetector {
         return nil
       }
       let duration = endUptime - busy.startUptime
+      runLoopWindow.add(duration: duration)
       guard duration >= configuration.hangThreshold else {
         countTowardJitter(busy, duration: duration)
         return nil
@@ -226,6 +232,25 @@ final class HangDetector {
     }
   }
 
+  /// The window of run loop passes to record: one cut short by the app leaving the foreground,
+  /// or the current one once it has lasted `period`, which then starts the next. `nil` when
+  /// neither has a pass to report.
+  func runLoopIsDue(period: TimeInterval) -> RunLoopWindow.Summary? {
+    let now = clock.now()
+    let nowUptime = clock.uptime()
+    return lock.withLock { () -> RunLoopWindow.Summary? in
+      if let pending = pendingRunLoop {
+        pendingRunLoop = nil
+        return pending
+      }
+      guard isForeground, nowUptime - runLoopWindow.startUptime >= period else {
+        return nil
+      }
+      defer { runLoopWindow = RunLoopWindow(start: now, startUptime: nowUptime) }
+      return runLoopWindow.summary(endUptime: nowUptime)
+    }
+  }
+
   /// Whether the main thread is still in the pass of its run loop that started at `startUptime`.
   func isBusy(since startUptime: TimeInterval) -> Bool {
     lock.withLock { busy?.startUptime == startUptime }
@@ -236,7 +261,11 @@ final class HangDetector {
   /// suspension to the next activation as one hang. So the hang in progress is dropped and
   /// nothing is recorded until the app returns.
   func enteredBackground() {
+    let nowUptime = clock.uptime()
     lock.withLock {
+      if isForeground, let summary = runLoopWindow.summary(endUptime: nowUptime) {
+        pendingRunLoop = summary
+      }
       isForeground = false
       busy = nil
       jitterWindow?.clear()
@@ -247,7 +276,12 @@ final class HangDetector {
   /// started while the app was still in the background, so it is not treated as a hang; the next
   /// `didWake()` starts the first one that can be.
   func enteringForeground() {
+    let now = clock.now()
+    let nowUptime = clock.uptime()
     lock.withLock {
+      if !isForeground {
+        runLoopWindow = RunLoopWindow(start: now, startUptime: nowUptime)
+      }
       isForeground = true
       busy = nil
       jitterWindow?.clear()
