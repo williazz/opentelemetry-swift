@@ -1,0 +1,102 @@
+# Thesis: `app.jank` against Instruments
+
+Preregistered before the first measured run (`measured = 1`). Two simulator pilots (`measured = 0`,
+4 runs) only made the harness work; their numbers are quoted below as the basis for the tolerances
+and are not analysed.
+
+## Question
+
+Does AppHang's on-by-default `app.jank` event (branch `dev/instruments-hitches`) report the frames
+the app's main thread held back as Instruments records them, and does it fit the instruments-parity
+overhead and payload budgets on both iPhone 17s?
+
+## Arms
+
+| Arm | Branch | What differs |
+| --- | --- | --- |
+| base | `dev/instruments-hitches-eval-base` | fork main ce5b1300 plus the harness (`dev/instruments-eval-main`) and the `jank` scenario |
+| after | `dev/instruments-hitches-eval` | base merged with `dev/instruments-hitches` (the SDK change only) |
+
+Both arms run the same scenarios with the same seeds. The lab records SHAs in `run.json`.
+
+## Scenarios
+
+- `jank` (arm `noreplay`, 34 s): a display-link animation runs throughout except during `static`.
+  Four 3 s phases in seeded order, 6.5 s apart so each 5 s jank window holds one phase:
+  `stall60` (60 ms main-thread block every 100 ms), `stall12` (12 ms every 20 ms), `commit` (every
+  frame's layout takes 24 ms, inside the Core Animation commit) and `static` (the animation stopped,
+  60 ms every 100 ms). Control windows: the 2 s before each phase.
+- `tour-noreplay` (28 s): the existing tour, for overhead.
+
+Device recipe for `jank`: template Animation Hitches (Hitches, Display, Time Profiler, Hangs, Thermal
+State) plus os_signpost, Core Animation FPS and Core Animation Commits. Simulator recipe: Time
+Profiler, Hangs, os_signpost, Core Animation Commits.
+
+## Truth table
+
+| SDK attribute (after arm) | Instruments truth | Instrument (xctrace 27.2) |
+| --- | --- | --- |
+| `ios.jank.missed_frame_count`, summed per phase | refreshes with no update: round(phase length × refresh rate) − UIKit `UpdateSequence` starts in the phase | os_signpost (UIKit) |
+| `app.jank` fired in a phase | missed refreshes > 0 in the phase | os_signpost (UIKit) |
+| `ios.ui_update.count` / `app.jank.period` | `UpdateSequence` starts in the jank window / its length; device: time-weighted Core Animation FPS over the window | os_signpost; Core Animation FPS |
+| `ios.ui_update.commit_time` | sum of the app's `coreanimation-commit-interval` durations starting in the window | Core Animation Commits |
+| `ios.jank.commit_hitch_count` / `app.jank.frame_count` | phase design: every late frame in `commit` is a commit hitch, none in `stall60` | Core Animation Commits (durations > 1 frame) |
+| `ios.display.refresh_rate` | 1 / median gap between `UpdateSequence` starts; Display's vsync interval reported beside it | os_signpost; Display |
+| Hitches table (device) | reported only: REVL-48008 found it misses frames the main thread never produced | Hitches |
+
+The refresh-rate truth is the app's update cadence, not the panel's: an iPhone 17 is ProMotion, and an
+app without `CADisableMinimumFrameDurationOnPhone` is paced at 60 Hz.
+
+`stall12` has no missed refreshes by the counting rule (the pilots counted 0): 12 ms blocks delay an
+update's start within its frame, so gaps between update starts exceed 1.5 frames (17–21 such gaps in
+the pilots) while every refresh still gets its frame. `app.jank` correctly reports nothing there; the
+gap-rule count is reported, not scored.
+
+`static` is not idle in this app: something in HackerNewsDemo keeps a display link running, and any
+display link makes UIKit run an update every refresh (shown with a standalone probe: a no-op
+`CADisplayLink` gave 126 updates in 2 s; with none, 3). So `static` is scored like the animated phases.
+
+## Pilot (simulator, after arm, 2 runs; not analysed)
+
+| Phase | SDK frames / missed | Truth missed (counted) | FPS SDK / truth | Commit ms SDK / truth |
+| --- | --- | --- | --- | --- |
+| stall60 | 27 / 87, 27 / 90 | 93 | 42.8 / 42.4, 42.6 / 42.0 | 13.9 / –, 14.5 / 13.4 |
+| commit | 60 / 60, 60 / 60 | 60 | 48.4 / 48.2, 48.8 / 48.4 | 2849 / –, 2875 / 2825 (60 commit hitches) |
+| stall12 | 0, 0 | 0 | – | – |
+| controls (8) | 0 events | 0 | – | – |
+
+## Pass rule (per phone, n = 5 runs per arm; p50 over runs)
+
+Accuracy, after arm, `jank`:
+
+1. Missed refreshes, `stall60`, `commit` and `static`: SDK ÷ truth within [0.85, 1.15].
+2. Detection: `app.jank` fires in `stall60` and `commit` in 5 of 5 runs.
+3. `stall12` and control windows: at most 1 `app.jank` event in total over the 5 runs' 25 windows,
+   and none with more than 5 missed refreshes.
+4. Commit hitches: `ios.jank.commit_hitch_count` ÷ `app.jank.frame_count` ≥ 0.9 in `commit` and
+   ≤ 0.1 in `stall60`.
+5. Update rate: |SDK − `UpdateSequence`| ≤ 2 fps in each scored window; |SDK − Core Animation FPS| ≤ 5
+   fps.
+6. Commit time: SDK ÷ Core Animation Commits within [0.8, 1.25] in `commit`; within ±5 ms or
+   [0.5, 2] in `stall60` and `static`, where commits are under 20 ms per window.
+7. Refresh rate: equals the truth rounded to the nearest hertz in every run.
+
+Overhead and payload, after − base (bootstrap 95 % CI of the difference of medians, seed 1353):
+
+8. `tour-noreplay` main-thread CPU: p50 difference ≤ +0.056 s per 28 s run (0.2 percentage points).
+9. `tour-noreplay` app CPU: p50 difference ≤ +0.01 cores.
+10. `tour-noreplay` footprint p50: difference ≤ +2 MB.
+11. No added hangs: `potential-hangs` totals equal across arms in `tour-noreplay`. No added hitches:
+    missed-refresh p50 difference ≤ +1 in `tour-noreplay`.
+12. Payload: OTLP bytes per minute, after − base, ≤ 20 KB/min in `jank` (the worst case: a window of
+    jank every 5 s) and in `tour-noreplay`.
+
+The change passes on a phone only if 1–12 all hold. A run is set aside, blind to arm, when the
+recording failed (no `sync` signposts, or xctrace's "Document Missing Template Error"), and is re-run
+in its arm.
+
+## Expected answer
+
+Rules 1–7 hold on both phones as on the simulator. Overhead is below every budget: the update link
+never asks for a frame, so `tour-noreplay` main-thread CPU differs by under 0.02 s and footprint by
+under 0.5 MB, and the tour, which barely hitches, adds under 1 KB/min.
