@@ -54,12 +54,10 @@ final class DeviceActivityMonitor: @unchecked Sendable {
   private var threadCPUTimes: [UInt64: UInt64] = [:]
   private var thermalState: ProcessInfo.ThermalState?
   private var power: (lowPowerMode: Bool, batteryState: String?)?
-  private let mainThreadID: UInt64?
+  private var mainThreadID: UInt64?
 
   init(settings: Settings = Settings()) {
     self.settings = settings
-    var identifier: UInt64 = 0
-    mainThreadID = pthread_threadid_np(pthread_main_thread_np(), &identifier) == 0 ? identifier : nil
   }
 
   var logger: Logger {
@@ -79,6 +77,10 @@ final class DeviceActivityMonitor: @unchecked Sendable {
   }
 
   private func startOnQueue() {
+    DispatchQueue.main.async {
+      let identifier = Device.currentThreadID
+      self.queue.async { self.mainThreadID = identifier }
+    }
     resetWindow()
     let timer = DispatchSource.makeTimerSource(queue: queue)
     timer.schedule(deadline: .now() + settings.period, repeating: settings.period, leeway: .seconds(5))
@@ -184,15 +186,23 @@ final class DeviceActivityMonitor: @unchecked Sendable {
   /// The threads that used the most CPU over the window, one per line, `<id> <seconds> <name>`.
   /// A thread born during the window counts from zero; one that ended is missing.
   private func threadLines(_ threads: [DeviceActivityReader.ThreadSample], previous: [UInt64: UInt64]) -> String {
-    threads
-      .map { ($0, $0.cpuTime &- min(previous[$0.id] ?? 0, $0.cpuTime)) }
-      .filter { $0.1 > 0 }
-      .sorted { $0.1 > $1.1 }
-      .prefix(settings.reportedThreads)
-      .map { thread, used in
-        String(format: "%llu %.3f", thread.id, Double(used) / 1_000_000_000) + (thread.name.isEmpty ? "" : " " + thread.name)
+    var used: [(thread: DeviceActivityReader.ThreadSample, cpuTime: UInt64)] = []
+    for thread in threads {
+      let before = min(previous[thread.id] ?? 0, thread.cpuTime)
+      if thread.cpuTime > before {
+        used.append((thread, thread.cpuTime - before))
       }
-      .joined(separator: "\n")
+    }
+    used.sort { $0.cpuTime > $1.cpuTime }
+    var lines: [String] = []
+    for entry in used.prefix(settings.reportedThreads) {
+      var line = String(format: "%llu %.3f", entry.thread.id, Double(entry.cpuTime) / 1_000_000_000)
+      if !entry.thread.name.isEmpty {
+        line += " " + entry.thread.name
+      }
+      lines.append(line)
+    }
+    return lines.joined(separator: "\n")
   }
 
   // MARK: - device.thermal and device.power
