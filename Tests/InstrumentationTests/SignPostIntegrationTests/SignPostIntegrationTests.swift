@@ -6,7 +6,7 @@
 import os
 import OpenTelemetrySdk
 import InMemoryExporter
-import SignPostIntegration
+@testable import SignPostIntegration
 import XCTest
 
 #if os(iOS) || os(macOS) || os(visionOS)
@@ -85,6 +85,43 @@ final class SignPostIntegrationTests: XCTestCase {
     #endif
   #endif
 
+  func testBeginTicksBackdateASpanWithAnExplicitStartTime() throws {
+    let start = Date(timeIntervalSinceReferenceDate: 1000)
+    let provider = TracerProviderSdk(clock: FixedClock(now: start.addingTimeInterval(0.2)))
+    defer { provider.shutdown() }
+    let ticksPerSecond = SpanSignpostTime.ticksPerSecond
+
+    let before = mach_continuous_time()
+    let span = try XCTUnwrap(provider.get(instrumentationName: "SignPostIntegrationTests")
+      .spanBuilder(spanName: "explicit.start").setStartTime(time: start).startSpan() as? ReadableSpan)
+    let beginTicks = SpanSignpostTime.beginTicks(of: span)
+    let after = mach_continuous_time()
+
+    let age = UInt64((0.2 * ticksPerSecond).rounded())
+    XCTAssertLessThanOrEqual(beginTicks, after - age + 1)
+    XCTAssertGreaterThanOrEqual(beginTicks, before - age - (after - before) - 1)
+  }
+
+  func testEndTicksAreTheSpanDurationAfterBeginTicks() throws {
+    let start = Date(timeIntervalSinceReferenceDate: 1000)
+    let provider = TracerProviderSdk(clock: FixedClock(now: start))
+    defer { provider.shutdown() }
+    let span = try XCTUnwrap(provider.get(instrumentationName: "SignPostIntegrationTests")
+      .spanBuilder(spanName: "explicit.end").setStartTime(time: start).startSpan() as? ReadableSpan)
+    span.end(time: start.addingTimeInterval(0.5))
+
+    let endTicks = SpanSignpostTime.endTicks(of: span, beginTicks: 1_000_000_000)
+
+    XCTAssertEqual(endTicks, 1_000_000_000 + UInt64((0.5 * SpanSignpostTime.ticksPerSecond).rounded()))
+  }
+
+  func testTicksClampAtTheEdgesOfTheClock() {
+    XCTAssertEqual(SpanSignpostTime.ticks(offsetBy: 0, from: 42), 42)
+    XCTAssertEqual(SpanSignpostTime.ticks(offsetBy: -1, from: 42), 0)
+    XCTAssertEqual(SpanSignpostTime.ticks(offsetBy: 1, from: .max - 1), .max)
+    XCTAssertEqual(SpanSignpostTime.ticks(offsetBy: -Date.distantFuture.timeIntervalSinceReferenceDate, from: 42), 0)
+  }
+
   private func assertSpanExport(_ processor: SpanProcessor, name: String,
                                 file: StaticString = #filePath, line: UInt = #line) {
     XCTAssertTrue(processor.isStartRequired, file: file, line: line)
@@ -106,5 +143,13 @@ final class SignPostIntegrationTests: XCTestCase {
     XCTAssertEqual(exportedSpans.count, 1, file: file, line: line)
     XCTAssertEqual(exportedSpans.first?.name, name, file: file, line: line)
     XCTAssertEqual(exportedSpans.first?.spanId, span.context.spanId, file: file, line: line)
+  }
+}
+
+private final class FixedClock: Clock {
+  let now: Date
+
+  init(now: Date) {
+    self.now = now
   }
 }
