@@ -37,7 +37,7 @@ On a fresh SQLite store, a private-queue context runs, in order:
 
 That is 8 scored truth fetch rows (plus Core Data's own fetch inside the delete save) and 9 truth saves per run (10 save spans, one of them the child's).
 
-## Rules (n = 5 runs per phone; each phone must pass on its own)
+## Rules (n = 10 runs on Anam's iPhone 17)
 
 1. Fetch recall: at least 98 % of truth fetch rows are matched by a fetch or count span starting within 5 ms (pooled).
 2. Fetch precision: at least 98 % of fetch and count spans are matched.
@@ -59,7 +59,7 @@ Data Faults: n/a in prod. Faults fire inside Core Data's private fault handler, 
 - **Branch build**: `dev/instruments-io-eval`, which is `dev/instruments-io-eval-base` plus the merges of `dev/instruments-core-data`, `dev/instruments-network-connections` and `dev/instruments-dyld`. The three branches touch disjoint modules, so one build measures each.
 - **Base build**: `dev/instruments-io-eval-base`, which is main ce5b1300 plus this probe, with no CoreDataInstrumentation product.
 - Both are IOProbe, built Release for iphoneos. Each launch is a fresh process started by `xctrace record --launch`. The probe installs MincoreLaunchInstrumentation, URLSessionInstrumentation and, in the branch build only, CoreDataInstrumentation. A SimpleSpanProcessor writes spans to `Documents/spans.jsonl`.
-- **Phones**: phone A and phone B, the two iPhone 17s (iPhone18,3, iOS 27.0), tagged separately. Each runs the full n.
+- **Phone**: Anam's iPhone 17 (iPhone18,3, iOS 27.0), the lab's one gate phone since 2026-12-16.
 
 ## Clock
 
@@ -68,7 +68,7 @@ The app writes three `sync` signposts before its script and one after it, each c
 ## Overhead and payload (shared by the three branches)
 
 - Scenario `tour`, 60 s. Every 5 s the probe runs one 50-row fetch on a main-queue context, one fetch and save on a background context, and one HTTPS GET.
-- Branch build vs base build, n = 5 per phone per build, interleaved base, branch, base, and so on.
+- Branch build vs base build, n = 10 per build, interleaved base, branch, base, and so on.
 - The probe reports its own cost in `run.json`:
   - process CPU (`CLOCK_PROCESS_CPUTIME_ID`)
   - main-thread CPU (`thread_info`)

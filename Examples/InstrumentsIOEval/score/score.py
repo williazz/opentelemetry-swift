@@ -181,7 +181,7 @@ def summarize_coredata(runs):
         "save_lag_us_p50": pct(pool("save_lag_us"), 0.5),
     }
     s["pass"] = bool(
-        s["runs"] >= 5 and s["fetch_recall"] >= 0.98 and s["fetch_precision"] >= 0.98 and s["fetch_rows_ok"] == 1
+        s["runs"] >= 10 and s["fetch_recall"] >= 0.98 and s["fetch_precision"] >= 0.98 and s["fetch_rows_ok"] == 1
         and s["fetch_start_err_us_p50"] is not None and s["fetch_start_err_us_p50"] <= 50
         and s["fetch_start_err_us_p95"] <= 500 and 0 <= s["fetch_dur_err_us_p50"] <= 100
         and s["save_recall"] >= 0.98 and s["save_precision"] >= 0.98 and s["save_counts_ok"] == 1
@@ -245,7 +245,7 @@ def summarize_net(runs):
         "coverage": tot("spans_with_connection") / max(tot("spans"), 1),
         "truth_bytes_over_sdk_bytes_p50": pct([v for r in runs for v in r["bytes_ratio"]], 0.5),
     }
-    s["pass"] = bool(s["runs"] >= 5 and s["connection_recall"] >= 0.95 and s["connection_precision"] >= 0.95
+    s["pass"] = bool(s["runs"] >= 10 and s["connection_recall"] >= 0.95 and s["connection_precision"] >= 0.95
                      and s["reuse_consistency"] >= 0.99 and s["coverage"] >= 0.99)
     return s
 
@@ -270,7 +270,7 @@ def score_dyld(run):
 def summarize_dyld(runs):
     exact = sum(1 for r in runs if r["embedded_images"] is not None and r["embedded_images"] == r["truth_map_images"])
     s = {"runs": len(runs), "exact": exact, "exact_share": exact / max(len(runs), 1)}
-    s["pass"] = bool(len(runs) >= 5 and exact == len(runs))
+    s["pass"] = bool(len(runs) >= 10 and exact == len(runs))
     return s
 
 
