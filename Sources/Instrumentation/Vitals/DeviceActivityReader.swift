@@ -17,6 +17,7 @@ enum DeviceActivityReader {
   /// This task's counts since it started.
   struct TaskEvents: Equatable {
     var syscalls: UInt64
+    var machTraps: UInt64
     var contextSwitches: UInt64
     var faults: UInt64
   }
@@ -52,7 +53,7 @@ enum DeviceActivityReader {
     return CPUTicks(busy: user + system + nice, total: user + system + nice + idle)
   }
 
-  /// System calls, Mach and BSD, context switches and page faults, from
+  /// BSD system calls, Mach traps, context switches and page faults, from
   /// `task_info(TASK_EVENTS_INFO)`.
   static func taskEvents() -> TaskEvents? {
     var info = task_events_info()
@@ -65,7 +66,8 @@ enum DeviceActivityReader {
     guard result == KERN_SUCCESS else {
       return nil
     }
-    return TaskEvents(syscalls: UInt64(info.syscalls_mach) + UInt64(info.syscalls_unix),
+    return TaskEvents(syscalls: UInt64(info.syscalls_unix),
+                      machTraps: UInt64(info.syscalls_mach),
                       contextSwitches: UInt64(info.csw),
                       faults: UInt64(info.faults))
   }

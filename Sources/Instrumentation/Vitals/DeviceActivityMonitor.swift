@@ -162,6 +162,7 @@ final class DeviceActivityMonitor: @unchecked Sendable {
     }
     if let previousEvents, let events = taskEvents {
       attributes[Names.activitySyscallCount.rawValue] = .int(Int(clamping: events.syscalls &- previousEvents.syscalls))
+      attributes[Names.activityMachTrapCount.rawValue] = .int(Int(clamping: events.machTraps &- previousEvents.machTraps))
       attributes[Names.activityContextSwitchCount.rawValue] =
         .int(Int(clamping: events.contextSwitches &- previousEvents.contextSwitches))
       attributes[Names.activityFaultCount.rawValue] = .int(Int(clamping: events.faults &- previousEvents.faults))

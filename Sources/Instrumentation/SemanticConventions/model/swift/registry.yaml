@@ -274,9 +274,16 @@ groups:
         type: int
         stability: development
         brief: >
-          System calls the process made over the period, BSD and Mach traps together.
+          BSD system calls the process made over the period.
         note: >
-          From `task_info(TASK_EVENTS_INFO)`, `syscalls_unix` plus `syscalls_mach`.
+          From `task_info(TASK_EVENTS_INFO)`, `syscalls_unix`.
+      - id: device.activity.mach_trap_count
+        type: int
+        stability: development
+        brief: >
+          Mach traps the process made over the period, such as `mach_msg2_trap`.
+        note: >
+          From `task_info(TASK_EVENTS_INFO)`, `syscalls_mach`.
       - id: device.activity.context_switch_count
         type: int
         stability: development

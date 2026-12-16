@@ -35,6 +35,9 @@ groups:
       - ref: device.activity.syscall_count
         requirement_level:
           conditionally_required: If the task's event counts could be read.
+      - ref: device.activity.mach_trap_count
+        requirement_level:
+          conditionally_required: If the task's event counts could be read.
       - ref: device.activity.context_switch_count
         requirement_level:
           conditionally_required: If the task's event counts could be read.

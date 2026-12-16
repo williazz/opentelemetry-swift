@@ -25,6 +25,15 @@ extension FederatedSemanticConventions {
     case activityFaultCount = "device.activity.fault_count"
 
     /**
+     Mach traps the process made over the period, such as `mach_msg2_trap`.
+
+     - Note: From `task_info(TASK_EVENTS_INFO)`, `syscalls_mach`.
+
+     - Requires: Value type should be `Int`
+    */
+    case activityMachTrapCount = "device.activity.mach_trap_count"
+
+    /**
      The seconds the event covers, from the record's timestamp.
 
      - Requires: Value type should be `Double`
@@ -53,9 +62,9 @@ extension FederatedSemanticConventions {
     case activityRunningThreadCount = "device.activity.running_thread_count"
 
     /**
-     System calls the process made over the period, BSD and Mach traps together.
+     BSD system calls the process made over the period.
 
-     - Note: From `task_info(TASK_EVENTS_INFO)`, `syscalls_unix` plus `syscalls_mach`.
+     - Note: From `task_info(TASK_EVENTS_INFO)`, `syscalls_unix`.
 
      - Requires: Value type should be `Int`
     */
