@@ -429,23 +429,9 @@
    "id": "mem-warning",
    "app_scenario": "mem-warning",
    "recipe": "mem-warning",
-   "seconds": 16,
+   "seconds": 14,
    "round": false,
-   "device_recipe": "device-mem-warning",
-   "drive": [
-    [
-     9,
-     "pressure:warn"
-    ],
-    [
-     10.5,
-     "pressure:critical"
-    ],
-    [
-     12,
-     "pressure:normal"
-    ]
-   ]
+   "device_recipe": "device-mem-warning"
   },
   {
    "id": "mem-pressure",
@@ -468,7 +454,7 @@
    "id": "mem-alloc",
    "app_scenario": "mem-vm",
    "recipe": "mem-alloc",
-   "seconds": 24,
+   "seconds": 40,
    "round": false,
    "device_recipe": "device-mem-alloc"
   },

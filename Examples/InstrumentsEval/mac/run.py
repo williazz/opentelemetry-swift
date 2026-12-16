@@ -430,16 +430,6 @@ def drive(target, args, scenario, actions, started_ns, log_entries):
             network_down()
         elif action == "net-up":
             network_up()
-        elif action.startswith("pressure:"):
-            # pressure:<normal|warn|critical>: the Mac's simulated memory pressure level, which reaches
-            # simulator apps through their Dispatch memory pressure sources. Needs sudo. XNU reads the value
-            # as NOTE_MEMORYSTATUS_PRESSURE_* in the low 16 bits and kVMPressure* in the high 16, as
-            # `memory_pressure -S` sets it.
-            level = {"normal": "65537", "warn": "65538", "critical": "196612"}[action.split(":", 1)[1]]
-            result = subprocess.run(["sudo", "-n", "sysctl", "-w", "kern.memorypressure_manual_trigger=" + level],
-                                    capture_output=True, timeout=10)
-            if result.returncode:
-                log("pressure trigger failed: %s" % result.stderr.decode().strip())
         elif action.startswith("net-flap:"):
             # net-flap:<period ms>:<toggles>, starting with down; an even count ends up.
             _, period_ms, toggles = action.split(":")

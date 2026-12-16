@@ -60,13 +60,9 @@ def detail_rows(run_dir, track, detail):
 
 
 def score_pressure(run, rows):
-    """Each truth (injected memory warning or host pressure change) paired with the nearest event of its source."""
+    """Each injected memory warning paired with the nearest `memory_warning` event within a second."""
     events = [(run.t(l["time_ns"]), l["attributes"]) for l in run.otel_logs(PRESSURE_EVENT)]
     truths = [(start, "memory_warning", "warning") for start, _, f in run.truths() if f.get("kind") == "mem-warning"]
-    level_of = {"warn": "warning", "critical": "critical", "normal": "normal"}
-    for action in run.info.get("actions", []):
-        if action["action"].startswith("pressure:"):
-            truths.append((run.t(action["returned_ns"]), "system", level_of[action["action"].split(":", 1)[1]]))
     used = set()
     for time, source, level in sorted(truths):
         candidates = [(abs(t - time), i) for i, (t, a) in enumerate(events)
@@ -79,10 +75,14 @@ def score_pressure(run, rows):
                              error=(t - time) * 1000, level_match=int(a.get("device.memory.pressure.level") == level)))
         else:
             rows.append(dict(run=run.id, signal="pressure", metric="detected", step=source, truth=1, otel=0))
+    # Dispatch's system pressure level has no independent truth on the simulator or the phones, so its
+    # events are counted, not scored.
     for i, (t, a) in enumerate(events):
         if i not in used:
-            rows.append(dict(run=run.id, signal="pressure", metric="false_event",
-                             step=a.get("device.memory.pressure.source"), truth=0, otel=1))
+            source = a.get("device.memory.pressure.source")
+            rows.append(dict(run=run.id, signal="pressure", metric="false_event" if source == "memory_warning"
+                             else "reported_event", step="%s/%s" % (source, a.get("device.memory.pressure.level")),
+                             truth=0, otel=1))
 
 
 def score_faults(run, points, rows):
@@ -207,7 +207,7 @@ def main():
         groups.setdefault((row["signal"], row["metric"], row.get("step") or ""), []).append(row)
     for (signal, metric, step), items in sorted(groups.items()):
         line = "%-8s %-32s %-15s n=%-4d runs=%d" % (signal, metric, step, len(items), len({i["run"] for i in items}))
-        if metric in ("detected", "false_event"):
+        if metric in ("detected", "false_event", "reported_event"):
             line += " otel=%d/%d" % (sum(i.get("otel") or 0 for i in items), len(items))
         errors = [i["error"] for i in items if i.get("error") is not None]
         relative = [i["rel_error"] for i in items if i.get("rel_error") is not None]
