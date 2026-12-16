@@ -42,8 +42,8 @@ struct JankRecorder {
         Ios.uiUpdateCount.rawValue: .int(jank.updateCount),
         Ios.uiUpdateCommitTime.rawValue: .double(jank.commitTime),
       ]
-      if jank.frameInterval > 0 {
-        attributes[Ios.displayRefreshRate.rawValue] = .double((1 / jank.frameInterval).rounded())
+      if jank.refreshInterval.isFinite {
+        attributes[Ios.displayRefreshRate.rawValue] = .double((1 / jank.refreshInterval).rounded())
       }
       emit(attributes, end: end)
     }

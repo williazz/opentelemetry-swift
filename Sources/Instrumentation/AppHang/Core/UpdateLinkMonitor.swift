@@ -7,35 +7,68 @@
   import QuartzCore
   import UIKit
 
+  /// One window scene's update timing, shared by its update link's actions and the run loop sleeps
+  /// that `UpdateTimings` reports. Only touched on the main thread.
+  final class SceneUpdateTiming {
+    var sequence = UpdateSequence()
+    var updateStart: TimeInterval = 0
+    var commitStart: TimeInterval?
+  }
+
+  /// The window scenes' update timing and whether hitches count, shared by the update links'
+  /// actions. It hands the main run loop's sleeps to every scene's `UpdateSequence`: AppHang's run
+  /// loop observer calls it, so timing updates adds no observer of its own. Only touched on the main
+  /// thread.
+  final class UpdateTimings: @unchecked Sendable {
+    fileprivate var scenes: [SceneUpdateTiming] = []
+    /// Hitches count only while the app is active, as hangs do: a launch or a return from the
+    /// background is the launch instrumentation's to time.
+    fileprivate var isCounting = false
+    private var sleepStart: TimeInterval?
+
+    /// The run loop is about to sleep at `time`, on the clock of the updates' model times.
+    func willSleep(at time: TimeInterval) {
+      sleepStart = time
+    }
+
+    /// The run loop woke at `time`.
+    func didWake(at time: TimeInterval) {
+      guard let start = sleepStart else {
+        return
+      }
+      sleepStart = nil
+      for scene in scenes {
+        scene.sequence.mainThreadSlept(from: start, to: time)
+      }
+    }
+
+    fileprivate func reset() {
+      sleepStart = nil
+      for scene in scenes {
+        scene.sequence.reset()
+      }
+    }
+  }
+
   /// Times each window scene's UI updates with a `UIUpdateLink` and adds the late frames to a
   /// `JankWindow`.
   ///
   /// The links leave `requiresContinuousUpdates` off, so they never ask for a frame: they ride the
   /// updates the app makes anyway, and an idle screen costs nothing and keeps its low refresh rate.
-  /// A run loop observer records when the main thread sleeps, which `UpdateSequence` needs to tell
-  /// a frame held back from a screen with nothing to draw.
+  /// `timings` must be told when the main run loop sleeps and wakes, which `UpdateSequence` needs to
+  /// tell a frame held back from a screen with nothing to draw.
   @available(iOS 18.0, tvOS 18.0, visionOS 2.0, *)
   @MainActor
   final class UpdateLinkMonitor {
-    private final class SceneTiming {
+    private struct Scene {
       let link: UIUpdateLink
-      var sequence = UpdateSequence()
-      var updateStart: TimeInterval = 0
-      var commitStart: TimeInterval?
-
-      init(link: UIUpdateLink) {
-        self.link = link
-      }
+      let timing: SceneUpdateTiming
     }
 
+    let timings = UpdateTimings()
     private let window: JankWindow
-    private var scenes: [ObjectIdentifier: SceneTiming] = [:]
+    private var scenes: [ObjectIdentifier: Scene] = [:]
     private var observers: [NSObjectProtocol] = []
-    private var runLoopObserver: CFRunLoopObserver?
-    private var sleepStart: TimeInterval?
-    /// Hitches count only while the app is active, as hangs do: a launch or a return from the
-    /// background is the launch instrumentation's to time.
-    private var isCounting = false
 
     init(window: JankWindow) {
       self.window = window
@@ -56,7 +89,6 @@
       // `UIApplication.shared` is unavailable in app extensions, so look it up dynamically.
       let application = UIApplication.value(forKeyPath: #keyPath(UIApplication.shared)) as? UIApplication
       application?.connectedScenes.compactMap { $0 as? UIWindowScene }.forEach(attach)
-      observeSleep()
     }
 
     func stop() {
@@ -64,97 +96,66 @@
       observers = []
       scenes.values.forEach { $0.link.isEnabled = false }
       scenes = [:]
-      if let runLoopObserver {
-        CFRunLoopRemoveObserver(CFRunLoopGetMain(), runLoopObserver, CFRunLoopMode.commonModes)
-        self.runLoopObserver = nil
-      }
+      timings.scenes = []
     }
 
     /// Starts counting hitches from the next update, which the app makes as it becomes active.
     func resume() {
-      reset()
-      isCounting = true
+      timings.reset()
+      timings.isCounting = true
     }
 
     /// Stops counting hitches until `resume()`, as the app leaves the foreground.
     func pause() {
-      reset()
-      isCounting = false
+      timings.reset()
+      timings.isCounting = false
     }
 
-    /// Forgets every scene's last update, so the gap across a suspension isn't a hitch.
-    private func reset() {
-      scenes.values.forEach { $0.sequence.reset() }
-      sleepStart = nil
-    }
-
-    private func attach(_ scene: UIWindowScene) {
-      let id = ObjectIdentifier(scene)
+    private func attach(_ windowScene: UIWindowScene) {
+      let id = ObjectIdentifier(windowScene)
       guard scenes[id] == nil else {
         return
       }
-      let timing = SceneTiming(link: UIUpdateLink(windowScene: scene))
-      timing.link.addAction(to: .beforeEventDispatch) { [weak self, weak timing] _, info in
-        guard let self, let timing else {
+      let timing = SceneUpdateTiming()
+      let link = UIUpdateLink(windowScene: windowScene)
+      let window = window
+      let timings = timings
+      link.addAction(to: .beforeEventDispatch) { _, info in
+        timing.updateStart = CACurrentMediaTime()
+        let hitch = timing.sequence.updateBegan(modelTime: info.modelTime, deadline: info.completionDeadlineTime)
+        guard timings.isCounting else {
           return
         }
-        updateBegan(timing, info: info)
+        if let hitch {
+          window.addHitch(hitch, at: info.modelTime)
+        }
+        window.addUpdate()
       }
-      timing.link.addAction(to: .beforeCATransactionCommit) { [weak timing] _, _ in
-        timing?.commitStart = CACurrentMediaTime()
+      link.addAction(to: .beforeCATransactionCommit) { _, _ in
+        timing.commitStart = CACurrentMediaTime()
       }
-      timing.link.addAction(to: .afterCATransactionCommit) { [weak self, weak timing] _, info in
-        guard let self, let timing, let start = timing.commitStart else {
+      link.addAction(to: .afterCATransactionCommit) { _, _ in
+        guard let start = timing.commitStart else {
           return
         }
         let end = CACurrentMediaTime()
         timing.commitStart = nil
-        timing.sequence.commitEnded(at: end, deadline: info.completionDeadlineTime, updateStart: timing.updateStart)
-        if isCounting {
+        timing.sequence.commitEnded(at: end, updateStart: timing.updateStart)
+        if timings.isCounting {
           window.addCommit(duration: end - start)
         }
       }
-      timing.link.isEnabled = true
-      scenes[id] = timing
+      link.isEnabled = true
+      scenes[id] = Scene(link: link, timing: timing)
+      timings.scenes.append(timing)
     }
 
     private func detach(_ id: ObjectIdentifier) {
-      scenes.removeValue(forKey: id)?.link.isEnabled = false
-    }
-
-    private func updateBegan(_ timing: SceneTiming, info: UIUpdateInfo) {
-      timing.updateStart = CACurrentMediaTime()
-      let interval = info.completionDeadlineTime - info.modelTime
-      let hitch = timing.sequence.updateBegan(modelTime: info.modelTime, frameInterval: interval)
-      guard isCounting else {
+      guard let scene = scenes.removeValue(forKey: id) else {
         return
       }
-      if let hitch {
-        window.addHitch(hitch, at: info.modelTime)
-      }
-      window.addUpdate()
-    }
-
-    /// `beforeWaiting` to `afterWaiting` is a sleep of the main thread, read on the clock the
-    /// updates' model times use.
-    private func observeSleep() {
-      let activities = CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.afterWaiting.rawValue
-      let observer = CFRunLoopObserverCreateWithHandler(nil, activities, true, 0) { [weak self] _, activity in
-        let now = CACurrentMediaTime()
-        MainActor.assumeIsolated {
-          guard let self else {
-            return
-          }
-          if activity == .beforeWaiting {
-            self.sleepStart = now
-          } else if let start = self.sleepStart {
-            self.sleepStart = nil
-            self.scenes.values.forEach { $0.sequence.mainThreadSlept(from: start, to: now) }
-          }
-        }
-      }
-      CFRunLoopAddObserver(CFRunLoopGetMain(), observer, CFRunLoopMode.commonModes)
-      runLoopObserver = observer
+      scene.link.isEnabled = false
+      timings.scenes.removeAll { $0 === scene.timing }
     }
   }
 #endif
