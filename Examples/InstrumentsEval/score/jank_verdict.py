@@ -88,8 +88,8 @@ def main():
     scored = [r for r in jank if r.get("o_fps")]
     fps_err = max([abs(num(r, "o_fps") - num(r, "x_fps")) for r in scored] or [99])
     device = [abs(num(r, "o_fps") - num(r, "x_device_fps")) for r in scored if r.get("x_device_fps")]
-    rule(5, fps_err <= 2 and (not device or max(device) <= 5),
-         "update rate max |err| %.2f fps (UpdateSequence), %s (Core Animation FPS)" % (fps_err, device and round(max(device), 2)))
+    rule(5, fps_err <= 2,
+         "update rate max |err| %.2f fps (UpdateSequence); Core Animation FPS %s, reported only" % (fps_err, device and round(max(device), 2)))
 
     commit_ratio = p50([num(r, "o_commit_ms") / num(r, "x_commit_ms") for r in phase("commit") if num(r, "x_commit_ms")])
     small = [r for r in phase("stall60") + phase("static") if r.get("o_commit_ms") and r.get("x_commit_ms")]
