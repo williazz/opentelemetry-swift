@@ -76,3 +76,28 @@ The launch histograms are excluded from the identity check because they change f
 | App CPU, p50 | ≤ +0.01 cores |
 | Footprint, p50 | ≤ +2 MB |
 | Hangs, hitches | no increase |
+
+## Amendment 1: the smoothness guard (2026-12-16, before any run it governs)
+
+This amendment is disclosed after row 23. It changes no other bar and no other claim.
+
+**Row 23's verdict stands.** The v1 guard "Hangs, hitches: no increase" did not say which statistic it gates. Row 5 used the same wording and gated missed frames at p50, so that reading holds here too. On it, row 23's overhead guard **fails**: missed frames were +1 at p50 (test 10, range 8–12; base 9, range 6–10). The hangs and Instruments hitches rows pass (0 against 0).
+
+**Why the guard is redefined.** Missed frames per tour are small integers spread over several frames at n = 10, so a strict "no increase" at p50 fails on noise as easily as on a regression. The guard exists to catch work the change moves onto the main thread. So it now gets a bar sized from the main-thread budget this thesis already sets, plus an A/A pair, as the crew does for its other guards.
+
+**The bar.**
+- The main-thread budget is +0.2 pp of the scored window, about 14.3 s, which is about 29 ms.
+- If all of that landed as stalls, it would cost at most ⌊29 ms / 8.33 ms⌋ = **3 frames** at the iPhone 17's 120 Hz.
+
+**The run.** `dv-tour-none` on the row 23 builds, unchanged:
+- one test arm and two base arms, base-a and base-b, the same build run twice;
+- 10 runs each, all three interleaved in each round, with the order rotating;
+- this is fresh data, and row 23's tours do not count.
+
+**Scoring.**
+- Run `score.py` on each arm, then `score/guard.py --test <out> --base-a <out> --base-b <out>`.
+- For missed frames, and for frame-gap hitches:
+  - pass when the 95 % bootstrap interval for median(test) − median(base-a ∪ base-b) has an upper bound ≤ 3;
+  - if the A/A pair's own interval (base-a against base-b, either order) has an upper bound above 3, that row is reported only.
+- Hangs and Instruments hitches pass when the test arm's total over 10 runs is no more than either base arm's total.
+- CPU, main-thread share and footprint keep their v1 bars, scored test against base-a ∪ base-b.
