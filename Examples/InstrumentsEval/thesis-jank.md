@@ -82,7 +82,8 @@ Accuracy, after arm, `jank`:
    fps. (Version 2: the Core Animation FPS clause is reported only.)
 6. Commit time: SDK ÷ Core Animation Commits within [0.8, 1.25] in `commit`; within ±5 ms or
    [0.5, 2] in `stall60` and `static`, where commits are under 20 ms per window.
-7. Refresh rate: equals the truth rounded to the nearest hertz in every run.
+7. Refresh rate: equals the truth rounded to the nearest hertz in every run. (Version 2: within 1 Hz
+   of the truth.)
 
 Overhead and payload, after − base (bootstrap 95 % CI of the difference of medians, seed 1353):
 
@@ -150,6 +151,10 @@ The SDK change under test is now `dev/instruments-hitches` @ f795ee81:
 Rules 1–12 and n are unchanged, except that rule 5's Core Animation FPS clause is reported only:
 under xctrace 16 `core-animation-fps-estimate` has about 35 rows per run, the first reading 0 FPS,
 too coarse to hold the SDK's update rate to 5 fps. The `UpdateSequence` clause still gates.
+Rule 7 holds the SDK within 1 Hz of the truth rather than to its rounding: a simulator pilot of
+version 2 (`measured = 0`, n = 3, not analysed) read the truth, one over the median gap between
+`UpdateSequence` starts, as 59.3–59.6 Hz against the SDK's 60 from vsync-aligned model times, so
+rounding fails on a 0.1 Hz difference. That pilot otherwise held rules 1–6 and 8–12.
 
 Expected: rules 1–7 as on the simulator, refresh rate 60; rule 8 about +0.02 s, with the observer's
 callouts (about +40 ms of run 1's +62 ms) removed.
