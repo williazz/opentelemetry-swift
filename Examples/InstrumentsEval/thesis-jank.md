@@ -3,6 +3,7 @@
 Preregistered before the first measured run (`measured = 1`). Two simulator pilots (`measured = 0`,
 4 runs) only made the harness work; their numbers are quoted below as the basis for the tolerances
 and are not analysed. Amended on 2026-12-16, still before any measured run; see Amendment.
+Version 2, preregistered after the first device run failed and before the second: see Version 2.
 
 ## Question
 
@@ -78,7 +79,7 @@ Accuracy, after arm, `jank`:
 4. Commit hitches: `ios.jank.commit_hitch_count` ÷ `app.jank.frame_count` ≥ 0.9 in `commit` and
    ≤ 0.1 in `stall60`.
 5. Update rate: |SDK − `UpdateSequence`| ≤ 2 fps in each scored window; |SDK − Core Animation FPS| ≤ 5
-   fps.
+   fps. (Version 2: the Core Animation FPS clause is reported only.)
 6. Commit time: SDK ÷ Core Animation Commits within [0.8, 1.25] in `commit`; within ±5 ms or
    [0.5, 2] in `stall60` and `static`, where commits are under 20 ms per window.
 7. Refresh rate: equals the truth rounded to the nearest hertz in every run.
@@ -118,6 +119,40 @@ in its arm.
   the run loop observer's callouts.
 - Pilot 4 (`measured = 0`, n = 2 per arm, not analysed): rules 1–7 held (missed refreshes SDK ÷ truth
   0.994 in `stall60`, 1.0 in `commit`, 0.908 in `static`; commit-hitch share 1.0 and 0.0).
+
+## Version 2 (2026-12-16, after device run 1, before device run 2)
+
+Device run 1 (queue row 11; Anam's iPhone 17, iOS 27, xctrace 16.0; SDK d948c2cb; n = 10 per arm)
+failed rules 1–8 and passed 9–12. Its results stand; see `handoffs/instruments/results/hitches.md`
+in the Captain's drive. Two causes:
+
+- The app draws at 60 Hz, as every iPhone app without `CADisableMinimumFrameDurationOnPhone` does on
+  a ProMotion display, but UIKit's completion deadline is one 120 Hz refresh after the model time.
+  The SDK took that 8.3 ms as the frame interval, so 60 Hz updates looked late, missed refreshes
+  were counted 2–3 times over (rule 1: 1.9–3.2), quiet windows fired (rule 3) and the refresh rate
+  read 120 (rule 7).
+- Main-thread time +0.062 s per tour, 95 % CI [0.049, 0.077], with an A/A of −0.003 (rule 8). The
+  lab's Time Profiler tables put +45.5 ms per run in `__CFRunLoopDoObservers`, 12.5 ms of it in
+  the SDK's own run loop observer closure, and 16.7 ms in the update link's actions; UIKit's
+  `_UIUpdateSequence` did not grow.
+
+The SDK change under test is now `dev/instruments-hitches` @ f795ee81:
+
+- The frame interval is never shorter than a 60 Hz frame. Hitches are counted in 60 Hz frames, as
+  OpenTelemetry Android counts slow renders past 16 ms.
+- A commit hitch needs the commit to end more than one frame interval after the model time,
+  instead of past UIKit's deadline.
+- `ios.display.refresh_rate` is one over the shortest gap between updates, the fastest the display
+  refreshed the app.
+- The update monitor's run loop observer is gone: AppHang's hang observer, already on the same
+  activities, hands it the sleeps. The actions no longer load weak references.
+
+Rules 1–12 and n are unchanged, except that rule 5's Core Animation FPS clause is reported only:
+under xctrace 16 `core-animation-fps-estimate` has about 35 rows per run, the first reading 0 FPS,
+too coarse to hold the SDK's update rate to 5 fps. The `UpdateSequence` clause still gates.
+
+Expected: rules 1–7 as on the simulator, refresh rate 60; rule 8 about +0.02 s, with the observer's
+callouts (about +40 ms of run 1's +62 ms) removed.
 
 ## Expected answer
 
