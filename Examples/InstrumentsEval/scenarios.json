@@ -121,8 +121,7 @@
    "instruments": [
     "Hangs",
     "os_signpost",
-    "Core Animation Commits",
-    "Display"
+    "Core Animation Commits"
    ]
   },
   "device-jank": {
@@ -202,7 +201,8 @@
    "app_scenario": "jank",
    "recipe": "jank",
    "seconds": 34,
-   "device_recipe": "device-jank"
+   "device_recipe": "device-jank",
+   "arm": "noreplay"
   },
   {
    "id": "nav",
