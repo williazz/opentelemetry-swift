@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session replay viewer: framework gallery</title>
+  <style>
+    :root { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1b1b; background: #fafafa; }
+    body { margin: 0; padding: 24px; }
+    header { max-width: 980px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    pre { background: #fff; border: 1px solid #d0d0d7; border-radius: 8px; padding: 12px 14px; overflow: auto; font-size: 13px; }
+    .controls { display: flex; gap: 8px; align-items: center; margin: 12px 0 20px; flex-wrap: wrap; }
+    button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid #d0d0d7; background: #fff; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+    figure { margin: 0; background: #fff; border: 1px solid #d0d0d7; border-radius: 12px; overflow: hidden; }
+    figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eee; }
+    figcaption small { color: #6e6e73; }
+    iframe { display: block; width: 100%; height: 820px; border: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Session replay viewer</h1>
+    <p>One iOS session, captured as OpenTelemetry logs on a Revyl simulator (HackerNewsDemo's Replay Lab), played by <code>&lt;otel-session-replay&gt;</code> in each framework. Embed it on any page with:</p>
+    <pre><code>&lt;script type="module" src="https://your.cdn/otel-session-replay.js"&gt;&lt;/script&gt;
+&lt;otel-session-replay src="session.json.gz"&gt;&lt;/otel-session-replay&gt;</code></pre>
+    <div class="controls">
+      <button id="play-all" type="button">Play all</button>
+      <button id="pause-all" type="button">Pause all</button>
+      <button id="seek-all" type="button">Seek all to 0:31</button>
+      <a href="/compare/">Compare with the Revyl recording →</a>
+    </div>
+  </header>
+  <main class="grid" id="grid"></main>
+  <script type="module">
+    import demos from "./demos.json";
+    const grid = document.getElementById("grid");
+    for (const demo of demos) {
+      const figure = document.createElement("figure");
+      figure.innerHTML = `<figcaption><a href="/${demo.id}/"><strong>${demo.title}</strong></a><small>${demo.note}</small></figcaption>
+        <iframe src="/${demo.id}/" title="${demo.title} demo" data-demo="${demo.id}"></iframe>`;
+      grid.append(figure);
+    }
+    const each = (fn) => {
+      for (const frame of document.querySelectorAll("iframe")) {
+        const replay = frame.contentDocument?.querySelector("otel-session-replay");
+        if (replay) fn(replay);
+      }
+    };
+    document.getElementById("play-all").onclick = () => each((r) => r.play());
+    document.getElementById("pause-all").onclick = () => each((r) => r.pause());
+    document.getElementById("seek-all").onclick = () => each((r) => r.seek(31.2));
+  </script>
+</body>
+</html>
