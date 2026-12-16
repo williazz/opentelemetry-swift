@@ -67,6 +67,8 @@ def logs(run_dir):
                         "time_ns": int(record.get("timeUnixNano") or 0),
                         "observed_ns": int(record.get("observedTimeUnixNano") or 0),
                         "attributes": attributes, "body": _value(record.get("body", {})) if record.get("body") else None,
+                        "severity_number": record.get("severityNumber"),
+                        "severity_text": record.get("severityText"),
                         "resource": resource,
                     })
     return dedupe(out, lambda r: (r["scope"], r["event_name"], r["time_ns"], json.dumps(r["attributes"], sort_keys=True, default=str)))
