@@ -4,6 +4,7 @@
  */
 
 import MincoreLaunchInstrumentation
+import OpenTelemetryAgent
 import AppHang
 import Combine
 import Crash
@@ -154,8 +155,18 @@ enum Telemetry {
 
   /// Exports every span and log record recorded so far.
   static func forceFlush() {
+    guard let batchLogProcessor else {
+      OpenTelemetryAgent.forceFlush()
+      return
+    }
     (OpenTelemetry.instance.tracerProvider as? TracerProviderSdk)?.forceFlush()
-    _ = batchLogProcessor?.forceFlush(explicitTimeout: nil)
+    _ = batchLogProcessor.forceFlush(explicitTimeout: nil)
+  }
+
+  /// Whether this build starts telemetry through OpenTelemetryAgentAutoStart, from the Info.plist
+  /// configuration, instead of `start()`: the eval's zero-code arm.
+  static var startsAutomatically: Bool {
+    (Bundle.main.object(forInfoDictionaryKey: "OpenTelemetryAutoStart") as? String)?.uppercased() == "YES"
   }
 
   /// The scopes of telemetry about an earlier time, which the Vitals and Screen processors would
@@ -170,6 +181,15 @@ enum Telemetry {
 
   @MainActor
   static func start() {
+    // The eval's launcher arm: the same pipeline, from the Info.plist configuration, in one call.
+    if TelemetryConfig.setting("OTEL_AGENT_ARM") == "launcher" {
+      do {
+        try OpenTelemetryAgent.start()
+      } catch {
+        print("OpenTelemetryAgent didn't start: \(error)")
+      }
+      return
+    }
     OpenTelemetry.setDebugEnabled(true)
 
     let resource = DefaultResources().get().merging(other: Resource(attributes: [

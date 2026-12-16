@@ -251,6 +251,12 @@ def app_environment(args, scenario):
         environment["INSTRUMENTS_EVAL_CRASH"] = args.crash_type
     if os.environ.get("EVAL_SIGNPOST"):
         environment["INSTRUMENTS_EVAL_SIGNPOST"] = os.environ["EVAL_SIGNPOST"]
+    # The agent arms read the arm through the Info.plist configuration's substitutions.
+    if os.environ.get("EVAL_AGENT_ARM"):
+        environment["OTEL_AGENT_ARM"] = os.environ["EVAL_AGENT_ARM"]
+    arm = scenario.get("arm", "on")
+    environment["EVAL_REPLAY"] = "true" if arm == "on" else "false"
+    environment["EVAL_OTEL_DISABLED"] = "true" if arm == "off" else "false"
     return environment
 
 

@@ -28,7 +28,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   var logger: Logger?
 
   func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-    if !InstrumentsEvalScenario.isEnabled || InstrumentsEvalScenario.startsTelemetry {
+    if (!InstrumentsEvalScenario.isEnabled || InstrumentsEvalScenario.startsTelemetry) && !Telemetry.startsAutomatically {
       Telemetry.start()
     }
 

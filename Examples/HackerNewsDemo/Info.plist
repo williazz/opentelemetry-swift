@@ -37,5 +37,114 @@
 		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
+	<!-- OpenTelemetryAgent: the same pipeline Telemetry.start() builds by hand for the Instruments
+	     eval, as a declarative configuration. Read by the launcher arm (-OTEL_AGENT_ARM launcher)
+	     and, in a build with OTEL_AGENT_AUTOSTART=YES, by OpenTelemetryAgentAutoStart. Xcode expands
+	     ${...} in Info.plist at build time, so the substitutions the agent reads at launch are
+	     written $${...}. -->
+	<key>OpenTelemetryAutoStart</key>
+	<string>$(OTEL_AGENT_AUTOSTART)</string>
+	<key>OpenTelemetry</key>
+	<dict>
+		<key>file_format</key>
+		<string>1.0</string>
+		<key>disabled</key>
+		<string>$${EVAL_OTEL_DISABLED:-false}</string>
+		<key>resource</key>
+		<dict>
+			<key>attributes</key>
+			<array>
+				<dict>
+					<key>name</key>
+					<string>service.name</string>
+					<key>value</key>
+					<string>$${OTEL_SERVICE_NAME:-HackerNewsDemo}</string>
+				</dict>
+				<dict>
+					<key>name</key>
+					<string>service.version</string>
+					<key>value</key>
+					<string>1.0.0</string>
+				</dict>
+			</array>
+		</dict>
+		<key>tracer_provider</key>
+		<dict>
+			<key>processors</key>
+			<array>
+				<dict>
+					<key>batch</key>
+					<dict>
+						<key>exporter</key>
+						<dict>
+							<key>otlp_http</key>
+							<dict>
+								<key>endpoint</key>
+								<string>$${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/traces</string>
+								<key>headers_list</key>
+								<string>$${OTEL_EXPORTER_OTLP_HEADERS}</string>
+							</dict>
+						</dict>
+					</dict>
+				</dict>
+			</array>
+		</dict>
+		<key>logger_provider</key>
+		<dict>
+			<key>processors</key>
+			<array>
+				<dict>
+					<key>batch</key>
+					<dict>
+						<key>exporter</key>
+						<dict>
+							<key>otlp_http</key>
+							<dict>
+								<key>endpoint</key>
+								<string>$${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/logs</string>
+								<key>headers_list</key>
+								<string>$${OTEL_EXPORTER_OTLP_HEADERS}</string>
+							</dict>
+						</dict>
+					</dict>
+				</dict>
+			</array>
+		</dict>
+		<key>instrumentation/development</key>
+		<dict>
+			<key>swift</key>
+			<dict>
+				<key>app_hang</key>
+				<dict>
+					<key>includes_symbol_names</key>
+					<true/>
+					<key>records_hangs_while_traced</key>
+					<true/>
+					<key>jitter_busy_rate</key>
+					<real>0.5</real>
+				</dict>
+				<key>session_replay</key>
+				<dict>
+					<key>enabled</key>
+					<string>$${EVAL_REPLAY:-true}</string>
+				</dict>
+				<key>core_data</key>
+				<dict>
+					<key>enabled</key>
+					<false/>
+				</dict>
+				<key>audio_session</key>
+				<dict>
+					<key>enabled</key>
+					<false/>
+				</dict>
+				<key>core_ml</key>
+				<dict>
+					<key>enabled</key>
+					<false/>
+				</dict>
+			</dict>
+		</dict>
+	</dict>
 </dict>
 </plist>
