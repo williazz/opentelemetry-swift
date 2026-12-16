@@ -1,4 +1,4 @@
-"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch|coreml>
+"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch|coreml|defaultview|dyld>
 
 Prints the paragraph squash.sh adds to the commit message."""
 import re,sys
@@ -99,6 +99,13 @@ elif which=='coreml':
             return a+'          exclude: ["README.md"]\n        ),\n        .target(\n'+b
         return a+b
     sub('Package.swift', pat, both)
+elif which=='defaultview':
+    pat=r'<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
+    # Both items append a test to MeterProviderTests; the shared tail closes only the second.
+    sub('Tests/OpenTelemetrySdkTests/Metrics/MeterSdkTests.swift', pat, lambda m: m.group(1)+'  }\n\n'+m.group(2))
+elif which=='dyld':
+    pat=r'<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
+    sub('Sources/Instrumentation/AppLaunch/Mincore/MincoreAppStartRecorder.swift', pat, lambda m: m.group(1)+'\n'+m.group(2))
 
 NOTES = {
     "timeline": "Conflict resolution: kept both floating bars (screen stack and telemetry)\nin SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and the timeline both see\nevery record.",
@@ -108,6 +115,8 @@ NOTES = {
     "hangs": "Conflict resolution: kept both the screen-navigation and the hang, anr\nand anr-report integration scenarios; linked AppHang beside SwiftProtobuf\nin the demo project; imported both AppHang and Combine in Telemetry.swift;\nand emptied the demo's coming-soon list, since vitals made CPU and Memory\nTest live upstream and this commit makes Trigger App Hang live.",
     "replay": "Conflict resolution: kept ScreenInstrumentation and SessionReplay side by\nside in Package.swift, the demo project and Telemetry.swift. The replay\nlab is a fourth tab after Telemetry and Settings. Replay starts before\nAppHang installs. The Vitals log processor skips the replay scope\nthrough the chain the screen and timeline processors already use.",
     "coreml": "Conflict resolution: kept the AudioSessionInstrumentation and\nCoreMLInstrumentation products and targets side by side in Package.swift.",
+    "defaultview": "Conflict resolution: kept memory-vm's observable-long test and this\nitem's default-aggregation test side by side in MeterSdkTests.swift.",
+    "dyld": "Conflict resolution: kept the launch histograms' bucket advice and the\nembedded_images attribute name side by side in MincoreAppStartRecorder.",
     "jitter": "Merged dev/apphang-jitter into feat/hangs first, keeping both the\\nframework-only hang filter and the jitter assertions in HangTests.swift.",
 }
 print(NOTES[which])
