@@ -342,6 +342,23 @@ groups:
           Named for the `__TEXT` segment, in capitals, not the `__text` section inside it: `__TEXT` holds
           the app's executable code together with its constant data, and residency can only be measured
           per page, which belongs to the segment because sections aren't page-aligned.
+  - id: registry.swift.device_anr
+    type: attribute_group
+    brief: >
+      Attributes of a `device.anr.recovered` event.
+    stability: development
+    attributes:
+      - id: device.anr.record_uid
+        type: string
+        stability: development
+        brief: >
+          The `log.record.uid` of the `device.anr` event the main thread recovered from.
+      - id: device.anr.duration
+        type: double
+        stability: development
+        brief: >
+          Seconds the hang reported as that ANR lasted in all, from the start of the work to its
+          end.
   - id: registry.swift.device_jitter
     type: attribute_group
     brief: >
@@ -393,3 +410,172 @@ groups:
         stability: development
         brief: >
           The window, in seconds, `device.jitter.busy_time` is measured over.
+  - id: registry.swift.ios_jank
+    type: attribute_group
+    brief: >
+      Attributes `AppHang` adds to OpenTelemetry's `app.jank` event for slow frames, from the
+      app's UI updates over `app.jank.period`.
+    stability: development
+    attributes:
+      - id: ios.jank.hitch_time
+        type: double
+        stability: development
+        brief: >
+          Seconds the late frames in `app.jank.frame_count` reached the display late, summed: each
+          late frame's delay past one frame interval after the update before it.
+        note: >
+          Apple's hitch time. Divided by `app.jank.period` it is Apple's hitch time ratio, which
+          Apple calls noticeable from 5 ms per second and severe from 10.
+      - id: ios.jank.max_hitch_time
+        type: double
+        stability: development
+        brief: >
+          Seconds the latest-arriving frame in `app.jank.frame_count` reached the display late: the longest single hitch.
+      - id: ios.jank.missed_frame_count
+        type: int
+        stability: development
+        brief: >
+          Display refreshes the late frames in `app.jank.frame_count` held back, with no new frame
+          from the app.
+      - id: ios.jank.commit_hitch_count
+        type: int
+        stability: development
+        brief: >
+          Late frames in `app.jank.frame_count` that came after an update whose Core Animation
+          commit finished more than one frame interval after its model time, the update having
+          taken more than half a frame.
+        note: >
+          Apple's commit hitches: the layout, drawing and commit of the update itself made the next
+          frame late. The rest were held back by other work on the main thread.
+      - id: ios.ui_update.count
+        type: int
+        stability: development
+        brief: >
+          UI updates the app made over `app.jank.period`, from the first late frame on.
+        note: >
+          UIKit makes an update for each frame that changes, so while the app animates this is the
+          frame rate Core Animation FPS measures, times the period.
+      - id: ios.ui_update.commit_time
+        type: double
+        stability: development
+        brief: >
+          Seconds the main thread spent in the Core Animation commits of the updates in
+          `ios.ui_update.count`: layout, drawing and encoding the layer tree.
+      - id: ios.display.refresh_rate
+        type: double
+        stability: development
+        brief: >
+          The fastest the display has refreshed the app's updates, in hertz.
+        note: >
+          One over the shortest gap between consecutive updates. 60 for an app held to 60 Hz,
+          including any iPhone app without `CADisableMinimumFrameDurationOnPhone`; up to 120 on a
+          ProMotion display for an app that allows it.
+  - id: registry.swift.device_profile
+    type: attribute_group
+    brief: >
+      Attributes of a `device.profile` event.
+    stability: development
+    attributes:
+      - id: device.profile.period
+        type: double
+        stability: development
+        brief: >
+          The seconds the profile covers, from the record's timestamp.
+      - id: device.profile.sample_interval
+        type: double
+        stability: development
+        brief: >
+          The seconds between samples while the main thread was working.
+      - id: device.profile.running_sample_count
+        type: int
+        stability: development
+        brief: >
+          Samples taken with the main thread on a CPU or ready for one.
+        note: >
+          These are the samples Instruments' Time Profiler counts. Times `device.profile.sample_interval`,
+          they estimate the main thread's CPU time in passes of 16 ms and longer; `device.profile.cpu_time`
+          is all of it.
+      - id: device.profile.blocked_sample_count
+        type: int
+        stability: development
+        brief: >
+          Samples taken with the main thread waiting inside a run loop pass, on a lock, a
+          semaphore, I/O or another thread.
+      - id: device.profile.cpu_time
+        type: double
+        stability: development
+        brief: >
+          The main thread's CPU time, user and system, over the profile, in seconds, read from
+          the kernel rather than estimated from samples.
+      - id: device.profile.nodes
+        type: string
+        stability: development
+        brief: >
+          The call tree of the samples, one node per line, parents before children.
+        note: |
+          Each line is `<parent> <frame> <running> <blocked>`. `<parent>` is the line number of
+          the parent node, counting from 0. Line 0 is the root, `-1 - <running> <blocked>`.
+          `<frame>` is `<image>+0x<offset>`: `<image>` is a line number in
+          `device.profile.images` and `<offset>` the frame's address minus that image's load
+          address, in hexadecimal, as in the frames of `exception.stacktrace`. A frame outside
+          every known image is `?+0x<address>`. The innermost frame of a sample is the program
+          counter; outer frames are return addresses.
+
+          `<running>` and `<blocked>` count the samples whose innermost emitted frame is this
+          node. The path from the root to a node is a stack, outermost frame first. Nodes are
+          emitted heaviest subtree first within a byte budget; a node left out adds its samples
+          to its nearest emitted ancestor, and `device.profile.truncated` is then true.
+      - id: device.profile.images
+        type: string
+        stability: development
+        brief: >
+          The binary images `device.profile.nodes` refers to, one per line, `<name> <uuid>`, so a
+          backend can pick each image's dSYM.
+      - id: device.profile.truncated
+        type: boolean
+        stability: development
+        brief: >
+          Whether some call tree nodes were left out to fit the payload, their samples counted at
+          their nearest emitted ancestor.
+  - id: registry.swift.device_runloop
+    type: attribute_group
+    brief: >
+      Attributes of a `device.runloop` event.
+    stability: development
+    attributes:
+      - id: device.runloop.period
+        type: double
+        stability: development
+        brief: >
+          The seconds the event covers, from the record's timestamp.
+      - id: device.runloop.pass_count
+        type: int
+        stability: development
+        brief: >
+          How many passes the main run loop made, each from waking to going back to sleep.
+      - id: device.runloop.busy_time
+        type: double
+        stability: development
+        brief: >
+          Seconds the main thread spent in those passes: the period minus the time it slept
+          waiting for events.
+      - id: device.runloop.max_pass_duration
+        type: double
+        stability: development
+        brief: >
+          The longest pass, in seconds.
+      - id: device.runloop.pass_duration_bounds
+        type: double[]
+        stability: development
+        brief: >
+          Upper bounds, in seconds, of the buckets `device.runloop.pass_duration_counts` counts
+          passes in.
+        note: >
+          Always `[0.008, 0.016, 0.033, 0.1, 0.25, 1, 5]`: a 120 Hz and a 60 Hz frame, two 60 Hz
+          frames, a tenth of a second, the hang threshold, a second and the ANR threshold.
+      - id: device.runloop.pass_duration_counts
+        type: int[]
+        stability: development
+        brief: >
+          Passes per duration bucket: one count per bound, of passes longer than the previous
+          bound and at most this one, then one count of passes longer than the last bound.

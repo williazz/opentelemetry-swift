@@ -8,6 +8,7 @@ import Foundation
 import OpenTelemetryApi
 
 #if canImport(UIKit) && !os(watchOS)
+  import QuartzCore
   import UIKit
 #endif
 
@@ -30,18 +31,31 @@ final class AppHangWatchdog: @unchecked Sendable {
   private let recorder: HangRecorder
   private let anrRecorder: ANRRecorder
   private let jitterRecorder: JitterRecorder
+  private let jankWindow = JankWindow()
+  private let jankRecorder: JankRecorder
+  private let runLoopRecorder: RunLoopRecorder?
   private let stackTraceReader: MainThreadStackTraceReader
   private let queue: DispatchQueue
+  /// Only touched on the watchdog queue.
+  private let profiler: MainThreadProfiler?
 
   private var mainThread: MainThreadID = 0
   private var timer: DispatchSourceTimer?
   /// The ANR still stored because the main thread hasn't recovered from it.
   private var pendingANR: (startUptime: TimeInterval, uid: String)?
+  /// The last ANR reported, for the `device.anr.recovered` event if the main thread recovers.
+  private var reportedANR: (startUptime: TimeInterval, start: Date, uid: String)?
   private var observer: CFRunLoopObserver?
   private var lifecycleObservers: [NSObjectProtocol] = []
   #if canImport(UIKit) && !os(watchOS)
     /// Only touched on the main thread; `nil` unless `jitterHitchTimeRatio` is set.
     private var frameMonitor: FrameMonitor?
+  #endif
+  #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
+    /// Only touched on the main thread; an `UpdateLinkMonitor` where `UIUpdateLink` exists.
+    private var updateMonitor: AnyObject?
+    /// Only touched on the main thread; the update monitor's, told of each run loop sleep.
+    private var updateTimings: UpdateTimings?
   #endif
 
   init(configuration: AppHangInstrumentationConfiguration,
@@ -49,16 +63,22 @@ final class AppHangWatchdog: @unchecked Sendable {
        recorder: HangRecorder,
        anrRecorder: ANRRecorder,
        jitterRecorder: JitterRecorder,
+       jankRecorder: JankRecorder,
        stackTraceReader: MainThreadStackTraceReader,
        queue: DispatchQueue = DispatchQueue(label: AppHangInstrumentation.instrumentationScope,
-                                            qos: .userInitiated)) {
+                                            qos: .userInitiated),
+       runLoopRecorder: RunLoopRecorder? = nil,
+       makeProfiler: ((DispatchQueue) -> MainThreadProfiler)? = nil) {
     self.configuration = configuration
     self.detector = detector
     self.recorder = recorder
     self.anrRecorder = anrRecorder
     self.jitterRecorder = jitterRecorder
+    self.jankRecorder = jankRecorder
+    self.runLoopRecorder = runLoopRecorder
     self.stackTraceReader = stackTraceReader
     self.queue = queue
+    profiler = makeProfiler?(queue)
   }
 
   /// Starts watching. The run loop observer must be added on the main thread, so a call from
@@ -78,15 +98,19 @@ final class AppHangWatchdog: @unchecked Sendable {
   /// when it is already active, records from here.
   private func startOnMainThread() {
     mainThread = MainThread.currentID()
+    profiler?.prepareOnMainThread()
     if !isActive() {
       detector.enteredBackground()
     }
     observeRunLoop()
     observeLifecycle()
     monitorFrames()
+    monitorUpdates()
     // Dispatched after `mainThread` is set, so the first poll already has a thread to capture.
+    let mainThread = mainThread
     queue.async {
       self.anrRecorder.replayStored()
+      self.profiler?.start(mainThread: mainThread)
       self.startPolling()
     }
   }
@@ -107,9 +131,17 @@ final class AppHangWatchdog: @unchecked Sendable {
       MainActor.assumeIsolated { frameMonitor?.stop() }
       frameMonitor = nil
     #endif
+    #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
+      if #available(iOS 18.0, tvOS 18.0, visionOS 2.0, *) {
+        MainActor.assumeIsolated { (updateMonitor as? UpdateLinkMonitor)?.stop() }
+      }
+      updateMonitor = nil
+      updateTimings = nil
+    #endif
     queue.sync {
       timer?.cancel()
       timer = nil
+      profiler?.stop()
     }
   }
 
@@ -134,6 +166,15 @@ final class AppHangWatchdog: @unchecked Sendable {
       } else if let hang = detector.willSleep() {
         queue.async { self.recorder.record(hang) }
       }
+      #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
+        if let updateTimings {
+          if activity == .afterWaiting {
+            updateTimings.didWake(at: CACurrentMediaTime())
+          } else {
+            updateTimings.willSleep(at: CACurrentMediaTime())
+          }
+        }
+      #endif
     }
     CFRunLoopAddObserver(CFRunLoopGetMain(), observer, CFRunLoopMode.commonModes)
     self.observer = observer
@@ -149,6 +190,9 @@ final class AppHangWatchdog: @unchecked Sendable {
         observe(UIApplication.didEnterBackgroundNotification) { [weak self] in
           self?.detector.enteredBackground()
           self?.resetFrames()
+          self?.pauseUpdates()
+          self?.queue.async { self?.profiler?.flush() }
+          self?.queue.async { self?.reportRunLoopIfDue() }
         },
         observe(UIApplication.willEnterForegroundNotification) { [weak self] in
           self?.detector.enteringForeground()
@@ -157,6 +201,7 @@ final class AppHangWatchdog: @unchecked Sendable {
         observe(UIApplication.didBecomeActiveNotification) { [weak self] in
           self?.detector.enteringForeground()
           self?.resetFrames()
+          self?.resumeUpdates()
         },
       ]
     #endif
@@ -174,6 +219,50 @@ final class AppHangWatchdog: @unchecked Sendable {
         monitor.start()
         return monitor
       }
+    #endif
+  }
+
+  /// Starts timing UI updates for `app.jank`, on by default where `UIUpdateLink` exists. Hitches
+  /// count from the app's first activation, or from now if it is active already.
+  private func monitorUpdates() {
+    #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
+      guard #available(iOS 18.0, tvOS 18.0, visionOS 2.0, *) else {
+        return
+      }
+      let isActive = isActive()
+      let jankWindow = jankWindow
+      MainActor.assumeIsolated {
+        let monitor = UpdateLinkMonitor(window: jankWindow)
+        monitor.start()
+        if isActive {
+          monitor.resume()
+        }
+        self.updateMonitor = monitor
+        self.updateTimings = monitor.timings
+      }
+    #endif
+  }
+
+  /// Leaving the foreground closes the open jank window, so its frames are reported before the
+  /// app is suspended, and stops counting until the app is active again.
+  private func pauseUpdates() {
+    #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
+      guard #available(iOS 18.0, tvOS 18.0, visionOS 2.0, *), Thread.isMainThread else {
+        return
+      }
+      MainActor.assumeIsolated { (updateMonitor as? UpdateLinkMonitor)?.pause() }
+      if let jank = jankWindow.closeNow(now: CACurrentMediaTime()) {
+        queue.async { self.jankRecorder.record(jank) }
+      }
+    #endif
+  }
+
+  private func resumeUpdates() {
+    #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
+      guard #available(iOS 18.0, tvOS 18.0, visionOS 2.0, *), Thread.isMainThread else {
+        return
+      }
+      MainActor.assumeIsolated { (updateMonitor as? UpdateLinkMonitor)?.resume() }
     #endif
   }
 
@@ -219,6 +308,9 @@ final class AppHangWatchdog: @unchecked Sendable {
       self?.captureStackTraceIfHanging()
       self?.reportANRIfDue()
       self?.reportJitterIfDue()
+      self?.reportJankIfDue()
+      self?.profiler?.poll()
+      self?.reportRunLoopIfDue()
     }
     timer.resume()
     self.timer = timer
@@ -235,25 +327,51 @@ final class AppHangWatchdog: @unchecked Sendable {
   }
 
   /// Reports the ongoing hang as an ANR once it has lasted `anrThreshold`, with a stack trace
-  /// taken now, and deletes the stored ANR once the main thread has moved on from it. The earlier
-  /// trace is the fallback, for a capture that fails.
+  /// taken now, and deletes the stored ANR once the main thread has moved on from it, reporting
+  /// how long it lasted as `device.anr.recovered`. The earlier trace is the fallback, for a
+  /// capture that fails.
   private func reportANRIfDue() {
     if let pendingANR, !detector.isBusy(since: pendingANR.startUptime) {
       anrRecorder.recovered(uid: pendingANR.uid)
       self.pendingANR = nil
     }
+    if let recovery = detector.recoveredANRIsDue(), let reportedANR, reportedANR.startUptime == recovery.startUptime {
+      anrRecorder.recordRecovery(uid: reportedANR.uid, start: reportedANR.start, duration: recovery.duration)
+      self.reportedANR = nil
+    }
     guard let anr = detector.anrIsDue() else {
       return
     }
     let stackTrace = stackTraceReader.capture(thread: mainThread) ?? anr.stackTrace
-    if let uid = anrRecorder.record(anr, stackTrace: stackTrace) {
-      pendingANR = (anr.startUptime, uid)
+    if let recorded = anrRecorder.record(anr, stackTrace: stackTrace) {
+      reportedANR = (anr.startUptime, anr.start, recorded.uid)
+      if recorded.isStored {
+        pendingANR = (anr.startUptime, recorded.uid)
+      }
     }
   }
+
+  private func reportRunLoopIfDue() {
+    guard let runLoopRecorder, let summary = detector.runLoopIsDue(period: Self.runLoopPeriod) else {
+      return
+    }
+    runLoopRecorder.record(summary)
+  }
+
+  /// How long each `device.runloop` window lasts.
+  static let runLoopPeriod: TimeInterval = 60
 
   private func reportJitterIfDue() {
     if let jitter = detector.jitterIsDue() {
       jitterRecorder.record(jitter)
     }
+  }
+
+  private func reportJankIfDue() {
+    #if canImport(UIKit) && !os(watchOS) && !targetEnvironment(macCatalyst)
+      if let jank = jankWindow.closeIfDue(now: CACurrentMediaTime()) {
+        jankRecorder.record(jank)
+      }
+    #endif
   }
 }

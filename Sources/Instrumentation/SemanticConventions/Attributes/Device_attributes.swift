@@ -11,6 +11,20 @@ extension FederatedSemanticConventions {
   public enum Device: String, CaseIterable {
 
     /**
+     Seconds the hang reported as that ANR lasted in all, from the start of the work to its end.
+
+     - Requires: Value type should be `Double`
+    */
+    case anrDuration = "device.anr.duration"
+
+    /**
+     The `log.record.uid` of the `device.anr` event the main thread recovered from.
+
+     - Requires: Value type should be `String`
+    */
+    case anrRecordUid = "device.anr.record_uid"
+
+    /**
      The share of `device.jitter.period` the app configured as jitter, from 0 to 1.
 
      - Requires: Value type should be `Double`
@@ -62,5 +76,120 @@ extension FederatedSemanticConventions {
      - Requires: Value type should be `Double`
     */
     case jitterPeriod = "device.jitter.period"
+
+    /**
+     Samples taken with the main thread waiting inside a run loop pass, on a lock, a semaphore, I/O or another thread.
+
+     - Requires: Value type should be `Int`
+    */
+    case profileBlockedSampleCount = "device.profile.blocked_sample_count"
+
+    /**
+     The main thread's CPU time, user and system, over the profile, in seconds, read from the kernel rather than estimated from samples.
+
+     - Requires: Value type should be `Double`
+    */
+    case profileCpuTime = "device.profile.cpu_time"
+
+    /**
+     The binary images `device.profile.nodes` refers to, one per line, `<name> <uuid>`, so a backend can pick each image's dSYM.
+
+     - Requires: Value type should be `String`
+    */
+    case profileImages = "device.profile.images"
+
+    /**
+     The call tree of the samples, one node per line, parents before children.
+
+     - Note: Each line is `<parent> <frame> <running> <blocked>`. `<parent>` is the line number of
+       the parent node, counting from 0. Line 0 is the root, `-1 - <running> <blocked>`.
+       `<frame>` is `<image>+0x<offset>`: `<image>` is a line number in
+       `device.profile.images` and `<offset>` the frame's address minus that image's load
+       address, in hexadecimal, as in the frames of `exception.stacktrace`. A frame outside
+       every known image is `?+0x<address>`. The innermost frame of a sample is the program
+       counter; outer frames are return addresses.
+
+       `<running>` and `<blocked>` count the samples whose innermost emitted frame is this
+       node. The path from the root to a node is a stack, outermost frame first. Nodes are
+       emitted heaviest subtree first within a byte budget; a node left out adds its samples
+       to its nearest emitted ancestor, and `device.profile.truncated` is then true.
+
+     - Requires: Value type should be `String`
+    */
+    case profileNodes = "device.profile.nodes"
+
+    /**
+     The seconds the profile covers, from the record's timestamp.
+
+     - Requires: Value type should be `Double`
+    */
+    case profilePeriod = "device.profile.period"
+
+    /**
+     Samples taken with the main thread on a CPU or ready for one.
+
+     - Note: These are the samples Instruments' Time Profiler counts. Times `device.profile.sample_interval`, they estimate the main thread's CPU time in passes of 16 ms and longer; `device.profile.cpu_time` is all of it.
+
+     - Requires: Value type should be `Int`
+    */
+    case profileRunningSampleCount = "device.profile.running_sample_count"
+
+    /**
+     The seconds between samples while the main thread was working.
+
+     - Requires: Value type should be `Double`
+    */
+    case profileSampleInterval = "device.profile.sample_interval"
+
+    /**
+     Whether some call tree nodes were left out to fit the payload, their samples counted at their nearest emitted ancestor.
+
+     - Requires: Value type should be `Bool`
+    */
+    case profileTruncated = "device.profile.truncated"
+
+    /**
+     Seconds the main thread spent in those passes: the period minus the time it slept waiting for events.
+
+     - Requires: Value type should be `Double`
+    */
+    case runloopBusyTime = "device.runloop.busy_time"
+
+    /**
+     The longest pass, in seconds.
+
+     - Requires: Value type should be `Double`
+    */
+    case runloopMaxPassDuration = "device.runloop.max_pass_duration"
+
+    /**
+     How many passes the main run loop made, each from waking to going back to sleep.
+
+     - Requires: Value type should be `Int`
+    */
+    case runloopPassCount = "device.runloop.pass_count"
+
+    /**
+     Upper bounds, in seconds, of the buckets `device.runloop.pass_duration_counts` counts passes in.
+
+     - Note: Always `[0.008, 0.016, 0.033, 0.1, 0.25, 1, 5]`: a 120 Hz and a 60 Hz frame, two 60 Hz frames, a tenth of a second, the hang threshold, a second and the ANR threshold.
+
+     - Requires: Value type should be `double[]`
+    */
+    case runloopPassDurationBounds = "device.runloop.pass_duration_bounds"
+
+    /**
+     Passes per duration bucket: one count per bound, of passes longer than the previous bound and at most this one, then one count of passes longer than the last bound.
+
+     - Requires: Value type should be `int[]`
+    */
+    case runloopPassDurationCounts = "device.runloop.pass_duration_counts"
+
+    /**
+     The seconds the event covers, from the record's timestamp.
+
+     - Requires: Value type should be `Double`
+    */
+    case runloopPeriod = "device.runloop.period"
   }
 }

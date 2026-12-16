@@ -29,8 +29,8 @@ import Sessions
 /// The live stack trace needs the `CrashReporting` package trait, which brings in KSCrash;
 /// without it hangs are still reported, with their timing only. See the module README.
 public final class AppHangInstrumentation {
-  /// The instrumentation scope every `device.hang` span and `device.anr` and `device.jitter` event
-  /// is reported in.
+  /// The instrumentation scope every `device.hang` span and `device.anr`, `device.jitter` and
+  /// `app.jank` event is reported in.
   public static let instrumentationScope = "io.opentelemetry.apphang"
 
   /// Whether the main thread is being watched.
@@ -40,6 +40,12 @@ public final class AppHangInstrumentation {
 
   /// Guards `watchdog`, and makes the check-then-set in `install(configuration:)` one step.
   private static let lock = NSLock()
+  /// watchOS can't suspend a thread to sample it, so it has no `device.profile`.
+  #if os(watchOS)
+    private static let samplesMainThread = false
+  #else
+    private static let samplesMainThread = true
+  #endif
   nonisolated(unsafe) private static var watchdog: AppHangWatchdog?
 
   /// Starts watching the main thread, the same as `install(configuration:)`. If it is already
@@ -58,9 +64,10 @@ public final class AppHangInstrumentation {
         return nil
       }
       let reader = makeStackTraceReader(configuration: configuration)
+      let detector = HangDetector(configuration: configuration)
       let watchdog = AppHangWatchdog(
         configuration: configuration,
-        detector: HangDetector(configuration: configuration),
+        detector: detector,
         recorder: HangRecorder(
           scope: instrumentationScope,
           stackTraceReader: reader,
@@ -80,7 +87,24 @@ public final class AppHangInstrumentation {
           isTraced: DebuggerDetection.isTraced,
           recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
         ),
-        stackTraceReader: reader
+        jankRecorder: JankRecorder(
+          scope: instrumentationScope,
+          isTraced: DebuggerDetection.isTraced,
+          recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
+        ),
+        stackTraceReader: reader,
+        runLoopRecorder: RunLoopRecorder(
+          scope: instrumentationScope,
+          isTraced: DebuggerDetection.isTraced,
+          recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
+        ),
+        makeProfiler: Self.samplesMainThread ? { queue in
+          MainThreadProfiler(scope: instrumentationScope,
+                             detector: detector,
+                             queue: queue,
+                             isTraced: DebuggerDetection.isTraced,
+                             recordsWhileTraced: configuration.recordsHangsWhileTraced)
+        } : nil
       )
       Self.watchdog = watchdog
       return watchdog

@@ -264,7 +264,8 @@ final class AppHangInstrumentationTests: XCTestCase {
   }
 
   /// Blocks the main thread past a one-second ANR threshold and expects one `device.anr` event
-  /// while it is still blocked, its stored copy deleted once it recovers, and no `device.hang`.
+  /// while it is still blocked, its stored copy deleted once it recovers, no `device.hang`, and one
+  /// `device.anr.recovered` naming it with the whole duration.
   func testHangPastTheANRThresholdIsReportedOnceAsAnANR() throws {
     try XCTSkipIf(ConcurrencyTesting.isThreadSanitizerActive,
                   "blocking the main thread and suspending it is not run under Thread Sanitizer")
@@ -314,6 +315,19 @@ final class AppHangInstrumentationTests: XCTestCase {
     wait(for: [deleted], timeout: 5)
     XCTAssertFalse(exporter.getFinishedSpanItems().contains { $0.name == "device.hang" && $0.endTime.timeIntervalSince($0.startTime) >= 1 },
                    "a hang reported as an ANR is not reported again as a hang")
+    let recoveryEmitted = expectation(for: NSPredicate { _, _ in
+      logExporter.getFinishedLogRecords().contains { $0.eventName == "device.anr.recovered" }
+    }, evaluatedWith: nil)
+    wait(for: [recoveryEmitted], timeout: 5)
+    let recoveries = logExporter.getFinishedLogRecords().filter { $0.eventName == "device.anr.recovered" }
+    XCTAssertEqual(recoveries.count, 1)
+    let recovery = try XCTUnwrap(recoveries.first)
+    XCTAssertEqual(recovery.attributes["device.anr.record_uid"], anr.attributes["log.record.uid"])
+    guard case let .double(duration) = try XCTUnwrap(recovery.attributes["device.anr.duration"]) else {
+      return XCTFail("device.anr.duration is not a double")
+    }
+    XCTAssertGreaterThanOrEqual(duration, 1)
+    XCTAssertEqual(recovery.timestamp, anr.timestamp)
   }
 
   /// The watchdog records nothing until the app becomes active, and a test host is not active,
@@ -368,6 +382,9 @@ final class AppHangInstrumentationTests: XCTestCase {
       jitterRecorder: JitterRecorder(scope: AppHangInstrumentation.instrumentationScope,
                                      isTraced: DebuggerDetection.isTraced,
                                      recordsHangsWhileTraced: configuration.recordsHangsWhileTraced),
+      jankRecorder: JankRecorder(scope: AppHangInstrumentation.instrumentationScope,
+                                 isTraced: DebuggerDetection.isTraced,
+                                 recordsHangsWhileTraced: configuration.recordsHangsWhileTraced),
       stackTraceReader: reader
     )
   }
