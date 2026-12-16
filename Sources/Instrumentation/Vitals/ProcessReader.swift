@@ -17,9 +17,6 @@ protocol ProcessReader: Sendable {
 
   /// The process's physical footprint, in bytes.
   func memoryFootprint() -> UInt64?
-
-  /// What is left of the process's memory limit, in bytes, or nil where the system sets none.
-  func memoryAvailable() -> UInt64?
 }
 
 struct SystemProcessReader: ProcessReader {
@@ -37,9 +34,5 @@ struct SystemProcessReader: ProcessReader {
 
   func memoryFootprint() -> UInt64? {
     Device.processMemoryFootprint
-  }
-
-  func memoryAvailable() -> UInt64? {
-    Device.processMemoryAvailable
   }
 }

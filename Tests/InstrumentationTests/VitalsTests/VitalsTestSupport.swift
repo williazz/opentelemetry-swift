@@ -14,7 +14,6 @@ final class FakeProcessReader: ProcessReader, @unchecked Sendable {
   private var _now: UInt64 = 1_000 * second
   private var _cpuTime: UInt64? = 0
   private var _memory: UInt64? = 1
-  private var _available: UInt64?
   private var _memoryReads = 0
   private var _cpuReads = 0
 
@@ -64,15 +63,6 @@ final class FakeProcessReader: ProcessReader, @unchecked Sendable {
       _memoryReads += 1
       return _memory
     }
-  }
-
-  var available: UInt64? {
-    get { lock.withLock { _available } }
-    set { lock.withLock { _available = newValue } }
-  }
-
-  func memoryAvailable() -> UInt64? {
-    lock.withLock { _available }
   }
 }
 

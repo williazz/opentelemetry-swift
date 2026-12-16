@@ -13,8 +13,5 @@ extension FederatedSemanticConventions {
 
     /// A navigation to a screen finished, so that screen is now the current one.
     case appNavigationComplete = "app.navigation.complete"
-
-    /// The system told the app that memory is short, or that memory pressure changed.
-    case deviceMemoryPressure = "device.memory.pressure"
   }
 }
