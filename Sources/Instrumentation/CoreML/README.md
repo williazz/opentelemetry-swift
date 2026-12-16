@@ -41,4 +41,6 @@ A failed load or compilation sets the span's status to error and `error.type` to
 - Predictions are not recorded. `MLModel` hands them to private engine classes, and a span per prediction would cost
   more than many models' inference.
 - `MLModel.load(_:configuration:)` with an `MLModelAsset` is not wrapped.
+- Core ML's methods call each other, so only the outermost call gets a span. While an asynchronous load or
+  compilation of a model is in flight, a synchronous load of the same file on another thread gets none.
 - Which compute unit ran the model (CPU, GPU or Neural Engine) has no public API at run time.
