@@ -115,6 +115,46 @@
    ],
    "all_processes": true,
    "launch_at": 3
+  },
+  "mainthread": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost"
+   ]
+  },
+  "device-mainthread": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost",
+    "Thermal State"
+   ]
+  },
+  "activity": {
+   "template": "Time Profiler",
+   "instruments": [
+    "System Load",
+    "System Call Trace",
+    "os_signpost"
+   ]
+  },
+  "device-activity": {
+   "template": "Time Profiler",
+   "instruments": [
+    "System Load",
+    "System Call Trace",
+    "os_signpost",
+    "Thermal State",
+    "Activity Monitor"
+   ]
+  },
+  "device-thermal": {
+   "instruments": [
+    "Thermal State",
+    "Power Profiler",
+    "os_signpost"
+   ]
   }
  },
  "scenarios": [
@@ -371,6 +411,34 @@
    "seconds": 14,
    "prepare": "prime",
    "round": false
+  },
+  {
+   "id": "mainthread",
+   "app_scenario": "mainthread",
+   "recipe": "mainthread",
+   "seconds": 75,
+   "device_recipe": "device-mainthread",
+   "round": false,
+   "named_on_device": true
+  },
+  {
+   "id": "activity",
+   "app_scenario": "activity",
+   "recipe": "activity",
+   "seconds": 75,
+   "device_recipe": "device-activity",
+   "round": false,
+   "named_on_device": true
+  },
+  {
+   "id": "thermal",
+   "app_scenario": "thermal",
+   "recipe": "common",
+   "seconds": 380,
+   "device_recipe": "device-thermal",
+   "device_only": true,
+   "round": false,
+   "named_on_device": true
   }
  ],
  "crash_types": [

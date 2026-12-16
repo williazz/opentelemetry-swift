@@ -60,7 +60,8 @@ def main():
 
     config = json.load(open(os.path.join(EVAL_DIR, "scenarios.json")))
     scenarios = [s["id"] for s in config["scenarios"] if (args.device or not s.get("device_only"))
-                 and (s.get("round", True) or (args.only and not args.device))]
+                 and (s.get("round", True) or (args.only and not args.device)
+                      or (args.only and s.get("named_on_device") and s["id"] in args.only.split(",")))]
     if args.only:
         scenarios = [s for s in scenarios if s in args.only.split(",")]
     order = list(scenarios)

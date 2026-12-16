@@ -60,6 +60,8 @@ EXPORTED_SCHEMAS = {
     # HTTP Traffic (task intervals, above), Power Profiler and Virtual Memory Trace.
     "sysmon-process", "hitches", "hitches-updates", "core-animation-fps-estimate", "NetworkConnectionStats",
     "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel", "virtual-memory",
+    # CPU, concurrency and energy (score/cpu.py).
+    "runloop-events", "SystemCPUUsage", "thread-state", "syscall", "DeviceChargingState", "SystemThermalState",
 }
 
 
