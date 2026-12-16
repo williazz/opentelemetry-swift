@@ -82,6 +82,7 @@ final class AppHangWatchdog: @unchecked Sendable {
   /// when it is already active, records from here.
   private func startOnMainThread() {
     mainThread = MainThread.currentID()
+    profiler?.prepareOnMainThread()
     if !isActive() {
       detector.enteredBackground()
     }

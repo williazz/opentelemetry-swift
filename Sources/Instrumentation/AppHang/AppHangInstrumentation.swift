@@ -82,10 +82,9 @@ public final class AppHangInstrumentation {
           recordsHangsWhileTraced: configuration.recordsHangsWhileTraced
         ),
         stackTraceReader: reader,
-        makeProfiler: reader is NoMainThreadStackTraceReader ? nil : { queue in
+        makeProfiler: { queue in
           MainThreadProfiler(scope: instrumentationScope,
                              detector: detector,
-                             reader: reader,
                              queue: queue,
                              isTraced: DebuggerDetection.isTraced,
                              recordsWhileTraced: configuration.recordsHangsWhileTraced)
