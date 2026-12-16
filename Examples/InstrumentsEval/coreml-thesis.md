@@ -52,4 +52,6 @@ After each successful load it runs 20 predictions and marks any output other tha
 
 ## Expected
 
-Rules 1–7 hold. Simulator pilot after the fixes: 6 spans per run, start within 0.1 ms of each call.
+Rules 1–7 hold. Simulator pilot at dev/instruments-coreml@1118ebde (n = 2): recall 12/12, 0 extra spans, attributes
+12/12, |start error| p95 0.17 ms, |end error| p95 0.02 ms, no marks. Loads of a model `compileModel` returned report
+its name without the `_<UUID>` suffix Core ML adds to the temporary copy.
