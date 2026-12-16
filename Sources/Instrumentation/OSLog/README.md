@@ -7,7 +7,7 @@ instrument in Instruments.
 ```mermaid
 flowchart LR
   app["os_log / Logger / NSLog<br/>(app and its frameworks)"] --> store["OSLogStore<br/>currentProcessIdentifier"]
-  store -->|"every 10 s and on leaving the foreground"| bridge["OSLogInstrumentation<br/>level filter, rate limit"]
+  store -->|"every 10 s and on entering the background"| bridge["OSLogInstrumentation<br/>level filter, rate limit"]
   bridge --> logs["LoggerProvider<br/>scope io.opentelemetry.oslog"]
 ```
 

@@ -32,9 +32,9 @@ public struct OSLogBridgeConfig: Sendable {
 
 /// Exports the process's own unified log entries (`os_log`, `Logger`, `NSLog`) as OpenTelemetry log records.
 ///
-/// Entries come from `OSLogStore(scope: .currentProcessIdentifier)`, read every 10 seconds and when the app leaves
-/// the foreground. Each record keeps the entry's own time, level, subsystem, category and composed message; the
-/// unified logging system has already redacted every private argument to `<private>`.
+/// Entries come from `OSLogStore(scope: .currentProcessIdentifier)`, read every 10 seconds and when the app enters
+/// the background. Each record keeps the entry's own time, level, subsystem, category and composed message, with
+/// every argument not marked public written as `<private>`.
 ///
 /// ```swift
 /// OSLogInstrumentation.install()
@@ -104,12 +104,12 @@ public final class OSLogInstrumentation: @unchecked Sendable {
     timer.resume()
     self.timer = timer
     #if canImport(UIKit) && !os(watchOS)
-      let names = [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification]
-      observers = names.map { name in
-        NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+      observers = [
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
+                                               queue: nil) { [weak self] _ in
           self?.queue.async { self?.poll() }
         }
-      }
+      ]
     #endif
   }
 
