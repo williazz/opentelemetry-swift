@@ -50,7 +50,7 @@ COLLECTOR_VERSION = "0.160.0"
 COLLECTOR_SHA256_ARM64 = "a56143a40a2c205cdd63da4af0249f2534691785c14cdd2a0c532becb4335521"
 # The tables the scorer reads. Everything else stays in the trace, which run.py keeps.
 EXPORTED_SCHEMAS = {
-    "potential-hangs", "hang-risks", "PointsOfInterestEvents", "OSSignpostIntervals",
+    "potential-hangs", "hang-risks", "PointsOfInterestEvents", "OSSignpostIntervals", "os-signpost-interval",
     "coreanimation-commit-interval", "com-apple-cfnetwork-task-intervals",
     "com-apple-cfnetwork-transaction-intervals", "life-cycle-period", "ProcessCPUUsage", "time-profile",
     "process-info", "device-thermal-state-intervals", "os-log", "os-signpost",
