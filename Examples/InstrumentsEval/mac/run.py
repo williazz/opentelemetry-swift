@@ -62,6 +62,7 @@ EXPORTED_SCHEMAS = {
     "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel", "virtual-memory",
     # CPU, concurrency and energy (score/cpu.py).
     "runloop-events", "SystemCPUUsage", "thread-state", "syscall", "DeviceChargingState", "SystemThermalState",
+    "sysmon-system",
 }
 
 

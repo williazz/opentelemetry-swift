@@ -142,11 +142,9 @@
   "device-activity": {
    "template": "Time Profiler",
    "instruments": [
-    "System Load",
-    "System Call Trace",
+    "Activity Monitor",
     "os_signpost",
-    "Thermal State",
-    "Activity Monitor"
+    "Thermal State"
    ]
   },
   "device-thermal": {

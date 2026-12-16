@@ -12,8 +12,11 @@ order-statistic CI, p95, min and max per scenario, metric and phone. The truth f
   `device.anr` (`device.hang.anr_record_uid`).
 - `mainthread`: `time-profile` (Time Profiler) main-thread samples for `device.profile`, and
   `runloop-events` (the run loop intervals the Hangs instrument records) for `device.runloop`.
-- `activity`: `SystemCPUUsage` (System Load), `thread-state` (System Load), `syscall` (System Call
-  Trace) and, on a device, `sysmon-process` (Activity Monitor) for `device.activity`.
+- `activity`: on a device, `sysmon-process` and `sysmon-system` (Activity Monitor), which read the
+  same per-task kernel counters, plus the injected burn threads' CPU; on the simulator, where
+  Activity Monitor records nothing, `SystemCPUUsage` and `thread-state` (System Load) and
+  `syscall` (System Call Trace). The device recipe leaves those two out: their kernel-trace spools
+  run to gigabytes a minute and stay open in the host's DTServiceHub.
 - `thermal`: `device-thermal-state-intervals` (Thermal State) for `device.thermal`, and
   `DeviceChargingState` (Power Profiler) for `device.power`.
 """
@@ -31,9 +34,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import run_data  # noqa: E402
+import signals  # noqa: E402
 import stats  # noqa: E402
 import xctrace_tables as X  # noqa: E402
 
+INJECTED_THREAD_CPU = {"eval.burn.3s": 3.0, "eval.burn.1500ms": 1.5}
 PROFILE_FUNCTIONS = {"a": "profileLeafA", "b": "profileLeafB", "c": "profileLeafC", "wait": "profileWait"}
 # Mach trap names in System Call Trace's `syscall` table, as opposed to BSD calls, which start `sys_`
 # or carry the plain BSD name.
@@ -366,13 +371,69 @@ def score_activity(run):
         if mach and "device.activity.mach_trap_count" in a:
             out.append(("activity", "mach_trap_rel_err", a["device.activity.mach_trap_count"] / mach - 1))
 
+    # Injected: each burn thread spins for its named wall time, which on an idle phone's free core
+    # is its CPU time.
+    for line in (a.get("device.activity.threads") or "").split("\n"):
+        parts = line.split(" ", 2)
+        if len(parts) == 3 and parts[2] in INJECTED_THREAD_CPU:
+            out.append(("activity", "thread_cpu_injected_rel_err_%s" % parts[2],
+                        float(parts[1]) / INJECTED_THREAD_CPU[parts[2]] - 1))
+
     if run.has_table("sysmon-process"):
-        rows = [r for r in run.table("sysmon-process") if run.is_app(r)]
-        if rows:
-            last = min(rows, key=lambda r: abs(r.num("time") / 1e9 - w1))
-            threads = last.num("thread-count")
-            if threads:
-                out.append(("activity", "thread_count_abs_err", float(a["device.activity.thread_count"] - threads)))
+        out += score_sysmon(run, a, w0, w1)
+    return out
+
+
+def at(samples, t):
+    """The value of a cumulative counter at `t`, interpolated between its two nearest samples."""
+    before = [(ts, v) for ts, v in samples if ts <= t]
+    after = [(ts, v) for ts, v in samples if ts >= t]
+    if not before or not after:
+        return None
+    (t0, v0), (t1, v1) = before[-1], after[0]
+    return v0 if t1 == t0 else v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+
+
+# device.activity attribute -> Activity Monitor (sysmon-process) cumulative counter
+SYSMON_COUNTERS = {
+    "device.activity.syscall_count": "sys-calls-unix",
+    "device.activity.mach_trap_count": "sys-calls-mach",
+    "device.activity.context_switch_count": "context-switch",
+    "device.activity.fault_count": "faults",
+}
+
+
+def score_sysmon(run, a, w0, w1):
+    """`device.activity` against Activity Monitor, which samples the same per-task kernel counters
+    about once a second: each counter's change over the event's window, and the gauges at its end."""
+    out = []
+    rows = sorted((r for r in run.table("sysmon-process") if run.is_app(r)), key=lambda r: r.num("time"))
+    if not rows:
+        return out
+    for attribute, column in SYSMON_COUNTERS.items():
+        samples = [(r.num("time") / 1e9, r.num(column)) for r in rows if r.num(column) is not None]
+        start, end = at(samples, w0), at(samples, w1)
+        if attribute in a and start is not None and end is not None and end > start:
+            out.append(("activity", "%s_rel_err" % attribute.split(".")[-1], a[attribute] / (end - start) - 1))
+    cpu = [(r.num("time") / 1e9, ((r.num("cpu-total-user") or 0) + (r.num("cpu-total-system") or 0)) / 1e9) for r in rows]
+    start, end = at(cpu, w0), at(cpu, w1)
+    if "device.activity.process_cpu_time" in a and start is not None and end is not None and end > start:
+        out.append(("activity", "process_cpu_time_rel_err", a["device.activity.process_cpu_time"] / (end - start) - 1))
+    last = min(rows, key=lambda r: abs(r.num("time") / 1e9 - w1))
+    for attribute, column in (("device.activity.thread_count", "thread-count"), ("device.activity.port_count", "mach-port-count")):
+        if attribute in a and last.num(column) is not None:
+            out.append(("activity", "%s_abs_err" % attribute.split(".")[-1], float(a[attribute] - last.num(column))))
+    if run.has_table("sysmon-system") and "device.activity.system_cpu_utilization" in a:
+        loads = [r.num("cpu-total-load") for r in run.table("sysmon-system")
+                 if r.num("cpu-total-load") is not None and w0 <= r.num("time") / 1e9 <= w1]
+        if loads:
+            # Activity Monitor's Total Load is per core, up to 100 % times the cores, when any
+            # sample passes 100 %; the attribute is a share of all cores.
+            if max(r.num("cpu-total-load") or 0 for r in run.table("sysmon-system")) > 100:
+                cores = run.info.get("target_cpus") or signals.DEVICE_CORES.get(run.info.get("device_product_type")) or 1
+                loads = [load / cores for load in loads]
+            out.append(("activity", "system_cpu_err_pp_sysmon",
+                        a["device.activity.system_cpu_utilization"] * 100 - sum(loads) / len(loads)))
     return out
 
 
