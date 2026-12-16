@@ -53,13 +53,39 @@ enum InstrumentsEvalCPU {
     waitOutWindow(since: start)
   }
 
-  @inline(never) static func profileLeafA(seconds: TimeInterval) { InstrumentsEvalScenario.spin(seconds: seconds) }
-  @inline(never) static func profileLeafB(seconds: TimeInterval) { InstrumentsEvalScenario.spin(seconds: seconds) }
-  @inline(never) static func profileLeafC(seconds: TimeInterval) { InstrumentsEvalScenario.spin(seconds: seconds) }
+  // Each leaf spins in its own loop with its own constant: leaves that only called `spin` were
+  // merged and tail-called away in Release, so no stack showed them.
+  @inline(never) static func profileLeafA(seconds: TimeInterval) {
+    let end = DispatchTime.now().uptimeNanoseconds + UInt64(seconds * 1_000_000_000)
+    var x: UInt64 = 1
+    while DispatchTime.now().uptimeNanoseconds < end {
+      x = x &* 6_364_136_223_846_793_005 &+ 1
+    }
+    InstrumentsEvalScenario.blackHole(x)
+  }
+
+  @inline(never) static func profileLeafB(seconds: TimeInterval) {
+    let end = DispatchTime.now().uptimeNanoseconds + UInt64(seconds * 1_000_000_000)
+    var x: UInt64 = 2
+    while DispatchTime.now().uptimeNanoseconds < end {
+      x = x &* 2_862_933_555_777_941_757 &+ 3
+    }
+    InstrumentsEvalScenario.blackHole(x)
+  }
+
+  @inline(never) static func profileLeafC(seconds: TimeInterval) {
+    let end = DispatchTime.now().uptimeNanoseconds + UInt64(seconds * 1_000_000_000)
+    var x: UInt64 = 3
+    while DispatchTime.now().uptimeNanoseconds < end {
+      x = x &* 3_202_034_522_624_059_733 &+ 5
+    }
+    InstrumentsEvalScenario.blackHole(x)
+  }
 
   /// The main thread blocked on a semaphore no one signals in time.
   @inline(never) static func profileWait(seconds: TimeInterval) {
-    _ = DispatchSemaphore(value: 0).wait(timeout: .now() + seconds)
+    let result = DispatchSemaphore(value: 0).wait(timeout: .now() + seconds)
+    InstrumentsEvalScenario.blackHole(result == .success ? 42 : 7)
   }
 
   // MARK: activity

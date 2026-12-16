@@ -543,6 +543,22 @@ def record(target, args, scenario, recipe, trace):
     return status, started, wall_ns(), actions_log
 
 
+def remove_leaked_kernel_traces(since_s):
+    """Delete the kernel-trace spools xctrace leaves in its temporary directory when a recording
+    with System Call Trace or System Load ends badly: several GB each, they fill the disk within
+    a round. Only files from this run on that no process holds open."""
+    for path in glob.glob(os.path.join(tempfile.gettempdir(), "instruments*.ktrace")):
+        try:
+            if os.path.getmtime(path) < since_s:
+                continue
+        except OSError:
+            continue
+        if subprocess.run(["lsof", "-t", path], capture_output=True).returncode == 0:
+            continue
+        log("removing leaked kernel trace %s (%d MB)" % (path, os.path.getsize(path) // 2**20))
+        os.remove(path)
+
+
 def export_tables(trace, out):
     toc_path = os.path.join(out, "toc.xml")
     with open(toc_path, "w") as f:
@@ -783,6 +799,7 @@ def run(target, args, scenario, recipe, collector, server):
         json.dump(info, f, indent=1)
     if os.environ.get("EVAL_DROP_TRACE"):
         shutil.rmtree(trace, ignore_errors=True)
+    remove_leaked_kernel_traces(started / 1e9)
     log("done %s status=%s tables=%d sync=%d" % (args.scenario, status, len(exported), info["sync_signposts"]))
     if info.get("failed"):
         sys.exit(info["failed"])

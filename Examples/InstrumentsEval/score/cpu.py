@@ -357,6 +357,38 @@ def score_thermal(run):
         lag = [run.t(e["time_ns"]) - t for e in events if run.t(e["time_ns"]) >= t - 1]
         out.append(("thermal", "thermal_transition_lag_s", min(lag) if lag else float("nan")))
     out.append(("thermal", "thermal_transitions_truth", float(len(transitions))))
+    out += score_power(run)
+    return out
+
+
+def charging_state(row):
+    """`unplugged`, `charging` or `full` from a DeviceChargingState row's text, or None."""
+    words = " ".join((row.text(column) or "").lower() for column in row if column not in ("start", "duration", "time"))
+    if "full" in words or "charged" in words:
+        return "full"
+    if "not charging" in words or "unplugged" in words or "discharging" in words or "battery" in words:
+        return "unplugged"
+    if "charging" in words or "plugged" in words or "ac power" in words:
+        return "charging"
+    return None
+
+
+def score_power(run):
+    """`device.power` battery state against Power Profiler's charging state at the event's time,
+    as plugged in (charging or full) or not: at 100 % the two sources may disagree on which."""
+    out = []
+    events = [e for e in run.otel_logs("device.power") if "device.power.battery_state" in e["attributes"]]
+    out.append(("thermal", "power_battery_state_reported", 1.0 if events else 0.0))
+    if not events or not run.has_table("DeviceChargingState"):
+        return out
+    rows = [(r.num("start") / 1e9, (r.num("start") + (r.num("duration") or 0)) / 1e9, charging_state(r))
+            for r in run.table("DeviceChargingState") if r.num("start") is not None]
+    for event in events:
+        t = run.t(event["time_ns"])
+        truth = [state for s, e, state in rows if s <= t <= e and state]
+        if truth:
+            plugged = event["attributes"]["device.power.battery_state"] != "unplugged"
+            out.append(("thermal", "power_plugged_agreement", 1.0 if plugged == (truth[0] != "unplugged") else 0.0))
     return out
 
 
