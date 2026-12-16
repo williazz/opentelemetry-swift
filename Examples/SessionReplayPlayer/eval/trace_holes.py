@@ -8,7 +8,9 @@ A walk gap is the time between two consecutive walk starts, counted only when bo
 the app active and no start or stop event came between them. Its SDK part is the gap minus the
 firing tick's lateness beyond 15 % of its delay: lateness up to 15 % is the dispatch timer's own
 leeway and belongs to the SDK, and lateness beyond it is the app's main thread holding the tick.
-A hole is an SDK gap of at least 1000 ms."""
+A hole is an SDK gap of at least 1000 ms. It is a main-queue stall instead when the gap minus the
+longest main-queue ping lateness answered inside it is under 1000 ms: the app's main queue, not the
+SDK, held capture for that long. Stalls are counted apart and left out of the SDK gap maximum."""
 import argparse
 import csv
 import json
@@ -42,6 +44,7 @@ def traces(run_dir: Path) -> list[dict]:
 
 def walk_gaps(walks: list[dict]) -> list[dict]:
     gaps = []
+    main_late = [(event[0], event[2]) for walk in walks for event in walk["ev"] if event[1] == "mainLate"]
     for a, b in zip(walks, walks[1:]):
         kinds = {event[1] for event in b["ev"]}
         if a["app"] != "active" or b["app"] != "active" or "start" in kinds or "stop" in kinds:
@@ -53,19 +56,23 @@ def walk_gaps(walks: list[dict]) -> list[dict]:
             delay_ms = next((event[2] for event in reversed(b["ev"]) if event[1] == "sched" and event[3] == token), 0.0)
         actual_ms = b["t"] - a["t"]
         sdk_ms = actual_ms - max(0.0, late_ms - TIMER_LEEWAY * delay_ms)
-        gaps.append({"walk": b["w"], "actual_ms": actual_ms, "sdk_ms": round(sdk_ms, 1), "late_ms": late_ms, "delay_ms": delay_ms})
+        stall_ms = max((late for at, late in main_late if a["t"] < at <= b["t"]), default=0.0)
+        gaps.append({"walk": b["w"], "actual_ms": actual_ms, "sdk_ms": round(sdk_ms, 1), "late_ms": late_ms, "delay_ms": delay_ms,
+                     "main_stall_ms": stall_ms, "main_queue_stall": sdk_ms >= HOLE_MS and actual_ms - stall_ms < HOLE_MS})
     return gaps
 
 
 def run_holes(run_dir: Path) -> dict:
     walks = traces(run_dir)
     gaps = walk_gaps(walks)
-    holes = [g for g in gaps if g["sdk_ms"] >= HOLE_MS]
+    holes = [g for g in gaps if g["sdk_ms"] >= HOLE_MS and not g["main_queue_stall"]]
+    stalls = [g for g in gaps if g["main_queue_stall"]]
     return {"run_id": run_dir.name, "walks": len(walks), "gaps": len(gaps), "sdk_holes": len(holes),
-            "sdk_gap_ms_max": max((g["sdk_ms"] for g in gaps), default=None),
+            "sdk_gap_ms_max": max((g["sdk_ms"] for g in gaps if not g["main_queue_stall"]), default=None),
+            "main_queue_stalls": len(stalls), "main_queue_stall_ms_max": max((g["actual_ms"] for g in stalls), default=None),
             "gaps_over_1s": sum(g["actual_ms"] >= HOLE_MS for g in gaps),
             "main_thread_gaps_over_1s": sum(g["actual_ms"] >= HOLE_MS > g["sdk_ms"] for g in gaps),
-            "holes": holes}
+            "holes": holes, "stalls": stalls}
 
 
 def run_row(run_dir: Path) -> dict | None:

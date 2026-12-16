@@ -62,6 +62,10 @@ METRICS: dict[str, tuple[int, float]] = {
 BARS: dict[str, float] = {"drift_p95_ms": 33.4, "recovery_max_ms": 250.0, "event_offset_p50_ms": 250.0,
                           "event_offset_p95_ms": 1000.0}
 
+# Apps whose content changes between tours (live feeds): their changes are reported, never gated, since an
+# A/A pair of the same SDK on different nights moves them past their thresholds (CREW.md's A/A rule).
+REPORTED_ONLY: dict[str, str] = {"mlem": "live feed", "voyager": "live feed"}
+
 LOCK = threading.Lock()
 
 
@@ -349,8 +353,43 @@ class Receiver:
             proc.terminate()
 
 
+TOUR_LEFT_APP_S: float = 10.0
+REPLAY_ACTIVITY_EVENTS: tuple[str, ...] = ("session.replay.snapshot", "session.replay.mutation")
+
+
+def replay_silence_s(run_dir: Path) -> float:
+    """Seconds from the last scenario step's start to the last replay snapshot or mutation the run recorded. A tour
+    whose app left the foreground keeps stepping while the replay records nothing: every usable tour of the
+    2026-12-14 and 12-15 nightlies and the references stayed within 3.3 s, the broken bwauth tour reached 72 s."""
+    steps = json.loads((run_dir / "run.json").read_text())["steps"]
+    last_ms = 0.0
+    with (run_dir / "logs.jsonl").open() as logs:
+        for line in logs:
+            for resource in json.loads(line).get("resourceLogs", []):
+                for scope in resource.get("scopeLogs", []):
+                    for record in scope.get("logRecords", []):
+                        if record.get("eventName") in REPLAY_ACTIVITY_EVENTS:
+                            last_ms = max(last_ms, int(record["timeUnixNano"]) / 1e6)
+    return (steps[-1]["t_epoch_ms"] - last_ms) / 1000 if steps else 0.0
+
+
+def collect_receiver_logs(receiver: Receiver, out: Path, run_id: str, offsets: dict[Path, int]) -> None:
+    for name in ("logs.jsonl", "requests.jsonl"):
+        source = receiver.out / run_id / name
+        if source.exists():
+            with source.open("rb") as received:
+                received.seek(offsets.get(source, 0))
+                (out / run_id / name).write_bytes(received.read())
+
+
+def usable(run_dir: Path) -> bool:
+    return (run_dir / "logs.jsonl").exists() and (run_dir / "logs.jsonl").stat().st_size > 0 and (run_dir / "recording.mp4").exists()
+
+
 def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Receiver, runs_root: Path, stamp: str,
              state: State) -> list[str]:
+    """Tours an app n times. A tour that left the app (replay_silence_s over TOUR_LEFT_APP_S) is broken: it is
+    toured once more in its arm under the run id with an "x" suffix and never scored."""
     if state.get("runs", slug):
         return state.get("runs", slug)
     out = runs_root / slug
@@ -367,13 +406,30 @@ def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Rece
     run(cmd, timeout=7200, check=False)
     ok = [json.loads(line)["run_id"] for line in (out / "batch.jsonl").read_text().splitlines() if json.loads(line)["exit"] == 0]
     for run_id in ok:
-        for name in ("logs.jsonl", "requests.jsonl"):
-            source = receiver.out / run_id / name
-            if source.exists():
-                with source.open("rb") as received:
-                    received.seek(receiver_bytes_before_tour.get(source, 0))
-                    (out / run_id / name).write_bytes(received.read())
-    runs = sorted(r for r in ok if (out / r / "logs.jsonl").stat().st_size > 0 and (out / r / "recording.mp4").exists())
+        collect_receiver_logs(receiver, out, run_id, receiver_bytes_before_tour)
+    runs = sorted(r for r in ok if usable(out / r))
+    left_app: dict[str, float] = {}
+    for run_id in list(runs):
+        silence = replay_silence_s(out / run_id)
+        if silence <= TOUR_LEFT_APP_S:
+            continue
+        left_app[run_id] = round(silence, 1)
+        runs.remove(run_id)
+        retour = f"{run_id}x"
+        log(f"{slug} {run_id}: no replay activity for {silence:.1f} s after the last step started; touring {retour}")
+        if not (out / retour / "run.json").exists():
+            before = {path: path.stat().st_size for path in receiver.out.glob("*/*.jsonl")}
+            retour_cmd = [sys.executable, str(PLAYER_DIR / "drive" / "run.py"), "--build-version-id", build_id, "--endpoint", receiver.url,
+                          "--arm", "replay", "--label", "m", "--run-id", retour, "--out", str(out), "--launch-env", "SESSION_REPLAY_TRACE=on",
+                          "--scenario", str(APPS_DIR / slug / f"scenario-{slug}.json")]
+            if run(retour_cmd, timeout=1800, check=False).returncode == 0:
+                collect_receiver_logs(receiver, out, retour, before)
+        if usable(out / retour) and (silence := replay_silence_s(out / retour)) <= TOUR_LEFT_APP_S:
+            runs.append(retour)
+        elif (out / retour / "run.json").exists():
+            left_app[retour] = round(silence, 1) if usable(out / retour) else None
+    runs.sort()
+    state.set(left_app, "left_app", slug)
     state.set({"seed": seed, "prefix": prefix}, "tours", slug)
     state.set(runs, "runs", slug)
     log(f"toured {slug}: {len(runs)}/{n} usable runs ({', '.join(runs)})")
@@ -423,21 +479,20 @@ NICE: list[str] = ["nice", "-n", "19"]
 def score_run(slug: str, run_dir: Path, v1_bin: Path) -> None:
     """Scores one run at the lowest CPU priority, so live-sync measuring other apps' playback at the same time
     keeps its timing."""
-    if (run_dir / "eval" / "trace_holes.json").exists() and (run_dir / "eval" / "motion-v1.json").exists():
-        return
-    screens = str(APPS_DIR / slug / f"screens-{slug}.json")
-    env = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "V1_BIN": str(v1_bin)}
-    run([*NICE, sys.executable, str(EVAL_DIR / "score_run.py"), str(run_dir), "--screens", screens], timeout=5400, env=env)
-    run([*NICE, sys.executable, str(EVAL_DIR / "motion_score.py"), str(run_dir), "--viewer", "step", "--viewer", "v1",
-         "--v1-bin", str(v1_bin), "--screens", screens], timeout=5400, env=env)
+    if not (run_dir / "eval" / "motion-v1.json").exists() or not (run_dir / "eval" / "summary.json").exists():
+        screens = str(APPS_DIR / slug / f"screens-{slug}.json")
+        env = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "V1_BIN": str(v1_bin)}
+        run([*NICE, sys.executable, str(EVAL_DIR / "score_run.py"), str(run_dir), "--screens", screens], timeout=5400, env=env)
+        run([*NICE, sys.executable, str(EVAL_DIR / "motion_score.py"), str(run_dir), "--viewer", "step", "--viewer", "v1",
+             "--v1-bin", str(v1_bin), "--screens", screens], timeout=5400, env=env)
+        for cache in (run_dir / "eval" / "cache").glob("motion-*"):
+            shutil.rmtree(cache, ignore_errors=True)
     holes = run([*NICE, sys.executable, str(EVAL_DIR / "trace_holes.py"), str(run_dir)]).stdout.strip().splitlines()[-1]
     (run_dir / "eval" / "trace_holes.json").write_text(holes + "\n")
-    for cache in (run_dir / "eval" / "cache").glob("motion-*"):
-        shutil.rmtree(cache, ignore_errors=True)
     log(f"scored {run_dir.name}")
 
 
-SYNC_PASSES: int = 2
+SYNC_PASSES: int = 1
 SYNC_BROWSERS: tuple[str, ...] = ("chromium", "webkit")
 SYNC_METRICS: tuple[str, ...] = ("drift_p95_ms", "recovery_max_ms")
 EVENT_OFFSET_PASSES: int = 1
@@ -468,9 +523,8 @@ def tour_pairs(run_dir: Path, offsets: dict[str, Any]) -> dict[str, list[list[An
 
 def sync_runs(entries: list[tuple[str, str, Path]], site: Path, v1_dist: Path, v1_bin: Path) -> dict[tuple[str, str], dict[str, Any]]:
     """Time sync on live playback: one h2h entry per run (that run as the C0 cell), measured in Chromium and WebKit.
-    Drift and recovery come from SYNC_PASSES short scripted plays with disruptions, since one live measurement can
-    move a p95 by hundreds of ms; event offsets from EVENT_OFFSET_PASSES plays of the whole tour at 1x, so every
-    scenario step's transitions are sampled. Returns each run's "passes" (each by browser) and "event_offset_pairs"."""
+    Drift and recovery come from SYNC_PASSES short scripted plays with disruptions; event offsets from
+    EVENT_OFFSET_PASSES plays of the whole tour at 1x, so every scenario step's transitions are sampled. Returns each run's "passes" (each by browser) and "event_offset_pairs"."""
     rows, specs = [], []
     for slug, run_id, run_dir in entries:
         others = sorted(p.name for p in run_dir.parent.iterdir() if p.is_dir() and p.name != run_id and (p / "eval" / "motion-v1.json").exists())
@@ -590,6 +644,7 @@ def run_metrics(run_dir: Path, sync: dict[str, Any]) -> dict[str, Any]:
         "text_recall_native": (every.get("text_recall_native") or {}).get("p50"), "screen_agreement": (every.get("screen_agreement") or {}).get("rate"),
         "sdk_holes": holes.get("sdk_holes"), "sdk_gap_ms_max": holes.get("sdk_gap_ms_max"),
         "main_thread_gaps_over_1s": holes.get("main_thread_gaps_over_1s"),
+        "main_queue_stalls": holes.get("main_queue_stalls"), "main_queue_stall_ms_max": holes.get("main_queue_stall_ms_max"),
         **{metric: median_of_passes(metric) for metric in SYNC_METRICS},
         **{metric: offsets[metric] for metric in EVENT_OFFSET_METRICS},
         "event_offset_transitions": offsets["event_offset_transitions"],
@@ -618,12 +673,13 @@ PASS_CHECKED: tuple[str, ...] = ("event_offset_p50_ms", "event_offset_p95_ms")
 
 
 def compare(current: dict[str, dict[str, dict[str, Any]]], baseline: dict[str, Any]) -> list[dict[str, Any]]:
-    """Every metric whose median moved past its threshold and out of the baseline's run range, signed so that
-    severity > 0 is a regression and < 0 an improvement, ranked by |severity|.
+    """Every metric whose median, and each run's value taken alone, moved past its threshold and out of the
+    baseline's run range the same way, signed so that severity > 0 is a regression and < 0 an improvement, ranked
+    by |severity|. One outlier run moves a median of 2 by itself. Changes of REPORTED_ONLY apps have gating False.
 
     An event offset moves only if every sync pass, taken alone, moves the same way: two live measurements of the
     same recordings differ by hundreds of ms at p95. A regression that takes the median over its bar from within
-    it counts even when the passes disagree."""
+    it counts even when the passes disagree, if every run moved too."""
     def moved(value: float, before: dict[str, Any], direction: int, threshold: float) -> float | None:
         worse_by = (value - before["median"]) * -direction
         return worse_by if abs(worse_by) > threshold and (value > before["max"] or value < before["min"]) else None
@@ -646,11 +702,84 @@ def compare(current: dict[str, dict[str, dict[str, Any]]], baseline: dict[str, A
                 crossed_bar = worse_by > 0 and before["median"] <= BARS[metric] < now["median"]
                 if not (held or crossed_bar):
                     worse_by = None
+            if worse_by is not None and "per_run" in metrics:
+                each_run = [moved(m[metric], before, direction, threshold) if m.get(metric) is not None else None
+                            for m in metrics["per_run"].values()]
+                if not all(w is not None and (w > 0) == (worse_by > 0) for w in each_run):
+                    worse_by = None
             if worse_by is not None:
                 changes.append({"app": app, "metric": metric, "baseline": before["median"], "baseline_range": [before["min"], before["max"]],
                                 "current": now["median"], "current_range": [now["min"], now["max"]],
-                                "kind": "regression" if worse_by > 0 else "improvement", "severity": round(worse_by / threshold, 2)})
+                                "kind": "regression" if worse_by > 0 else "improvement", "severity": round(worse_by / threshold, 2),
+                                "gating": app not in REPORTED_ONLY})
     return sorted(changes, key=lambda c: -abs(c["severity"]))
+
+
+HISTORY_BRANCH: str = "dev/session-replay-eval-history"
+HISTORY_FILE: str = "history.json"
+
+
+def gate_cells(current: dict[str, dict[str, Any]], baseline: dict[str, Any], changes: list[dict[str, Any]]
+               ) -> tuple[list[list[str]], list[list[str]]]:
+    """Tonight's gating regressions and every gated [app, metric] cell that was compared at all."""
+    flags = sorted([c["app"], c["metric"]] for c in changes if c["kind"] == "regression" and c["gating"])
+    scored = sorted([app, metric] for app, metrics in current.items() if app not in REPORTED_ONLY
+                    for metric in METRICS if metrics.get(metric, {}).get("median") is not None
+                    and (baseline.get("apps", {}).get(app) or {}).get(metric, {}).get("median") is not None)
+    return flags, scored
+
+
+def candidate_nights(nights: list[dict[str, Any]], sdk: str, viewer: str) -> list[dict[str, Any]]:
+    """The nightlies of this SDK and viewer since the candidate last changed: a new candidate starts at night 1."""
+    streak: list[dict[str, Any]] = []
+    for night in nights:
+        streak = [*streak, night] if (night["sdk"], night["viewer"]) == (sdk, viewer) else []
+    return streak
+
+
+def promotion_gate(streak: list[dict[str, Any]]) -> dict[str, Any]:
+    """Whether the candidate of the last night in `streak` may promote. Any gating regression holds that night. Each
+    earlier night's flag is settled by the next night of the same candidate that compared its cell: confirmed if
+    flagged again, cleared if not; one never compared since is unconfirmed. A confirmed flag holds the candidate
+    for good, and an unconfirmed one until a later night settles it, so no clean night promotes past an open flag."""
+    tonight = streak[-1]
+    confirmed: set[tuple[str, str]] = set()
+    unconfirmed: set[tuple[str, str]] = set()
+    for i, night in enumerate(streak[:-1]):
+        for flag in night["flags"]:
+            settled_by = next((later for later in streak[i + 1:] if flag in later["scored"]), None)
+            if settled_by is None:
+                unconfirmed.add(tuple(flag))
+            elif flag in settled_by["flags"]:
+                confirmed.add(tuple(flag))
+    held = [reason for reason, items in (("tonight's regressions", tonight["flags"]), ("confirmed regressions", confirmed),
+                                         ("unconfirmed earlier flags", unconfirmed), ("failed apps", tonight.get("failed"))) if items]
+    return {"night": len(streak), "promotable": not held, "held_by": held, "confirmed": sorted(map(list, confirmed)),
+            "unconfirmed": sorted(map(list, unconfirmed)), "nights": [n["out"] for n in streak]}
+
+
+def read_history(work: Path) -> tuple[dict[str, Any], str | None]:
+    repo = work / "history"
+    if not (repo / ".git").exists():
+        run(["git", "init", "-q", str(repo)])
+        run(["git", "-C", str(repo), "remote", "add", "origin", FORK_URL])
+    head = remote_head(HISTORY_BRANCH)
+    if not head:
+        return {"nights": []}, None
+    run(["git", "-C", str(repo), "fetch", "-q", "--depth", "1", "origin", head])
+    return json.loads(run(["git", "-C", str(repo), "show", f"{head}:{HISTORY_FILE}"]).stdout), head
+
+
+def write_history(work: Path, history: dict[str, Any], head: str | None, night: str) -> str:
+    """Appends to dev/session-replay-eval-history on the fork, forward only, failing if it moved since it was read."""
+    repo = work / "history"
+    run(["git", "-C", str(repo), "checkout", "-q", "--force", "--detach", head] if head else
+        ["git", "-C", str(repo), "checkout", "-q", "--orphan", f"history-{uuid.uuid4().hex[:6]}"])
+    (repo / HISTORY_FILE).write_text(json.dumps(history, indent=1) + "\n")
+    run(["git", "-C", str(repo), "add", HISTORY_FILE])
+    run(["git", "-C", str(repo), "commit", "-q", "-m", f"chore(eval): record nightly gate {night}"])
+    push_to_fork(repo, f"HEAD:refs/heads/{HISTORY_BRANCH}", f"--force-with-lease=refs/heads/{HISTORY_BRANCH}:{head or ''}")
+    return run(["git", "-C", str(repo), "rev-parse", "HEAD"]).stdout.strip()
 
 
 def bar_failures(current: dict[str, dict[str, dict[str, Any]]]) -> list[tuple[str, str, float, float]]:
@@ -663,7 +792,8 @@ def fmt(value: Any) -> str:
 
 
 def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, Any], changes: list[dict[str, Any]],
-                 baseline: dict[str, Any] | None, failed: dict[str, str], inconclusive: dict[str, dict[str, Any]]) -> None:
+                 baseline: dict[str, Any] | None, failed: dict[str, str], inconclusive: dict[str, dict[str, Any]],
+                 gate: dict[str, Any] | None = None, left_app: dict[str, dict[str, float | None]] | None = None) -> None:
     own_references = {app: entry["reference_sdk"] for app, entry in (baseline or {}).get("apps", {}).items()
                       if entry.get("reference_sdk") not in (None, baseline.get("sdk"))} if baseline else {}
     references = "".join(f" {app}'s reference SDK: {sha[:8]}." for app, sha in sorted(own_references.items()))
@@ -674,15 +804,51 @@ def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, 
         lines += [f"Event offset inconclusive (a run matched fewer than {EVENT_OFFSET_MIN_TRANSITIONS} named transitions shared with the "
                   "baseline; not scored): " + ", ".join(f"{app} (shared {c['shared']}, runs {c['current']}, baseline runs {c['baseline']})"
                                                      for app, c in sorted(inconclusive.items())) + ".", ""]
-    regressions = [c for c in changes if c["kind"] == "regression"]
-    improvements = [c for c in changes if c["kind"] == "improvement"]
-    for title, rows in (("Regressions", regressions), ("Improvements", improvements)):
+    regressions = [c for c in changes if c["kind"] == "regression" and c["gating"]]
+    improvements = [c for c in changes if c["kind"] == "improvement" and c["gating"]]
+    reported_only = [c for c in changes if not c["gating"]]
+    if gate:
+        lines += ["## Promotion gate", ""]
+        if "error" in gate:
+            lines += [f"Held: the gate history could not be read or written: {gate['error']}", ""]
+        else:
+            lines += [f"Night {gate['night']} of this SDK and viewer ({', '.join(gate['nights'])}). "
+                      + ("Promotable." if gate["promotable"] else f"Held by {', '.join(gate['held_by'])}."), ""]
+            lines += [f"- Confirmed regression (flagged on consecutive nights): {app} {metric}" for app, metric in gate["confirmed"]]
+            lines += [f"- Unconfirmed earlier flag (not compared since): {app} {metric}" for app, metric in gate["unconfirmed"]]
+            lines.append("")
+    for title, rows in (("Regressions", regressions), ("Improvements", improvements),
+                        (f"Reported only, not gated ({', '.join(f'{a}: {why}' for a, why in sorted(REPORTED_ONLY.items()))})", reported_only)):
         lines += [f"## {title} ({len(rows)})", ""]
         if rows:
             lines += ["| Rank | App | Metric | Baseline [range] | Now [range] | Severity |", "|---|---|---|---|---|---|"]
             lines += [f"| {i + 1} | {c['app']} | {c['metric']} | {fmt(c['baseline'])} [{fmt(c['baseline_range'][0])}–{fmt(c['baseline_range'][1])}] | "
                       f"{fmt(c['current'])} [{fmt(c['current_range'][0])}–{fmt(c['current_range'][1])}] | {c['severity']:+.1f} |" for i, c in enumerate(rows)]
         lines.append("")
+    defects = {app: entry["known_defect"] for app, entry in (baseline or {}).get("apps", {}).items() if entry.get("known_defect")}
+    if defects:
+        lines += ["## Known defects, not gated", "",
+                  "These apps are compared above against their reference SDK, whose replay already has the defect. Absolute change "
+                  "against the baseline SDK:", "", "| App | Metric | Baseline SDK | Reference SDK | Now | Now − baseline SDK |", "|---|---|---|---|---|---|"]
+        for app, defect in sorted(defects.items()):
+            for metric, before in defect["medians"].items():
+                now = (current.get(app) or {}).get(metric, {}).get("median")
+                reference = baseline["apps"][app].get(metric, {}).get("median")
+                lines.append(f"| {app} | {metric} | {fmt(before)} ({defect['sdk'][:8]}) | {fmt(reference)} ({baseline['apps'][app]['reference_sdk'][:8]}) | "
+                             f"{fmt(now)} | {fmt(None if now is None else round(now - before, 4))} |")
+        lines.append("")
+    stalls = {app: [(run_id, m["main_queue_stalls"], m["main_queue_stall_ms_max"]) for run_id, m in metrics["per_run"].items() if m.get("main_queue_stalls")]
+              for app, metrics in current.items()}
+    lines += ["## Main-queue stalls, not gated", "",
+              "Capture gaps of 1 s or more that the app's main queue held: the gap minus the longest main-queue ping lateness inside it is under 1 s.", ""]
+    lines += [f"- {app}: " + ", ".join(f"{run_id} {count} (longest {fmt(longest)} ms)" for run_id, count, longest in rows)
+              for app, rows in sorted(stalls.items()) if rows] or ["- none"]
+    lines.append("")
+    broken = {app: runs for app, runs in (left_app or {}).items() if runs}
+    lines += ["## Tours that left the app, not scored", "",
+              f"No replay snapshot or mutation for over {TOUR_LEFT_APP_S:g} s after the last step started; each found while touring was toured once more in its arm.", ""]
+    lines += [f"- {app}: " + ", ".join(f"{run_id} ({fmt(silence)} s)" for run_id, silence in sorted(runs.items())) for app, runs in sorted(broken.items())] or ["- none"]
+    lines.append("")
     lines += ["## Time-sync bar failures", ""]
     lines += [f"- {app} {metric}: {fmt(value)} > {bar}" for app, metric, value, bar in bar_failures(current)] or ["- none"]
     lines += ["", "## Per app", "", "| App | Runs | Replay coverage | Pixel diff motion | Pixel diff still | Non-text pixel diff motion | Non-text pixel diff still | Text recall | Matched text recall | Native text recall | Screen agree | SDK holes | Max SDK gap ms | Drift p95 | Event offset p50 / p95 | Recovery max |",
@@ -754,8 +920,9 @@ def main() -> None:
     p.add_argument("--fail-on-regression", action="store_true")
     p.add_argument("--no-trace", action="store_true", help="build --sdk-ref as is, without eval/ci/trace")
     p.add_argument("--promote", action="store_true",
-                   help="on a run of every app with no failed app and no regression, move dev/session-replay-evaluated and "
-                        "dev/session-replay-viewer-evaluated forward to the SDK and viewer commits it evaluated")
+                   help="record this nightly's gating regressions on dev/session-replay-eval-history and, when the promotion "
+                        "gate passes (README: Promotion), move dev/session-replay-evaluated and dev/session-replay-viewer-evaluated "
+                        "forward to the SDK and viewer commits it evaluated")
     p.add_argument("--rescore", type=Path, metavar="EARLIER_OUT",
                    help="score an earlier run's tours again with this viewer, with no Revyl session or tunnel")
     p.add_argument("--resync", action="store_true",
@@ -885,6 +1052,11 @@ def main() -> None:
                 raise
             with slots.hold(tour_sessions):
                 runs = tour_app(slug, builds[slug], a.n, tour_sessions, receiver, runs_root, stamp, state)
+            left = {run_id: round(silence, 1) for run_id in runs if (silence := replay_silence_s(runs_root / slug / run_id)) > TOUR_LEFT_APP_S}
+            if left:
+                log(f"{slug}: not scoring {', '.join(left)}, which left the app")
+                state.set({**(state.get("left_app", slug) or {}), **left}, "left_app", slug)
+                runs = [run_id for run_id in runs if run_id not in left]
             app_entries = [(slug, run_id, runs_root / slug / run_id) for run_id in runs]
             for entry in app_entries:
                 scoring[entry] = scorer.submit(score_run, slug, entry[2], a.v1_bin)
@@ -916,15 +1088,27 @@ def main() -> None:
         current[slug]["build_version_id"] = builds[slug]
     compared, baseline_view, inconclusive = event_offsets_against(current, baseline)
     changes = compare(compared, baseline_view) if baseline_view else []
+    left_app = {slug: state.get("left_app", slug) or {} for slug in apps}
+    regressed = any(c["kind"] == "regression" and c["gating"] for c in changes)
+    gate: dict[str, Any] | None = None
+    if a.promote:
+        flags, scored = gate_cells(compared, baseline_view or {}, changes)
+        night = {"out": out.name, "sdk": sdk, "viewer": viewer, "flags": flags, "scored": scored, "failed": sorted(failed)}
+        try:
+            history, head = read_history(out)
+            nights = [n for n in history["nights"] if (n["out"], n["sdk"]) != (out.name, sdk)] + [night]
+            gate = promotion_gate(candidate_nights(nights, sdk, viewer))
+            gate["history"] = write_history(out, {"nights": nights}, head, out.name)
+        except RuntimeError as error:
+            gate = {"error": str(error), "promotable": False}
     results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_refname": sdk_refname, "sdk_built": build_sdk, "viewer": viewer, "n": a.n, "apps": compared, "changes": changes, "failed": failed,
-               "bar_failures": bar_failures(compared), "event_offset_inconclusive": inconclusive}
+               "bar_failures": bar_failures(compared), "event_offset_inconclusive": inconclusive, "left_app": left_app, "gate": gate}
     (out / "results.json").write_text(json.dumps(results, indent=1))
-    write_report(out, sdk, sdk_refname, viewer, compared, changes, baseline, failed, inconclusive)
+    write_report(out, sdk, sdk_refname, viewer, compared, changes, baseline, failed, inconclusive, gate, left_app)
     if a.write_baseline:
         a.write_baseline.write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "viewer": viewer, "n": a.n,
                                                 "apps": {k: {m: v for m, v in d.items() if m != "per_run"} for k, d in current.items()}}, indent=1))
-    regressed = any(c["kind"] == "regression" for c in changes)
-    if a.promote and not failed and not regressed:
+    if gate and gate["promotable"]:
         try:
             results["promoted"] = promote({"dev/session-replay": sdk, "dev/session-replay-viewer": viewer}, out)
         except RuntimeError as error:
@@ -938,7 +1122,7 @@ def main() -> None:
         log(f"failed: {failed}")
     if a.fail_on_regression and regressed:
         sys.exit(3)
-    if "error" in results.get("promoted", {}):
+    if "error" in results.get("promoted", {}) or (gate and "error" in gate):
         sys.exit(6)
     sys.exit(2 if failed else 0)
 

@@ -78,32 +78,42 @@ python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
   - : Also writes this run's medians, and the viewer commit that scored them, as a baseline file.
     The viewer check is skipped.
 - `--fail-on-regression` Optional
-  - : Exits 3 if any regression is found.
+  - : Exits 3 if any gated regression is found.
 - `--promote` Optional
-  - : Needs `--sdk-ref dev/session-replay --apps all`. When every app scored and nothing regressed, moves
+  - : Needs `--sdk-ref dev/session-replay --apps all`. Records the night's gated regressions on
+    `dev/session-replay-eval-history` (see [Promotion](#promotion)). When the promotion gate passes, moves
     `dev/session-replay-evaluated` to the `dev/session-replay` commit the run toured and
     `dev/session-replay-viewer-evaluated` to the viewer commit that scored it. Each moves only forward
     (the new commit must contain the old one and be on its source branch), with a lease. The fork's sync
     (`Scripts/fork/stack.tsv` on `dev/fork-tools`) builds main's replay and viewer items from these two
     branches, so only evaluated commits reach main. The outcome is the `promoted` field of
-    `results.json` and the Promotion section of `report.md`.
+    `results.json` and the Promotion section of `report.md`; the gate's decision is `gate` and the
+    Promotion gate section.
 
 ### Return value
 
 The script writes to `<out>`:
-- `report.md`: regressions and improvements ranked by severity, time-sync bar failures, a per-app
+- `report.md`: the promotion gate, regressions and improvements ranked by severity, reported-only
+  changes, known defects, main-queue stalls, tours that left the app, time-sync bar failures, a per-app
   table and failed apps.
 - `results.json`: the same data, with per-run values.
 - `runs/<app>/<run>/`: each run, in the layout `score_run.py` reads.
 
 It exits 0 when every app scored, 2 when any app failed to build, tour or score, 3 for
 `--fail-on-regression`, 4 when the scheduler trace doesn't apply to the SDK (an infra failure), 5
-when the viewer differs from the baseline's (see Prerequisites), and 6 when a `--promote` push failed.
+when the viewer differs from the baseline's (see Prerequisites), and 6 when a `--promote` push failed
+or the gate history could not be read or written.
 
 A tour the app or its server broke is infra, not a result. `drive/run.py` marks a run broken when a step's
 `expect` stayed unmet after its retries, or when the screen shows one of the scenario's `error_words`;
 `drive/batch.py` then tours that run once more under the run id with an `r` suffix, and only the new
 attempt is scored. Both attempts stay in the app's `batch.jsonl`.
+
+A tour that left the app is broken too: when no replay snapshot or mutation arrives for more than 10 s
+after the last step started, the runner tours it once more under the run id with an `x` suffix and never
+scores it. Every usable tour of the 2026-12-14 and 12-15 nightlies and the references stayed within
+3.3 s; a Bitwarden Authenticator tour that ended in another app reached 72 s. The `left_app` field of
+`results.json` lists such runs.
 
 ## Prerequisites
 
@@ -168,10 +178,15 @@ For each app, every metric is the median over its runs, with the run range [min,
   that lingers on one screen weighs it no more than a run that passes through. Unknown frames are
   left out. Reported, not gated, until it has baselines and an A/A bar.
 - **Walk gaps** (`trace_holes.json`): `sdk_holes` counts SDK gaps of 1 s or more, and
-  `sdk_gap_ms_max` is the longest SDK gap.
+  `sdk_gap_ms_max` is the longest SDK gap. A gap of 1 s or more is a **main-queue stall** instead when
+  the gap minus the longest main-queue ping lateness answered inside it is under 1 s: the app's own
+  main queue held capture. Stalls are counted in `main_queue_stalls`, left out of both SDK metrics, and
+  reported per app, not gated.
 - **Time sync** (`live-sync.mjs --kind h2h --decode match`): each run is played as the h2h page's C0
   cell, in Chromium and in WebKit. Drift and recovery come from a short scripted play with a seek, a
-  speed change, a hidden interval and a stall, twice (`sync-<browser>.json`, `sync-<browser>-2.json`).
+  speed change, a hidden interval and a stall, once (`sync-<browser>.json`). A second pass agreed with
+  the first within 0.1 ms of drift p95 and 0 ms of recovery on all 134 runs of the 2026-12-14 and 12-15
+  nightlies, and cost a nightly about 45 s per run.
   Event offsets come from one play of the whole tour at 1x with no disruption (`--mode tour`,
   `sync-tour-<browser>.json`), which samples every scenario step. A pass's value is the worse of the
   two browsers, and a run's value is the median of its passes; `per_run` keeps each pass's value in
@@ -243,15 +258,25 @@ value.
 
 ### Comparison
 
-A metric is a **regression** when its median gets worse by more than its threshold *and* lands
-outside the baseline's run range. It is an **improvement** in the opposite direction under the same
-two conditions. At n = 3 the run range is the only noise estimate available. An event offset moves
-only if each sync pass alone moves it the same way, unless a regression takes the median from within
-its bar to over it. An app whose entry in
+A metric is a **regression** when its median, and each run's value taken alone, gets worse by more
+than its threshold *and* lands outside the baseline's run range. It is an **improvement** in the
+opposite direction under the same conditions. At n = 3 the run range is the only noise estimate
+available, and at n = 2 one outlier run moves a median by itself. An event offset moves only if each
+sync pass alone moves it the same way, unless a regression takes the median from within its bar to
+over it. On the 2026-12-14 and 12-15 nightlies of one SDK compared with each other, the median rule
+alone flagged about 7 % of cells; requiring every run cut that by half, and every planted event delay
+still flagged. Most of the rest moved with the whole night, which the promotion gate handles.
+
+Apps whose content is live (Mlem and Voyager show live feeds) are reported, never gated: an A/A pair of
+one SDK moves them past their thresholds. An app whose entry in
 `baseline.json` has `reference_sdk` is compared against tours of that SDK instead of the file's `sdk`:
 the last-known-good build when the baseline SDK's own replay of the app is broken (a blank or
-one-colour replay is no reference). The report header names each such app. Severity is the change
-divided by the threshold, and the table is ranked by it.
+one-colour replay is no reference), or the current `dev/session-replay-evaluated` commit when that
+already carries the app's regression, so a later candidate is judged on what it changes. Such an entry
+may have `known_defect`: the baseline SDK's medians of the metrics the reference regressed, which the
+report's Known defects section compares with tonight, not gated. `--write-baseline` writes neither
+field; carry them over by hand. The report header names each such app. Severity is the change divided
+by the threshold, and the table is ranked by it.
 
 | Metric | Threshold |
 | --- | --- |
@@ -264,6 +289,22 @@ divided by the threshold, and the table is ranked by it.
 | drift p95 | 10 ms |
 | event offset p50 / p95 | 100 / 250 ms |
 | recovery max | 100 ms |
+
+### Promotion
+
+Each `--promote` night appends its gated regressions, and every gated cell it compared, to
+`history.json` on `dev/session-replay-eval-history`. A candidate is one SDK commit with one viewer
+commit, and its nights are those since the candidate last changed: a new candidate starts at night 1.
+
+- A night with any gated regression or failed app doesn't promote.
+- Each earlier night's regression is settled by the next night of the same candidate that compared its
+  cell: **confirmed** if it regressed again, cleared if not. A confirmed regression holds the
+  candidate for good and is reported as such.
+- A regression no later night compared yet holds the candidate until one does, so a clean night never
+  promotes past an open flag.
+
+On the 2026-12-14 and 12-15 nightlies of one SDK, a day-level shift moved several apps' runs together
+on one night only; a real regression recurs every night.
 
 ## Examples
 
