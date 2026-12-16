@@ -5387,13 +5387,13 @@
    "sdk_holes": {
     "median": 0,
     "min": 0,
-    "max": 1,
+    "max": 0,
     "n": 3
    },
    "sdk_gap_ms_max": {
-    "median": 999.0,
-    "min": 880.0,
-    "max": 1227.4,
+    "median": 880.0,
+    "min": 879.0,
+    "max": 999.0,
     "n": 3
    },
    "main_thread_gaps_over_1s": {
@@ -19767,33 +19767,33 @@
   },
   "potatogame": {
    "replay_coverage": {
-    "median": 0.9586,
-    "min": 0.9474,
-    "max": 0.9586,
+    "median": 0.959,
+    "min": 0.9567,
+    "max": 0.9704,
     "n": 3
    },
    "pixel_diff_motion": {
-    "median": 0.5075,
-    "min": 0.5057,
-    "max": 0.5171,
+    "median": 0.6772,
+    "min": 0.6134,
+    "max": 0.6923,
     "n": 3
    },
    "pixel_diff_still": {
-    "median": 0.62,
-    "min": 0.5806,
-    "max": 0.6229,
+    "median": 0.7942,
+    "min": 0.794,
+    "max": 0.7949,
     "n": 3
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.5053,
-    "min": 0.5013,
-    "max": 0.514,
+    "median": 0.6744,
+    "min": 0.6144,
+    "max": 0.6911,
     "n": 3
    },
    "pixel_diff_nontext_still": {
-    "median": 0.5829,
-    "min": 0.5509,
-    "max": 0.5858,
+    "median": 0.7944,
+    "min": 0.7929,
+    "max": 0.7947,
     "n": 3
    },
    "text_recall": {
@@ -19803,9 +19803,9 @@
     "n": 3
    },
    "text_recall_matched": {
-    "median": 0.8925,
-    "min": 0.8668,
-    "max": 0.9227,
+    "median": 0.9363,
+    "min": 0.7747,
+    "max": 0.9429,
     "n": 3
    },
    "text_recall_native": {
@@ -19815,9 +19815,9 @@
     "n": 3
    },
    "screen_agreement": {
-    "median": 0.9695,
-    "min": 0.9645,
-    "max": 0.9709,
+    "median": 0.9599,
+    "min": 0.9239,
+    "max": 0.9681,
     "n": 3
    },
    "sdk_holes": {
@@ -19827,9 +19827,9 @@
     "n": 3
    },
    "sdk_gap_ms_max": {
-    "median": 880.0,
-    "min": 879.0,
-    "max": 881.0,
+    "median": 878.0,
+    "min": 867.0,
+    "max": 879.0,
     "n": 3
    },
    "main_thread_gaps_over_1s": {
@@ -19839,21 +19839,9 @@
     "n": 3
    },
    "drift_p95_ms": {
-    "median": 4.4,
+    "median": 4.8,
     "min": 4.3,
-    "max": 4.9,
-    "n": 3
-   },
-   "event_offset_p50_ms": {
-    "median": 51.8,
-    "min": 49.3,
-    "max": 69.6,
-    "n": 3
-   },
-   "event_offset_p95_ms": {
-    "median": 250.0,
-    "min": 220.3,
-    "max": 594.0,
+    "max": 4.8,
     "n": 3
    },
    "recovery_max_ms": {
@@ -19862,544 +19850,207 @@
     "max": 0.0,
     "n": 3
    },
+   "event_offset_p50_ms": {
+    "median": 50.0,
+    "min": 32.0,
+    "max": 77.5,
+    "n": 3
+   },
+   "event_offset_p95_ms": {
+    "median": 279.4,
+    "min": 227.8,
+    "max": 587.4,
+    "n": 3
+   },
+   "event_offset_transitions": {
+    "median": 12,
+    "min": 10,
+    "max": 14,
+    "n": 3
+   },
    "touches_matched": {
-    "median": 21,
-    "min": 20,
+    "median": 19,
+    "min": 18,
     "max": 21,
     "n": 3
    },
    "runs": [
-    "potfed701",
-    "potfed702",
-    "potfed703"
+    "potcabb01",
+    "potcabb02",
+    "potcabb03"
    ],
-   "build_version_id": "ec19dc66-de17-4a1f-a5ce-3cef157f6e05",
-   "event_offset_transitions": {
-    "median": 10,
-    "min": 10,
-    "max": 11,
-    "n": 3
-   },
    "event_offset_pairs": {
-    "potfed701": {
+    "potcabb01": {
      "chromium-1": [
       [
-       "03 play next level, level 1 under the merge tutorial",
-       40.8
+       "00 launch, home over the potato tank scene",
+       148.3
       ],
       [
        "03 play next level, level 1 under the merge tutorial",
-       16.0
+       17.4
       ],
       [
        "03 play next level, level 1 under the merge tutorial",
-       48.0
-      ],
-      [
-       "13 open levels",
-       250.5
-      ],
-      [
-       "14 scroll levels grid",
-       33.8
-      ],
-      [
-       "14 scroll levels grid",
-       67.2
-      ],
-      [
-       "14 scroll levels grid",
-       37.4
-      ],
-      [
-       "14 scroll levels grid",
-       167.0
-      ],
-      [
-       "14 scroll levels grid",
-       0
-      ],
-      [
-       "16 open collection",
-       249.1
-      ],
-      [
-       "17 scroll collection",
-       35.4
-      ],
-      [
-       "17 scroll collection",
-       16.6
-      ],
-      [
-       "17 scroll collection",
-       29.8
-      ],
-      [
-       "17 scroll collection",
-       14.7
-      ],
-      [
-       "17 scroll collection",
-       0.0
-      ],
-      [
-       "17 scroll collection",
-       217.2
-      ],
-      [
-       "17 scroll collection",
-       34.2
-      ],
-      [
-       "19 open how to play",
-       200.7
-      ],
-      [
-       "20 scroll how to play",
-       0.0
-      ],
-      [
-       "20 scroll how to play",
-       83.8
-      ],
-      [
-       "20 scroll how to play",
-       67.5
-      ],
-      [
-       "20 scroll how to play",
-       436.0
-      ],
-      [
-       "20 scroll how to play",
-       33.7
-      ],
-      [
-       "22 open settings gear",
-       71.1
-      ],
-      [
-       "23 scroll settings",
-       50.6
-      ],
-      [
-       "23 scroll settings",
-       132.3
-      ],
-      [
-       "23 scroll settings",
-       66.3
-      ],
-      [
-       "25 play next level, level 1 resumes",
-       195.5
-      ]
-     ],
-     "webkit-1": [
-      [
-       "01 swipe down on home, a scroll bounce (no Game Center sheet shows on Revyl simulators)",
-       178
+       67.8
       ],
       [
        "03 play next level, level 1 under the merge tutorial",
-       66
-      ],
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       0
-      ],
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       67
-      ],
-      [
-       "13 open levels",
-       0
-      ],
-      [
-       "16 open collection",
-       0
-      ],
-      [
-       "17 scroll collection",
-       0
-      ],
-      [
-       "17 scroll collection",
-       0
-      ],
-      [
-       "17 scroll collection",
-       54
-      ],
-      [
-       "17 scroll collection",
-       41
-      ],
-      [
-       "17 scroll collection",
-       0
-      ],
-      [
-       "17 scroll collection",
-       43
-      ],
-      [
-       "19 open how to play",
-       0
-      ],
-      [
-       "20 scroll how to play",
-       0
-      ],
-      [
-       "22 open settings gear",
-       0
-      ],
-      [
-       "23 scroll settings",
-       30
-      ],
-      [
-       "23 scroll settings",
-       0
-      ],
-      [
-       "23 scroll settings",
-       105
-      ],
-      [
-       "25 play next level, level 1 resumes",
-       0
-      ]
-     ]
-    },
-    "potfed702": {
-     "chromium-1": [
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       19.5
-      ],
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       51.3
-      ],
-      [
-       "13 open levels",
-       226.4
-      ],
-      [
-       "14 scroll levels grid",
-       47.8
-      ],
-      [
-       "14 scroll levels grid",
-       0
-      ],
-      [
-       "14 scroll levels grid",
-       54.4
-      ],
-      [
-       "14 scroll levels grid",
-       52.3
-      ],
-      [
-       "14 scroll levels grid",
-       75.0
-      ],
-      [
-       "14 scroll levels grid",
-       126.2
-      ],
-      [
-       "16 open collection",
-       83.0
-      ],
-      [
-       "17 scroll collection",
-       17.1
-      ],
-      [
-       "17 scroll collection",
-       0.0
-      ],
-      [
-       "17 scroll collection",
-       20.7
-      ],
-      [
-       "17 scroll collection",
-       38.4
-      ],
-      [
-       "17 scroll collection",
-       16.9
-      ],
-      [
-       "17 scroll collection",
-       14.0
-      ],
-      [
-       "17 scroll collection",
-       0
-      ],
-      [
-       "17 scroll collection",
-       37.4
-      ],
-      [
-       "19 open how to play",
-       127.8
-      ],
-      [
-       "20 scroll how to play",
-       56.4
-      ],
-      [
-       "20 scroll how to play",
-       91.3
-      ],
-      [
-       "20 scroll how to play",
-       56.6
-      ],
-      [
-       "20 scroll how to play",
-       96.5
-      ],
-      [
-       "20 scroll how to play",
-       42.2
-      ],
-      [
-       "22 open settings gear",
-       86.3
-      ],
-      [
-       "23 scroll settings",
-       0.0
-      ],
-      [
-       "23 scroll settings",
-       994.0
-      ],
-      [
-       "23 scroll settings",
-       90.4
-      ],
-      [
-       "25 play next level, level 1 resumes",
-       0.0
-      ],
-      [
-       "25 play next level, level 1 resumes",
-       212.9
-      ]
-     ],
-     "webkit-1": [
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       0
-      ],
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       64
-      ],
-      [
-       "13 open levels",
-       195
-      ],
-      [
-       "14 scroll levels grid",
-       0
-      ],
-      [
-       "14 scroll levels grid",
-       0
-      ],
-      [
-       "16 open collection",
-       0
-      ],
-      [
-       "17 scroll collection",
-       0
-      ],
-      [
-       "17 scroll collection",
-       0
-      ],
-      [
-       "17 scroll collection",
-       61
-      ],
-      [
-       "17 scroll collection",
-       73
-      ],
-      [
-       "17 scroll collection",
-       323
-      ],
-      [
-       "19 open how to play",
-       0
-      ],
-      [
-       "20 scroll how to play",
-       0
-      ],
-      [
-       "20 scroll how to play",
-       91
-      ],
-      [
-       "22 open settings gear",
-       0
-      ],
-      [
-       "23 scroll settings",
-       0
-      ],
-      [
-       "23 scroll settings",
-       164
-      ],
-      [
-       "23 scroll settings",
-       105
-      ],
-      [
-       "25 play next level, level 1 resumes",
-       0
-      ]
-     ]
-    },
-    "potfed703": {
-     "chromium-1": [
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       0.0
-      ],
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       19.7
-      ],
-      [
-       "03 play next level, level 1 under the merge tutorial",
-       85.7
-      ],
-      [
-       "13 open levels",
-       262.6
-      ],
-      [
-       "14 scroll levels grid",
-       49.6
-      ],
-      [
-       "14 scroll levels grid",
-       111.1
-      ],
-      [
-       "14 scroll levels grid",
-       116.9
-      ],
-      [
-       "14 scroll levels grid",
-       735.2
-      ],
-      [
-       "14 scroll levels grid",
-       66.6
-      ],
-      [
-       "14 scroll levels grid",
-       231.0
-      ],
-      [
-       "14 scroll levels grid",
-       923.3
-      ],
-      [
-       "16 open collection",
-       208.9
-      ],
-      [
-       "17 scroll collection",
-       37.2
-      ],
-      [
-       "17 scroll collection",
-       0.0
-      ],
-      [
-       "17 scroll collection",
-       15.9
-      ],
-      [
-       "17 scroll collection",
-       0.0
-      ],
-      [
-       "17 scroll collection",
-       0.0
-      ],
-      [
-       "17 scroll collection",
-       219.6
-      ],
-      [
-       "19 open how to play",
        175.6
       ],
       [
-       "20 scroll how to play",
-       0
+       "03 play next level, level 1 under the merge tutorial",
+       242.1
       ],
       [
-       "20 scroll how to play",
-       17.7
+       "13 open levels",
+       268.4
       ],
       [
-       "22 open settings gear",
-       264.4
+       "14 scroll levels grid",
+       37.1
       ],
       [
-       "23 scroll settings",
+       "14 scroll levels grid",
+       102.2
+      ],
+      [
+       "14 scroll levels grid",
+       129.6
+      ],
+      [
+       "14 scroll levels grid",
+       65.1
+      ],
+      [
+       "14 scroll levels grid",
        0.0
       ],
       [
+       "14 scroll levels grid",
+       236.8
+      ],
+      [
+       "16 open collection",
+       287.6
+      ],
+      [
+       "17 scroll collection",
+       0.0
+      ],
+      [
+       "17 scroll collection",
+       82.5
+      ],
+      [
+       "17 scroll collection",
+       46.7
+      ],
+      [
+       "17 scroll collection",
+       31.6
+      ],
+      [
+       "17 scroll collection",
+       401.5
+      ],
+      [
+       "19 open how to play",
+       275.0
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       67.3
+      ],
+      [
+       "20 scroll how to play",
+       184
+      ],
+      [
+       "20 scroll how to play",
+       71.1
+      ],
+      [
+       "21 back to home",
+       151.4
+      ],
+      [
+       "22 open settings gear",
+       100.6
+      ],
+      [
+       "23 scroll settings",
+       16.0
+      ],
+      [
        "23 scroll settings",
        0
       ],
       [
        "23 scroll settings",
-       69.6
+       135.7
       ],
       [
        "23 scroll settings",
-       86.8
+       170.4
+      ],
+      [
+       "23 scroll settings",
+       119.5
       ],
       [
        "25 play next level, level 1 resumes",
-       257.3
+       15.6
+      ],
+      [
+       "25 play next level, level 1 resumes",
+       72.4
       ]
      ],
      "webkit-1": [
       [
+       "00 launch, home over the potato tank scene",
+       169
+      ],
+      [
+       "01 swipe down on home, a scroll bounce (no Game Center sheet shows on Revyl simulators)",
+       132
+      ],
+      [
        "03 play next level, level 1 under the merge tutorial",
        0
       ],
       [
-       "03 play next level, level 1 under the merge tutorial",
-       47
+       "12 back to home",
+       0
       ],
       [
        "13 open levels",
-       196
+       0
+      ],
+      [
+       "14 scroll levels grid",
+       86
+      ],
+      [
+       "14 scroll levels grid",
+       0
+      ],
+      [
+       "14 scroll levels grid",
+       221
       ],
       [
        "14 scroll levels grid",
@@ -20415,11 +20066,237 @@
       ],
       [
        "17 scroll collection",
+       110
+      ],
+      [
+       "17 scroll collection",
+       100
+      ],
+      [
+       "17 scroll collection",
+       355
+      ],
+      [
+       "19 open how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "22 open settings gear",
+       0
+      ],
+      [
+       "23 scroll settings",
+       0
+      ],
+      [
+       "25 play next level, level 1 resumes",
+       0
+      ]
+     ]
+    },
+    "potcabb02": {
+     "chromium-1": [
+      [
+       "00 launch, home over the potato tank scene",
+       115.4
+      ],
+      [
+       "03 play next level, level 1 under the merge tutorial",
+       0.0
+      ],
+      [
+       "03 play next level, level 1 under the merge tutorial",
+       46.2
+      ],
+      [
+       "13 open levels",
+       206.0
+      ],
+      [
+       "14 scroll levels grid",
+       51.0
+      ],
+      [
+       "14 scroll levels grid",
+       25.1
+      ],
+      [
+       "14 scroll levels grid",
+       17.9
+      ],
+      [
+       "14 scroll levels grid",
+       80.1
+      ],
+      [
+       "14 scroll levels grid",
+       1050.6
+      ],
+      [
+       "14 scroll levels grid",
+       114.2
+      ],
+      [
+       "14 scroll levels grid",
+       0
+      ],
+      [
+       "16 open collection",
+       223.8
+      ],
+      [
+       "17 scroll collection",
+       58.0
+      ],
+      [
+       "17 scroll collection",
+       25.8
+      ],
+      [
+       "17 scroll collection",
+       14.2
+      ],
+      [
+       "17 scroll collection",
+       17.8
+      ],
+      [
+       "17 scroll collection",
+       6.0
+      ],
+      [
+       "17 scroll collection",
+       21.6
+      ],
+      [
+       "17 scroll collection",
+       0.0
+      ],
+      [
+       "19 open how to play",
+       201.1
+      ],
+      [
+       "20 scroll how to play",
+       21.8
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       84.1
+      ],
+      [
+       "20 scroll how to play",
+       19.0
+      ],
+      [
+       "22 open settings gear",
+       102.0
+      ],
+      [
+       "23 scroll settings",
+       103.2
+      ],
+      [
+       "23 scroll settings",
+       39.8
+      ],
+      [
+       "23 scroll settings",
+       20.2
+      ],
+      [
+       "23 scroll settings",
+       66.7
+      ],
+      [
+       "25 play next level, level 1 resumes",
+       231.1
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, home over the potato tank scene",
+       105
+      ],
+      [
+       "03 play next level, level 1 under the merge tutorial",
+       0
+      ],
+      [
+       "03 play next level, level 1 under the merge tutorial",
+       22
+      ],
+      [
+       "03 play next level, level 1 under the merge tutorial",
+       0
+      ],
+      [
+       "13 open levels",
+       231
+      ],
+      [
+       "14 scroll levels grid",
+       75
+      ],
+      [
+       "14 scroll levels grid",
+       17
+      ],
+      [
+       "14 scroll levels grid",
+       66
+      ],
+      [
+       "14 scroll levels grid",
+       95
+      ],
+      [
+       "14 scroll levels grid",
+       161
+      ],
+      [
+       "14 scroll levels grid",
+       265
+      ],
+      [
+       "14 scroll levels grid",
+       208
+      ],
+      [
+       "16 open collection",
+       199
+      ],
+      [
+       "17 scroll collection",
+       51
+      ],
+      [
+       "17 scroll collection",
+       87
+      ],
+      [
+       "17 scroll collection",
+       25
+      ],
+      [
+       "17 scroll collection",
        0
       ],
       [
        "17 scroll collection",
-       67
+       0
+      ],
+      [
+       "17 scroll collection",
+       50
       ],
       [
        "17 scroll collection",
@@ -20427,14 +20304,228 @@
       ],
       [
        "17 scroll collection",
-       38
+       0
       ],
       [
        "17 scroll collection",
-       34
+       164
+      ],
+      [
+       "19 open how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       174
+      ],
+      [
+       "22 open settings gear",
+       0
+      ],
+      [
+       "23 scroll settings",
+       100
+      ],
+      [
+       "23 scroll settings",
+       39
+      ],
+      [
+       "23 scroll settings",
+       27
+      ],
+      [
+       "23 scroll settings",
+       149
+      ],
+      [
+       "24 back to home",
+       0
+      ],
+      [
+       "25 play next level, level 1 resumes",
+       142
+      ]
+     ]
+    },
+    "potcabb03": {
+     "chromium-1": [
+      [
+       "13 open levels",
+       228.3
+      ],
+      [
+       "14 scroll levels grid",
+       0.0
+      ],
+      [
+       "14 scroll levels grid",
+       0.0
+      ],
+      [
+       "14 scroll levels grid",
+       0
+      ],
+      [
+       "14 scroll levels grid",
+       161.5
+      ],
+      [
+       "14 scroll levels grid",
+       1399.7
+      ],
+      [
+       "14 scroll levels grid",
+       0.0
+      ],
+      [
+       "16 open collection",
+       254.5
       ],
       [
        "17 scroll collection",
+       0
+      ],
+      [
+       "17 scroll collection",
+       50.7
+      ],
+      [
+       "17 scroll collection",
+       24.4
+      ],
+      [
+       "17 scroll collection",
+       95.4
+      ],
+      [
+       "17 scroll collection",
+       0.0
+      ],
+      [
+       "17 scroll collection",
+       430.1
+      ],
+      [
+       "19 open how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       0.0
+      ],
+      [
+       "22 open settings gear",
+       94.6
+      ],
+      [
+       "23 scroll settings",
+       15.8
+      ],
+      [
+       "23 scroll settings",
+       48.3
+      ],
+      [
+       "23 scroll settings",
+       626.7
+      ],
+      [
+       "23 scroll settings",
+       146.2
+      ],
+      [
+       "25 play next level, level 1 resumes",
+       21.3
+      ],
+      [
+       "25 play next level, level 1 resumes",
+       102.0
+      ]
+     ],
+     "webkit-1": [
+      [
+       "13 open levels",
+       251
+      ],
+      [
+       "14 scroll levels grid",
+       50
+      ],
+      [
+       "14 scroll levels grid",
+       0
+      ],
+      [
+       "14 scroll levels grid",
+       55
+      ],
+      [
+       "14 scroll levels grid",
+       0
+      ],
+      [
+       "14 scroll levels grid",
+       97
+      ],
+      [
+       "14 scroll levels grid",
+       0
+      ],
+      [
+       "14 scroll levels grid",
+       277
+      ],
+      [
+       "14 scroll levels grid",
+       487
+      ],
+      [
+       "16 open collection",
+       234
+      ],
+      [
+       "17 scroll collection",
+       66
+      ],
+      [
+       "17 scroll collection",
+       35
+      ],
+      [
+       "17 scroll collection",
+       26
+      ],
+      [
+       "17 scroll collection",
+       81
+      ],
+      [
+       "17 scroll collection",
+       0
+      ],
+      [
+       "17 scroll collection",
+       444
+      ],
+      [
+       "19 open how to play",
        32
       ],
       [
@@ -20446,6 +20537,22 @@
        0
       ],
       [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       21
+      ],
+      [
+       "20 scroll how to play",
+       0
+      ],
+      [
+       "20 scroll how to play",
+       177
+      ],
+      [
        "22 open settings gear",
        0
       ],
@@ -20455,17 +20562,36 @@
       ],
       [
        "23 scroll settings",
-       0
+       493
       ],
       [
        "23 scroll settings",
-       71
+       205
+      ],
+      [
+       "24 back to home",
+       30
       ],
       [
        "25 play next level, level 1 resumes",
-       0
+       32
+      ],
+      [
+       "25 play next level, level 1 resumes",
+       25
       ]
      ]
+    }
+   },
+   "build_version_id": "ac6778a1-e855-441a-9019-27cb47ca3c62",
+   "reference_sdk": "dd479d2944e5bc6067ae3451008dca468176dfc1",
+   "known_defect": {
+    "sdk": "f9fb0163d9a4cf307e2b73a3b3b082aec1a60702",
+    "medians": {
+     "pixel_diff_motion": 0.5075,
+     "pixel_diff_still": 0.62,
+     "pixel_diff_nontext_motion": 0.5053,
+     "pixel_diff_nontext_still": 0.5829
     }
    }
   },
