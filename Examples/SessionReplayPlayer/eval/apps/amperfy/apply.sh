@@ -25,7 +25,7 @@ fi
 
 pbxproj=Amperfy.xcodeproj/project.pbxproj
 resolved=Amperfy.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-git checkout --quiet -- "$pbxproj" "$resolved" Amperfy/AppDelegate.swift
+git checkout --quiet -- "$pbxproj" "$resolved" Amperfy/AppDelegate.swift Amperfy/Screens/ViewController/SyncVC.swift
 git apply "$here/sdk.patch"
 
 # The package reference is the SDK revision's one source; the lockfile pin follows it.

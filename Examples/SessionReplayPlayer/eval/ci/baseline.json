@@ -6,33 +6,33 @@
  "apps": {
   "amperfy": {
    "replay_coverage": {
-    "median": 0.9911,
-    "min": 0.9893,
-    "max": 0.9927,
+    "median": 1.0,
+    "min": 0.994,
+    "max": 1.0,
     "n": 3
    },
    "pixel_diff_motion": {
-    "median": 0.1326,
-    "min": 0.1189,
-    "max": 0.139,
+    "median": 0.1258,
+    "min": 0.1222,
+    "max": 0.1358,
     "n": 3
    },
    "pixel_diff_still": {
-    "median": 0.0632,
-    "min": 0.0627,
-    "max": 0.0635,
+    "median": 0.0633,
+    "min": 0.0626,
+    "max": 0.0634,
     "n": 3
    },
    "pixel_diff_nontext_motion": {
-    "median": 0.1017,
-    "min": 0.0976,
-    "max": 0.1108,
+    "median": 0.098,
+    "min": 0.0959,
+    "max": 0.1096,
     "n": 3
    },
    "pixel_diff_nontext_still": {
-    "median": 0.0264,
-    "min": 0.0261,
-    "max": 0.0265,
+    "median": 0.027,
+    "min": 0.0265,
+    "max": 0.0373,
     "n": 3
    },
    "text_recall": {
@@ -42,9 +42,9 @@
     "n": 3
    },
    "text_recall_matched": {
-    "median": 0.8541,
-    "min": 0.846,
-    "max": 0.8772,
+    "median": 0.8308,
+    "min": 0.823,
+    "max": 0.865,
     "n": 3
    },
    "text_recall_native": {
@@ -54,9 +54,9 @@
     "n": 3
    },
    "screen_agreement": {
-    "median": 0.9779,
-    "min": 0.9738,
-    "max": 0.9805,
+    "median": 0.9729,
+    "min": 0.9635,
+    "max": 0.9817,
     "n": 3
    },
    "sdk_holes": {
@@ -67,506 +67,71 @@
    },
    "sdk_gap_ms_max": {
     "median": 878.0,
-    "min": 871.0,
-    "max": 880.0,
+    "min": 874.0,
+    "max": 879.0,
     "n": 3
    },
    "main_thread_gaps_over_1s": {
-    "median": 2,
-    "min": 0,
-    "max": 3,
+    "median": 1,
+    "min": 1,
+    "max": 2,
     "n": 3
+   },
+   "main_queue_stalls": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "main_queue_stall_ms_max": {
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
    },
    "drift_p95_ms": {
-    "median": 4.7,
-    "min": 4.3,
-    "max": 4.8,
-    "n": 3
-   },
-   "event_offset_p50_ms": {
-    "median": 60.9,
-    "min": 50.0,
-    "max": 65.3,
-    "n": 3
-   },
-   "event_offset_p95_ms": {
-    "median": 303.8,
-    "min": 282.1,
-    "max": 541.6,
+    "median": 4.8,
+    "min": 4.5,
+    "max": 4.9,
     "n": 3
    },
    "recovery_max_ms": {
-    "median": 0.0,
-    "min": 0.0,
-    "max": 0.0,
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "n": 3
+   },
+   "event_offset_p50_ms": {
+    "median": 64.0,
+    "min": 18.0,
+    "max": 83.4,
+    "n": 3
+   },
+   "event_offset_p95_ms": {
+    "median": 301.2,
+    "min": 153.2,
+    "max": 393.1,
+    "n": 3
+   },
+   "event_offset_transitions": {
+    "median": 28,
+    "min": 26,
+    "max": 28,
     "n": 3
    },
    "touches_matched": {
-    "median": 29,
-    "min": 29,
-    "max": 30,
-    "n": 3
-   },
-   "runs": [
-    "ampfed701",
-    "ampfed702",
-    "ampfed703"
-   ],
-   "build_version_id": "09808d15-54b6-4893-b59b-57ab87b15066",
-   "event_offset_transitions": {
     "median": 28,
-    "min": 28,
+    "min": 27,
     "max": 29,
     "n": 3
    },
+   "runs": [
+    "amp62d301",
+    "amp62d302",
+    "amp62d303"
+   ],
    "event_offset_pairs": {
-    "ampfed701": {
-     "chromium-1": [
-      [
-       "01 type server url",
-       0.0
-      ],
-      [
-       "04 log in with return key",
-       88.8
-      ],
-      [
-       "04 log in with return key",
-       50.4
-      ],
-      [
-       "04 log in with return key",
-       180.6
-      ],
-      [
-       "04 log in with return key",
-       0
-      ],
-      [
-       "05 close sync notice",
-       0
-      ],
-      [
-       "05 close sync notice",
-       154.7
-      ],
-      [
-       "06 close notifications notice",
-       0
-      ],
-      [
-       "08 swipe random albums",
-       16.2
-      ],
-      [
-       "08 swipe random albums",
-       0
-      ],
-      [
-       "08 swipe random albums",
-       124.0
-      ],
-      [
-       "08 swipe random albums",
-       249.8
-      ],
-      [
-       "09 library tab",
-       49.6
-      ],
-      [
-       "10 open albums",
-       0.0
-      ],
-      [
-       "11 scroll albums grid",
-       83.6
-      ],
-      [
-       "11 scroll albums grid",
-       0
-      ],
-      [
-       "11 scroll albums grid",
-       0
-      ],
-      [
-       "12 scroll albums back",
-       0
-      ],
-      [
-       "12 scroll albums back",
-       153.0
-      ],
-      [
-       "12 scroll albums back",
-       0
-      ],
-      [
-       "12 scroll albums back",
-       0.0
-      ],
-      [
-       "12 scroll albums back",
-       102
-      ],
-      [
-       "12 scroll albums back",
-       0.0
-      ],
-      [
-       "12 scroll albums back",
-       51.1
-      ],
-      [
-       "12 scroll albums back",
-       23.3
-      ],
-      [
-       "13 open 8-bit lagerfeuer",
-       119.9
-      ],
-      [
-       "15 open full-screen player",
-       0
-      ],
-      [
-       "15 open full-screen player",
-       30.7
-      ],
-      [
-       "16 dismiss player",
-       0
-      ],
-      [
-       "16 dismiss player",
-       0.0
-      ],
-      [
-       "17 back to albums",
-       136.2
-      ],
-      [
-       "18 back to library",
-       130.4
-      ],
-      [
-       "19 open artists",
-       0
-      ],
-      [
-       "19 open artists",
-       140.0
-      ],
-      [
-       "20 scroll artists",
-       0.0
-      ],
-      [
-       "20 scroll artists",
-       352.5
-      ],
-      [
-       "20 scroll artists",
-       143.4
-      ],
-      [
-       "20 scroll artists",
-       121.3
-      ],
-      [
-       "21 back from artists",
-       138.6
-      ],
-      [
-       "22 open search",
-       201.1
-      ],
-      [
-       "22 open search",
-       0
-      ],
-      [
-       "23 type query",
-       266.0
-      ],
-      [
-       "24 open artist result",
-       117.4
-      ],
-      [
-       "25 back to results",
-       217.9
-      ],
-      [
-       "25 back to results",
-       821.4
-      ],
-      [
-       "26 close search",
-       64.9
-      ],
-      [
-       "27 account menu",
-       0.0
-      ],
-      [
-       "28 open settings",
-       648.0
-      ],
-      [
-       "28 open settings",
-       0
-      ],
-      [
-       "28 open settings",
-       117.6
-      ],
-      [
-       "29 player settings",
-       125.4
-      ],
-      [
-       "30 scroll player settings",
-       0
-      ],
-      [
-       "30 scroll player settings",
-       0
-      ],
-      [
-       "31 back to settings",
-       0
-      ],
-      [
-       "32 dismiss settings",
-       61.7
-      ],
-      [
-       "32 dismiss settings",
-       0
-      ]
-     ],
-     "webkit-1": [
-      [
-       "01 type server url",
-       0
-      ],
-      [
-       "04 log in with return key",
-       76
-      ],
-      [
-       "04 log in with return key",
-       74
-      ],
-      [
-       "04 log in with return key",
-       195
-      ],
-      [
-       "04 log in with return key",
-       0
-      ],
-      [
-       "04 log in with return key",
-       244
-      ],
-      [
-       "05 close sync notice",
-       0
-      ],
-      [
-       "05 close sync notice",
-       135
-      ],
-      [
-       "06 close notifications notice",
-       0
-      ],
-      [
-       "08 swipe random albums",
-       0
-      ],
-      [
-       "08 swipe random albums",
-       59
-      ],
-      [
-       "08 swipe random albums",
-       138
-      ],
-      [
-       "08 swipe random albums",
-       239
-      ],
-      [
-       "08 swipe random albums",
-       260
-      ],
-      [
-       "09 library tab",
-       33
-      ],
-      [
-       "10 open albums",
-       0
-      ],
-      [
-       "11 scroll albums grid",
-       67
-      ],
-      [
-       "11 scroll albums grid",
-       47
-      ],
-      [
-       "12 scroll albums back",
-       0
-      ],
-      [
-       "12 scroll albums back",
-       0
-      ],
-      [
-       "12 scroll albums back",
-       45
-      ],
-      [
-       "12 scroll albums back",
-       55
-      ],
-      [
-       "13 open 8-bit lagerfeuer",
-       0
-      ],
-      [
-       "15 open full-screen player",
-       0
-      ],
-      [
-       "15 open full-screen player",
-       44
-      ],
-      [
-       "16 dismiss player",
-       0
-      ],
-      [
-       "16 dismiss player",
-       0
-      ],
-      [
-       "17 back to albums",
-       0
-      ],
-      [
-       "18 back to library",
-       64
-      ],
-      [
-       "19 open artists",
-       0
-      ],
-      [
-       "19 open artists",
-       27
-      ],
-      [
-       "20 scroll artists",
-       0
-      ],
-      [
-       "20 scroll artists",
-       385
-      ],
-      [
-       "20 scroll artists",
-       38
-      ],
-      [
-       "20 scroll artists",
-       65
-      ],
-      [
-       "21 back from artists",
-       38
-      ],
-      [
-       "22 open search",
-       229
-      ],
-      [
-       "22 open search",
-       0
-      ],
-      [
-       "23 type query",
-       169
-      ],
-      [
-       "24 open artist result",
-       142
-      ],
-      [
-       "25 back to results",
-       65
-      ],
-      [
-       "25 back to results",
-       0
-      ],
-      [
-       "26 close search",
-       0
-      ],
-      [
-       "27 account menu",
-       0
-      ],
-      [
-       "28 open settings",
-       656
-      ],
-      [
-       "28 open settings",
-       87
-      ],
-      [
-       "28 open settings",
-       0
-      ],
-      [
-       "29 player settings",
-       0
-      ],
-      [
-       "30 scroll player settings",
-       0
-      ],
-      [
-       "30 scroll player settings",
-       597
-      ],
-      [
-       "30 scroll player settings",
-       0
-      ],
-      [
-       "30 scroll player settings",
-       27
-      ],
-      [
-       "31 back to settings",
-       0
-      ],
-      [
-       "32 dismiss settings",
-       0
-      ]
-     ]
-    },
-    "ampfed702": {
+    "amp62d301": {
      "chromium-1": [
       [
        "04 log in with return key",
@@ -574,11 +139,11 @@
       ],
       [
        "04 log in with return key",
-       851.7
+       384.8
       ],
       [
        "04 log in with return key",
-       154.1
+       204.5
       ],
       [
        "04 log in with return key",
@@ -590,7 +155,7 @@
       ],
       [
        "05 close sync notice",
-       164.3
+       150.2
       ],
       [
        "06 close notifications notice",
@@ -598,225 +163,205 @@
       ],
       [
        "06 close notifications notice",
-       282.1
+       167.8
       ],
       [
        "07 deny notifications",
-       182.6
+       52.8
       ],
       [
-       "07 deny notifications",
-       105.9
+       "08 library tab",
+       65.9
       ],
       [
-       "08 swipe random albums",
+       "09 open albums",
+       34.9
+      ],
+      [
+       "09 open albums",
+       51.2
+      ],
+      [
+       "10 scroll albums grid",
+       31.3
+      ],
+      [
+       "10 scroll albums grid",
+       272.0
+      ],
+      [
+       "10 scroll albums grid",
+       83.5
+      ],
+      [
+       "10 scroll albums grid",
+       113.6
+      ],
+      [
+       "10 scroll albums grid",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       0.0
+      ],
+      [
+       "10 scroll albums grid",
+       132.3
+      ],
+      [
+       "10 scroll albums grid",
+       171.8
+      ],
+      [
+       "11 scroll albums back",
+       48.6
+      ],
+      [
+       "11 scroll albums back",
+       33.2
+      ],
+      [
+       "11 scroll albums back",
+       68.1
+      ],
+      [
+       "11 scroll albums back",
+       0.0
+      ],
+      [
+       "11 scroll albums back",
+       183.9
+      ],
+      [
+       "11 scroll albums back",
+       50.3
+      ],
+      [
+       "11 scroll albums back",
+       45.6
+      ],
+      [
+       "12 open 8-bit lagerfeuer",
+       111.1
+      ],
+      [
+       "14 open full-screen player",
+       0.0
+      ],
+      [
+       "15 dismiss player",
+       62.3
+      ],
+      [
+       "15 dismiss player",
+       0.0
+      ],
+      [
+       "16 back to albums",
+       114.8
+      ],
+      [
+       "17 back to library",
+       136.8
+      ],
+      [
+       "18 open artists",
+       0.0
+      ],
+      [
+       "18 open artists",
+       104.5
+      ],
+      [
+       "19 scroll artists",
+       187.6
+      ],
+      [
+       "19 scroll artists",
        83.8
       ],
       [
-       "08 swipe random albums",
-       57.5
+       "19 scroll artists",
+       161.8
       ],
       [
-       "08 swipe random albums",
-       122.0
+       "20 back from artists",
+       0
       ],
       [
-       "08 swipe random albums",
-       154.0
+       "21 open search",
+       88.7
       ],
       [
-       "08 swipe random albums",
-       266.5
+       "21 open search",
+       0
       ],
       [
-       "09 library tab",
-       50.2
+       "22 type query",
+       134.0
       ],
       [
-       "10 open albums",
-       83.9
+       "23 open artist result",
+       154.6
       ],
       [
-       "11 scroll albums grid",
-       198.3
+       "24 back to results",
+       273.3
       ],
       [
-       "11 scroll albums grid",
+       "24 back to results",
+       834.8
+      ],
+      [
+       "25 close search",
        0.0
       ],
       [
-       "11 scroll albums grid",
-       35.9
+       "26 account menu",
+       112.3
       ],
       [
-       "11 scroll albums grid",
-       132.9
+       "27 open settings",
+       447.3
       ],
       [
-       "11 scroll albums grid",
-       14.3
-      ],
-      [
-       "12 scroll albums back",
-       67.8
-      ],
-      [
-       "12 scroll albums back",
-       17.5
-      ],
-      [
-       "12 scroll albums back",
-       50.7
-      ],
-      [
-       "12 scroll albums back",
+       "27 open settings",
        0
       ],
       [
-       "12 scroll albums back",
-       81.2
+       "27 open settings",
+       0
       ],
       [
-       "12 scroll albums back",
-       65.3
+       "28 player settings",
+       133.1
       ],
       [
-       "12 scroll albums back",
-       150.6
+       "29 scroll player settings",
+       0
       ],
       [
-       "13 open 8-bit lagerfeuer",
-       73.8
+       "29 scroll player settings",
+       50.6
       ],
       [
-       "15 open full-screen player",
+       "30 back to settings",
        0.0
       ],
       [
-       "15 open full-screen player",
-       97.8
+       "31 dismiss settings",
+       53.2
       ],
       [
-       "16 dismiss player",
-       20.1
-      ],
-      [
-       "16 dismiss player",
-       22.4
-      ],
-      [
-       "16 dismiss player",
-       0
-      ],
-      [
-       "17 back to albums",
-       122.9
-      ],
-      [
-       "18 back to library",
-       0
-      ],
-      [
-       "19 open artists",
-       34.4
-      ],
-      [
-       "19 open artists",
-       117.1
-      ],
-      [
-       "20 scroll artists",
-       0
-      ],
-      [
-       "20 scroll artists",
-       198.0
-      ],
-      [
-       "20 scroll artists",
-       148.2
-      ],
-      [
-       "21 back from artists",
-       95.1
-      ],
-      [
-       "22 open search",
-       99.3
-      ],
-      [
-       "22 open search",
-       0
-      ],
-      [
-       "23 type query",
-       136.7
-      ],
-      [
-       "24 open artist result",
-       63.8
-      ],
-      [
-       "25 back to results",
-       0.0
-      ],
-      [
-       "25 back to results",
-       0
-      ],
-      [
-       "26 close search",
-       0.0
-      ],
-      [
-       "27 account menu",
-       1298.3
-      ],
-      [
-       "27 account menu",
-       16.7
-      ],
-      [
-       "28 open settings",
-       540.6
-      ],
-      [
-       "28 open settings",
-       0
-      ],
-      [
-       "28 open settings",
-       107.5
-      ],
-      [
-       "29 player settings",
-       197.8
-      ],
-      [
-       "30 scroll player settings",
-       38.7
-      ],
-      [
-       "30 scroll player settings",
-       0
-      ],
-      [
-       "31 back to settings",
-       64.0
-      ],
-      [
-       "32 dismiss settings",
-       16.9
-      ],
-      [
-       "32 dismiss settings",
-       141.0
+       "31 dismiss settings",
+       65.8
       ]
      ],
      "webkit-1": [
       [
        "01 type server url",
-       35
+       0
       ],
       [
        "04 log in with return key",
@@ -824,15 +369,11 @@
       ],
       [
        "04 log in with return key",
-       844
+       384
       ],
       [
        "04 log in with return key",
-       165
-      ],
-      [
-       "04 log in with return key",
-       0
+       207
       ],
       [
        "04 log in with return key",
@@ -844,7 +385,7 @@
       ],
       [
        "05 close sync notice",
-       103
+       123
       ],
       [
        "06 close notifications notice",
@@ -852,207 +393,223 @@
       ],
       [
        "06 close notifications notice",
-       300
+       184
       ],
       [
        "07 deny notifications",
-       146
+       59
       ],
       [
-       "07 deny notifications",
-       86
+       "08 library tab",
+       50
       ],
       [
-       "08 swipe random albums",
-       175
+       "09 open albums",
+       0
       ],
       [
-       "08 swipe random albums",
-       173
+       "10 scroll albums grid",
+       52
       ],
       [
-       "08 swipe random albums",
+       "10 scroll albums grid",
+       243
+      ],
+      [
+       "10 scroll albums grid",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       118
+      ],
+      [
+       "10 scroll albums grid",
+       70
+      ],
+      [
+       "10 scroll albums grid",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       92
+      ],
+      [
+       "10 scroll albums grid",
+       98
+      ],
+      [
+       "11 scroll albums back",
+       95
+      ],
+      [
+       "11 scroll albums back",
+       68
+      ],
+      [
+       "11 scroll albums back",
+       0
+      ],
+      [
+       "11 scroll albums back",
+       0
+      ],
+      [
+       "11 scroll albums back",
+       0
+      ],
+      [
+       "11 scroll albums back",
+       0
+      ],
+      [
+       "11 scroll albums back",
+       184
+      ],
+      [
+       "12 open 8-bit lagerfeuer",
+       234
+      ],
+      [
+       "14 open full-screen player",
+       0
+      ],
+      [
+       "14 open full-screen player",
+       53
+      ],
+      [
+       "15 dismiss player",
+       78
+      ],
+      [
+       "15 dismiss player",
+       0
+      ],
+      [
+       "16 back to albums",
+       0
+      ],
+      [
+       "16 back to albums",
        177
       ],
       [
-       "09 library tab",
-       58
+       "17 back to library",
+       81
       ],
       [
-       "10 open albums",
+       "18 open artists",
+       135
+      ],
+      [
+       "19 scroll artists",
+       181
+      ],
+      [
+       "19 scroll artists",
        0
       ],
       [
-       "11 scroll albums grid",
-       229
-      ],
-      [
-       "11 scroll albums grid",
+       "19 scroll artists",
        0
       ],
       [
-       "11 scroll albums grid",
-       0
-      ],
-      [
-       "12 scroll albums back",
-       38
-      ],
-      [
-       "12 scroll albums back",
-       0
-      ],
-      [
-       "13 open 8-bit lagerfeuer",
-       0
-      ],
-      [
-       "15 open full-screen player",
-       0
-      ],
-      [
-       "15 open full-screen player",
+       "20 back from artists",
        66
       ],
       [
-       "16 dismiss player",
-       35
+       "20 back from artists",
+       220
       ],
       [
-       "16 dismiss player",
+       "21 open search",
+       74
+      ],
+      [
+       "21 open search",
+       65
+      ],
+      [
+       "22 type query",
+       25
+      ],
+      [
+       "23 open artist result",
+       68
+      ],
+      [
+       "23 open artist result",
+       154
+      ],
+      [
+       "24 back to results",
+       230
+      ],
+      [
+       "24 back to results",
        0
       ],
       [
-       "16 dismiss player",
+       "25 close search",
+       59
+      ],
+      [
+       "26 account menu",
+       98
+      ],
+      [
+       "27 open settings",
+       453
+      ],
+      [
+       "27 open settings",
        0
       ],
       [
-       "16 dismiss player",
-       167
-      ],
-      [
-       "17 back to albums",
+       "28 player settings",
        0
       ],
       [
-       "18 back to library",
+       "29 scroll player settings",
        0
       ],
       [
-       "19 open artists",
+       "29 scroll player settings",
+       49
+      ],
+      [
+       "30 back to settings",
        0
       ],
       [
-       "20 scroll artists",
-       28
+       "30 back to settings",
+       54
       ],
       [
-       "20 scroll artists",
-       0
-      ],
-      [
-       "20 scroll artists",
-       102
-      ],
-      [
-       "20 scroll artists",
-       36
-      ],
-      [
-       "21 back from artists",
-       37
-      ],
-      [
-       "22 open search",
-       138
-      ],
-      [
-       "22 open search",
-       0
-      ],
-      [
-       "22 open search",
-       64
-      ],
-      [
-       "23 type query",
-       0
-      ],
-      [
-       "24 open artist result",
-       0
-      ],
-      [
-       "25 back to results",
-       30
-      ],
-      [
-       "25 back to results",
-       83
-      ],
-      [
-       "25 back to results",
-       0
-      ],
-      [
-       "26 close search",
-       0
-      ],
-      [
-       "27 account menu",
-       0
-      ],
-      [
-       "28 open settings",
-       519
-      ],
-      [
-       "28 open settings",
-       0
-      ],
-      [
-       "29 player settings",
-       0
-      ],
-      [
-       "30 scroll player settings",
-       0
-      ],
-      [
-       "30 scroll player settings",
-       0
-      ],
-      [
-       "30 scroll player settings",
-       239
-      ],
-      [
-       "31 back to settings",
-       22
-      ],
-      [
-       "32 dismiss settings",
+       "31 dismiss settings",
        0
       ]
      ]
     },
-    "ampfed703": {
+    "amp62d302": {
      "chromium-1": [
       [
-       "01 type server url",
-       98.8
+       "04 log in with return key",
+       0.0
       ],
       [
        "04 log in with return key",
-       149.2
+       98.1
       ],
       [
        "04 log in with return key",
-       654.5
-      ],
-      [
-       "04 log in with return key",
-       143.5
+       153.3
       ],
       [
        "04 log in with return key",
@@ -1064,225 +621,169 @@
       ],
       [
        "05 close sync notice",
-       106.8
+       138.1
       ],
       [
        "06 close notifications notice",
        0
       ],
       [
-       "08 swipe random albums",
-       136.9
+       "06 close notifications notice",
+       85.4
       ],
       [
-       "08 swipe random albums",
-       241.9
+       "08 library tab",
+       98.4
       ],
       [
-       "09 library tab",
-       49.8
+       "09 open albums",
+       50.9
       ],
       [
-       "10 open albums",
-       77.1
+       "09 open albums",
+       0
       ],
       [
-       "10 open albums",
-       30.8
-      ],
-      [
-       "11 scroll albums grid",
+       "10 scroll albums grid",
        0.0
       ],
       [
-       "11 scroll albums grid",
-       172.7
-      ],
-      [
-       "11 scroll albums grid",
-       22.8
-      ],
-      [
-       "11 scroll albums grid",
-       0
-      ],
-      [
-       "11 scroll albums grid",
+       "10 scroll albums grid",
        0.0
       ],
       [
-       "11 scroll albums grid",
-       121.9
-      ],
-      [
-       "12 scroll albums back",
-       17.6
-      ],
-      [
-       "12 scroll albums back",
-       52.1
-      ],
-      [
-       "12 scroll albums back",
+       "10 scroll albums grid",
        0
       ],
       [
-       "12 scroll albums back",
-       36.7
+       "10 scroll albums grid",
+       0
       ],
       [
-       "12 scroll albums back",
-       58.6
-      ],
-      [
-       "12 scroll albums back",
-       231.5
-      ],
-      [
-       "13 open 8-bit lagerfeuer",
-       72.7
-      ],
-      [
-       "15 open full-screen player",
+       "10 scroll albums grid",
        0.0
       ],
       [
-       "16 dismiss player",
-       60.9
-      ],
-      [
-       "16 dismiss player",
-       75.1
-      ],
-      [
-       "17 back to albums",
+       "12 open 8-bit lagerfeuer",
        0.0
       ],
       [
-       "18 back to library",
+       "14 open full-screen player",
        0
       ],
       [
-       "19 open artists",
+       "15 dismiss player",
+       42.4
+      ],
+      [
+       "15 dismiss player",
+       150
+      ],
+      [
+       "15 dismiss player",
+       33.9
+      ],
+      [
+       "16 back to albums",
+       49.1
+      ],
+      [
+       "17 back to library",
+       115.5
+      ],
+      [
+       "18 open artists",
+       80.1
+      ],
+      [
+       "19 scroll artists",
+       18.3
+      ],
+      [
+       "19 scroll artists",
+       0
+      ],
+      [
+       "19 scroll artists",
+       151.2
+      ],
+      [
+       "20 back from artists",
+       148.0
+      ],
+      [
+       "21 open search",
+       0
+      ],
+      [
+       "22 type query",
        0.0
       ],
       [
-       "19 open artists",
-       74.8
+       "23 open artist result",
+       0.0
       ],
       [
-       "20 scroll artists",
-       19.0
+       "24 back to results",
+       64.2
       ],
       [
-       "20 scroll artists",
-       69.8
+       "24 back to results",
+       0.0
       ],
       [
-       "20 scroll artists",
-       52.4
+       "25 close search",
+       0.0
       ],
       [
-       "20 scroll artists",
-       1198.3
+       "26 account menu",
+       15.9
       ],
       [
-       "20 scroll artists",
-       661.9
+       "27 open settings",
+       620.3
       ],
       [
-       "20 scroll artists",
-       32.5
-      ],
-      [
-       "22 open search",
-       110.8
-      ],
-      [
-       "22 open search",
-       69.8
-      ],
-      [
-       "23 type query",
-       68.6
-      ],
-      [
-       "24 open artist result",
-       89.9
-      ],
-      [
-       "25 back to results",
-       162.4
-      ],
-      [
-       "25 back to results",
+       "27 open settings",
        0
       ],
       [
-       "26 close search",
-       31.6
+       "28 player settings",
+       131.2
       ],
       [
-       "27 account menu",
-       106.3
-      ],
-      [
-       "28 open settings",
-       513.4
-      ],
-      [
-       "28 open settings",
+       "29 scroll player settings",
        0
       ],
       [
-       "28 open settings",
-       116.5
+       "29 scroll player settings",
+       204.3
       ],
       [
-       "29 player settings",
-       142.2
+       "30 back to settings",
+       131.2
       ],
       [
-       "30 scroll player settings",
-       252.6
-      ],
-      [
-       "30 scroll player settings",
-       59.3
-      ],
-      [
-       "30 scroll player settings",
-       115.8
-      ],
-      [
-       "31 back to settings",
-       0
-      ],
-      [
-       "32 dismiss settings",
-       51.3
-      ],
-      [
-       "32 dismiss settings",
+       "31 dismiss settings",
        0
       ]
      ],
      "webkit-1": [
       [
        "01 type server url",
-       68
+       36
       ],
       [
        "04 log in with return key",
-       68
+       0
       ],
       [
        "04 log in with return key",
-       656
+       94
       ],
       [
        "04 log in with return key",
-       147
+       153
       ],
       [
        "04 log in with return key",
@@ -1294,187 +795,618 @@
       ],
       [
        "05 close sync notice",
-       85
+       87
       ],
       [
        "06 close notifications notice",
        0
       ],
       [
-       "08 swipe random albums",
-       0
+       "06 close notifications notice",
+       114
       ],
       [
-       "08 swipe random albums",
-       269
+       "08 library tab",
+       70
       ],
       [
-       "08 swipe random albums",
-       126
-      ],
-      [
-       "09 library tab",
-       36
-      ],
-      [
-       "10 open albums",
-       0
-      ],
-      [
-       "10 open albums",
-       0
-      ],
-      [
-       "11 scroll albums grid",
-       182
-      ],
-      [
-       "11 scroll albums grid",
-       44
-      ],
-      [
-       "11 scroll albums grid",
-       0
-      ],
-      [
-       "11 scroll albums grid",
-       0
-      ],
-      [
-       "11 scroll albums grid",
-       0
-      ],
-      [
-       "12 scroll albums back",
-       44
-      ],
-      [
-       "12 scroll albums back",
-       0
-      ],
-      [
-       "13 open 8-bit lagerfeuer",
-       0
-      ],
-      [
-       "15 open full-screen player",
-       0
-      ],
-      [
-       "15 open full-screen player",
-       34
-      ],
-      [
-       "16 dismiss player",
-       0
-      ],
-      [
-       "17 back to albums",
-       0
-      ],
-      [
-       "18 back to library",
-       0
-      ],
-      [
-       "19 open artists",
-       36
-      ],
-      [
-       "20 scroll artists",
-       0
-      ],
-      [
-       "20 scroll artists",
-       133
-      ],
-      [
-       "20 scroll artists",
-       32
-      ],
-      [
-       "20 scroll artists",
-       36
-      ],
-      [
-       "20 scroll artists",
-       78
-      ],
-      [
-       "21 back from artists",
-       0
-      ],
-      [
-       "22 open search",
-       105
-      ],
-      [
-       "22 open search",
-       0
-      ],
-      [
-       "23 type query",
-       108
-      ],
-      [
-       "24 open artist result",
+       "09 open albums",
        53
       ],
       [
-       "25 back to results",
-       57
-      ],
-      [
-       "25 back to results",
+       "09 open albums",
        0
       ],
       [
-       "26 close search",
+       "10 scroll albums grid",
        0
       ],
       [
-       "27 account menu",
-       150
-      ],
-      [
-       "28 open settings",
-       553
-      ],
-      [
-       "28 open settings",
+       "10 scroll albums grid",
        0
       ],
       [
-       "28 open settings",
-       36
-      ],
-      [
-       "29 player settings",
+       "10 scroll albums grid",
        0
       ],
       [
-       "30 scroll player settings",
+       "12 open 8-bit lagerfeuer",
+       86
+      ],
+      [
+       "12 open 8-bit lagerfeuer",
        0
       ],
       [
-       "30 scroll player settings",
-       71
-      ],
-      [
-       "30 scroll player settings",
+       "14 open full-screen player",
        0
       ],
       [
-       "31 back to settings",
+       "15 dismiss player",
+       43
+      ],
+      [
+       "15 dismiss player",
+       64
+      ],
+      [
+       "15 dismiss player",
+       28
+      ],
+      [
+       "16 back to albums",
+       31
+      ],
+      [
+       "17 back to library",
+       48
+      ],
+      [
+       "18 open artists",
        0
       ],
       [
-       "32 dismiss settings",
+       "19 scroll artists",
+       48
+      ],
+      [
+       "19 scroll artists",
+       129
+      ],
+      [
+       "20 back from artists",
+       63
+      ],
+      [
+       "21 open search",
+       0
+      ],
+      [
+       "22 type query",
+       0
+      ],
+      [
+       "23 open artist result",
+       0
+      ],
+      [
+       "24 back to results",
+       178
+      ],
+      [
+       "24 back to results",
+       0
+      ],
+      [
+       "25 close search",
+       0
+      ],
+      [
+       "26 account menu",
+       18
+      ],
+      [
+       "27 open settings",
+       603
+      ],
+      [
+       "27 open settings",
+       0
+      ],
+      [
+       "27 open settings",
+       129
+      ],
+      [
+       "28 player settings",
+       0
+      ],
+      [
+       "29 scroll player settings",
+       0
+      ],
+      [
+       "30 back to settings",
+       32
+      ],
+      [
+       "31 dismiss settings",
        0
       ]
      ]
+    },
+    "amp62d303": {
+     "chromium-1": [
+      [
+       "01 type server url",
+       33.6
+      ],
+      [
+       "04 log in with return key",
+       167.8
+      ],
+      [
+       "04 log in with return key",
+       417.6
+      ],
+      [
+       "04 log in with return key",
+       124.8
+      ],
+      [
+       "04 log in with return key",
+       0
+      ],
+      [
+       "05 close sync notice",
+       0
+      ],
+      [
+       "05 close sync notice",
+       166.5
+      ],
+      [
+       "05 close sync notice",
+       107.2
+      ],
+      [
+       "06 close notifications notice",
+       0
+      ],
+      [
+       "07 deny notifications",
+       66.5
+      ],
+      [
+       "08 library tab",
+       33.4
+      ],
+      [
+       "09 open albums",
+       53.7
+      ],
+      [
+       "09 open albums",
+       0.0
+      ],
+      [
+       "10 scroll albums grid",
+       184.8
+      ],
+      [
+       "10 scroll albums grid",
+       0.0
+      ],
+      [
+       "10 scroll albums grid",
+       214.6
+      ],
+      [
+       "10 scroll albums grid",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       99.4
+      ],
+      [
+       "11 scroll albums back",
+       0
+      ],
+      [
+       "11 scroll albums back",
+       103.3
+      ],
+      [
+       "11 scroll albums back",
+       197.8
+      ],
+      [
+       "11 scroll albums back",
+       33.8
+      ],
+      [
+       "11 scroll albums back",
+       134.3
+      ],
+      [
+       "11 scroll albums back",
+       149.7
+      ],
+      [
+       "12 open 8-bit lagerfeuer",
+       88.8
+      ],
+      [
+       "14 open full-screen player",
+       0
+      ],
+      [
+       "15 dismiss player",
+       98.1
+      ],
+      [
+       "15 dismiss player",
+       12.8
+      ],
+      [
+       "15 dismiss player",
+       0.0
+      ],
+      [
+       "16 back to albums",
+       126.6
+      ],
+      [
+       "17 back to library",
+       0
+      ],
+      [
+       "18 open artists",
+       32.1
+      ],
+      [
+       "18 open artists",
+       166.8
+      ],
+      [
+       "19 scroll artists",
+       1282.7
+      ],
+      [
+       "19 scroll artists",
+       0
+      ],
+      [
+       "19 scroll artists",
+       183.5
+      ],
+      [
+       "19 scroll artists",
+       98
+      ],
+      [
+       "20 back from artists",
+       133.0
+      ],
+      [
+       "21 open search",
+       54.4
+      ],
+      [
+       "21 open search",
+       0.0
+      ],
+      [
+       "22 type query",
+       133.9
+      ],
+      [
+       "23 open artist result",
+       127.7
+      ],
+      [
+       "24 back to results",
+       264.6
+      ],
+      [
+       "24 back to results",
+       0.0
+      ],
+      [
+       "25 close search",
+       18.4
+      ],
+      [
+       "26 account menu",
+       83.4
+      ],
+      [
+       "27 open settings",
+       387.0
+      ],
+      [
+       "27 open settings",
+       0
+      ],
+      [
+       "28 player settings",
+       136.8
+      ],
+      [
+       "29 scroll player settings",
+       46.8
+      ],
+      [
+       "29 scroll player settings",
+       884.2
+      ],
+      [
+       "29 scroll player settings",
+       67.1
+      ],
+      [
+       "29 scroll player settings",
+       117.1
+      ],
+      [
+       "30 back to settings",
+       0
+      ],
+      [
+       "31 dismiss settings",
+       16.7
+      ],
+      [
+       "31 dismiss settings",
+       98.9
+      ]
+     ],
+     "webkit-1": [
+      [
+       "01 type server url",
+       0
+      ],
+      [
+       "04 log in with return key",
+       131
+      ],
+      [
+       "04 log in with return key",
+       402
+      ],
+      [
+       "04 log in with return key",
+       116
+      ],
+      [
+       "04 log in with return key",
+       0
+      ],
+      [
+       "04 log in with return key",
+       0
+      ],
+      [
+       "05 close sync notice",
+       0
+      ],
+      [
+       "05 close sync notice",
+       156
+      ],
+      [
+       "06 close notifications notice",
+       0
+      ],
+      [
+       "07 deny notifications",
+       53
+      ],
+      [
+       "08 library tab",
+       32
+      ],
+      [
+       "09 open albums",
+       105
+      ],
+      [
+       "09 open albums",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       200
+      ],
+      [
+       "10 scroll albums grid",
+       107
+      ],
+      [
+       "10 scroll albums grid",
+       197
+      ],
+      [
+       "10 scroll albums grid",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       0
+      ],
+      [
+       "10 scroll albums grid",
+       161
+      ],
+      [
+       "10 scroll albums grid",
+       122
+      ],
+      [
+       "11 scroll albums back",
+       0
+      ],
+      [
+       "11 scroll albums back",
+       0
+      ],
+      [
+       "11 scroll albums back",
+       0
+      ],
+      [
+       "12 open 8-bit lagerfeuer",
+       0
+      ],
+      [
+       "14 open full-screen player",
+       0
+      ],
+      [
+       "14 open full-screen player",
+       26
+      ],
+      [
+       "15 dismiss player",
+       0
+      ],
+      [
+       "15 dismiss player",
+       0
+      ],
+      [
+       "16 back to albums",
+       31
+      ],
+      [
+       "17 back to library",
+       279
+      ],
+      [
+       "18 open artists",
+       29
+      ],
+      [
+       "18 open artists",
+       0
+      ],
+      [
+       "19 scroll artists",
+       199
+      ],
+      [
+       "19 scroll artists",
+       129
+      ],
+      [
+       "19 scroll artists",
+       0
+      ],
+      [
+       "19 scroll artists",
+       173
+      ],
+      [
+       "19 scroll artists",
+       71
+      ],
+      [
+       "20 back from artists",
+       103
+      ],
+      [
+       "21 open search",
+       52
+      ],
+      [
+       "21 open search",
+       0
+      ],
+      [
+       "22 type query",
+       117
+      ],
+      [
+       "23 open artist result",
+       66
+      ],
+      [
+       "23 open artist result",
+       0
+      ],
+      [
+       "24 back to results",
+       84
+      ],
+      [
+       "24 back to results",
+       0
+      ],
+      [
+       "25 close search",
+       0
+      ],
+      [
+       "26 account menu",
+       105
+      ],
+      [
+       "27 open settings",
+       397
+      ],
+      [
+       "27 open settings",
+       0
+      ],
+      [
+       "27 open settings",
+       19
+      ],
+      [
+       "28 player settings",
+       0
+      ],
+      [
+       "29 scroll player settings",
+       67
+      ],
+      [
+       "29 scroll player settings",
+       384
+      ],
+      [
+       "29 scroll player settings",
+       706
+      ],
+      [
+       "29 scroll player settings",
+       83
+      ],
+      [
+       "29 scroll player settings",
+       300
+      ],
+      [
+       "30 back to settings",
+       0
+      ],
+      [
+       "31 dismiss settings",
+       27
+      ],
+      [
+       "31 dismiss settings",
+       201
+      ]
+     ]
     }
-   }
+   },
+   "build_version_id": "63a01d19-ab1c-4b98-8702-9a198f6229b4"
   },
   "bitkit": {
    "replay_coverage": {

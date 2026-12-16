@@ -1,5 +1,5 @@
 diff --git a/Amperfy.xcodeproj/project.pbxproj b/Amperfy.xcodeproj/project.pbxproj
-index a1e74eea..0bf5ff5c 100644
+index a1e74ee..0bf5ff5 100644
 --- a/Amperfy.xcodeproj/project.pbxproj
 +++ b/Amperfy.xcodeproj/project.pbxproj
 @@ -7,6 +7,11 @@
@@ -94,7 +94,7 @@ index a1e74eea..0bf5ff5c 100644
  
  /* Begin XCVersionGroup section */
 diff --git a/Amperfy.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/Amperfy.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-index c14afb0f..2761064c 100644
+index c14afb0..2761064 100644
 --- a/Amperfy.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 +++ b/Amperfy.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 @@ -82,6 +82,14 @@
@@ -145,7 +145,7 @@ index c14afb0f..2761064c 100644
        "identity" : "vorbis-binary-xcframework",
        "kind" : "remoteSourceControl",
 diff --git a/Amperfy/AppDelegate.swift b/Amperfy/AppDelegate.swift
-index 527863bc..8252b4ba 100644
+index 527863b..8252b4b 100644
 --- a/Amperfy/AppDelegate.swift
 +++ b/Amperfy/AppDelegate.swift
 @@ -25,6 +25,14 @@ import Intents
@@ -259,3 +259,21 @@ index 527863bc..8252b4ba 100644
 +    }
 +  }
 +#endif
+diff --git a/Amperfy/Screens/ViewController/SyncVC.swift b/Amperfy/Screens/ViewController/SyncVC.swift
+index 15a1e73..7ddca26 100644
+--- a/Amperfy/Screens/ViewController/SyncVC.swift
++++ b/Amperfy/Screens/ViewController/SyncVC.swift
+@@ -94,6 +94,13 @@ class SyncVC: UIViewController {
+     appDelegate.storage.settings.app.isLibrarySynced = true
+     appDelegate.startManagerAfterSync()
+     appDelegate.getMeta(account.info).startManagerAfterSync(player: appDelegate.player)
++    #if canImport(SessionReplay)
++      if ReplayTelemetry.setting("EVAL_PRELOAD_ARTWORK") == "on" {
++        appDelegate.getMeta(account.info).artworkDownloadManager.download(
++          objects: appDelegate.storage.main.library.getAlbums(for: account).compactMap { $0.artwork }
++        )
++      }
++    #endif
+     appDelegate.isKeepScreenAlive = false
+     appDelegate.eventLogger.supressAlerts = false
+ 

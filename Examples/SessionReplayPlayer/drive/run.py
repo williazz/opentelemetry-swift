@@ -16,8 +16,10 @@ positions. run.json records their output; a failing command fails the run before
 
 A step may check that it landed: "expect": {"words": [...]} (any of them on screen), {"screen": label}
 (the screen classifier of the scenario's "screens" file, a path beside the scenario) and {"regex": pattern}
-(matched against the OCR text), every given key required, with "retry": n.
-After the step's wait the device screen is OCRed up to EXPECT_POLLS times; if the expectation is unmet,
+(matched against the OCR text) and {"art": [[x, y, w, h], ...]} (each box, in points, shows loaded artwork rather
+than a flat placeholder: at least ART_EDGE_SHARE of its pixels sit on an edge), every given key required, with
+"retry": n. After the step's wait the device screen is OCRed up to "polls" times (EXPECT_POLLS by default), and
+for "art" each poll may still be waiting for a download; if the expectation is unmet,
 the step's action runs again, up to n times. run.json records each such step's "expect_met" (null when
 no screenshot could be read, which never retries) and "attempts"; a step whose expectation stayed unmet
 is marked "unreached".
@@ -72,11 +74,30 @@ def error_words_in(text, error_words):
     return [word for word in error_words if word.lower() in lowered]
 
 
-def expectation_met(expect, text, screens):
+ART_EDGE_SHARE = 0.05
+ART_INSET_PT = 10
+
+
+def art_loaded(path, box, points_wide):
+    """Whether the screenshot's box, in points, holds artwork: on Amperfy's album grid and player, a placeholder cell
+    has 0-3 % of its pixels on an edge and the plainest loaded cover 7 %."""
+    import numpy as np
+    from PIL import Image
+    image = Image.open(path).convert("L")
+    scale = image.width / points_wide
+    x, y, w, h = box
+    crop = np.asarray(image.crop(tuple(int(v * scale) for v in (x + ART_INSET_PT, y + ART_INSET_PT, x + w - ART_INSET_PT, y + h - ART_INSET_PT))), dtype=float)
+    gradient = np.abs(np.diff(crop, axis=1))[:-1, :] + np.abs(np.diff(crop, axis=0))[:, :-1]
+    return float((gradient > 24).mean()) >= ART_EDGE_SHARE
+
+
+def expectation_met(expect, text, screens, path=None, points_wide=None):
     lowered = " ".join(text.split()).lower()
     if "words" in expect and not any(word.lower() in lowered for word in expect["words"]):
         return False
     if "regex" in expect and not re.search(expect["regex"], " ".join(text.split())):
+        return False
+    if "art" in expect and not all(art_loaded(path, box, points_wide) for box in expect["art"]):
         return False
     if "screen" in expect:
         sys.path.insert(0, os.path.join(HERE, "..", "eval"))
@@ -153,14 +174,15 @@ def main():
         def landed(expect):
             """True or False from the screen, or None when no check could read it, which never retries."""
             seen = False
-            for poll in range(EXPECT_POLLS):
+            polls = expect.get("polls", EXPECT_POLLS)
+            for poll in range(polls):
                 text = screen_text(sid, os.path.join(run_dir, "expect.png"))
                 if text is not None:
                     seen = True
                     errors_seen.extend(w for w in error_words_in(text, error_words) if w not in errors_seen)
-                    if expectation_met(expect, text, screens):
+                    if expectation_met(expect, text, screens, os.path.join(run_dir, "expect.png"), record["viewport_points"][0] or 440):
                         return True
-                if poll + 1 < EXPECT_POLLS:
+                if poll + 1 < polls:
                     time.sleep(EXPECT_POLL_S)
             return False if seen else None
 

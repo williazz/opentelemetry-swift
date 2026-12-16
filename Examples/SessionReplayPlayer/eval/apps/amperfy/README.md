@@ -59,16 +59,26 @@ The first attempt succeeded in 1 min 57 s (82 % of compilation-cache lookups reu
 
 ## Scenario
 
-`amperfy-v2`, 33 steps over about 116 s of waits (about 165 s on a device with command latency) on
-an iPhone 18 Pro Max (440 × 956 pt): a launch wait, 3 typed fields, 22 taps and 7 swipes.
+`amperfy-v3`, 32 steps over about 114 s of waits (about 165 s on a device with command latency) on
+an iPhone 18 Pro Max (440 × 956 pt): a launch wait, 3 typed fields, 22 taps and 6 swipes.
+
+Every tour films the same loaded artwork. Artwork loads lazily, so before v3 a tour filmed the
+player's blue-note placeholder or the loaded cover depending on download timing, and the same build
+scored 1.9 % or 21 % on the player. The scenario's `EVAL_PRELOAD_ARTWORK=on` makes `sdk.patch`'s
+hook in `SyncVC` queue every album's artwork, in the grid's order, for download when the first
+sync ends; queuing the whole library's artwork instead (songs too, two downloads at a time) left
+covers the grid needed waiting behind it for over 20 s. The album
+grid's first four covers and the full-screen player's cover must show artwork, not a placeholder,
+on the device screenshot (`expect.art` in `drive/run.py`), or the tour is broken and toured again.
 
 1. Launch on the login screen (12 s), type the server URL, `demo` and `demo`, and log in with the
    keyboard's return key.
 2. Wait 40 s on the initial library sync (genres, artists, 50 albums, 43 playlists).
 3. Close the Synchronization and Notifications popups and deny the system notification prompt.
-4. Swipe the Home tab's Random Albums row, open Library, then Albums.
-5. Scroll the album grid down and back, open `8-bit lagerfeuer`, play its first track, open the
-   full-screen player from the mini player and swipe it down.
+4. Open Library, then Albums; the first four covers must have loaded.
+5. Scroll the album grid down and back, open `8-bit lagerfeuer` (its title must show), play its
+   first track, open the full-screen player from the mini player (its cover must have loaded) and
+   swipe it down.
 6. Back to Library; open Artists and scroll it.
 7. Search `Chillhop`, open the Chillhop Music artist result, back, close search.
 8. Open Settings from the account menu, push Player, Stream & Scrobble, scroll it, back, and swipe
@@ -77,7 +87,8 @@ an iPhone 18 Pro Max (440 × 956 pt): a launch wait, 3 typed fields, 22 taps and
 The server is shared and public, so nothing on it is changed: no playlists, ratings or favourites.
 Playing a track a few seconds sends only Subsonic's now-playing call (`scrobble` with
 `submission=false`); a full scrobble needs half the track or 4 min. The demo library is fixed, so
-album, artist and track names are stable anchors; the Home tab's Random rows change per run.
+album, artist and track names are stable anchors (50 albums, all with cover art, on 2026-12-16).
+The Home tab's Random rows change per run, so the tour no longer swipes them.
 
 The demo server is slow under load: a single session syncs in about 5 s, but three parallel
 sessions took over 60 s, and every later tap then landed on the sync screen. Run this scenario with
