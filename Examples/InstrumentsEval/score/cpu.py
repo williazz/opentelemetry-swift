@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Scores the CPU, concurrency and energy instrumentations against Instruments.
 
-  python3 score/cpu.py <runs dir>... --out <score dir>
+  python3 score/cpu.py <runs dir>... --out <score dir> [--app <the .app the runs used>]
 
 Writes `cpu-runs.csv`, one row per run and metric, and `cpu-summary.csv`, the p50, its
 order-statistic CI, p95, min and max per scenario, metric and phone. The truth for each signal:
@@ -24,6 +24,7 @@ import csv
 import glob
 import json
 import os
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -142,8 +143,42 @@ def parse_profile(record):
     return nodes
 
 
-def node_functions(nodes, offsets, image="HackerNewsDemo", slack=8):
-    """For each node, the set of profile functions on its path from the root."""
+def symbol_ranges(app, image="HackerNewsDemo"):
+    """[(start, end, function)] offsets of the profile functions in the app binary, from its dSYM's
+    symbol table, or None without one. Time Profiler only names functions it caught running, so
+    it never names `profileWait`, where the main thread is blocked."""
+    if not app:
+        return None
+    for binary in (app + ".dSYM/Contents/Resources/DWARF/" + image, os.path.join(app, image)):
+        if os.path.exists(binary):
+            break
+    else:
+        return None
+    listing = subprocess.run(["nm", "-n", "--defined-only", binary], capture_output=True, text=True).stdout
+    symbols = []
+    base = None
+    for line in listing.split("\n"):
+        parts = line.split(" ", 2)
+        if len(parts) != 3:
+            continue
+        address, kind, name = int(parts[0], 16), parts[1], parts[2]
+        if name == "__mh_execute_header":
+            base = address
+        if kind in ("t", "T"):
+            symbols.append((address, name))
+    if base is None:
+        return None
+    ranges = []
+    for (address, name), (following, _) in zip(symbols, symbols[1:]):
+        for function in PROFILE_FUNCTIONS.values():
+            if function in name:
+                ranges.append((address - base, following - base, function))
+    return ranges or None
+
+
+def node_functions(nodes, offsets, ranges=None, image="HackerNewsDemo", slack=8):
+    """For each node, the set of profile functions on its path from the root: by the dSYM's
+    symbol ranges when given, else by the offsets Time Profiler named."""
     lookup = {}
     for name, values in offsets.items():
         for function in PROFILE_FUNCTIONS.values():
@@ -154,15 +189,20 @@ def node_functions(nodes, offsets, image="HackerNewsDemo", slack=8):
     for node in nodes:
         functions = set(on_path[node["parent"]]) if node["parent"] >= 0 else set()
         if node["image"] == image and node["offset"] is not None:
-            for delta in range(-slack, slack + 1):
-                if node["offset"] + delta in lookup:
-                    functions.add(lookup[node["offset"] + delta])
-                    break
+            if ranges:
+                for start, end, function in ranges:
+                    if start <= node["offset"] <= end:
+                        functions.add(function)
+            else:
+                for delta in range(-slack, slack + 1):
+                    if node["offset"] + delta in lookup:
+                        functions.add(lookup[node["offset"] + delta])
+                        break
         on_path.append(functions)
     return on_path
 
 
-def score_profile(run):
+def score_profile(run, ranges=None):
     """Shares of the three injected functions among themselves, SDK against Time Profiler, over the
     profile's window; the share of the injected blocked wait; and the main thread's CPU time."""
     out = []
@@ -179,7 +219,7 @@ def score_profile(run):
                 float(len(a.get("device.profile.nodes", "")) + len(a.get("device.profile.images", "")))))
 
     nodes = parse_profile(record)
-    paths = node_functions(nodes, app_offsets(run))
+    paths = node_functions(nodes, app_offsets(run), ranges)
     sdk_running = collections.Counter()
     sdk_all = collections.Counter()
     for node, functions in zip(nodes, paths):
@@ -392,8 +432,10 @@ def score_power(run):
     return out
 
 
+SYMBOLS = None
+
 SCORERS = {"anr": [score_anr],
-           "mainthread": [score_profile, score_runloop, lambda run: payload(run, "mainthread")],
+           "mainthread": [lambda run: score_profile(run, SYMBOLS), score_runloop, lambda run: payload(run, "mainthread")],
            "activity": [score_activity, lambda run: payload(run, "activity")],
            "thermal": [score_thermal]}
 
@@ -402,7 +444,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("runs", nargs="+")
     parser.add_argument("--out", required=True)
+    parser.add_argument("--app", help="the .app the runs used; its dSYM names the profile functions")
     args = parser.parse_args()
+    global SYMBOLS
+    SYMBOLS = symbol_ranges(args.app)
     os.makedirs(args.out, exist_ok=True)
     rows = []
     for root in args.runs:
