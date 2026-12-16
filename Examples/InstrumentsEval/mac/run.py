@@ -59,6 +59,10 @@ EXPORTED_SCHEMAS = {
     "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel", "virtual-memory",
 }
 
+# Track details: tables xctrace keeps under a track instead of under data. The Allocations List, one row
+# per allocation, is left out: it runs to a gigabyte.
+EXPORTED_DETAILS = {("Allocations", "Statistics"), ("VM Tracker", "Regions Map"), ("Leaks", "Leaks")}
+
 
 def log(message):
     print("[run] %s" % message, file=sys.stderr, flush=True)
@@ -248,6 +252,7 @@ def app_environment(args, scenario):
         environment["INSTRUMENTS_EVAL_CRASH"] = args.crash_type
     if os.environ.get("EVAL_SIGNPOST"):
         environment["INSTRUMENTS_EVAL_SIGNPOST"] = os.environ["EVAL_SIGNPOST"]
+    environment.update(scenario.get("env", {}))
     return environment
 
 
@@ -425,6 +430,12 @@ def drive(target, args, scenario, actions, started_ns, log_entries):
             network_down()
         elif action == "net-up":
             network_up()
+        elif action.startswith("pressure:"):
+            # pressure:<normal|warn|critical>: the Mac's simulated memory pressure level, which reaches
+            # simulator apps through their Dispatch memory pressure sources. Needs sudo.
+            level = {"normal": "1", "warn": "2", "critical": "4"}[action.split(":", 1)[1]]
+            subprocess.run(["sudo", "-n", "sysctl", "-w", "kern.memorypressure_manual_trigger=" + level],
+                           capture_output=True, timeout=10)
         elif action.startswith("net-flap:"):
             # net-flap:<period ms>:<toggles>, starting with down; an even count ends up.
             _, period_ms, toggles = action.split(":")
@@ -556,6 +567,17 @@ def export_tables(trace, out):
                 xpath += "[%d]" % (index + 1)
             name = "%s%s.xml.gz" % (schema, "-%d" % index if index else "")
             jobs.append((schema, xpath, name, dict(table.attrib)))
+
+    for run in toc.findall("run"):
+        number = run.get("number")
+        for track in run.iter("track"):
+            for detail in track.iter("detail"):
+                if (track.get("name"), detail.get("name")) not in EXPORTED_DETAILS:
+                    continue
+                xpath = '/trace-toc/run[@number="%s"]/tracks/track[@name="%s"]/details/detail[@name="%s"]' % (
+                    number, track.get("name"), detail.get("name"))
+                name = "detail-%s-%s.xml.gz" % (track.get("name"), detail.get("name"))
+                jobs.append((name.replace(" ", "_"), xpath, name.replace(" ", "_"), {}))
 
     def export(job):
         schema, xpath, name, attributes = job

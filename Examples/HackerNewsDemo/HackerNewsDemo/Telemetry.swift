@@ -148,9 +148,12 @@ enum Telemetry {
   nonisolated(unsafe) private static var batchLogProcessor: LogRecordProcessor?
 
   /// Exports every span and log record recorded so far.
+  nonisolated(unsafe) private static var meterProvider: MeterProviderSdk?
+
   static func forceFlush() {
     (OpenTelemetry.instance.tracerProvider as? TracerProviderSdk)?.forceFlush()
     _ = batchLogProcessor?.forceFlush(explicitTimeout: nil)
+    _ = meterProvider?.forceFlush()
   }
 
   /// The scopes of telemetry about an earlier time, which the Vitals and Screen processors would
@@ -171,6 +174,22 @@ enum Telemetry {
       ResourceAttributes.serviceName.rawValue: .string(TelemetryConfig.serviceName),
       ResourceAttributes.serviceVersion.rawValue: .string(TelemetryConfig.serviceVersion)
     ]))
+
+    // The eval exports metrics so it can score Vitals' memory metrics; the demo itself sends none. Registered
+    // before the VitalsManager, which registers its instruments with the provider it finds.
+    if InstrumentsEvalScenario.isEnabled {
+      let exporter = OtlpHttpMetricExporter(endpoint: TelemetryConfig.logsEndpoint.deletingLastPathComponent()
+        .appendingPathComponent("metrics"),
+        envVarHeaders: TelemetryConfig.exporterHeaders)
+      let provider = MeterProviderSdk.builder()
+        .setResource(resource: resource)
+        .registerMetricReader(reader: PeriodicMetricReaderBuilder(exporter: exporter)
+          .setInterval(timeInterval: InstrumentsEvalScenario.metricInterval)
+          .build())
+        .build()
+      OpenTelemetry.registerMeterProvider(meterProvider: provider)
+      meterProvider = provider
+    }
 
     SessionManagerProvider.register(sessionManager: SessionManager(configuration: TelemetryConfig.sessionConfig))
     // Registered first, because CPU is measured from when the manager is created.

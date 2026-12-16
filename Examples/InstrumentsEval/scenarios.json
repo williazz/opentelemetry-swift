@@ -115,6 +115,59 @@
    ],
    "all_processes": true,
    "launch_at": 3
+  },
+  "mem-warning": {
+   "instruments": [
+    "os_signpost",
+    "os_log"
+   ]
+  },
+  "mem-vmtrace": {
+   "instruments": [
+    "os_signpost",
+    "Virtual Memory Trace"
+   ]
+  },
+  "mem-alloc": {
+   "instruments": [
+    "os_signpost",
+    "Allocations"
+   ]
+  },
+  "mem-vmtracker": {
+   "instruments": [
+    "os_signpost",
+    "VM Tracker"
+   ]
+  },
+  "device-mem-warning": {
+   "instruments": [
+    "os_signpost",
+    "os_log",
+    "Thermal State",
+    "Activity Monitor"
+   ]
+  },
+  "device-mem-vmtrace": {
+   "instruments": [
+    "os_signpost",
+    "Virtual Memory Trace",
+    "Thermal State"
+   ]
+  },
+  "device-mem-alloc": {
+   "instruments": [
+    "os_signpost",
+    "Allocations",
+    "Thermal State"
+   ]
+  },
+  "device-mem-vmtracker": {
+   "instruments": [
+    "os_signpost",
+    "VM Tracker",
+    "Thermal State"
+   ]
   }
  },
  "scenarios": [
@@ -371,6 +424,61 @@
    "seconds": 14,
    "prepare": "prime",
    "round": false
+  },
+  {
+   "id": "mem-warning",
+   "app_scenario": "mem-warning",
+   "recipe": "mem-warning",
+   "seconds": 16,
+   "round": false,
+   "device_recipe": "device-mem-warning",
+   "drive": [
+    [
+     9,
+     "pressure:warn"
+    ],
+    [
+     10.5,
+     "pressure:critical"
+    ],
+    [
+     12,
+     "pressure:normal"
+    ]
+   ]
+  },
+  {
+   "id": "mem-pressure",
+   "app_scenario": "mem-pressure",
+   "recipe": "mem-warning",
+   "seconds": 60,
+   "round": false,
+   "device_only": true,
+   "device_recipe": "device-mem-warning"
+  },
+  {
+   "id": "mem-vmtrace",
+   "app_scenario": "mem-vm",
+   "recipe": "mem-vmtrace",
+   "seconds": 24,
+   "round": false,
+   "device_recipe": "device-mem-vmtrace"
+  },
+  {
+   "id": "mem-alloc",
+   "app_scenario": "mem-vm",
+   "recipe": "mem-alloc",
+   "seconds": 24,
+   "round": false,
+   "device_recipe": "device-mem-alloc"
+  },
+  {
+   "id": "mem-vmtracker",
+   "app_scenario": "mem-vm",
+   "recipe": "mem-vmtracker",
+   "seconds": 24,
+   "round": false,
+   "device_recipe": "device-mem-vmtracker"
   }
  ],
  "crash_types": [

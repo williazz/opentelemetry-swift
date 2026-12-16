@@ -32,6 +32,13 @@ enum InstrumentsEvalScenario {
   /// `legacy` (SignPostIntegration, the default) or `modern` (OSSignposterIntegration).
   static let signpostSetting = "INSTRUMENTS_EVAL_SIGNPOST"
 
+  /// Seconds between metric exports: 1 by default, so readings can be paired with the trace, or the SDK's default
+  /// of 60 for overhead and payload runs.
+  static let metricIntervalSetting = "INSTRUMENTS_EVAL_METRIC_INTERVAL"
+  static var metricInterval: TimeInterval {
+    TelemetryConfig.setting(metricIntervalSetting).flatMap(TimeInterval.init) ?? 1
+  }
+
   static func signpostProcessor() -> SpanProcessor {
     TelemetryConfig.setting(signpostSetting) == "modern" ? OSSignposterIntegration() : SignPostIntegration()
   }
@@ -90,6 +97,9 @@ enum InstrumentsEvalScenario {
       case "retry": runRetry()
       case "cpu": runCPU()
       case "memory": runMemory()
+      case "mem-warning": runMemoryWarnings()
+      case "mem-pressure": runMemoryPressure()
+      case "mem-vm": runVirtualMemory()
       case "signpost": runSignposts()
       case "crash": runCrash()
       case "crash-report": idle(seconds: 5)
@@ -341,6 +351,88 @@ enum InstrumentsEvalScenario {
     }
   }
 
+  /// UIKit memory warnings, simulated the way Xcode's Debug menu does, 2 s apart.
+  private static func runMemoryWarnings() {
+    tick(for: 2, every: 0.5, phase: "warn-baseline")
+    for index in 1 ... 3 {
+      truth("kind=mem-warning n=\(index)") {
+        DispatchQueue.main.sync {
+          MainActor.assumeIsolated {
+            _ = UIApplication.shared.perform(NSSelectorFromString("_performMemoryWarning"))
+          }
+        }
+      }
+      tick(for: 2, every: 0.5, phase: "warn-\(index)")
+    }
+  }
+
+  /// Real pressure: dirties memory in 32 MB steps until the system sends a memory warning or what is left of the
+  /// limit falls under 200 MB, holds it for 2 s, then frees it all. Only meaningful on a device, where the app has a
+  /// memory limit.
+  private static func runMemoryPressure() {
+    guard os_proc_available_memory() > 0 else {
+      mark("no-memory-limit")
+      return
+    }
+    tick(for: 2, every: 0.5, phase: "pressure-baseline")
+    let warned = MemoryWarningLatch()
+    var chunks: [UnsafeMutableRawPointer] = []
+    let chunk = 32 << 20
+    truth("kind=mem-ramp") {
+      while !warned.isSet, chunks.count < 256 {
+        let available = os_proc_available_memory()
+        if available > 0, available < 200 << 20 { break }
+        let pointer = UnsafeMutableRawPointer.allocate(byteCount: chunk, alignment: 16384)
+        memset(pointer, 0xA5, chunk)
+        chunks.append(pointer)
+        Thread.sleep(forTimeInterval: 0.2)
+      }
+    }
+    mark("ramp-end chunks=\(chunks.count) warned=\(warned.isSet)")
+    tick(for: 2, every: 0.5, phase: "pressure-hold")
+    truth("kind=mem-release") {
+      chunks.forEach { $0.deallocate() }
+      chunks.removeAll()
+    }
+    tick(for: 4, every: 0.5, phase: "pressure-after")
+  }
+
+  /// Known heap and virtual memory work, each step 3 s apart so 1 s metric exports bracket it.
+  private static func runVirtualMemory() {
+    tick(for: 3, every: 0.5, phase: "vm-baseline")
+    let blockCount = 50_000
+    var blocks: [UnsafeMutableRawPointer] = []
+    blocks.reserveCapacity(blockCount)
+    var heapBytes = 0
+    truth("kind=mem-heap step=alloc") {
+      for _ in 0 ..< blockCount {
+        let block = malloc(1_000)!
+        memset(block, 1, 1_000)
+        heapBytes += malloc_size(block)
+        blocks.append(block)
+      }
+    }
+    mark("heap blocks=\(blockCount) bytes=\(heapBytes)")
+    tick(for: 3, every: 0.5, phase: "vm-heap")
+    let pageSize = Int(vm_page_size)
+    let mappedBytes = 64 << 20
+    let mapped = mmap(nil, mappedBytes, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0)!
+    truth("kind=mem-zerofill pages=\(mappedBytes / pageSize) page_size=\(pageSize)") {
+      var offset = 0
+      while offset < mappedBytes {
+        mapped.storeBytes(of: UInt8(1), toByteOffset: offset, as: UInt8.self)
+        offset += pageSize
+      }
+    }
+    tick(for: 3, every: 0.5, phase: "vm-zerofill")
+    truth("kind=mem-free") {
+      munmap(mapped, mappedBytes)
+      blocks.forEach { free($0) }
+      blocks.removeAll()
+    }
+    tick(for: 4, every: 0.5, phase: "vm-after")
+  }
+
   // MARK: Signposts
 
   private static func runSignposts() {
@@ -475,6 +567,27 @@ final class TourFlow {
 }
 
 @MainActor
+/// Set by the first memory warning after it is made.
+private final class MemoryWarningLatch: @unchecked Sendable {
+  private let lock = NSLock()
+  private var _isSet = false
+  private var observer: NSObjectProtocol?
+
+  init() {
+    observer = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                                      object: nil, queue: nil) { [weak self] _ in
+      guard let self else { return }
+      lock.withLock { _isSet = true }
+    }
+  }
+
+  deinit {
+    observer.map(NotificationCenter.default.removeObserver)
+  }
+
+  var isSet: Bool { lock.withLock { _isSet } }
+}
+
 private func keyWindow() -> UIWindow? {
   UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
 }
