@@ -763,6 +763,7 @@ def run(target, args, scenario, recipe, collector, server):
         exported, export_error = [], str(error)[-300:]
     info = {
         "scenario": args.scenario, "app_scenario": scenario["app_scenario"], "arm": scenario.get("arm", "on"),
+        "agent_arm": os.environ.get("EVAL_AGENT_ARM", "manual"),
         "recipe": recipe, "round": args.round, "seq": args.seq, "seed": args.seed, "crash_type": args.crash_type,
         "udid": hashlib.sha256(args.udid.encode()).hexdigest() if args.device else args.udid,
         "bundle_id": args.bundle_id, "measured": args.measured, "xctrace_status": status,
