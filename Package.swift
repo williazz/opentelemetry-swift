@@ -653,6 +653,7 @@ extension Package {
         .executable(name: "OTLPGRPCSwift2Exporter", targets: ["OTLPGRPCSwift2Exporter"]),
         .executable(name: "OTLPHTTPExporter", targets: ["OTLPHTTPExporter"]),
         .library(name: "SignPostIntegration", targets: ["SignPostIntegration"]),
+        .library(name: "CoreMLInstrumentation", targets: ["CoreMLInstrumentation"]),
         .library(name: "ResourceExtension", targets: ["ResourceExtension"]),
         .library(name: "Vitals", targets: ["Vitals"]),
         .library(
@@ -848,6 +849,14 @@ extension Package {
             "OpenTelemetrySdk",
           ],
           path: "Tests/InstrumentationTests/SignPostIntegrationTests"
+        ),
+        .target(
+          name: "CoreMLInstrumentation",
+          dependencies: [
+            "OpenTelemetryApi"
+          ],
+          path: "Sources/Instrumentation/CoreML",
+          exclude: ["README.md"]
         ),
         .target(
           name: "InteractionInstrumentation",
