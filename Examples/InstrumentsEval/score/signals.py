@@ -16,7 +16,7 @@ import xctrace_tables as X
 
 SDK_PATTERNS = [
     ("SessionReplay", r"SessionReplay|Replay[A-Z]|SwiftUIDisplayList|RenderBox|Wireframe"),
-    ("AppHang", r"AppHang|HangDetector|HangWatchdog|JitterRecorder|BusyWindow|RunLoopObserver"),
+    ("AppHang", r"AppHang|HangDetector|HangWatchdog|JitterRecorder|BusyWindow|RunLoopObserver|UpdateLinkMonitor|UpdateSequence|JankWindow|JankRecorder"),
     ("Vitals", r"Vitals|CPUReading|MemoryReader|BatteryReader"),
     ("Screen", r"ScreenInstrumentation|ScreenSpanProcessor|ScreenLogRecordProcessor|otelScreen|ScreenStack|FirstDraw|NavigationTracker"),
     ("AppLaunch", r"Mincore|AppLaunch|LaunchPageSampling|AppStart"),
@@ -835,4 +835,86 @@ def overhead(run):
     return pairs, metrics
 
 
-SCORERS = [hangs, anr, jitter, network, retries, cpu, memory, signposts, launch, navigation, crash, thermal, overhead]
+# app.jank ----------------------------------------------------------------------------------------
+
+def gap_hitches(updates, period, start, end):
+    """[(update_s, hitch_s, missed)] for every gap over 1.5 periods between updates in [start, end)."""
+    inside = [u for u in updates if start <= u < end]
+    out = []
+    for a, b in zip(inside, inside[1:]):
+        if b - a > 1.5 * period:
+            out.append((b, b - a - period, round((b - a) / period) - 1))
+    return out
+
+
+def vsync_period(run):
+    """Median display vsync interval from the Display instrument, or None."""
+    if not run.has_table("display-vsyncs-interval"):
+        return None
+    durations = sorted(r.num("duration") / 1e9 for r in run.table("display-vsyncs-interval")
+                       if r.num("duration") and 0.002 < r.num("duration") / 1e9 < 0.05)
+    return statistics.median(durations) if durations else None
+
+
+def mean_fps(fps, start, end):
+    """Time-weighted mean of Core Animation FPS estimates over [start, end), or None."""
+    total, weight = 0.0, 0.0
+    for s_, e_, f in fps or []:
+        overlap = min(e_, end) - max(s_, start)
+        if overlap > 0:
+            total += f * overlap
+            weight += overlap
+    return round(total / weight, 2) if weight else None
+
+
+def jank(run):
+    """app.jank against UIKit's update sequence (hitches, frame rate), Core Animation Commits
+    (commit time), Display (refresh rate) and, on a device, Core Animation FPS."""
+    pairs, metrics = [], []
+    phases = [t for t in run.truths() if t[2].get("kind") == "jank"]
+    if not run.aligned or not phases:
+        return pairs, metrics
+    updates = app_updates(run)
+    period = frame_period(updates)
+    vsync = vsync_period(run)
+    fps = fps_estimates(run)
+    commits = [(r.num("start") / 1e9, (r.num("duration") or 0) / 1e9)
+               for r in run.table("coreanimation-commit-interval") if run.is_app(r) and r.num("start") is not None]
+    events = []
+    for l in run.otel_logs("app.jank"):
+        a = l["attributes"]
+        end = run.t(l["time_ns"])
+        events.append((end - (a.get("app.jank.period") or 5), end, a))
+    windows = [(t[0], t[0] + t[1], t[2].get("phase")) for t in phases]
+    windows += [(t[0] - 2.2, t[0] - 0.2, "control") for t in phases]
+    for start, end, label in windows:
+        truth = gap_hitches(updates, period, start, end + 0.3)
+        inside = [e for e in events if start - 0.05 <= e[0] < end]
+        slow = [e for e in inside if (e[2].get("app.jank.threshold") or 0) < 0.7]
+        row = dict(window=label, window_s=round(end - start, 3), frame_period_ms=ms(period),
+                   x_hitches=len(truth), x_missed_frames=sum(h[2] for h in truth),
+                   x_hitch_ms=ms(sum(h[1] for h in truth)),
+                   o_events=len(inside),
+                   o_frames=sum(e[2].get("app.jank.frame_count") or 0 for e in inside),
+                   o_missed_frames=sum(e[2].get("ios.jank.missed_frame_count") or 0 for e in slow),
+                   o_hitch_ms=ms(sum(e[2].get("ios.jank.hitch_time") or 0 for e in slow)),
+                   o_commit_hitches=sum(e[2].get("ios.jank.commit_hitch_count") or 0 for e in slow))
+        if slow:
+            ws, we, a = slow[0]
+            x_updates = len([u for u in updates if ws <= u < we])
+            row.update(
+                jank_window_s=round(we - ws, 3),
+                x_fps=round(x_updates / (we - ws), 2), o_fps=round((a.get("ios.ui_update.count") or 0) / (we - ws), 2),
+                x_device_fps=mean_fps(fps, ws, we),
+                x_commit_ms=ms(sum(d for s_, d in commits if ws <= s_ < we)),
+                o_commit_ms=ms(a.get("ios.ui_update.commit_time")),
+                x_commits=len([1 for s_, d in commits if ws <= s_ < we]),
+                x_refresh_hz=round(1 / vsync, 1) if vsync else round(1 / period, 1),
+                x_refresh_source="display" if vsync else "updates",
+                o_refresh_hz=a.get("ios.display.refresh_rate"),
+                o_threshold_ms=ms(a.get("app.jank.threshold")))
+        pairs.append(pair(run, "jank", **row))
+    return pairs, metrics
+
+
+SCORERS = [hangs, anr, jitter, jank, network, retries, cpu, memory, signposts, launch, navigation, crash, thermal, overhead]

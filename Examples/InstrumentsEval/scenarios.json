@@ -115,6 +115,23 @@
    ],
    "all_processes": true,
    "launch_at": 3
+  },
+  "jank": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost",
+    "Core Animation Commits",
+    "Display"
+   ]
+  },
+  "device-jank": {
+   "template": "Animation Hitches",
+   "instruments": [
+    "os_signpost",
+    "Core Animation FPS",
+    "Core Animation Commits"
+   ]
   }
  },
  "scenarios": [
@@ -179,6 +196,13 @@
    "recipe": "common",
    "seconds": 26,
    "device_recipe": "device-frames"
+  },
+  {
+   "id": "jank",
+   "app_scenario": "jank",
+   "recipe": "jank",
+   "seconds": 34,
+   "device_recipe": "device-jank"
   },
   {
    "id": "nav",

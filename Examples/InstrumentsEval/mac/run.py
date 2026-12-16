@@ -58,6 +58,8 @@ EXPORTED_SCHEMAS = {
     # HTTP Traffic (task intervals, above), Power Profiler and Virtual Memory Trace.
     "sysmon-process", "hitches", "hitches-updates", "core-animation-fps-estimate", "NetworkConnectionStats",
     "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel", "virtual-memory",
+    # Display: the vsync cadence app.jank's refresh rate is scored against.
+    "display-vsyncs-interval",
 }
 
 

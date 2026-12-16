@@ -85,6 +85,7 @@ enum InstrumentsEvalScenario {
       case "hang": runHangs()
       case "anr": runANR()
       case "jitter": runJitter()
+      case "jank": runJank()
       case "nav": runNavigation()
       case "network": runNetwork()
       case "retry": runRetry()
@@ -202,6 +203,50 @@ enum InstrumentsEvalScenario {
         }
       }
       Thread.sleep(forTimeInterval: 2.5)
+    }
+    DispatchQueue.main.sync { MainActor.assumeIsolated { animator.stop() } }
+  }
+
+  // MARK: Jank
+
+  /// Phases of late frames for `app.jank`, 3 s each and 6.5 s apart, so each 5 s jank window
+  /// holds one phase. `stall60` and `stall12` block the main thread between frames of a
+  /// display-link animation; `commit` makes every frame's layout take 24 ms, inside the Core
+  /// Animation commit; `static` blocks the main thread as `stall60` does with the animation
+  /// stopped, so no frame is waiting and nothing should be reported.
+  static let jankPhases = ["stall60", "stall12", "commit", "static"]
+
+  private static func runJank() {
+    let animator = DispatchQueue.main.sync { MainActor.assumeIsolated { JankAnimator() } }
+    Thread.sleep(forTimeInterval: 2)
+    var generator = SeededGenerator(seed: seed)
+    for phase in jankPhases.shuffled(using: &generator) {
+      if phase == "static" {
+        DispatchQueue.main.sync { MainActor.assumeIsolated { animator.pause() } }
+        Thread.sleep(forTimeInterval: 0.5)
+      }
+      truth("kind=jank phase=\(phase)") {
+        let end = Date().addingTimeInterval(3)
+        switch phase {
+        case "commit":
+          DispatchQueue.main.sync { MainActor.assumeIsolated { animator.layoutCost = 0.024 } }
+          Thread.sleep(forTimeInterval: 3)
+          DispatchQueue.main.sync { MainActor.assumeIsolated { animator.layoutCost = 0 } }
+        default:
+          let (busy, interval) = phase == "stall12" ? (0.012, 0.020) : (0.060, 0.100)
+          while Date() < end {
+            DispatchQueue.main.async { spin(seconds: busy) }
+            Thread.sleep(forTimeInterval: interval)
+          }
+        }
+      }
+      if phase == "static" {
+        Thread.sleep(forTimeInterval: 0.5)
+        DispatchQueue.main.sync { MainActor.assumeIsolated { animator.resume() } }
+        Thread.sleep(forTimeInterval: 3)
+      } else {
+        Thread.sleep(forTimeInterval: 3.5)
+      }
     }
     DispatchQueue.main.sync { MainActor.assumeIsolated { animator.stop() } }
   }
@@ -443,6 +488,66 @@ final class FrameAnimator: NSObject {
   func stop() {
     link?.invalidate()
     view.removeFromSuperview()
+  }
+}
+
+/// A display-link animation like `FrameAnimator`, plus a view whose layout costs `layoutCost`
+/// seconds and is invalidated every frame, so that cost lands in each frame's commit.
+@MainActor
+final class JankAnimator: NSObject {
+  private final class SlowLayoutView: UIView {
+    var cost: TimeInterval = 0
+
+    override func layoutSubviews() {
+      super.layoutSubviews()
+      if cost > 0 {
+        InstrumentsEvalScenario.spin(seconds: cost)
+      }
+    }
+  }
+
+  private var link: CADisplayLink?
+  private let view = UIView(frame: CGRect(x: 0, y: 200, width: 40, height: 40))
+  private let slow = SlowLayoutView(frame: CGRect(x: 0, y: 260, width: 40, height: 40))
+  private var x: CGFloat = 0
+  var layoutCost: TimeInterval {
+    get { slow.cost }
+    set { slow.cost = newValue }
+  }
+
+  override init() {
+    super.init()
+    view.backgroundColor = .systemOrange
+    slow.backgroundColor = .systemTeal
+    keyWindow()?.addSubview(view)
+    keyWindow()?.addSubview(slow)
+    resume()
+  }
+
+  @objc private func frame() {
+    x = (x + 4).truncatingRemainder(dividingBy: 300)
+    view.frame.origin.x = x
+    slow.setNeedsLayout()
+  }
+
+  func pause() {
+    link?.invalidate()
+    link = nil
+  }
+
+  func resume() {
+    guard link == nil else {
+      return
+    }
+    let link = CADisplayLink(target: self, selector: #selector(frame))
+    link.add(to: .main, forMode: .common)
+    self.link = link
+  }
+
+  func stop() {
+    pause()
+    view.removeFromSuperview()
+    slow.removeFromSuperview()
   }
 }
 
