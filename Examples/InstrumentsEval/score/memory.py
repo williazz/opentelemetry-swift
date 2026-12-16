@@ -12,6 +12,7 @@ import argparse
 import csv
 import glob
 import gzip
+import re
 import json
 import os
 import statistics
@@ -56,7 +57,8 @@ def detail_rows(run_dir, track, detail):
     if not os.path.exists(path):
         return None
     with gzip.open(path) as f:
-        return [row.attrib for row in ET.parse(f).getroot().iter("row")]
+        xml = re.sub(rb"(\s[\w-]+)%=", rb"\1pct=", f.read())
+    return [row.attrib for row in ET.fromstring(xml).iter("row")]
 
 
 def score_pressure(run, rows):
