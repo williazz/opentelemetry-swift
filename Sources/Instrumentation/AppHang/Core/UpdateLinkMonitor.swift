@@ -20,6 +20,7 @@
     private final class SceneTiming {
       let link: UIUpdateLink
       var sequence = UpdateSequence()
+      var updateStart: TimeInterval = 0
       var commitStart: TimeInterval?
 
       init(link: UIUpdateLink) {
@@ -108,7 +109,7 @@
         }
         let end = CACurrentMediaTime()
         timing.commitStart = nil
-        timing.sequence.commitEnded(at: end, deadline: info.completionDeadlineTime)
+        timing.sequence.commitEnded(at: end, deadline: info.completionDeadlineTime, updateStart: timing.updateStart)
         if isCounting {
           window.addCommit(duration: end - start)
         }
@@ -122,6 +123,7 @@
     }
 
     private func updateBegan(_ timing: SceneTiming, info: UIUpdateInfo) {
+      timing.updateStart = CACurrentMediaTime()
       let interval = info.completionDeadlineTime - info.modelTime
       let hitch = timing.sequence.updateBegan(modelTime: info.modelTime, frameInterval: interval)
       guard isCounting else {

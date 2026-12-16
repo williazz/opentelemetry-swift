@@ -425,7 +425,8 @@ groups:
         stability: development
         brief: >
           Late frames in `app.jank.frame_count` that came after an update whose Core Animation
-          commit finished past its completion deadline.
+          commit finished past its completion deadline, the update having taken more than half a
+          frame.
         note: >
           Apple's commit hitches: the layout, drawing and commit of the update itself made the next
           frame late. The rest were held back by other work on the main thread.
