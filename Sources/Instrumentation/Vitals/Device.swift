@@ -29,6 +29,11 @@ enum Device {
 
   /// This process's physical footprint, in bytes.
   static var processMemoryFootprint: UInt64? {
+    processVMInfo?.phys_footprint
+  }
+
+  /// This process's virtual memory counters, from `task_info(TASK_VM_INFO)`.
+  static var processVMInfo: task_vm_info_data_t? {
     var info = task_vm_info_data_t()
     let words = MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size
     var count = mach_msg_type_number_t(words)
@@ -37,8 +42,21 @@ enum Device {
         task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
       }
     }
-    guard result == KERN_SUCCESS else { return nil }
-    return info.phys_footprint
+    return result == KERN_SUCCESS ? info : nil
+  }
+
+  /// Page faults this process has taken: minor ones, served without I/O, and major ones, which read a page in.
+  static var processPageFaults: (minor: UInt64, major: UInt64)? {
+    var usage = rusage()
+    guard getrusage(RUSAGE_SELF, &usage) == 0 else { return nil }
+    return (UInt64(clamping: usage.ru_minflt), UInt64(clamping: usage.ru_majflt))
+  }
+
+  /// Bytes and allocations live in this process's malloc zones.
+  static var processHeap: (bytes: UInt64, blocks: UInt64)? {
+    var statistics = malloc_statistics_t()
+    malloc_zone_statistics(nil, &statistics)
+    return (UInt64(statistics.size_in_use), UInt64(statistics.blocks_in_use))
   }
 
   /// What is left of this process's memory limit, in bytes: the limit minus the footprint. Nil on platforms
