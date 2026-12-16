@@ -183,6 +183,7 @@ enum Telemetry {
         envVarHeaders: TelemetryConfig.exporterHeaders)
       let provider = MeterProviderSdk.builder()
         .setResource(resource: resource)
+        .registerView(selector: InstrumentSelector.builder().setInstrument(name: ".*").build(), view: View.builder().build())
         .registerMetricReader(reader: PeriodicMetricReaderBuilder(exporter: exporter)
           .setInterval(timeInterval: InstrumentsEvalScenario.metricInterval)
           .build())
