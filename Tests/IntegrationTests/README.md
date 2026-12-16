@@ -86,6 +86,21 @@ repo work together inside a real iOS app. The flow is:
    real launch resumes it. Focus loss isn't covered, because only UI automation
    can dismiss a system alert, and neither is a new scene connecting as the app
    resumes, because an iPhone app can't destroy its only scene.
+   - `hang`: blocks the main thread for one second, which must be reported as a
+     single `device.hang` span of that length, carrying the main thread's live
+     stack trace and the session it happened in.
+   - `anr`: blocks the main thread until the runner kills the app, which must
+     be reported as one `device.anr` event while the main thread is blocked.
+     `anr-report`, the next launch, must report the stored ANR again with the
+     same `log.record.uid` and the hung launch's session.
+   - `jitter`: blocks the main thread for 60 ms of every 100 ms for two
+     seconds, which must be reported as at least one `device.jitter` event and
+     no `device.hang`.
+   No other launch may report an ANR or jitter, and every other `device.hang` must be in
+   the baseline in `Assertions/HangTests.swift`, keyed by launch and the first
+   frame in the app's binary, which holds the SDK too. A deadlock between
+   background threads produces neither; a launch catches one only by timing out
+   waiting for its completion marker.
    Session config is passed as launch arguments because `SessionConfig` is
    only read when a `SessionManager` is created. The app stays installed
    between launches so persisted session state and stored crash reports carry

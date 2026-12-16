@@ -631,6 +631,7 @@ extension Package {
           name: "MincoreLaunchInstrumentation",
           targets: ["MincoreLaunchInstrumentation"]
         ),
+        .library(name: "AppHang", targets: ["AppHang"]),
       ])
       targets.append(contentsOf: [
         .target(
@@ -952,6 +953,37 @@ extension Package {
             "SharedTestUtils",
           ],
           path: "Tests/InstrumentationTests/AppLaunchTests"
+        ),
+        .target(
+          name: "AppHang",
+          dependencies: [
+            "OpenTelemetryApi",
+            "Sessions",
+            "InstrumentationSemanticConventions",
+            .product(
+              name: "RecordingCore",
+              package: "KSCrash",
+              condition: .whenTrait(PackageTraitName.crashReporting)
+            ),
+            .product(
+              name: "DemangleFilter",
+              package: "KSCrash",
+              condition: .whenTrait(PackageTraitName.crashReporting)
+            ),
+          ],
+          path: "Sources/Instrumentation/AppHang",
+          exclude: ["README.md", "img"]
+        ),
+        .testTarget(
+          name: "AppHangTests",
+          dependencies: [
+            "AppHang",
+            "Sessions",
+            "InMemoryExporter",
+            "SharedTestUtils",
+            "OpenTelemetrySdk",
+          ],
+          path: "Tests/InstrumentationTests/AppHangTests"
         ),
       ])
     #endif
