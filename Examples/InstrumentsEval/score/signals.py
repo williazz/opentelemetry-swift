@@ -867,6 +867,17 @@ def mean_fps(fps, start, end):
     return round(total / weight, 2) if weight else None
 
 
+def is_app_commit(run, row):
+    """Core Animation Commits nests the process in the thread: "Main Thread (0x1) (App, pid: 42)"."""
+    return run.is_app(row) or (run.pid is not None and "pid: %d)" % run.pid in (row.text("thread") or ""))
+
+
+def counted_misses(updates, period, start, end):
+    """Refreshes in [start, end) with no update: the window's refreshes minus its updates. Assumes the
+    app wanted a frame at every refresh, as the scenario's animation does."""
+    return max(0, round((end - start) / period) - len([u for u in updates if start <= u < end]))
+
+
 def jank(run):
     """app.jank against UIKit's update sequence (hitches, frame rate), Core Animation Commits
     (commit time), Display (refresh rate) and, on a device, Core Animation FPS."""
@@ -879,7 +890,7 @@ def jank(run):
     vsync = vsync_period(run)
     fps = fps_estimates(run)
     commits = [(r.num("start") / 1e9, (r.num("duration") or 0) / 1e9)
-               for r in run.table("coreanimation-commit-interval") if run.is_app(r) and r.num("start") is not None]
+               for r in run.table("coreanimation-commit-interval") if is_app_commit(run, r) and r.num("start") is not None]
     events = []
     for l in run.otel_logs("app.jank"):
         a = l["attributes"]
@@ -891,9 +902,11 @@ def jank(run):
         truth = gap_hitches(updates, period, start, end + 0.3)
         inside = [e for e in events if start - 0.05 <= e[0] < end]
         slow = [e for e in inside if (e[2].get("app.jank.threshold") or 0) < 0.7]
+        animating = label != "static"
         row = dict(window=label, window_s=round(end - start, 3), frame_period_ms=ms(period),
                    x_hitches=len(truth), x_missed_frames=sum(h[2] for h in truth),
                    x_hitch_ms=ms(sum(h[1] for h in truth)),
+                   x_counted_misses=counted_misses(updates, period, start, end) if animating else 0,
                    o_events=len(inside),
                    o_frames=sum(e[2].get("app.jank.frame_count") or 0 for e in inside),
                    o_missed_frames=sum(e[2].get("ios.jank.missed_frame_count") or 0 for e in slow),
