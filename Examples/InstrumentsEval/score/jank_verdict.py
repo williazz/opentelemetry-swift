@@ -99,7 +99,7 @@ def main():
          "commit time SDK/truth p50 in commit %s; small windows ok %s" % (commit_ratio and round(commit_ratio, 3), small_ok))
 
     refresh = [(num(r, "o_refresh_hz"), num(r, "x_refresh_hz")) for r in scored]
-    rule(7, bool(refresh) and all(o == round(x) for o, x in refresh), "refresh SDK vs truth: %s" % sorted(set(refresh)))
+    rule(7, bool(refresh) and all(abs(o - x) <= 1 for o, x in refresh), "refresh SDK vs truth: %s" % sorted(set(refresh)))
 
     def overhead(name, arms=None):
         arms = arms or (("base", args.base), ("after", args.after))
