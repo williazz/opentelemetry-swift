@@ -213,11 +213,12 @@ class URLSessionLogger {
     return returnRequest
   }
 
-  /// Tasks whose metrics arrive through `TaskMetricsDelegate`, which URLSession may call after the completion
-  /// handler: their spans wait up to `metricsWait` seconds for the metrics before they're ended.
+  /// Tasks whose metrics arrive through a task delegate, which URLSession may call after the completion handler:
+  /// their spans wait up to `metricsWait` seconds for the metrics before they're ended.
   nonisolated(unsafe) static var tasksExpectingMetrics = Set<String>()
-  /// Spans whose request finished before its metrics arrived, with the time it finished.
-  nonisolated(unsafe) static var endsAwaitingMetrics = [String: (span: Span, time: Date)]()
+  /// Spans a completion took off `runningSpans` before their metrics arrived, with the time the request finished,
+  /// which is `nil` until the completion is done with the span.
+  nonisolated(unsafe) static var endsAwaitingMetrics = [String: (span: Span, time: Date?)]()
   static let metricsWait: TimeInterval = 1
   /// Bounds the tasks waited for, in case URLSession drops some tasks' metrics; past it a span ends without them.
   static let maxTasksExpectingMetrics = 512
@@ -232,19 +233,27 @@ class URLSessionLogger {
   /// Adds the connection that carried the request to its span, and ends the span if it was only waiting for this.
   @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
   static func recordTransactionMetrics(_ metrics: URLSessionTaskMetrics, sessionTaskId: String) {
+    let attributes = TransactionMetricsAttributes.attributes(of: metrics)
+    // Set on the queue, so a completion can't end the span between finding it and describing it.
     let (span, endTime) = runningSpansQueue.sync { () -> (Span?, Date?) in
       tasksExpectingMetrics.remove(sessionTaskId)
-      if let waiting = endsAwaitingMetrics.removeValue(forKey: sessionTaskId) {
-        return (waiting.span, waiting.time)
-      }
-      return (runningSpans[sessionTaskId], nil)
+      let found = endsAwaitingMetrics.removeValue(forKey: sessionTaskId) ?? runningSpans[sessionTaskId].map { ($0, nil) }
+      attributes.forEach { found?.span.setAttribute(key: $0.key, value: $0.value) }
+      return (found?.span, found?.time)
     }
-    guard let span else { return }
-    TransactionMetricsAttributes.attributes(of: metrics).forEach {
-      span.setAttribute(key: $0.key, value: $0.value)
-    }
-    if let endTime {
+    if let span, let endTime {
       span.end(time: endTime)
+    }
+  }
+
+  /// Takes the task's span off `runningSpans`, keeping it where its metrics can still find it if they're to come.
+  private static func takeRunningSpan(sessionTaskId: String) -> Span? {
+    runningSpansQueue.sync {
+      guard let span = runningSpans.removeValue(forKey: sessionTaskId) else { return nil }
+      if tasksExpectingMetrics.contains(sessionTaskId) {
+        endsAwaitingMetrics[sessionTaskId] = (span, nil)
+      }
+      return span
     }
   }
 
@@ -252,8 +261,8 @@ class URLSessionLogger {
   private static func end(_ span: Span, sessionTaskId: String) {
     let time = Date()
     let waits = runningSpansQueue.sync { () -> Bool in
-      guard tasksExpectingMetrics.contains(sessionTaskId) else { return false }
-      endsAwaitingMetrics[sessionTaskId] = (span, time)
+      guard endsAwaitingMetrics[sessionTaskId] != nil else { return false }
+      endsAwaitingMetrics[sessionTaskId]?.time = time
       return true
     }
     guard waits else {
@@ -262,12 +271,12 @@ class URLSessionLogger {
     }
     // Ended off the queue: a processor that exports synchronously may start a request, which takes the queue.
     DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + metricsWait) {
-      let waiting = runningSpansQueue.sync { () -> (span: Span, time: Date)? in
+      let waiting = runningSpansQueue.sync { () -> (span: Span, time: Date?)? in
         tasksExpectingMetrics.remove(sessionTaskId)
         return endsAwaitingMetrics.removeValue(forKey: sessionTaskId)
       }
       if let waiting {
-        waiting.span.end(time: waiting.time)
+        waiting.span.end(time: waiting.time ?? time)
       }
     }
   }
@@ -275,10 +284,7 @@ class URLSessionLogger {
   /// This methods ends a Span when a response arrives
   static func logResponse(_ response: URLResponse, dataOrFile: Any?, request: URLRequest?,
                           instrumentation: URLSessionInstrumentation, sessionTaskId: String) {
-    var span: Span!
-    runningSpansQueue.sync {
-      span = runningSpans.removeValue(forKey: sessionTaskId)
-    }
+    let span: Span! = takeRunningSpan(sessionTaskId: sessionTaskId)
     guard span != nil,
           let httpResponse = response as? HTTPURLResponse
     else {
@@ -316,10 +322,7 @@ class URLSessionLogger {
 
   /// This methods ends a Span when a error arrives
   static func logError(_ error: Error, dataOrFile: Any?, statusCode: Int, instrumentation: URLSessionInstrumentation, sessionTaskId: String) {
-    var span: Span!
-    runningSpansQueue.sync {
-      span = runningSpans.removeValue(forKey: sessionTaskId)
-    }
+    let span: Span! = takeRunningSpan(sessionTaskId: sessionTaskId)
     guard span != nil else {
       return
     }
