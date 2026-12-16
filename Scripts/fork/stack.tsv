@@ -37,6 +37,7 @@ branch	dev/instruments-network-connections	feat(urlsession): describe each reque
 branch	dev/instruments-core-data	feat(coredata): record fetch, count and save spans	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	680b441f698a80985307dbcfa74956de5e8db197
 branch	dev/instruments-audio	feat(audio): emit audio interruption, route change and media service events	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	bf23ec2fa472ec3616757e80ef8f4128c0b125fb
 branch	dev/instruments-coreml	feat(coreml): record a span for every model load and compilation	coreml	ce5b13002430fd592e3ad956a92f5f7357ffed52	1118ebde3009136666e5530a30bf379e4af7cf75
+branch	dev/instruments-hitches	feat(apphang): report late ui updates as app.jank by default	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	f795ee81566cf17dda2505c5a24081efe4742297
 patch	firstcommitfix
 patch	navhangfix
 patch	fossaguard
