@@ -48,6 +48,7 @@ public final class OSLogInstrumentation: @unchecked Sendable {
 
   static let pollInterval: TimeInterval = 10
   static let maxBodyBytes = 512
+  static let maxSubsystemLimiters = 64
 
   private static let installLock = NSLock()
   private nonisolated(unsafe) static var installed: OSLogInstrumentation?
@@ -59,6 +60,7 @@ public final class OSLogInstrumentation: @unchecked Sendable {
   private var store: OSLogStore?
   private var timer: DispatchSourceTimer?
   private var limiter: OSLogRateLimiter
+  private var subsystemLimiters: [String: OSLogRateLimiter] = [:]
   private var cursor: Date
   private var keysAtCursor: Set<String> = []
   private var droppedSinceLastRecord = 0
@@ -142,7 +144,7 @@ public final class OSLogInstrumentation: @unchecked Sendable {
   }
 
   private func export(_ entry: OSLogEntryLog) {
-    guard limiter.take(now: DispatchTime.now().uptimeNanoseconds) else {
+    guard take(subsystem: entry.subsystem, now: DispatchTime.now().uptimeNanoseconds) else {
       droppedSinceLastRecord += 1
       return
     }
@@ -166,9 +168,68 @@ public final class OSLogInstrumentation: @unchecked Sendable {
       .setTimestamp(entry.date)
       .setObservedTimestamp(Date())
       .setSeverity(Self.severity(of: entry.level))
-      .setBody(.string(Self.truncated(entry.composedMessage, toUTF8Bytes: Self.maxBodyBytes)))
+      .setBody(.string(Self.truncated(Self.message(of: entry), toUTF8Bytes: Self.maxBodyBytes)))
       .setAttributes(attributes)
       .emit()
+  }
+
+  /// One subsystem gets at most half the burst, so a noisy framework cannot use up every token.
+  private func take(subsystem: String, now: UInt64) -> Bool {
+    let key = subsystemLimiters.count < Self.maxSubsystemLimiters || subsystemLimiters[subsystem] != nil
+      ? subsystem : "\u{0}overflow"
+    var subsystemLimiter = subsystemLimiters[key]
+      ?? OSLogRateLimiter(burst: max(configuration.burst / 2, 1), interval: configuration.interval)
+    guard subsystemLimiter.peek(now: now), limiter.take(now: now) else {
+      subsystemLimiters[key] = subsystemLimiter
+      return false
+    }
+    _ = subsystemLimiter.take(now: now)
+    subsystemLimiters[key] = subsystemLimiter
+    return true
+  }
+
+  /// The entry's message rebuilt from its format string, with every argument that is not public written as
+  /// `<private>`: strings, objects and data unless marked `public`, and anything marked `private` or `sensitive`.
+  /// The unified logging system redacts the same arguments on most devices; this keeps them redacted where it does
+  /// not, such as in the simulator or on a device with a logging profile installed.
+  static func message(of entry: OSLogEntryLog) -> String {
+    let components = entry.components
+    guard !components.isEmpty else { return entry.formatString }
+    var text = ""
+    for component in components {
+      text += component.formatSubstring.replacingOccurrences(of: "%%", with: "%")
+      if !component.placeholder.isEmpty {
+        text += render(component)
+      }
+    }
+    return text
+  }
+
+  static func render(_ component: OSLogMessageComponent) -> String {
+    let placeholder = component.placeholder
+    var privacy: [Substring] = []
+    if let open = placeholder.firstIndex(of: "{"), let close = placeholder.firstIndex(of: "}"), open < close {
+      privacy = placeholder[placeholder.index(after: open) ..< close].split(separator: ",")
+        .map { $0.drop { $0 == " " } }
+    }
+    let conversion = placeholder.last
+    switch component.argumentCategory {
+    case .int64, .uInt64, .double:
+      guard !privacy.contains("private"), !privacy.contains("sensitive") else { return "<private>" }
+      if component.argumentCategory == .double {
+        return conversion == "f" ? String(format: "%f", component.argumentDoubleValue)
+          : "\(component.argumentDoubleValue)"
+      }
+      let radix = conversion == "x" || conversion == "X" ? 16 : conversion == "o" ? 8 : 10
+      let text = component.argumentCategory == .int64 ? String(component.argumentInt64Value, radix: radix)
+        : String(component.argumentUInt64Value, radix: radix)
+      return conversion == "X" ? text.uppercased() : text
+    case .string:
+      guard privacy.contains("public") else { return "<private>" }
+      return component.argumentStringValue ?? "<private>"
+    default:
+      return "<private>"
+    }
   }
 
   /// `messageType` values in the store's predicates: default 0, info 1, debug 2, error 16, fault 17.
@@ -230,6 +291,15 @@ struct OSLogRateLimiter {
   }
 
   mutating func take(now: UInt64) -> Bool {
+    guard peek(now: now) else { return false }
+    if intervalNanoseconds > 0 {
+      tokens -= 1
+    }
+    return true
+  }
+
+  /// Whether a token is available now, without taking it.
+  mutating func peek(now: UInt64) -> Bool {
     if intervalNanoseconds == 0 {
       return true
     }
@@ -237,8 +307,6 @@ struct OSLogRateLimiter {
       tokens = min(burst, tokens + Double(now &- updated) / intervalNanoseconds)
     }
     updated = now
-    guard tokens >= 1 else { return false }
-    tokens -= 1
-    return true
+    return tokens >= 1
   }
 }

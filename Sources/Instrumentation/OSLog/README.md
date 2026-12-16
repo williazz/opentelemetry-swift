@@ -29,21 +29,24 @@ logged before `install` are exported too. Later calls return the installed insta
 | Timestamp | the entry's own time |
 | Observed timestamp | when the entry was read |
 | Severity | fault `ERROR3`, error `ERROR`, default `INFO2`, info `INFO`, debug `DEBUG` |
-| Body | the composed message, cut to 512 UTF-8 bytes |
+| Body | the message, with every argument that is not public written as `<private>`, cut to 512 UTF-8 bytes |
 | `ios.log.subsystem`, `ios.log.category` | the entry's subsystem and category, when set |
 | `ios.log.sender` | the image that logged it, such as `UIKitCore` or the app |
 | `thread.id` | the logging thread |
 | `ios.log.dropped` | entries the rate limit dropped since the previous record, when any |
 
-The unified logging system redacts every private argument to `<private>` before the process can read its own
-entries, and in Swift's `Logger` every dynamic string is private unless marked `.public`. Only what the developer
-marked public leaves the device.
+The body is rebuilt from the entry's format string. Numbers are written out unless marked `private` or
+`sensitive`; strings, objects and data are written only when marked `public`, as in `Logger`'s
+`\(value, privacy: .public)` or `os_log`'s `%{public}s`. Everything else is `<private>`, also in the simulator and on
+devices with a logging profile, where the unified logging system itself would show it. Only what the developer marked
+public leaves the device.
 
 ## Configuration
 
 `OSLogBridgeConfig` sets the lowest level exported (default `.error`, which exports errors and faults) and a token
-bucket (default 20 records, then one every 4 seconds). Entries below the level are never read. Entries over the limit
-are counted in `ios.log.dropped` on the next record.
+bucket (default 20 records, then one every 4 seconds). One subsystem gets at most half the burst, so a noisy framework
+cannot crowd out the app's own entries. Entries below the level are never read. Entries over the limit are counted in
+`ios.log.dropped` on the next record.
 
 ## Limits
 
