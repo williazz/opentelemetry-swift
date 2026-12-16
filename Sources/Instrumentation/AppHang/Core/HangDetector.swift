@@ -258,6 +258,12 @@ final class HangDetector {
     lock.withLock { busy != nil }
   }
 
+  /// How long the pass in progress has run, or `nil` between passes.
+  func passDuration() -> TimeInterval? {
+    let now = clock.uptime()
+    return lock.withLock { busy.map { now - $0.startUptime } }
+  }
+
   /// The window of run loop passes to record: one cut short by the app leaving the foreground,
   /// or the current one once it has lasted `period`, which then starts the next. `nil` when
   /// neither has a pass to report.

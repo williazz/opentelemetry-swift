@@ -12,7 +12,8 @@ import OpenTelemetryApi
 /// `device.profile` log event: a production counterpart to Instruments' Time Profiler for the
 /// thread the user waits on.
 ///
-/// Sampling runs only while the main thread is inside a pass of its run loop. The watchdog's
+/// Sampling runs only while the main thread is inside a pass of its run loop, and samples a pass
+/// only once it has run `minimumPassDuration`, a 60 Hz frame. The watchdog's
 /// poll, every `pollInterval`, starts it when it finds a pass in progress, and it stops itself
 /// after `idleTicksBeforeStopping` samples in a row find the main thread idle, so an app that
 /// waits for input costs nothing beyond the poll the watchdog already runs. Each sample reads the
@@ -33,6 +34,9 @@ final class MainThreadProfiler {
     /// than a tenth of a second, and a profile of it says little.
     var minimumSamples = 10
     var idleTicksBeforeStopping = 20
+    /// Passes shorter than this aren't sampled: one 60 Hz frame. Suspending the main thread in a
+    /// pass that can still make its frame costs frames, and a pass this long has missed it.
+    var minimumPassDuration: TimeInterval = 0.016
     var maxNodes = 4000
     var maxFrames = 128
     var byteBudget = 8000
@@ -161,7 +165,7 @@ final class MainThreadProfiler {
   }
 
   private func sample() {
-    guard detector.isInPass(), let info = Self.threadInfo(mainThread) else {
+    guard let passDuration = detector.passDuration() else {
       idleTicks += 1
       if idleTicks >= settings.idleTicksBeforeStopping {
         stop()
@@ -169,6 +173,9 @@ final class MainThreadProfiler {
       return
     }
     idleTicks = 0
+    guard passDuration >= settings.minimumPassDuration, let info = Self.threadInfo(mainThread) else {
+      return
+    }
     guard let addresses = sampler.sample(thread: mainThread) else {
       return
     }

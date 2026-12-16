@@ -12,9 +12,11 @@ groups:
       **Instrumentation scope** MUST be `io.opentelemetry.apphang`.
 
       The main thread is sampled every `device.profile.sample_interval`, 10 ms, but only while
-      it is inside a pass of its run loop: a watchdog poll every 100 ms starts sampling when it
-      finds a pass in progress, and sampling stops after 20 samples in a row find the thread
-      idle. Each sample reads the thread's run state with `thread_info`, then suspends it to walk
+      it is inside a pass of its run loop that has run at least 16 ms, one 60 Hz frame: shorter
+      passes, which can still make their frame, are never suspended. A watchdog poll every 100 ms
+      starts sampling when it finds a pass in progress, and sampling stops after 20 ticks in a row
+      find the thread idle. The profile is of the main thread's slow work, not all of it. Each
+      sample reads the thread's run state with `thread_info`, then suspends it to walk
       its stack, as a `device.hang` stack trace is taken. A sample with the thread on a CPU or
       ready for one counts as running, which is what Instruments' Time Profiler counts; a sample
       with it waiting counts as blocked, which only a wall-clock sampler sees. The stack is walked

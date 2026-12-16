@@ -128,7 +128,7 @@ extension FederatedSemanticConventions {
     /**
      Samples taken with the main thread on a CPU or ready for one.
 
-     - Note: These are the samples Instruments' Time Profiler counts. Times `device.profile.sample_interval`, they estimate the main thread's CPU time over the profile.
+     - Note: These are the samples Instruments' Time Profiler counts. Times `device.profile.sample_interval`, they estimate the main thread's CPU time in passes of 16 ms and longer; `device.profile.cpu_time` is all of it.
 
      - Requires: Value type should be `Int`
     */
