@@ -1,0 +1,22 @@
+{
+  "name": "demo-nuxt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "cp ../../fixtures/replay-lab.session.json.gz public/session.json.gz",
+    "dev": "nuxt dev",
+    "prebuild": "cp ../../fixtures/replay-lab.session.json.gz public/session.json.gz",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "typecheck": "nuxt typecheck",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "@otel-session-replay/vue": "workspace:*",
+    "nuxt": "4.7.1",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "vue-tsc": "3.4.0"
+  }
+}
