@@ -11,9 +11,10 @@ IOProbe is a small iOS app that plays fixed scripts while `xctrace` records them
 
 ## Build
 
-The checked-in `IOProbe.xcodeproj` references the repository root as a local package. Build it unsigned, then sign it the way the lab signs its other builds. Its bundle ID is `io.opentelemetry.IOProbe`; pass a different one to `run.sh` if signing changes it.
+`project.yml` generates `IOProbe.xcodeproj` with [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`); the project references the repository root as a local package. Build it unsigned, then sign it the way the lab signs its other builds. Its bundle ID is `io.opentelemetry.IOProbe`; pass a different one to `run.sh` if signing changes it.
 
 ```sh
+xcodegen generate
 xcodebuild -project IOProbe.xcodeproj -scheme IOProbe -sdk iphoneos -configuration Release \
   -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 ```
