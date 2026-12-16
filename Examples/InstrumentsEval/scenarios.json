@@ -266,6 +266,15 @@
    "device_recipe": "device-tour"
   },
   {
+   "id": "tour-steady-noreplay",
+   "app_scenario": "tour-steady",
+   "recipe": "common",
+   "seconds": 60,
+   "arm": "noreplay",
+   "footprint": true,
+   "device_recipe": "device-tour"
+  },
+  {
    "id": "tour-off",
    "app_scenario": "tour",
    "recipe": "common",

@@ -45,7 +45,7 @@ ERRORS = [
 ]
 DETECTION = ["hang", "http", "signpost", "launch", "resume", "crash"]
 OVERHEAD_ARMS = ("on", "noreplay", "off")
-OVERHEAD_SCENARIOS = ("tour-on", "tour-noreplay", "tour-off")
+OVERHEAD_SCENARIOS = ("tour-on", "tour-noreplay", "tour-off", "tour-steady-noreplay")
 
 
 def read(path):

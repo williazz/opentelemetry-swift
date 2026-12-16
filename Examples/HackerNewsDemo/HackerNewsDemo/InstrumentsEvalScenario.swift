@@ -7,6 +7,7 @@ import Foundation
 import OpenTelemetryApi
 import OpenTelemetrySdk
 import os
+import OSLog
 import SignPostIntegration
 import UIKit
 
@@ -95,6 +96,7 @@ enum InstrumentsEvalScenario {
       case "crash-report": idle(seconds: 5)
       case "bgfg": idle(seconds: 18)
       case "tour": runTour()
+      case "tour-steady": runSteadyTour()
       case "netflap": runNetworkFlap()
       case "netcost": runNetworkCost()
       case "oslog": runOSLog()
@@ -390,6 +392,7 @@ enum InstrumentsEvalScenario {
   private static func runOSLog() {
     let logger = Logger(subsystem: logSubsystem, category: "eval")
     var generator = SeededGenerator(seed: seed)
+    probeLogClock(1)
     for sequence in 0 ..< 24 {
       let level = logLevels.randomElement(using: &generator)!
       let canary = "CANARY-\(sequence)"
@@ -404,6 +407,28 @@ enum InstrumentsEvalScenario {
     }
     // The bridge reads every 10 s with 2 s of leeway; wait for the read that follows the last entry.
     Thread.sleep(forTimeInterval: 13)
+    probeLogClock(2)
+  }
+
+  static let clockSubsystem = "io.opentelemetry.instruments-eval.clock"
+
+  /// Marks how far the unified log's clock (`OSLogEntry.date`) is from `Date()`: logs one notice, below the bridge's
+  /// level, between two `Date()` reads and reads its date back.
+  private static func probeLogClock(_ probe: Int) {
+    let before = Date()
+    Logger(subsystem: clockSubsystem, category: "probe").notice("eval.clock probe=\(probe, privacy: .public)")
+    let after = Date()
+    Thread.sleep(forTimeInterval: 0.2)
+    let message = "eval.clock probe=\(probe)"
+    guard let store = try? OSLogStore(scope: .currentProcessIdentifier),
+          let entries = try? store.getEntries(matching: NSPredicate(format: "subsystem == %@", clockSubsystem)),
+          let entry = entries.compactMap({ $0 as? OSLogEntryLog }).last(where: { $0.composedMessage == message })
+    else {
+      mark("oslog clock probe=\(probe) missing")
+      return
+    }
+    let skew = entry.date.timeIntervalSince(before.addingTimeInterval(after.timeIntervalSince(before) / 2))
+    mark("oslog clock probe=\(probe) skew_us=\(Int((skew * 1e6).rounded())) write_us=\(Int((after.timeIntervalSince(before) * 1e6).rounded()))")
   }
 
   // MARK: Crash
@@ -419,6 +444,14 @@ enum InstrumentsEvalScenario {
   }
 
   // MARK: Overhead tour
+
+  /// Three tours back to back, about 43 s, for overhead measured per minute. Longer recordings lose their first
+  /// signposts: the deferred recording's buffer holds about 70 s of the tour's UIKit and Core Animation signposts.
+  private static func runSteadyTour() {
+    for _ in 0 ..< 3 {
+      runTour()
+    }
+  }
 
   /// A fixed workload for the overhead arms: UIKit pushes and pops, a sheet, eight requests and
   /// some idle time.

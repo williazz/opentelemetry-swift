@@ -777,9 +777,17 @@ def sdk_module(stack):
 
 def overhead(run):
     pairs, metrics = [], []
-    if run.info["app_scenario"] != "tour" or not run.aligned:
+    if run.info["app_scenario"] not in ("tour", "tour-steady") or not run.aligned:
         return pairs, metrics
     start, end = run.window()
+    frames_start = start
+    if run.info["app_scenario"] == "tour-steady":
+        # The bridge's first log-store read can evict the trace's earlier signposts, opening sync included, so the
+        # CPU window starts at the app's first sample and frames are counted over the last 30 s only.
+        app_samples = [r.num("time") / 1e9 for r in run.table("time-profile")
+                       if run.is_app(r, "process") or run.is_app(r, "thread")]
+        start = min(app_samples, default=start)
+        frames_start = end - 30
     cpu_s, main_s = 0.0, 0.0
     by_module = {}
     for r in run.table("time-profile"):
@@ -795,8 +803,8 @@ def overhead(run):
             by_module[module] = by_module.get(module, 0) + weight
     updates = app_updates(run)
     period = frame_period(updates)
-    hitch_count, missed = hitches_in(updates, period, start, end)
-    hangs = [r for r in run.table("potential-hangs") if run.is_app(r) and start <= r.num("start") / 1e9 < end]
+    hitch_count, missed = hitches_in(updates, period, frames_start, end)
+    hangs = [r for r in run.table("potential-hangs") if run.is_app(r) and frames_start <= r.num("start") / 1e9 < end]
     footprints = sorted(f["bytes"] for f in run.footprint if f.get("bytes"))
     duration = end - start
     metrics += [
@@ -813,6 +821,7 @@ def overhead(run):
     ]
     for module, seconds in sorted(by_module.items()):
         metrics.append(metric(run, "overhead", "sdk_cpu_s:" + module, round(seconds, 4), "s"))
+        metrics.append(metric(run, "overhead", "sdk_cpu_ms_per_min:" + module, round(seconds * 1000 / duration * 60, 2), "ms/min"))
     device_hitches = instrument_hitches(run)
     if device_hitches is not None:
         inside = [h for h in device_hitches if start <= h[0] < end]
