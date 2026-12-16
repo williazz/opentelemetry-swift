@@ -72,7 +72,7 @@ See [What the breakdown means](docs/lifecycle.md#what-the-breakdown-means) for w
 
 An `app.resume` span runs from `willEnterForeground`, or from `UIScene.willConnectNotification` when the system discarded the app's scene, to the first frame after the app becomes active. See [When a span is emitted](docs/lifecycle.md) for the lifecycle rules and the cases the library records nothing for.
 
-When the app becomes active and then leaves before its first frame, the span ends at that moment and `app.start.outcome` reads `abandoned`. The `app.start.duration` and `app.resume.duration` histograms record completed starts, in seconds.
+When the app becomes active and then leaves before its first frame, the span ends at that moment and `app.start.outcome` reads `abandoned`. The `app.start.duration` and `app.resume.duration` histograms record completed starts, in seconds. They advise the semantic conventions' duration bucket boundaries, 0.005 s to 10 s, which a View can override.
 
 ## Start types
 
