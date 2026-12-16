@@ -88,9 +88,8 @@
       switch type {
       case .began:
         attributes[Self.interruptionPhase] = .string("begin")
-        if let rawReason = info[AVAudioSessionInterruptionReasonKey] as? UInt,
-           let reason = AVAudioSession.InterruptionReason(rawValue: rawReason) {
-          attributes[Self.interruptionReason] = .string(Self.name(of: reason))
+        if let rawReason = info[AVAudioSessionInterruptionReasonKey] as? UInt {
+          attributes[Self.interruptionReason] = .string(Self.interruptionReasonName(rawReason))
         }
       case .ended:
         attributes[Self.interruptionPhase] = .string("end")
@@ -162,14 +161,16 @@
       }
     }
 
-    static func name(of reason: AVAudioSession.InterruptionReason) -> String {
-      switch reason {
-      case .default: return "default"
-      case .builtInMicMuted: return "built_in_mic_muted"
-      #if os(iOS) || os(visionOS)
-        case .routeDisconnected: return "route_disconnected"
-      #endif
-      @unknown default: return "unknown"
+    /// By raw value, because the cases differ by platform and OS version.
+    static func interruptionReasonName(_ rawValue: UInt) -> String {
+      switch rawValue {
+      case 0: return "default"
+      case 1: return "app_was_suspended"
+      case 2: return "built_in_mic_muted"
+      case 3: return "scene_was_backgrounded"
+      case 4: return "route_disconnected"
+      case 5: return "device_unauthenticated"
+      default: return "unknown"
       }
     }
   }
