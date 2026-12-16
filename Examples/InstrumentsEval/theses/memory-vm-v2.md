@@ -81,14 +81,14 @@ The remaining 5 % allowance covers Activity Monitor's own sampling jitter. The 3
 
 This is a disclosed harness amendment. No bar changes.
 
-**Defect.** \`mem-vmtrace\` records with \`--time-limit 24s\`. At the limit, xctrace stops every instrument, then kills the app about a second later. Until it dies, the app keeps exporting metrics, so its last one or two fault windows end after the recording has stopped. Virtual Memory Trace cannot have rows there.
+**Defect.** `mem-vmtrace` records with `--time-limit 24s`. At the limit, xctrace stops every instrument, then kills the app about a second later. Until it dies, the app keeps exporting metrics, so its last one or two fault windows end after the recording has stopped. Virtual Memory Trace cannot have rows there.
 
 Row 18 shows the effect. In all 5 runs the TOC duration was 24.68–24.70 s with end reason "Time limit reached", and every exported table ends there. Each run's last fault window was 24.8–25.8 s. Those windows compare the SDK against a recording that did not exist.
 
-**Why scoring rather than the time limit.** Extending the limit cannot fix this, because the app exports until it is killed and the kill always follows the stop. Stopping the app's exports early would change the app, and the n = 10 verdict combines row 18 with row 21. So the app stays identical, and \`score/memory.py\` scores only windows the recording covers:
-- It reads the recording's duration from the TOC summary of \`toc.xml\`.
-- A fault window that ends after that duration is printed as \`window_faults\` step \`no_truth\`. It is neither a miss nor a pass and is excluded from the ≥ 95 % bar.
-- The gate is \`window_faults\` with an empty step.
+**Why scoring rather than the time limit.** Extending the limit cannot fix this, because the app exports until it is killed and the kill always follows the stop. Stopping the app's exports early would change the app, and the n = 10 verdict combines row 18 with row 21. So the app stays identical, and `score/memory.py` scores only windows the recording covers:
+- It reads the recording's duration from the TOC summary of `toc.xml`.
+- A fault window that ends after that duration is printed as `window_faults` step `no_truth`. It is neither a miss nor a pass and is excluded from the ≥ 95 % bar.
+- The gate is `window_faults` with an empty step.
 
 **Applies to:** every v2 run, including row 18, which is re-scored with this rule. Its result reports how many windows are no-truth and how many remain.
 
