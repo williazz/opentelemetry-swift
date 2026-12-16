@@ -166,7 +166,8 @@
    "instruments": [
     "os_signpost",
     "VM Tracker",
-    "Thermal State"
+    "Thermal State",
+    "Activity Monitor"
    ]
   }
  },
@@ -464,7 +465,21 @@
    "recipe": "mem-vmtracker",
    "seconds": 24,
    "round": false,
-   "device_recipe": "device-mem-vmtracker"
+   "device_recipe": "device-mem-vmtracker",
+   "footprint": true
+  },
+  {
+   "id": "mem-tour",
+   "app_scenario": "tour",
+   "recipe": "common",
+   "seconds": 28,
+   "arm": "noreplay",
+   "footprint": true,
+   "round": false,
+   "device_recipe": "device-tour",
+   "env": {
+    "INSTRUMENTS_EVAL_METRIC_INTERVAL": "60"
+   }
   }
  ],
  "crash_types": [

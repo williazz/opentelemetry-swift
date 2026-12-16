@@ -176,6 +176,19 @@ def score_regions(run, points, rows):
                              error=point[1] - truth, rel_error=(point[1] - truth) / truth if truth else None))
 
 
+def score_footprint(run, points, rows):
+    """`process.memory.usage` against the nearest phys_footprint sample: `footprint` on the simulator, Activity
+    Monitor on a phone."""
+    samples = [((f["before_ns"] + f["after_ns"]) / 2, f["bytes"]) for f in run.footprint if f.get("bytes")]
+    if not samples:
+        return
+    for time_ns, value in series(points, "process.memory.usage"):
+        nearest = min(samples, key=lambda s: abs(s[0] - time_ns))
+        if abs(nearest[0] - time_ns) <= 1e9:
+            rows.append(dict(run=run.id, signal="footprint", metric="usage_vs_footprint", step="", truth=nearest[1],
+                             otel=value, error=value - nearest[1], rel_error=(value - nearest[1]) / nearest[1]))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("runs", nargs="+")
@@ -196,6 +209,7 @@ def main():
         score_faults(run, points, rows)
         score_heap(run, points, rows)
         score_regions(run, points, rows)
+        score_footprint(run, points, rows)
     os.makedirs(args.out, exist_ok=True)
     fields = ["run", "signal", "metric", "step", "truth", "otel", "error", "rel_error", "level_match", "traced"]
     with open(os.path.join(args.out, "memory-pairs.csv"), "w", newline="") as f:
