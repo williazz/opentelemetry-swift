@@ -58,6 +58,8 @@ EXPORTED_SCHEMAS = {
     # HTTP Traffic (task intervals, above), Power Profiler and Virtual Memory Trace.
     "sysmon-process", "hitches", "hitches-updates", "core-animation-fps-estimate", "NetworkConnectionStats",
     "network-connection-detected", "ProcessSubsystemPowerImpact", "SystemPowerLevel", "virtual-memory",
+    # Audio Client: the HAL's I/O thread starts, stops and overloads.
+    "audio-hal-poi", "audio-hal-client-poi",
 }
 
 
@@ -249,6 +251,8 @@ def app_environment(args, scenario):
         environment["INSTRUMENTS_EVAL_CRASH"] = args.crash_type
     if os.environ.get("EVAL_SIGNPOST"):
         environment["INSTRUMENTS_EVAL_SIGNPOST"] = os.environ["EVAL_SIGNPOST"]
+    if os.environ.get("EVAL_AUDIO"):
+        environment["INSTRUMENTS_EVAL_AUDIO"] = os.environ["EVAL_AUDIO"]
     return environment
 
 

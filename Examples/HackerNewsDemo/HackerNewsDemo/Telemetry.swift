@@ -15,6 +15,7 @@ import OpenTelemetrySdk
 import ResourceExtension
 import ScreenInstrumentation
 import InteractionInstrumentation
+import AudioSessionInstrumentation
 import SignPostIntegration
 import MetricKitInstrumentation
 import NetworkStatus
@@ -244,6 +245,9 @@ enum Telemetry {
         .build()
     )
 
+    if TelemetryConfig.setting("INSTRUMENTS_EVAL_AUDIO") != "off" {
+      AudioSessionInstrumentation.install()
+    }
     SessionEventInstrumentation.install()
     NetworkChangeInstrumentation.install()
 

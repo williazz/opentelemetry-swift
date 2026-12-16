@@ -97,6 +97,7 @@ enum InstrumentsEvalScenario {
       case "tour": runTour()
       case "netflap": runNetworkFlap()
       case "netcost": runNetworkCost()
+      case "audio": runAudio()
       default: mark("unknown-scenario=\(scenario)")
       }
       finish()

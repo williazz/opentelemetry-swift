@@ -115,6 +115,21 @@
    ],
    "all_processes": true,
    "launch_at": 3
+  },
+  "audio": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "Audio Client"
+   ]
+  },
+  "device-audio": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "Audio Client",
+    "Thermal State"
+   ]
   }
  },
  "scenarios": [
@@ -371,6 +386,13 @@
    "seconds": 14,
    "prepare": "prime",
    "round": false
+  },
+  {
+   "id": "audio",
+   "app_scenario": "audio",
+   "recipe": "audio",
+   "seconds": 26,
+   "device_recipe": "device-audio"
   }
  ],
  "crash_types": [
