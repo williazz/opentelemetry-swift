@@ -11,6 +11,82 @@ extension FederatedSemanticConventions {
   public enum Device: String, CaseIterable {
 
     /**
+     Context switches of the process's threads over the period.
+
+     - Requires: Value type should be `Int`
+    */
+    case activityContextSwitchCount = "device.activity.context_switch_count"
+
+    /**
+     Page faults the process took over the period.
+
+     - Requires: Value type should be `Int`
+    */
+    case activityFaultCount = "device.activity.fault_count"
+
+    /**
+     The seconds the event covers, from the record's timestamp.
+
+     - Requires: Value type should be `Double`
+    */
+    case activityPeriod = "device.activity.period"
+
+    /**
+     The Mach port names the process held at the end of the period.
+
+     - Requires: Value type should be `Int`
+    */
+    case activityPortCount = "device.activity.port_count"
+
+    /**
+     The CPU time, user and system, all of this process's threads used over the period, in seconds.
+
+     - Requires: Value type should be `Double`
+    */
+    case activityProcessCpuTime = "device.activity.process_cpu_time"
+
+    /**
+     Of those, the threads on a CPU or ready for one at that moment.
+
+     - Requires: Value type should be `Int`
+    */
+    case activityRunningThreadCount = "device.activity.running_thread_count"
+
+    /**
+     System calls the process made over the period, BSD and Mach traps together.
+
+     - Note: From `task_info(TASK_EVENTS_INFO)`, `syscalls_unix` plus `syscalls_mach`.
+
+     - Requires: Value type should be `Int`
+    */
+    case activitySyscallCount = "device.activity.syscall_count"
+
+    /**
+     The share of all processors' time spent in user, system and nice states over the period, from 0 to 1, by every process on the device.
+
+     - Note: From `host_statistics(HOST_CPU_LOAD_INFO)` ticks. The upstream `system.cpu.utilization` metric reports the same quantity per state; this is their sum, excluding idle.
+
+     - Requires: Value type should be `Double`
+    */
+    case activitySystemCpuUtilization = "device.activity.system_cpu_utilization"
+
+    /**
+     The process's threads at the end of the period.
+
+     - Requires: Value type should be `Int`
+    */
+    case activityThreadCount = "device.activity.thread_count"
+
+    /**
+     The threads that used the most CPU over the period, at most eight, one per line, `<id> <seconds> <name>`, busiest first.
+
+     - Note: `<id>` is the system-wide thread identifier `pthread_threadid_np` returns, the tid Instruments shows. `<name>` is the pthread name, `main` for an unnamed main thread, and is left off for an unnamed thread. A thread that started during the period counts from its start; one that ended before the period did is missing.
+
+     - Requires: Value type should be `String`
+    */
+    case activityThreads = "device.activity.threads"
+
+    /**
      The share of `device.jitter.period` the app configured as jitter, from 0 to 1.
 
      - Requires: Value type should be `Double`
@@ -62,5 +138,79 @@ extension FederatedSemanticConventions {
      - Requires: Value type should be `Double`
     */
     case jitterPeriod = "device.jitter.period"
+
+    /**
+     `UIDevice.batteryState`, read only while the app has battery monitoring on.
+
+     - Requires: Value should be one of ``PowerBatteryStateValues`` (of type `String`)
+    */
+    case powerBatteryState = "device.power.battery_state"
+
+    /**
+     Whether Low Power Mode is on, from `ProcessInfo.isLowPowerModeEnabled`.
+
+     - Requires: Value type should be `Bool`
+    */
+    case powerLowPowerMode = "device.power.low_power_mode"
+
+    /**
+     `ProcessInfo.thermalState`, as Instruments' Thermal State instrument reports it.
+
+     - Requires: Value should be one of ``ThermalStateValues`` (of type `String`)
+    */
+    case thermalState = "device.thermal.state"
+
+    /** 
+      `UIDevice.batteryState`, read only while the app has battery monitoring on.
+    */
+    public struct PowerBatteryStateValues: CustomStringConvertible, Sendable {
+      
+      /// On battery.
+      public static let unplugged = PowerBatteryStateValues("unplugged") 
+      
+      /// Plugged in and charging.
+      public static let charging = PowerBatteryStateValues("charging") 
+      
+      /// Plugged in and fully charged.
+      public static let full = PowerBatteryStateValues("full") 
+
+      internal let value: String 
+
+      public init(_ customValue: String) {
+        self.value = customValue
+      }
+
+      public var description: String { 
+        return value
+      }
+    }
+
+    /** 
+      `ProcessInfo.thermalState`, as Instruments' Thermal State instrument reports it.
+    */
+    public struct ThermalStateValues: CustomStringConvertible, Sendable {
+      
+      /// Within normal limits.
+      public static let nominal = ThermalStateValues("nominal") 
+      
+      /// Slightly elevated.
+      public static let fair = ThermalStateValues("fair") 
+      
+      /// High; the system reduces performance.
+      public static let serious = ThermalStateValues("serious") 
+      
+      /// Significantly affecting performance; the device needs to cool down.
+      public static let critical = ThermalStateValues("critical") 
+
+      internal let value: String 
+
+      public init(_ customValue: String) {
+        self.value = customValue
+      }
+
+      public var description: String { 
+        return value
+      }
+    }
   }
 }

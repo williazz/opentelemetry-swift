@@ -1,0 +1,93 @@
+groups:
+  - id: event.device.activity
+    type: event
+    name: device.activity
+    stability: development
+    brief: >
+      A minute of the device's CPU load and this process's threads, system calls, faults and
+      ports: what Instruments' System Load, Activity Monitor, Thread Activity and System Call
+      Trace show, summed over the period.
+    note: |
+      **Event name** MUST be `device.activity`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.vitals`.
+
+      One event is emitted every 60 s while the app runs, and when the app leaves the
+      foreground, for the part of the period before it left. A period longer than 150 s, which
+      spans a suspension, is dropped. The record's timestamp is when the period began. The
+      counters come from public Mach calls: `host_statistics`, `task_info`, `task_threads`,
+      `thread_info` and `mach_port_names`.
+    attributes:
+      - ref: device.activity.period
+        requirement_level: required
+      - ref: device.activity.system_cpu_utilization
+        requirement_level:
+          conditionally_required: If the processors' ticks could be read.
+      - ref: device.activity.process_cpu_time
+        requirement_level:
+          conditionally_required: If the process's CPU time could be read.
+      - ref: device.activity.thread_count
+        requirement_level: required
+      - ref: device.activity.running_thread_count
+        requirement_level: required
+      - ref: device.activity.threads
+        requirement_level: required
+      - ref: device.activity.syscall_count
+        requirement_level:
+          conditionally_required: If the task's event counts could be read.
+      - ref: device.activity.context_switch_count
+        requirement_level:
+          conditionally_required: If the task's event counts could be read.
+      - ref: device.activity.fault_count
+        requirement_level:
+          conditionally_required: If the task's event counts could be read.
+      - ref: device.activity.port_count
+        requirement_level:
+          conditionally_required: If the task's port names could be read.
+      - ref: process.memory.usage
+        requirement_level:
+          conditionally_required: If the footprint could be read.
+      - ref: device.thermal.state
+        requirement_level:
+          conditionally_required: If the thermal state was read before the period ended.
+  - id: event.device.thermal
+    type: event
+    name: device.thermal
+    stability: development
+    brief: >
+      The device's thermal state, when it is first read and each time it changes.
+    note: |
+      **Event name** MUST be `device.thermal`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.vitals`.
+
+      The first event is emitted 5 s after the Vitals processors are created, and another on
+      every `ProcessInfo.thermalStateDidChangeNotification` that changes the state.
+    attributes:
+      - ref: device.thermal.state
+        requirement_level: required
+  - id: event.device.power
+    type: event
+    name: device.power
+    stability: development
+    brief: >
+      Low Power Mode and the battery's charging state, when first read and each time either
+      changes.
+    note: |
+      **Event name** MUST be `device.power`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.vitals`.
+
+      The first event is emitted 5 s after the Vitals processors are created, and another when
+      `NSProcessInfoPowerStateDidChange` or `UIDevice.batteryStateDidChangeNotification` brings
+      a change. The battery is read only while the app has battery monitoring on, which the
+      Vitals processors turn on by default.
+    attributes:
+      - ref: device.power.low_power_mode
+        requirement_level: required
+      - ref: device.power.battery_state
+        requirement_level:
+          conditionally_required: If battery monitoring is on and the state is known.
+      - ref: hw.battery.charge
+        requirement_level:
+          conditionally_required: If battery monitoring is on and the level is known.

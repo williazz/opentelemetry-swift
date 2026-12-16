@@ -223,6 +223,132 @@ groups:
         stability: development
         brief: >
           The duration of `app.start.render` in seconds.
+  - id: registry.swift.device_activity
+    type: attribute_group
+    brief: >
+      Attributes of a `device.activity` event.
+    stability: development
+    attributes:
+      - id: device.activity.period
+        type: double
+        stability: development
+        brief: >
+          The seconds the event covers, from the record's timestamp.
+      - id: device.activity.system_cpu_utilization
+        type: double
+        stability: development
+        brief: >
+          The share of all processors' time spent in user, system and nice states over the
+          period, from 0 to 1, by every process on the device.
+        note: >
+          From `host_statistics(HOST_CPU_LOAD_INFO)` ticks. The upstream `system.cpu.utilization`
+          metric reports the same quantity per state; this is their sum, excluding idle.
+      - id: device.activity.process_cpu_time
+        type: double
+        stability: development
+        brief: >
+          The CPU time, user and system, all of this process's threads used over the period, in
+          seconds.
+      - id: device.activity.thread_count
+        type: int
+        stability: development
+        brief: >
+          The process's threads at the end of the period.
+      - id: device.activity.running_thread_count
+        type: int
+        stability: development
+        brief: >
+          Of those, the threads on a CPU or ready for one at that moment.
+      - id: device.activity.threads
+        type: string
+        stability: development
+        brief: >
+          The threads that used the most CPU over the period, at most eight, one per line,
+          `<id> <seconds> <name>`, busiest first.
+        note: >
+          `<id>` is the system-wide thread identifier `pthread_threadid_np` returns, the tid
+          Instruments shows. `<name>` is the pthread name, `main` for an unnamed main thread, and
+          is left off for an unnamed thread. A thread that started during the period counts from
+          its start; one that ended before the period did is missing.
+      - id: device.activity.syscall_count
+        type: int
+        stability: development
+        brief: >
+          System calls the process made over the period, BSD and Mach traps together.
+        note: >
+          From `task_info(TASK_EVENTS_INFO)`, `syscalls_unix` plus `syscalls_mach`.
+      - id: device.activity.context_switch_count
+        type: int
+        stability: development
+        brief: >
+          Context switches of the process's threads over the period.
+      - id: device.activity.fault_count
+        type: int
+        stability: development
+        brief: >
+          Page faults the process took over the period.
+      - id: device.activity.port_count
+        type: int
+        stability: development
+        brief: >
+          The Mach port names the process held at the end of the period.
+  - id: registry.swift.device_thermal
+    type: attribute_group
+    brief: >
+      The device's thermal state.
+    stability: development
+    attributes:
+      - id: device.thermal.state
+        type:
+          members:
+            - id: nominal
+              value: "nominal"
+              stability: development
+              brief: Within normal limits.
+            - id: fair
+              value: "fair"
+              stability: development
+              brief: Slightly elevated.
+            - id: serious
+              value: "serious"
+              stability: development
+              brief: High; the system reduces performance.
+            - id: critical
+              value: "critical"
+              stability: development
+              brief: Significantly affecting performance; the device needs to cool down.
+        stability: development
+        brief: >
+          `ProcessInfo.thermalState`, as Instruments' Thermal State instrument reports it.
+  - id: registry.swift.device_power
+    type: attribute_group
+    brief: >
+      The device's power settings and battery.
+    stability: development
+    attributes:
+      - id: device.power.low_power_mode
+        type: boolean
+        stability: development
+        brief: >
+          Whether Low Power Mode is on, from `ProcessInfo.isLowPowerModeEnabled`.
+      - id: device.power.battery_state
+        type:
+          members:
+            - id: unplugged
+              value: "unplugged"
+              stability: development
+              brief: On battery.
+            - id: charging
+              value: "charging"
+              stability: development
+              brief: Plugged in and charging.
+            - id: full
+              value: "full"
+              stability: development
+              brief: Plugged in and fully charged.
+        stability: development
+        brief: >
+          `UIDevice.batteryState`, read only while the app has battery monitoring on.
   - id: registry.swift.app_resume
     type: attribute_group
     brief: >
