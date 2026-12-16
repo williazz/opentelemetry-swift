@@ -27,6 +27,8 @@
       static let appResumeDuration = FederatedSemanticConventions.MetricName.appResumeDuration.rawValue
     }
 
+    private static let durationBucketBoundaries = [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10]
+
     let dependencies: AppLaunchRuntime.Dependencies
     let pageSampler: LaunchPageSampler
 
@@ -200,7 +202,9 @@
 
     private func recordDuration(_ name: String, seconds: TimeInterval, attributes: [String: AttributeValue]) {
       let meter = OpenTelemetry.instance.meterProvider.meterBuilder(name: AppLaunchRuntime.instrumentationScope).build()
-      var histogram = meter.histogramBuilder(name: name).build()
+      var histogram = meter.histogramBuilder(name: name)
+        .setExplicitBucketBoundariesAdvice(Self.durationBucketBoundaries)
+        .build()
       histogram.record(value: seconds, attributes: attributes)
     }
 
