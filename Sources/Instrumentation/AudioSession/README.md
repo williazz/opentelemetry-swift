@@ -26,7 +26,7 @@ only to an app that uses audio, so an app that plays none gets no events. Not av
 
 | Event | When | Attributes |
 | --- | --- | --- |
-| `ios.audio.interruption` | an interruption begins or ends | `ios.audio.interruption.phase` (`begin`, `end`), `ios.audio.interruption.reason` (begin), `ios.audio.interruption.should_resume` (end) |
+| `ios.audio.interruption` | an interruption begins or ends | `ios.audio.interruption.phase` (`begin`, `end`), `ios.audio.interruption.reason` (begin; not on tvOS), `ios.audio.interruption.should_resume` (end) |
 | `ios.audio.route_change` | the audio route changes | `ios.audio.route_change.reason`, `ios.audio.output.previous_port` |
 | `ios.audio.media_services.lost` | the media server stopped | none |
 | `ios.audio.media_services.reset` | the media server restarted | none |

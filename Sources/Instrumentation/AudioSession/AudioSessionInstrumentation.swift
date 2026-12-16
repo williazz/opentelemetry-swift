@@ -88,9 +88,11 @@
       switch type {
       case .began:
         attributes[Self.interruptionPhase] = .string("begin")
-        if let rawReason = info[AVAudioSessionInterruptionReasonKey] as? UInt {
-          attributes[Self.interruptionReason] = .string(Self.interruptionReasonName(rawReason))
-        }
+        #if !os(tvOS)
+          if let rawReason = info[AVAudioSessionInterruptionReasonKey] as? UInt {
+            attributes[Self.interruptionReason] = .string(Self.interruptionReasonName(rawReason))
+          }
+        #endif
       case .ended:
         attributes[Self.interruptionPhase] = .string("end")
         if let rawOptions = info[AVAudioSessionInterruptionOptionKey] as? UInt {
