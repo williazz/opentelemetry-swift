@@ -213,6 +213,17 @@ class URLSessionLogger {
     return returnRequest
   }
 
+  /// Adds the connection that carried the request to its span, if the span is still running.
+  @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
+  static func recordTransactionMetrics(_ metrics: URLSessionTaskMetrics, sessionTaskId: String) {
+    guard let span = runningSpansQueue.sync(execute: { runningSpans[sessionTaskId] }) else {
+      return
+    }
+    TransactionMetricsAttributes.attributes(of: metrics).forEach {
+      span.setAttribute(key: $0.key, value: $0.value)
+    }
+  }
+
   /// This methods ends a Span when a response arrives
   static func logResponse(_ response: URLResponse, dataOrFile: Any?, request: URLRequest?,
                           instrumentation: URLSessionInstrumentation, sessionTaskId: String) {

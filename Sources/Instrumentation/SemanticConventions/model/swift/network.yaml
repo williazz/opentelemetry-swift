@@ -1,0 +1,40 @@
+groups:
+  - id: registry.swift.network_connection
+    type: attribute_group
+    brief: >
+      The connection attributes `URLSessionInstrumentation` adds to an HTTP client span from the request's
+      `URLSessionTaskMetrics`, describing its last transaction that went to the network.
+    stability: development
+    attributes:
+      - id: ios.network.connection.reused
+        type: boolean
+        stability: development
+        brief: >
+          Whether the request went over a connection an earlier request had opened.
+        note: >
+          When `false`, the request opened the connection, and `ios.network.dns.duration`,
+          `ios.network.connect.duration` and `ios.network.tls.duration` say what opening it cost.
+        examples: [true]
+      - id: ios.network.dns.duration
+        type: double
+        stability: development
+        brief: >
+          Seconds the request spent resolving the server's name, from `domainLookupStartDate` to
+          `domainLookupEndDate`.
+        note: Absent when the connection was reused or the name came from a cache without a lookup.
+        examples: [0.012]
+      - id: ios.network.connect.duration
+        type: double
+        stability: development
+        brief: >
+          Seconds the request spent opening its connection, from `connectStartDate` to `connectEndDate`,
+          including the TLS handshake.
+        note: Absent when the connection was reused.
+        examples: [0.085]
+      - id: ios.network.tls.duration
+        type: double
+        stability: development
+        brief: >
+          Seconds the TLS handshake took, from `secureConnectionStartDate` to `secureConnectionEndDate`.
+        note: Absent when the connection was reused or wasn't encrypted.
+        examples: [0.041]
