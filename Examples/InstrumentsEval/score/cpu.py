@@ -22,6 +22,7 @@ import argparse
 import collections
 import csv
 import glob
+import json
 import os
 import sys
 
@@ -38,6 +39,29 @@ PROFILE_FUNCTIONS = {"a": "profileLeafA", "b": "profileLeafB", "c": "profileLeaf
 MACH_PREFIXES = ("mach_", "mk_timer", "thread_", "task_", "semaphore_", "swtch", "pid_for_task", "host_")
 # The mainthread script's blocks per round: a 250 ms, b 150 ms, c 100 ms and a 100 ms wait.
 WAIT_SHARE = 0.10 / 0.60
+
+
+OWN_PREFIXES = ("device.profile.", "device.runloop.", "device.activity.", "device.thermal.", "device.power.")
+
+
+def own_bytes(record):
+    """JSON bytes of the attributes the event carries itself, not those other processors stamp."""
+    own = {k: v for k, v in record["attributes"].items() if k.startswith(OWN_PREFIXES)}
+    return float(len(json.dumps(own, separators=(",", ":"))))
+
+
+def payload(run, scenario):
+    """Bytes per minute of the five events, each at most once a minute: the largest of each."""
+    out = []
+    total = 0.0
+    for event in ("device.profile", "device.runloop", "device.activity", "device.thermal", "device.power"):
+        records = run.otel_logs(event)
+        if records:
+            largest = max(own_bytes(r) for r in records)
+            total += largest
+            out.append((scenario, "bytes_%s" % event, largest))
+    out.append((scenario, "payload_bytes_per_min_upper", total))
+    return out
 
 
 def overlap(a0, a1, b0, b1):
@@ -336,7 +360,9 @@ def score_thermal(run):
     return out
 
 
-SCORERS = {"anr": [score_anr], "mainthread": [score_profile, score_runloop], "activity": [score_activity],
+SCORERS = {"anr": [score_anr],
+           "mainthread": [score_profile, score_runloop, lambda run: payload(run, "mainthread")],
+           "activity": [score_activity, lambda run: payload(run, "activity")],
            "thermal": [score_thermal]}
 
 
