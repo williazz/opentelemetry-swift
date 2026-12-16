@@ -46,21 +46,21 @@ Payloads are not currently available for async/await requests: those report no p
 
 ## Connection attributes
 
-Each HTTP span also describes the connection that carried the request, read from the \`URLSessionTaskMetrics\` Foundation collects for it. These are the connections Instruments lists in its Network Connections instrument. The attributes describe the last transaction that went to the network. A request served from the URL cache gets none.
+Each HTTP span also describes the connection that carried the request, read from the `URLSessionTaskMetrics` Foundation collects for it. These are the connections Instruments lists in its Network Connections instrument. The attributes describe the last transaction that went to the network. A request served from the URL cache gets none.
 
 | Attribute | From |
 | --- | --- |
-| \`network.peer.address\`, \`network.peer.port\` | \`remoteAddress\`, \`remotePort\` |
-| \`network.local.port\` | \`localPort\`. The device's own address is left off, as personal data. |
-| \`network.protocol.name\`, \`network.protocol.version\`, \`network.transport\` | \`networkProtocolName\`: \`http\` with \`1.1\` over \`tcp\`, \`2\` over \`tcp\`, or \`3\` over \`quic\` |
-| \`tls.protocol.name\`, \`tls.protocol.version\` | \`negotiatedTLSProtocolVersion\` |
-| \`http.request.size\`, \`http.response.size\` | Header plus body bytes sent and received |
-| \`ios.network.connection.reused\` | \`isReusedConnection\` |
-| \`ios.network.dns.duration\`, \`ios.network.connect.duration\`, \`ios.network.tls.duration\` | Seconds between the lookup, connect and secure-connection start and end dates. Present only when the request opened the connection. \`connect\` includes the TLS handshake. |
+| `network.peer.address`, `network.peer.port` | `remoteAddress`, `remotePort` |
+| `network.local.port` | `localPort`. The device's own address is left off, as personal data. |
+| `network.protocol.name`, `network.protocol.version`, `network.transport` | `networkProtocolName`: `http` with `1.1` over `tcp`, `2` over `tcp`, or `3` over `quic` |
+| `tls.protocol.name`, `tls.protocol.version` | `negotiatedTLSProtocolVersion` |
+| `http.request.size`, `http.response.size` | Header plus body bytes sent and received |
+| `ios.network.connection.reused` | `isReusedConnection` |
+| `ios.network.dns.duration`, `ios.network.connect.duration`, `ios.network.tls.duration` | Seconds between the lookup, connect and secure-connection start and end dates. Present only when the request opened the connection. `connect` includes the TLS handshake. |
 
-The \`ios.network.*\` attributes are in this repository's [federated registry](../SemanticConventions/model/swift/network.yaml).
+The `ios.network.*` attributes are in this repository's [federated registry](../SemanticConventions/model/swift/network.yaml).
 
-A completion-handler or async task whose session has no delegate gets its metrics from a task delegate that implements only \`urlSession(_:task:didFinishCollecting:)\` (iOS 15, macOS 12 and later). URLSession asks a task delegate first and only for the methods it implements, so nothing else about the task changes. URLSession can deliver the metrics after the completion handler. When it does, the span keeps the end time the completion gave it and is exported once the metrics arrive, or after 1 second.
+A completion-handler or async task whose session has no delegate gets its metrics from a task delegate that implements only `urlSession(_:task:didFinishCollecting:)` (iOS 15, macOS 12 and later). URLSession asks a task delegate first and only for the methods it implements, so nothing else about the task changes. URLSession can deliver the metrics after the completion handler. When it does, the span keeps the end time the completion gave it and is exported once the metrics arrive, or after 1 second.
 
 ## Initialization cost
 
