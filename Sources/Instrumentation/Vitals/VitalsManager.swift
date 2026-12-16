@@ -60,10 +60,15 @@ public final class VitalsManager: @unchecked Sendable {
     var batteryCharge: Double?
   }
 
+  /// Also starts emitting a `device.memory.pressure` event at each memory warning and memory pressure change, once
+  /// per process, unless `configuration` turns memory readings off.
   public convenience init(configuration: VitalsConfig = VitalsConfig()) {
     self.init(configuration: configuration,
               processReader: SystemProcessReader(),
               makeBatteryDevice: { BatteryReader.systemDevice })
+    if configuration.memory {
+      MemoryPressureMonitor.startOnce()
+    }
   }
 
   init(configuration: VitalsConfig = VitalsConfig(),

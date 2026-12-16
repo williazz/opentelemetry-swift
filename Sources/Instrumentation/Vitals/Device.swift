@@ -5,6 +5,9 @@
 
 @preconcurrency import Darwin
 import Foundation
+#if (os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)) && !targetEnvironment(macCatalyst)
+  import os
+#endif
 
 /// The process and thread readings, from Darwin and Foundation.
 enum Device {
@@ -36,6 +39,17 @@ enum Device {
     }
     guard result == KERN_SUCCESS else { return nil }
     return info.phys_footprint
+  }
+
+  /// What is left of this process's memory limit, in bytes: the limit minus the footprint. Nil on platforms
+  /// without a limit, and where the system reports none, as the simulator does.
+  static var processMemoryAvailable: UInt64? {
+    #if (os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)) && !targetEnvironment(macCatalyst)
+      let available = os_proc_available_memory()
+      return available > 0 ? UInt64(available) : nil
+    #else
+      return nil
+    #endif
   }
 
   /// The system-wide identifier of the calling thread, or nil if it can't be read.
