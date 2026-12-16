@@ -33,6 +33,8 @@ import stats  # noqa: E402
 import xctrace_tables as X  # noqa: E402
 
 PROFILE_FUNCTIONS = {"a": "profileLeafA", "b": "profileLeafB", "c": "profileLeafC", "wait": "profileWait"}
+# The mainthread script's blocks per round: a 250 ms, b 150 ms, c 100 ms and a 100 ms wait.
+WAIT_SHARE = 0.10 / 0.60
 
 
 def overlap(a0, a1, b0, b1):
@@ -134,67 +136,59 @@ def node_functions(nodes, offsets, image="HackerNewsDemo", slack=8):
 
 
 def score_profile(run):
+    """Shares of the three injected functions among themselves, SDK against Time Profiler, over the
+    profile's window; the share of the injected blocked wait; and the main thread's CPU time."""
     out = []
     profiles = run.otel_logs("device.profile")
-    marks = [t for t, m in run.marks() if m.startswith("scenario=")]
-    if not marks or not profiles:
+    if not profiles:
         out.append(("mainthread", "profile_emitted", 0.0))
         return out
-    scenario_start = marks[0]
     record = max(profiles, key=lambda p: p["attributes"].get("device.profile.running_sample_count", 0))
     a = record["attributes"]
     w0 = run.t(record["time_ns"])
     w1 = w0 + a["device.profile.period"]
     out.append(("mainthread", "profile_emitted", 1.0))
-    out.append(("mainthread", "profile_bytes", float(len(a.get("device.profile.nodes", "")) + len(a.get("device.profile.images", "")))))
+    out.append(("mainthread", "profile_bytes",
+                float(len(a.get("device.profile.nodes", "")) + len(a.get("device.profile.images", "")))))
 
-    offsets = app_offsets(run)
     nodes = parse_profile(record)
-    paths = node_functions(nodes, offsets)
+    paths = node_functions(nodes, app_offsets(run))
     sdk_running = collections.Counter()
-    sdk_blocked = collections.Counter()
-    total_running = sum(n["running"] for n in nodes)
+    sdk_all = collections.Counter()
     for node, functions in zip(nodes, paths):
         for function in functions:
             sdk_running[function] += node["running"]
-            sdk_blocked[function] += node["blocked"]
+            sdk_all[function] += node["running"] + node["blocked"]
 
-    t0 = max(w0, scenario_start)
-    truth_running = collections.Counter()
-    truth_total = 0
-    main_weight_ms = 0.0
+    truth = collections.Counter()
+    main_weight_s = 0.0
     for row in run.table("time-profile"):
         if not app_thread(row, run) or "Main Thread" not in (row.text("thread") or ""):
             continue
         t = row.num("time") / 1e9
-        weight = (row.num("weight") or 1_000_000) / 1e6
-        if w0 <= t <= w1:
-            main_weight_ms += weight
-        if not (t0 <= t <= w1):
+        if not (w0 <= t <= w1):
             continue
-        truth_total += 1
+        main_weight_s += (row.num("weight") or 1_000_000) / 1e9
         names = X.frames(row.get("stack"), row.by_id)
         for function in PROFILE_FUNCTIONS.values():
             if any(function in name for name in names):
-                truth_running[function] += 1
+                truth[function] += 1
 
-    for function in ("profileLeafA", "profileLeafB", "profileLeafC"):
-        if total_running and truth_total:
-            sdk_share = sdk_running[function] / total_running
-            truth_share = truth_running[function] / truth_total
-            out.append(("mainthread", "share_err_pp_%s" % function, (sdk_share - truth_share) * 100))
-            out.append(("mainthread", "share_sdk_%s" % function, sdk_share))
-            out.append(("mainthread", "share_truth_%s" % function, truth_share))
-
-    injected = [t for t in run.truths() if t[2].get("kind") == "profile"]
-    injected_wait = sum(d for _, d, f in injected if f.get("fn") == "wait")
-    injected_all = sum(d for _, d, f in injected)
-    sdk_injected = sum(sdk_running[f] + sdk_blocked[f] for f in PROFILE_FUNCTIONS.values())
-    if injected_all and sdk_injected:
-        sdk_wait_share = (sdk_blocked["profileWait"] + sdk_running["profileWait"]) / sdk_injected
-        out.append(("mainthread", "wait_share_err_pp", (sdk_wait_share - injected_wait / injected_all) * 100))
-    if "device.profile.cpu_time" in a and main_weight_ms:
-        out.append(("mainthread", "cpu_time_rel_err", a["device.profile.cpu_time"] / (main_weight_ms / 1e3) - 1))
+    leaves = ("profileLeafA", "profileLeafB", "profileLeafC")
+    sdk_total = sum(sdk_running[f] for f in leaves)
+    truth_total = sum(truth[f] for f in leaves)
+    for function in leaves:
+        if sdk_total and truth_total:
+            out.append(("mainthread", "share_err_pp_%s" % function,
+                        (sdk_running[function] / sdk_total - truth[function] / truth_total) * 100))
+    if truth_total:
+        interval = a["device.profile.sample_interval"]
+        out.append(("mainthread", "busy_coverage", sdk_total * interval / (truth_total / 1000.0)))
+    injected = sum(sdk_all[f] for f in PROFILE_FUNCTIONS.values())
+    if injected:
+        out.append(("mainthread", "wait_share_err_pp", (sdk_all["profileWait"] / injected - WAIT_SHARE) * 100))
+    if "device.profile.cpu_time" in a and main_weight_s:
+        out.append(("mainthread", "cpu_time_rel_err", a["device.profile.cpu_time"] / main_weight_s - 1))
     return out
 
 
@@ -220,9 +214,13 @@ def score_runloop(run):
         key = row.text("interval-identifier")
         t = row.num("timestamp") / 1e9
         if row.text("event-type") == "START":
-            starts[key] = t
+            # A wait with a zero timeout is a poll: the run loop checks its ports without sleeping,
+            # and fires no beforeWaiting or afterWaiting.
+            starts[key] = None if row.text("timeout") == "0" else t
         elif key in starts:
-            waits.append((starts.pop(key), t))
+            start = starts.pop(key)
+            if start is not None:
+                waits.append((start, t))
     waits.sort()
     waiting = sum(overlap(s, e, w0, w1) for s, e in waits)
     truth_busy = (w1 - w0) - waiting
