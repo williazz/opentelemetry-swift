@@ -23,6 +23,8 @@ targets:
         product: URLSessionInstrumentation
       - package: otel
         product: MincoreLaunchInstrumentation
+      - package: otel
+        product: CoreDataInstrumentation
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.opentelemetry.IOProbe
