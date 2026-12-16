@@ -73,7 +73,7 @@
         }),
         (AVAudioSession.mediaServicesWereResetNotification, { [weak self] _ in
           self?.emit(Self.mediaServicesResetEventName, [:])
-        }),
+        })
       ]
       observers = handlers.map { name, handler in
         center.addObserver(forName: name, object: nil, queue: nil, using: handler)
@@ -125,7 +125,7 @@
         Self.category: .string(session.category.rawValue),
         Self.sampleRate: .double(session.sampleRate),
         Self.ioBufferDuration: .double(session.ioBufferDuration),
-        Self.outputLatency: .double(session.outputLatency),
+        Self.outputLatency: .double(session.outputLatency)
       ]
       let route = session.currentRoute
       if let output = route.outputs.first?.portType.rawValue {
