@@ -665,6 +665,7 @@ extension Package {
           targets: ["MincoreLaunchInstrumentation"]
         ),
         .library(name: "AppHang", targets: ["AppHang"]),
+        .library(name: "CoreDataInstrumentation", targets: ["CoreDataInstrumentation"]),
         .library(
           name: "InteractionInstrumentation",
           targets: ["InteractionInstrumentation"]
@@ -1039,6 +1040,14 @@ extension Package {
             "OpenTelemetrySdk",
           ],
           path: "Tests/InstrumentationTests/AppHangTests"
+        ),
+        .target(
+          name: "CoreDataInstrumentation",
+          dependencies: [
+            "OpenTelemetryApi"
+          ],
+          path: "Sources/Instrumentation/CoreData",
+          exclude: ["README.md"]
         ),
       ])
       for name in ["SessionReplay", "SessionReplayTests"] {
