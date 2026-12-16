@@ -28,6 +28,8 @@
       var didEnterBackgroundNotification: Notification.Name? = defaultDidEnterBackgroundNotification
       var sceneWillConnectNotification: Notification.Name? = defaultSceneWillConnectNotification
       var didFinishLaunchingNotification: Notification.Name? = defaultDidFinishLaunchingNotification
+      // When the app finished launching, for an install made after `didFinishLaunchingNotification`.
+      package var didFinishLaunchingTime: Date?
       var firstFrameReader: FirstFrameReader? = defaultFirstFrameReader
       var lifecycleStates: [LifecycleState] = defaultLifecycleStates
       package var processStartTime: @Sendable () -> Date? = readProcessStartTime

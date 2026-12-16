@@ -29,6 +29,11 @@ public enum ScreenInstrumentation {
   private static let lock = NSLock()
   nonisolated(unsafe) private static var isInstalled = false
 
+  /// Whether `install(configuration:)` has run.
+  package static var hasInstalled: Bool {
+    lock.withLock { isInstalled }
+  }
+
   /// Creates the shared `ScreenTracker` and installs UIKit tracking, or returns if already
   /// installed. Swizzling is process-wide and permanent, so only the first call takes effect.
   @MainActor

@@ -52,6 +52,7 @@
         ? FirstCommitReader(afterCurrentEvent: dependencies.afterCurrentEvent, now: dependencies.now)
         : nil
       _tracker = tracker
+      _didFinishLaunchingTime = dependencies.didFinishLaunchingTime
     }
 
     func start() {
@@ -72,6 +73,9 @@
       ].compactMap { $0 }
 
       lock.withLock { _observers = observers }
+      if dependencies.didFinishLaunchingTime != nil {
+        firstCommitReader?.arm()
+      }
     }
 
     func stop() {
