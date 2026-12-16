@@ -53,6 +53,16 @@ def series(points, name, **attributes):
     return [(t, v) for n, a, t, v in points if n == name and all(a.get(k) == x for k, x in attributes.items())]
 
 
+def recording_duration_s(run_dir):
+    """The recording's length on the trace's time base, from the TOC summary; xctrace stops every instrument there,
+    while the app keeps exporting until it is killed."""
+    path = os.path.join(run_dir, "toc.xml")
+    if not os.path.exists(path):
+        return None
+    match = re.search(r"<summary>.*?<duration>([0-9.]+)</duration>", open(path).read(), re.S)
+    return float(match.group(1)) if match else None
+
+
 def detail_rows(run_dir, track, detail):
     path = os.path.join(run_dir, "tables", ("detail-%s-%s.xml.gz" % (track, detail)).replace(" ", "_"))
     if not os.path.exists(path):
@@ -98,9 +108,14 @@ def score_faults(run, points, rows):
     if not faults or len(times) < 2:
         return
     first_fault = faults[0]
+    recorded_s = recording_duration_s(run.dir)
     for before, after in zip(times, times[1:]):
         start, end = run.t(before), run.t(after)
         if start < first_fault:
+            continue
+        if recorded_s is not None and end > recorded_s:
+            rows.append(dict(run=run.id, signal="faults", metric="window_faults", step="no_truth", truth=None,
+                             otel=(minor[after] + major[after]) - (minor[before] + major[before])))
             continue
         truth = sum(1 for f in faults if start < f <= end)
         otel = (minor[after] + major[after]) - (minor[before] + major[before])
