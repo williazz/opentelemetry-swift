@@ -393,3 +393,63 @@ groups:
         stability: development
         brief: >
           The window, in seconds, `device.jitter.busy_time` is measured over.
+  - id: registry.swift.ios_jank
+    type: attribute_group
+    brief: >
+      Attributes `AppHang` adds to OpenTelemetry's `app.jank` event for slow frames, from the
+      app's UI updates over `app.jank.period`.
+    stability: development
+    attributes:
+      - id: ios.jank.hitch_time
+        type: double
+        stability: development
+        brief: >
+          Seconds the late frames in `app.jank.frame_count` reached the display late, summed: each
+          late frame's delay past one frame interval after the update before it.
+        note: >
+          Apple's hitch time. Divided by `app.jank.period` it is Apple's hitch time ratio, which
+          Apple calls noticeable from 5 ms per second and severe from 10.
+      - id: ios.jank.max_hitch_time
+        type: double
+        stability: development
+        brief: >
+          Seconds the latest-arriving frame in `app.jank.frame_count` reached the display late: the longest single hitch.
+      - id: ios.jank.missed_frame_count
+        type: int
+        stability: development
+        brief: >
+          Display refreshes the late frames in `app.jank.frame_count` held back, with no new frame
+          from the app.
+      - id: ios.jank.commit_hitch_count
+        type: int
+        stability: development
+        brief: >
+          Late frames in `app.jank.frame_count` that came after an update whose Core Animation
+          commit finished more than one frame interval after its model time, the update having
+          taken more than half a frame.
+        note: >
+          Apple's commit hitches: the layout, drawing and commit of the update itself made the next
+          frame late. The rest were held back by other work on the main thread.
+      - id: ios.ui_update.count
+        type: int
+        stability: development
+        brief: >
+          UI updates the app made over `app.jank.period`, from the first late frame on.
+        note: >
+          UIKit makes an update for each frame that changes, so while the app animates this is the
+          frame rate Core Animation FPS measures, times the period.
+      - id: ios.ui_update.commit_time
+        type: double
+        stability: development
+        brief: >
+          Seconds the main thread spent in the Core Animation commits of the updates in
+          `ios.ui_update.count`: layout, drawing and encoding the layer tree.
+      - id: ios.display.refresh_rate
+        type: double
+        stability: development
+        brief: >
+          The fastest the display has refreshed the app's updates, in hertz.
+        note: >
+          One over the shortest gap between consecutive updates. 60 for an app held to 60 Hz,
+          including any iPhone app without `CADisableMinimumFrameDurationOnPhone`; up to 120 on a
+          ProMotion display for an app that allows it.
