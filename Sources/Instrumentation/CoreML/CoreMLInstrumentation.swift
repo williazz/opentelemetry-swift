@@ -83,12 +83,21 @@
       var builder = (tracerProvider ?? OpenTelemetry.instance.tracerProvider)
         .get(instrumentationName: Self.instrumentationScopeName)
         .spanBuilder(spanName: name)
-        .setAttribute(key: Self.modelName, value: url.deletingPathExtension().lastPathComponent)
+        .setAttribute(key: Self.modelName, value: Self.modelName(of: url))
         .setAttribute(key: Self.asynchronous, value: asynchronous)
       if let configuration {
         builder = builder.setAttribute(key: Self.computeUnits, value: Self.name(of: configuration.computeUnits))
       }
       return builder.startSpan()
+    }
+
+    static func modelName(of url: URL) -> String {
+      let name = url.deletingPathExtension().lastPathComponent
+      let suffixLength = 37
+      guard name.count > suffixLength else { return name }
+      let suffix = name.suffix(suffixLength)
+      guard suffix.first == "_", UUID(uuidString: String(suffix.dropFirst())) != nil else { return name }
+      return String(name.dropLast(suffixLength))
     }
 
     static func end(_ span: Span, error: Error?) {
