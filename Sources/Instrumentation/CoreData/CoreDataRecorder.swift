@@ -11,8 +11,8 @@
 
   /// Turns one Core Data operation into a span, at most `burst` at once and one more every `interval` seconds.
   final class CoreDataRecorder: @unchecked Sendable {
-    static let burst = 20
-    static let interval: TimeInterval = 2
+    static let burst = 30
+    static let interval: TimeInterval = 1
     // Core Data has no value in the upstream `db.system.name` registry.
     static let dbSystemName = "coredata"
 

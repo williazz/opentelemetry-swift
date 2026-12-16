@@ -36,6 +36,6 @@ groups:
         brief: >
           How many operations went unrecorded since the previous span because of the rate limit.
         note: >
-          Present only when at least one was dropped. The instrumentation records at most 20
-          operations at once and one more every 2 seconds.
+          Present only when at least one was dropped. The instrumentation records at most 30
+          operations at once and one more every second.
         examples: [12]
