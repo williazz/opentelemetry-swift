@@ -101,3 +101,39 @@ This amendment is disclosed after row 23. It changes no other bar and no other c
   - if the A/A pair's own interval (base-a against base-b, either order) has an upper bound above 3, that row is reported only.
 - Hangs and Instruments hitches pass when the test arm's total over 10 runs is no more than either base arm's total.
 - CPU, main-thread share and footprint keep their v1 bars, scored test against base-a ∪ base-b.
+
+## Amendment 2: the no-View discriminator (2026-12-16, before any run it governs)
+
+Disclosed after row 25. It changes no earlier verdict: row 25's smoothness guard failed and stays failed.
+
+**Framing.** In rows 23 and 25 the guard compared the test build with no View against the base build with no View. The base build exports no metrics at all, while the test build does. In the `.*`-View tours both builds export, and the excess missed frames disappear (row 23: test p50 9 against base 10, CI [−2.5, +2.0]; 25 ms tour-step gaps 31 against 32).
+
+The leading hypothesis is that the excess is the cost of having metrics at all: storage, aggregation, the flush and the network. Every host that registers a View already pays that cost, so it would not be a defect of the default-View fallback.
+
+This amendment tests that hypothesis directly. It compares the test build with no View against the same test build with a `.*` View. The fix's runtime work is identical in both arms: the same instruments, the same default aggregation and a no-op attribute processor. The comparison asks whether the no-View path does anything extra.
+
+**Corrected bar.** Amendment 1 assumed the iPhone 17 runs at 120 Hz. It ran at 60 Hz (16.67 ms periods) in all 80 scored runs of rows 23 and 25. The +0.2 pp main-thread budget over the 14.3 s window is about 28.6 ms, which is ⌊28.6 / 16.67⌋ = **1 frame**.
+
+**Run.**
+- Test build only, dev/instruments-default-view-eval at b1ee9acd's app.
+- Three arms, 10 runs each, all interleaved in every round with the order rotating: `dv-tour-none`, `dv-tour-all` as arm a, and `dv-tour-all` again as arm b. Arms a and b form the A/A pair.
+- Fresh runs only.
+
+**Scoring.**
+1. Run `score.py` on each arm.
+2. Run `score/discriminator.py --none <out> --all-a <out> --all-b <out>`.
+
+Take D = median(none) − median(a ∪ b) and its 95 % bootstrap interval [low, high]. Then for missed frames:
+
+| Verdict | Rule |
+| --- | --- |
+| **Excess holds** | low > 0: the no-View arm misses more frames, and the interval excludes 0 |
+| **No excess** | high ≤ the equivalence bound. The bound is the 1-frame bar if the A/A pair's own upper bound is within it. Otherwise it is the A/A upper bound itself, because at n = 10 the 1-frame bar cannot be resolved and the no-View arm only has to be no further from the `.*`-View arm than that arm is from itself. |
+| **Inconclusive** | anything else |
+
+Frame-gap hitches are scored the same way and reported. The count of 25.0–25.2 ms tour-step gaps per arm is also reported; it is the specific excess seen in rows 23 and 25.
+
+**What follows.**
+- No excess: the fallback is equivalent to a `.*`-View host, and the base-build comparator of rows 23 and 25 was the wrong reference. The Captain stacks the fix on that evidence.
+- Excess holds: the no-View path does something extra, and the search for its cause continues.
+- Inconclusive: reported to the Captain, with no stacking on this evidence.
