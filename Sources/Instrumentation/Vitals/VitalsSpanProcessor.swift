@@ -19,6 +19,7 @@ public final class VitalsSpanProcessor: SpanProcessor {
   ///   start.
   public init(vitalsManager: VitalsManager? = nil) {
     injectedManager = vitalsManager
+    DeviceActivityMonitor.shared.start()
   }
 
   public func onStart(parentContext: SpanContext?, span: ReadableSpan) {
