@@ -34,6 +34,9 @@ branch	dev/applaunch-accuracy	fix(applaunch): end launch and resume at first com
 branch	dev/instruments-memory-pressure	feat(vitals): emit device.memory.pressure on memory warnings	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	6dace99e0ef5c185686bf51616da81e4a1a05f4b
 branch	dev/instruments-dyld	feat(applaunch): count the libraries dyld loads from the app's bundle	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	d12c807336c6224acf4d2a7e460c12d25af70c2e
 branch	dev/instruments-network-connections	feat(urlsession): describe each request's connection from task metrics	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	47aa3dc210dad656d2a1df5ae03c28bbea121f17
+branch	dev/instruments-core-data	feat(coredata): record fetch, count and save spans	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	680b441f698a80985307dbcfa74956de5e8db197
+branch	dev/instruments-audio	feat(audio): emit audio interruption, route change and media service events	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	bf23ec2fa472ec3616757e80ef8f4128c0b125fb
+branch	dev/instruments-coreml	feat(coreml): record a span for every model load and compilation	coreml	ce5b13002430fd592e3ad956a92f5f7357ffed52	1118ebde3009136666e5530a30bf379e4af7cf75
 patch	firstcommitfix
 patch	navhangfix
 patch	fossaguard

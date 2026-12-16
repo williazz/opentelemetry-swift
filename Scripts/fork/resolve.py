@@ -1,4 +1,4 @@
-"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch>
+"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch|coreml>
 
 Prints the paragraph squash.sh adds to the commit message."""
 import re,sys
@@ -90,6 +90,15 @@ elif which=='replay':
 elif which=='jitter':
     pat=r'<<<<<<< HEAD\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
     sub('Tests/IntegrationTests/Assertions/HangTests.swift', pat, lambda m: m.group(1)+'\n'+m.group(2))
+elif which=='coreml':
+    pat=r'<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
+    def both(m):
+        a,b=m.group(1),m.group(2)
+        if a.startswith('          name:'):
+            # Both items add a target before the same one; the shared tail closes only the second.
+            return a+'          exclude: ["README.md"]\n        ),\n        .target(\n'+b
+        return a+b
+    sub('Package.swift', pat, both)
 
 NOTES = {
     "timeline": "Conflict resolution: kept both floating bars (screen stack and telemetry)\nin SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and the timeline both see\nevery record.",
@@ -98,6 +107,7 @@ NOTES = {
     "applaunch": "Conflict resolution: PlatformLifecycle.swift imports both\nInstrumentationCommon, for feat(screen)'s shared first-frame reader, and\nOpenTelemetryApi.",
     "hangs": "Conflict resolution: kept both the screen-navigation and the hang, anr\nand anr-report integration scenarios; linked AppHang beside SwiftProtobuf\nin the demo project; imported both AppHang and Combine in Telemetry.swift;\nand emptied the demo's coming-soon list, since vitals made CPU and Memory\nTest live upstream and this commit makes Trigger App Hang live.",
     "replay": "Conflict resolution: kept ScreenInstrumentation and SessionReplay side by\nside in Package.swift, the demo project and Telemetry.swift. The replay\nlab is a fourth tab after Telemetry and Settings. Replay starts before\nAppHang installs. The Vitals log processor skips the replay scope\nthrough the chain the screen and timeline processors already use.",
+    "coreml": "Conflict resolution: kept the AudioSessionInstrumentation and\nCoreMLInstrumentation products and targets side by side in Package.swift.",
     "jitter": "Merged dev/apphang-jitter into feat/hangs first, keeping both the\\nframework-only hang filter and the jitter assertions in HangTests.swift.",
 }
 print(NOTES[which])
