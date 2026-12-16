@@ -63,9 +63,7 @@
       if let method = class_getInstanceMethod(cls, saveSelector) {
         let original = unsafeBitCast(method_getImplementation(method), to: SaveIMP.self)
         let block: @convention(block) (NSManagedObjectContext, NSErrorPointer) -> Bool = { context, error in
-          guard context.hasChanges,
-                let span = Reentrancy.enter({ recorder.start(.save, entity: nil) })
-          else {
+          guard let span = Reentrancy.enter({ recorder.start(.save, entity: nil) }) else {
             return original(context, saveSelector, error)
           }
           defer { Reentrancy.leave() }
