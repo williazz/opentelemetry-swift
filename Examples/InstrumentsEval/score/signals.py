@@ -902,11 +902,10 @@ def jank(run):
         truth = gap_hitches(updates, period, start, end + 0.3)
         inside = [e for e in events if start - 0.05 <= e[0] < end]
         slow = [e for e in inside if (e[2].get("app.jank.threshold") or 0) < 0.7]
-        animating = label != "static"
         row = dict(window=label, window_s=round(end - start, 3), frame_period_ms=ms(period),
                    x_hitches=len(truth), x_missed_frames=sum(h[2] for h in truth),
                    x_hitch_ms=ms(sum(h[1] for h in truth)),
-                   x_counted_misses=counted_misses(updates, period, start, end) if animating else 0,
+                   x_counted_misses=counted_misses(updates, period, start, end),
                    o_events=len(inside),
                    o_frames=sum(e[2].get("app.jank.frame_count") or 0 for e in inside),
                    o_missed_frames=sum(e[2].get("ios.jank.missed_frame_count") or 0 for e in slow),
