@@ -2,13 +2,13 @@
 
 Preregistered before the first measured run (`measured = 1`). Two simulator pilots (`measured = 0`,
 4 runs) only made the harness work; their numbers are quoted below as the basis for the tolerances
-and are not analysed.
+and are not analysed. Amended on 2026-12-16, still before any measured run; see Amendment.
 
 ## Question
 
 Does AppHang's on-by-default `app.jank` event (branch `dev/instruments-hitches`) report the frames
 the app's main thread held back as Instruments records them, and does it fit the instruments-parity
-overhead and payload budgets on both iPhone 17s?
+overhead and payload budgets on Anam's iPhone 17?
 
 ## Arms
 
@@ -16,8 +16,10 @@ overhead and payload budgets on both iPhone 17s?
 | --- | --- | --- |
 | base | `dev/instruments-hitches-eval-base` | fork main ce5b1300 plus the harness (`dev/instruments-eval-main`) and the `jank` scenario |
 | after | `dev/instruments-hitches-eval` | base merged with `dev/instruments-hitches` (the SDK change only) |
+| base-aa | `dev/instruments-hitches-eval-base` | the base build again, `tour-noreplay` only: an A/A arm that measures the tour's noise |
 
-Both arms run the same scenarios with the same seeds. The lab records SHAs in `run.json`.
+All arms run the same scenarios with the same seeds, interleaved within each round (after, base,
+base-aa). The lab records SHAs in `run.json`.
 
 ## Scenarios
 
@@ -65,14 +67,14 @@ display link makes UIKit run an update every refresh (shown with a standalone pr
 | stall12 | 0, 0 | 0 | – | – |
 | controls (8) | 0 events | 0 | – | – |
 
-## Pass rule (per phone, n = 5 runs per arm; p50 over runs)
+## Pass rule (n = 10 runs per arm; p50 over runs)
 
 Accuracy, after arm, `jank`:
 
 1. Missed refreshes, `stall60`, `commit` and `static`: SDK ÷ truth within [0.85, 1.15].
-2. Detection: `app.jank` fires in `stall60` and `commit` in 5 of 5 runs.
-3. `stall12` and control windows: at most 1 `app.jank` event in total over the 5 runs' 25 windows,
-   and none with more than 5 missed refreshes.
+2. Detection: `app.jank` fires in `stall60` and `commit` in every run.
+3. `stall12` and control windows: at most 1 `app.jank` event per 5 runs (25 windows), and none with
+   more than 5 missed refreshes.
 4. Commit hitches: `ios.jank.commit_hitch_count` ÷ `app.jank.frame_count` ≥ 0.9 in `commit` and
    ≤ 0.1 in `stall60`.
 5. Update rate: |SDK − `UpdateSequence`| ≤ 2 fps in each scored window; |SDK − Core Animation FPS| ≤ 5
@@ -91,12 +93,35 @@ Overhead and payload, after − base (bootstrap 95 % CI of the difference of med
 12. Payload: OTLP bytes per minute, after − base, ≤ 20 KB/min in `jank` (the worst case: a window of
     jank every 5 s) and in `tour-noreplay`.
 
-The change passes on a phone only if 1–12 all hold. A run is set aside, blind to arm, when the
+Rules 8–10 gate only where the tour can resolve their budget: if the A/A p50 difference (base-aa −
+base) of a metric exceeds that rule's budget in either direction, the rule is reported only, and the
+overhead claim for it rests on the probe below.
+
+The change passes only if 1–12 all hold. A run is set aside, blind to arm, when the
 recording failed (no `sync` signposts, or xctrace's "Document Missing Template Error"), and is re-run
 in its arm.
 
+## Amendment (2026-12-16, before any measured run)
+
+- One phone, n = 10 per arm: the instruments-parity contract moved the gate to Anam's iPhone 17 at
+  n ≥ 10 (12-16 08:42Z).
+- The A/A arm and the reported-only clause for rules 8–10. A third simulator pilot (`measured = 0`,
+  n = 5 per arm, `tour-noreplay` only) put base main-thread CPU between 0.32 and 0.52 s per run;
+  after − base p50 was +0.069 s, 95 % CI [−0.107, +0.177]. A 0.056 s bar on the p50 difference can
+  fail on that noise alone, so the tour's resolution is measured by an interleaved A/A pair, as the
+  crew does for replay guards.
+- Controlled cost, from a standalone probe (simulator, iOS 27.2, one window scene, a display link
+  driving a 60 Hz update every refresh, main-thread CPU over 20 s, 5 interleaved rounds, medians):
+  no instrumentation 162.3 ms; an enabled `UIUpdateLink` with no actions 159.5 ms; the link with the
+  SDK's three actions 167.0 ms; the run loop sleep observer alone 177.2 ms; both 179.3 ms. The SDK's
+  pieces add about 17 ms per 20 s at 60 Hz, 0.085 percentage points of the main thread, most of it
+  the run loop observer's callouts.
+- Pilot 4 (`measured = 0`, n = 2 per arm, not analysed): rules 1–7 held (missed refreshes SDK ÷ truth
+  0.994 in `stall60`, 1.0 in `commit`, 0.908 in `static`; commit-hitch share 1.0 and 0.0).
+
 ## Expected answer
 
-Rules 1–7 hold on both phones as on the simulator. Overhead is below every budget: the update link
-never asks for a frame, so `tour-noreplay` main-thread CPU differs by under 0.02 s and footprint by
-under 0.5 MB, and the tour, which barely hitches, adds under 1 KB/min.
+Rules 1–7 hold on the phone as on the simulator. Overhead is below every budget: the update link
+never asks for a frame and costs under 0.1 percentage points of the main thread at 60 Hz, so
+`tour-noreplay` main-thread CPU differs by about 0.025 s and footprint by under 0.5 MB, and the tour,
+which barely hitches, adds under 2 KB/min.

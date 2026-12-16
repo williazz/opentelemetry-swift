@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Applies thesis-jank.md's pass rule to one phone's scored runs.
 
-    python3 score/jank_verdict.py --base <score dir> --after <score dir> --runs-base <runs dir> --runs-after <runs dir>
+    python3 score/jank_verdict.py --base <score dir> --after <score dir> --aa <score dir> \
+        --runs-base <runs dir> --runs-after <runs dir>
 
-Each score dir is score.py's output for one arm's runs on one phone. Prints one line per rule and
+Each score dir is score.py's output for one arm's runs on one phone; --aa is the base-aa arm's. Prints one line per rule and
 the verdict.
 """
 import argparse
@@ -50,6 +51,7 @@ def main():
     parser.add_argument("--after", required=True)
     parser.add_argument("--runs-base", required=True)
     parser.add_argument("--runs-after", required=True)
+    parser.add_argument("--aa", help="score dir of the base-aa arm (tour-noreplay only)")
     args = parser.parse_args()
 
     jank = [r for r in load(os.path.join(args.after, "pairs.csv")) if r["signal"] == "jank"]
@@ -76,7 +78,7 @@ def main():
     quiet = phase("stall12") + phase("control")
     events = sum(num(r, "o_events") or 0 for r in quiet)
     worst = max([num(r, "o_missed_frames") or 0 for r in quiet] or [0])
-    rule(3, events <= 1 and worst <= 5, "stall12+control events %d over %d windows, max missed %d" % (events, len(quiet), worst))
+    rule(3, events <= max(1, len(runs) // 5) and worst <= 5, "stall12+control events %d over %d windows, max missed %d" % (events, len(quiet), worst))
 
     share = lambda name: p50([num(r, "o_commit_hitches") / num(r, "o_frames") for r in phase(name) if num(r, "o_frames")])
     commit_share, stall_share = share("commit"), share("stall60")
@@ -99,9 +101,10 @@ def main():
     refresh = [(num(r, "o_refresh_hz"), num(r, "x_refresh_hz")) for r in scored]
     rule(7, bool(refresh) and all(o == round(x) for o, x in refresh), "refresh SDK vs truth: %s" % sorted(set(refresh)))
 
-    def overhead(name):
+    def overhead(name, arms=None):
+        arms = arms or (("base", args.base), ("after", args.after))
         out = {}
-        for arm, path in (("base", args.base), ("after", args.after)):
+        for arm, path in arms:
             out[arm] = [num(r, "value") for r in load(os.path.join(path, "metrics.csv"))
                         if r["signal"] == "overhead" and r["metric"] == name and r["scenario"] == "tour-noreplay"]
         diff = (p50(out["after"]) or 0) - (p50(out["base"]) or 0)
@@ -112,7 +115,12 @@ def main():
     for number, name, limit, unit in ((8, "main_thread_cpu_s", 0.056, "s"), (9, "cpu_per_s", 0.01, "cores"),
                                       (10, "footprint_p50_mb", 2.0, "MB")):
         diff, ci, _ = overhead(name)
-        rule(number, diff <= limit, "%s after-base p50 %+.4f %s (95%% CI %s), limit %+g" % (name, diff, unit, ci, limit))
+        detail = "%s after-base p50 %+.4f %s (95%% CI %s), limit %+g" % (name, diff, unit, ci, limit)
+        aa = overhead(name, (("base", args.base), ("after", args.aa)))[0] if args.aa else None
+        if aa is not None and abs(aa) > limit:
+            print("%2d REPORTED %s; A/A p50 %+.4f exceeds the limit" % (number, detail, aa))
+            continue
+        rule(number, diff <= limit, detail + ("; A/A p50 %+.4f" % aa if aa is not None else "; no A/A arm"))
 
     hangs = overhead("hangs")[2]
     missed_diff = overhead("missed_frames")[0]
