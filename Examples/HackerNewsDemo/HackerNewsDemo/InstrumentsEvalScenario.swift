@@ -566,7 +566,6 @@ final class TourFlow {
   }
 }
 
-@MainActor
 /// Set by the first memory warning after it is made.
 nonisolated private final class MemoryWarningLatch: @unchecked Sendable {
   private let lock = NSLock()
@@ -577,7 +576,7 @@ nonisolated private final class MemoryWarningLatch: @unchecked Sendable {
     observer = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
                                                       object: nil, queue: nil) { [weak self] _ in
       guard let self else { return }
-      lock.withLock { _isSet = true }
+      lock.withLock { self._isSet = true }
     }
   }
 
@@ -588,6 +587,7 @@ nonisolated private final class MemoryWarningLatch: @unchecked Sendable {
   var isSet: Bool { lock.withLock { _isSet } }
 }
 
+@MainActor
 private func keyWindow() -> UIWindow? {
   UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
 }
