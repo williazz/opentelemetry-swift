@@ -32,6 +32,9 @@
     private nonisolated(unsafe) static var installed: CoreMLInstrumentation?
 
     private let tracerProvider: TracerProvider?
+    private let asyncLock = NSLock()
+    private var asyncInFlight: [String: Int] = [:]
+    private static let depthKey = "io.opentelemetry.coreml.depth"
 
     /// Starts recording model loads and compilations, once per process; later calls do nothing.
     ///
@@ -51,6 +54,29 @@
 
     init(tracerProvider: TracerProvider?) {
       self.tracerProvider = tracerProvider
+    }
+
+    /// Runs `body` with this thread marked as inside a wrapped call. Core ML's own methods call each other (the
+    /// asynchronous load calls the synchronous one on its queue, `MLModel(contentsOf:)` calls the configured
+    /// variant), and only the outermost call gets a span.
+    func outermost<T>(url: URL, _ body: (Bool) -> T) -> T {
+      let thread = Thread.current.threadDictionary
+      let depth = thread[Self.depthKey] as? Int ?? 0
+      let isAsyncInner = asyncLock.withLock { asyncInFlight[url.path, default: 0] > 0 }
+      thread[Self.depthKey] = depth + 1
+      defer { thread[Self.depthKey] = depth }
+      return body(depth == 0 && !isAsyncInner)
+    }
+
+    func beginAsync(url: URL) {
+      asyncLock.withLock { asyncInFlight[url.path, default: 0] += 1 }
+    }
+
+    func endAsync(url: URL) {
+      asyncLock.withLock {
+        let count = asyncInFlight[url.path, default: 1] - 1
+        asyncInFlight[url.path] = count > 0 ? count : nil
+      }
     }
 
     func startSpan(_ name: String, url: URL, configuration: MLModelConfiguration?, asynchronous: Bool) -> Span {
@@ -102,12 +128,15 @@
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
       let block: @convention(block) (AnyClass, NSURL, ErrorPointer) -> MLModel? = { [self] receiver, url, error in
-        let span = startSpan(Self.loadSpanName, url: url as URL, configuration: nil, asynchronous: false)
-        var caught: NSError?
-        let model = original(receiver, selector, url, &caught)
-        error?.pointee = caught
-        Self.end(span, error: model == nil ? caught : nil)
-        return model
+        outermost(url: url as URL) { isOutermost in
+          let span = isOutermost
+            ? startSpan(Self.loadSpanName, url: url as URL, configuration: nil, asynchronous: false) : nil
+          var caught: NSError?
+          let model = original(receiver, selector, url, &caught)
+          error?.pointee = caught
+          span.map { Self.end($0, error: model == nil ? caught : nil) }
+          return model
+        }
       }
       method_setImplementation(method, imp_implementationWithBlock(block))
     }
@@ -120,12 +149,15 @@
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
       let block: @convention(block) (AnyClass, NSURL, MLModelConfiguration, ErrorPointer) -> MLModel? = {
         [self] receiver, url, configuration, error in
-        let span = startSpan(Self.loadSpanName, url: url as URL, configuration: configuration, asynchronous: false)
-        var caught: NSError?
-        let model = original(receiver, selector, url, configuration, &caught)
-        error?.pointee = caught
-        Self.end(span, error: model == nil ? caught : nil)
-        return model
+        outermost(url: url as URL) { isOutermost in
+          let span = isOutermost
+            ? startSpan(Self.loadSpanName, url: url as URL, configuration: configuration, asynchronous: false) : nil
+          var caught: NSError?
+          let model = original(receiver, selector, url, configuration, &caught)
+          error?.pointee = caught
+          span.map { Self.end($0, error: model == nil ? caught : nil) }
+          return model
+        }
       }
       method_setImplementation(method, imp_implementationWithBlock(block))
     }
@@ -139,10 +171,18 @@
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
       let block: @convention(block) (AnyClass, NSURL, MLModelConfiguration, @escaping Completion) -> Void = {
         [self] receiver, url, configuration, completion in
-        let span = startSpan(Self.loadSpanName, url: url as URL, configuration: configuration, asynchronous: true)
-        original(receiver, selector, url, configuration) { model, error in
-          Self.end(span, error: model == nil ? error : nil)
-          completion(model, error)
+        outermost(url: url as URL) { isOutermost in
+          guard isOutermost else {
+            original(receiver, selector, url, configuration, completion)
+            return
+          }
+          let span = startSpan(Self.loadSpanName, url: url as URL, configuration: configuration, asynchronous: true)
+          beginAsync(url: url as URL)
+          original(receiver, selector, url, configuration) { model, error in
+            endAsync(url: url as URL)
+            Self.end(span, error: model == nil ? error : nil)
+            completion(model, error)
+          }
         }
       }
       method_setImplementation(method, imp_implementationWithBlock(block))
@@ -155,12 +195,15 @@
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
       let block: @convention(block) (AnyClass, NSURL, ErrorPointer) -> NSURL? = { [self] receiver, url, error in
-        let span = startSpan(Self.compileSpanName, url: url as URL, configuration: nil, asynchronous: false)
-        var caught: NSError?
-        let compiled = original(receiver, selector, url, &caught)
-        error?.pointee = caught
-        Self.end(span, error: compiled == nil ? caught : nil)
-        return compiled
+        outermost(url: url as URL) { isOutermost in
+          let span = isOutermost
+            ? startSpan(Self.compileSpanName, url: url as URL, configuration: nil, asynchronous: false) : nil
+          var caught: NSError?
+          let compiled = original(receiver, selector, url, &caught)
+          error?.pointee = caught
+          span.map { Self.end($0, error: compiled == nil ? caught : nil) }
+          return compiled
+        }
       }
       method_setImplementation(method, imp_implementationWithBlock(block))
     }
@@ -173,10 +216,18 @@
       guard let method = class_getInstanceMethod(meta, selector) else { return }
       let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
       let block: @convention(block) (AnyClass, NSURL, @escaping Completion) -> Void = { [self] receiver, url, completion in
-        let span = startSpan(Self.compileSpanName, url: url as URL, configuration: nil, asynchronous: true)
-        original(receiver, selector, url) { compiled, error in
-          Self.end(span, error: compiled == nil ? error : nil)
-          completion(compiled, error)
+        outermost(url: url as URL) { isOutermost in
+          guard isOutermost else {
+            original(receiver, selector, url, completion)
+            return
+          }
+          let span = startSpan(Self.compileSpanName, url: url as URL, configuration: nil, asynchronous: true)
+          beginAsync(url: url as URL)
+          original(receiver, selector, url) { compiled, error in
+            endAsync(url: url as URL)
+            Self.end(span, error: compiled == nil ? error : nil)
+            completion(compiled, error)
+          }
         }
       }
       method_setImplementation(method, imp_implementationWithBlock(block))
