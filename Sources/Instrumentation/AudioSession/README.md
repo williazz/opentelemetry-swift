@@ -38,4 +38,5 @@ Interruption and route change events also carry the session as it is then: `ios.
 
 Reasons are snake case: `new_device_available`, `old_device_unavailable`, `category_change`, `override`,
 `wake_from_sleep`, `no_suitable_route_for_category`, `route_configuration_change`, `unknown`; for interruptions
-`default`, `built_in_mic_muted`, `route_disconnected`, `unknown`.
+`default`, `app_was_suspended`, `built_in_mic_muted`, `scene_was_backgrounded`, `route_disconnected`,
+`device_unauthenticated`, `unknown`.
