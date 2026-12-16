@@ -1,0 +1,20 @@
+diff --git a/Wikipedia/Code/NSFileManager+WMFGroup.m b/Wikipedia/Code/NSFileManager+WMFGroup.m
+index 8639d64..7588b51 100644
+--- a/Wikipedia/Code/NSFileManager+WMFGroup.m
++++ b/Wikipedia/Code/NSFileManager+WMFGroup.m
+@@ -6,7 +6,14 @@ NSString *const WMFApplicationGroupIdentifier = @QUOTE(WMF_APP_GROUP_IDENTIFIER)
+ @implementation NSFileManager (WMFGroup)
+ 
+ - (nonnull NSURL *)wmf_containerURL {
+-    return [self containerURLForSecurityApplicationGroupIdentifier:WMFApplicationGroupIdentifier];
++    NSURL *url = [self containerURLForSecurityApplicationGroupIdentifier:WMFApplicationGroupIdentifier];
++    if (url) {
++        return url;
++    }
++    NSURL *support = [[self URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask] firstObject];
++    url = [support URLByAppendingPathComponent:WMFApplicationGroupIdentifier isDirectory:YES];
++    [self createDirectoryAtURL:url withIntermediateDirectories:YES attributes:nil error:nil];
++    return url;
+ }
+ 
+ - (nonnull NSString *)wmf_containerPath {
