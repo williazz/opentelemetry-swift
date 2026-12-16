@@ -200,3 +200,16 @@ stands for those builds.
   bars, so no rule changes. Simulator pilot of e056feab (2 runs): shares +2.6, −1.2 and −1.3 pp,
   coverage 0.90, wait share −0.6 pp, `cpu_time` −0.7 %, run loop passes exact, busy −6.7 %,
   buckets 0.
+
+## Amendment 3 (after queue row 20, before the added runs)
+
+- **n = 10 for rules 1, 2 and 9 to 15.** Row 12 ran `anr`, `activity` and `thermal` 5 times each on
+  decf9413. Five more of each run on the build row 20 used (its app, from 5efce359), and the rules
+  are scored once over all 10 runs of each scenario (`score/cpu.py <row 12 runs> <new runs>`). The
+  bars are unchanged. A rule on a p50 takes the median of the 10; a rule on every run holds in all
+  10. Each half is also reported alone, not gated.
+- **Why the two builds pool.** hang-anr 33bf8adc → eff84cc1 and the device-activity branch are the
+  same patches (eff84cc1 is a clean replay onto hitches f795ee81). The builds differ in hitches
+  f795ee81 and main-thread's 16 ms gate, neither of which touches the ANR, activity or thermal
+  code paths.
+- Invalid runs (no sync, `anr_invalid_late_block`) are re-run in place, as before.
