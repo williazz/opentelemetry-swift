@@ -25,6 +25,7 @@ from run_data import Run  # noqa: E402
 
 PRESSURE_EVENT = "device.memory.pressure"
 PAIR_WINDOW_S = 1.0
+EDGE_GUARD_S = 1.0
 
 
 def metric_points(run_dir):
@@ -184,11 +185,33 @@ def score_footprint(run, points, rows):
     samples = [((f["before_ns"] + f["after_ns"]) / 2, f["bytes"]) for f in run.footprint if f.get("bytes")]
     if not samples:
         return
+    edges = [edge for start, duration, fields in run.truths() if fields.get("kind", "").startswith("mem-")
+             for edge in (start, start + duration)]
     for time_ns, value in series(points, "process.memory.usage"):
         nearest = min(samples, key=lambda s: abs(s[0] - time_ns))
         if abs(nearest[0] - time_ns) <= 1e9:
-            rows.append(dict(run=run.id, signal="footprint", metric="usage_vs_footprint", step="", truth=nearest[1],
+            first, last = sorted((run.t(time_ns), run.t(nearest[0])))
+            straddles = any(first - EDGE_GUARD_S <= edge <= last + EDGE_GUARD_S for edge in edges)
+            rows.append(dict(run=run.id, signal="footprint", metric="usage_vs_footprint",
+                             step="edge" if straddles else "steady", truth=nearest[1],
                              otel=value, error=value - nearest[1], rel_error=(value - nearest[1]) / nearest[1]))
+
+
+END_STATE_METRICS = ("heap_bytes_end", "heap_blocks_end", "virtual_vs_virtual", "compressed_vs_swapped")
+
+
+def score_end_state_against_median(rows):
+    """Each run's end-state reading against the median of every scored run's truth, plus each run's truth against
+    that median. Score one phone per invocation."""
+    for metric in END_STATE_METRICS:
+        ends = [r for r in rows if r["metric"] == metric]
+        if not ends:
+            continue
+        median = statistics.median(r["truth"] for r in ends)
+        for r in ends:
+            for name, value in ((metric + "_vs_median_truth", r["otel"]), (metric + "_truth_vs_median", r["truth"])):
+                rows.append(dict(run=r["run"], signal=r["signal"], metric=name, step="", truth=median, otel=value,
+                                 error=value - median, rel_error=(value - median) / median if median else None))
 
 
 def main():
@@ -212,6 +235,7 @@ def main():
         score_heap(run, points, rows)
         score_regions(run, points, rows)
         score_footprint(run, points, rows)
+    score_end_state_against_median(rows)
     os.makedirs(args.out, exist_ok=True)
     fields = ["run", "signal", "metric", "step", "truth", "otel", "error", "rel_error", "level_match", "traced"]
     with open(os.path.join(args.out, "memory-pairs.csv"), "w", newline="") as f:
@@ -231,6 +255,8 @@ def main():
             line += " err p50=%.3f min=%.3f max=%.3f" % (statistics.median(errors), min(errors), max(errors))
         if relative:
             line += " rel p50=%.4f max|.|=%.4f" % (statistics.median(relative), max(abs(r) for r in relative))
+            line += " within 1%%=%d/%d 3%%=%d/%d" % (sum(abs(r) <= 0.01 for r in relative), len(relative),
+                                                    sum(abs(r) <= 0.03 for r in relative), len(relative))
         print(line)
 
 
