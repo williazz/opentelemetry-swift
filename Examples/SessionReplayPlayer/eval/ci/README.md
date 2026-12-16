@@ -52,8 +52,11 @@ python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
   - : Revyl simulator sessions and cloud builds at once, never exceeded (2). A build holds one slot
     and a tour one per parallel run, so one app can build while another tours; each app's runs go to
     scoring as soon as its tour ends. `--builds` is accepted and ignored. `--score-workers` is the number of runs scored
-    at once (half the CPUs). Each run’s scoring takes about 20 CPU-minutes and about 1 GB of
-    cache, which is deleted afterwards.
+    at once (one less than the CPUs). Scoring is CPU-bound and runs at the lowest priority, so time
+    sync keeps its timing: on 8 CPUs, 16 runs scored in 80 min with 7 workers and 94 min with 4.
+    Each run’s scoring takes about 40 CPU-minutes, 2 GB of memory (Amperfy's replay render
+    peaks at 8.6 GB) and 1 GB of cache, which is deleted afterwards. The nightly's 68 runs take
+    about 5.7 h of scoring on 8 CPUs, so it runs on 16.
 - `--sync-workers` Optional
   - : Apps whose time sync is measured at once (2). An app's sync starts when all its runs are scored,
     while later apps still tour, and each app gets its own page under `sync-site/<app>/`.

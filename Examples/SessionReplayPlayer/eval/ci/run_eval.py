@@ -298,12 +298,12 @@ def build_app(slug: str, sdk: str, work: Path, state: State) -> str:
     raise RuntimeError(f"build {slug} failed twice: {last}")
 
 
-TUNNEL_REACHABLE_S: int = 300
+TUNNEL_REACHABLE_S: int = 1200
 
 
 class Receiver:
-    """otlp_receiver.py behind a cloudflared quick tunnel. A new quick-tunnel name can take minutes to resolve
-    on this machine's resolver after a first lookup misses."""
+    """otlp_receiver.py behind a cloudflared quick tunnel. A new quick-tunnel name can take minutes to resolve:
+    on 2026-12-16 Cloudflare's own name servers answered NXDOMAIN for 5 to 15 min after the tunnel registered."""
 
     def __init__(self, out: Path) -> None:
         self.out = out
@@ -979,12 +979,12 @@ def main() -> None:
     p.add_argument("--sdk-ref", help="branch, tag or 40-hex commit on williazz/opentelemetry-swift")
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--apps", default="all")
-    p.add_argument("--n", type=int, default=2, help="runs per app (2 keeps all apps inside a 6 h nightly on 8 CPUs)")
+    p.add_argument("--n", type=int, default=2, help="runs per app (2 keeps all apps inside a 6 h nightly on 16 CPUs)")
     p.add_argument("--baseline", type=Path, default=CI_DIR / "baseline.json")
     p.add_argument("--write-baseline", type=Path)
     p.add_argument("--sessions", type=int, default=2, help="Revyl simulator sessions at once (up to 3 per app)")
     p.add_argument("--builds", type=int, help="ignored: builds share the --sessions slots")
-    p.add_argument("--score-workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    p.add_argument("--score-workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     p.add_argument("--sync-workers", type=int, default=2, help="apps whose time sync is measured at once, as soon as their runs are scored")
     p.add_argument("--v1-bin", type=Path, default=Path(os.environ.get("V1_BIN", "")))
     p.add_argument("--fail-on-regression", action="store_true")
