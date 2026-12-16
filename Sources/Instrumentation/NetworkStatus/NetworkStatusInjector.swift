@@ -9,9 +9,15 @@
   import Foundation
   import Network
   import OpenTelemetryApi
+  import OpenTelemetrySdk
 
   // CTCarrier is deprecated since iOS 16; CTCarrier.h says it returns these placeholders "at some point in the future".
   private let ctCarrierPlaceholderValues: Set<String> = ["--", "65535"]
+
+  func carrierValue(_ value: String?) -> String? {
+    guard let value, !ctCarrierPlaceholderValues.contains(value) else { return nil }
+    return value
+  }
 
   public class NetworkStatusInjector {
     private var netstat: NetworkStatus
@@ -21,6 +27,10 @@
     }
 
     public func inject(span: Span) {
+      if NetworkConnectivity.isSpanProcessorInstalled,
+         (span as? ReadableSpan)?.getAttributes()[SemanticConventions.Network.connectionType.rawValue] != nil {
+        return
+      }
       let (type, subtype, carrier) = netstat.status()
       span.setAttribute(key: SemanticConventions.Network.connectionType.rawValue, value: AttributeValue.string(type))
 
@@ -37,9 +47,7 @@
     }
 
     private func setCarrierAttribute(on span: Span, key: String, value: String?) {
-      guard let value, !ctCarrierPlaceholderValues.contains(value) else {
-        return
-      }
+      guard let value = carrierValue(value) else { return }
       span.setAttribute(key: key, value: AttributeValue.string(value))
     }
   }
