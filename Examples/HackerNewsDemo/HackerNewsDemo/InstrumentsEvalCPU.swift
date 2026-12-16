@@ -65,15 +65,18 @@ enum InstrumentsEvalCPU {
   // MARK: activity
 
   /// Named threads with known CPU, a thread making a known number of system calls, and a set of
-  /// idle threads that raise the thread count, inside one `device.activity` window.
+  /// idle threads that raise the thread count, inside one `device.activity` window. Every thread
+  /// lives until the window ends: the event lists the threads alive at its end.
   static func runActivity() {
     let start = Date()
     let group = DispatchGroup()
+    let release = DispatchSemaphore(value: 0)
     func thread(_ name: String, _ body: @escaping () -> Void) {
       group.enter()
       let thread = Thread {
         body()
         group.leave()
+        _ = release.wait(timeout: .now() + windowWait)
       }
       thread.name = name
       thread.start()
@@ -101,6 +104,9 @@ enum InstrumentsEvalCPU {
     waitOutWindow(since: start)
     for _ in 0 ..< idleThreadCount {
       idle.signal()
+    }
+    for _ in 0 ..< 3 {
+      release.signal()
     }
   }
 

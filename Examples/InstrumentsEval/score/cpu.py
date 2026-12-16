@@ -33,6 +33,9 @@ import stats  # noqa: E402
 import xctrace_tables as X  # noqa: E402
 
 PROFILE_FUNCTIONS = {"a": "profileLeafA", "b": "profileLeafB", "c": "profileLeafC", "wait": "profileWait"}
+# Mach trap names in System Call Trace's `syscall` table, as opposed to BSD calls, which start `sys_`
+# or carry the plain BSD name.
+MACH_PREFIXES = ("mach_", "mk_timer", "thread_", "task_", "semaphore_", "swtch", "pid_for_task", "host_")
 # The mainthread script's blocks per round: a 250 ms, b 150 ms, c 100 ms and a 100 ms wait.
 WAIT_SHARE = 0.10 / 0.60
 
@@ -287,9 +290,17 @@ def score_activity(run):
                 out.append(("activity", "thread_cpu_rel_err_%s" % parts[2], float(parts[1]) / truth - 1))
 
     if run.has_table("syscall") and "device.activity.syscall_count" in a:
-        count = sum(1 for row in run.table("syscall") if app_thread(row, run) and w0 <= row.num("start") / 1e9 < w1)
-        if count:
-            out.append(("activity", "syscall_rel_err", a["device.activity.syscall_count"] / count - 1))
+        bsd = mach = 0
+        for row in run.table("syscall"):
+            if app_thread(row, run) and w0 <= row.num("start") / 1e9 < w1:
+                if (row.text("call") or "").startswith(MACH_PREFIXES) or "_trap" in (row.text("call") or ""):
+                    mach += 1
+                else:
+                    bsd += 1
+        if bsd:
+            out.append(("activity", "syscall_rel_err", a["device.activity.syscall_count"] / bsd - 1))
+        if mach and "device.activity.mach_trap_count" in a:
+            out.append(("activity", "mach_trap_rel_err", a["device.activity.mach_trap_count"] / mach - 1))
 
     if run.has_table("sysmon-process"):
         rows = [r for r in run.table("sysmon-process") if run.is_app(r)]
