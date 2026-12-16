@@ -6,13 +6,13 @@ every gated rule for it holds on each of the two iPhone 17s, with n = 5 runs per
 
 | Branch | Head | Base | Signal |
 | --- | --- | --- | --- |
-| dev/instruments-hang-anr | 33bf8adc | dev/instruments-hitches d948c2cb | `device.anr.recovered` for a recovered ANR |
-| dev/instruments-main-thread | 071e2e9f | dev/instruments-hang-anr 33bf8adc | `device.profile`, `device.runloop` (AppHang) |
+| dev/instruments-hang-anr | eff84cc1 | dev/instruments-hitches f795ee81 | `device.anr.recovered` for a recovered ANR |
+| dev/instruments-main-thread | e056feab | dev/instruments-hang-anr eff84cc1 | `device.profile`, `device.runloop` (AppHang) |
 | dev/instruments-device-activity | 3c72395a | main ce5b1300 | `device.activity`, `device.thermal`, `device.power` (Vitals) |
 
 Builds: **treatment** dev/instruments-cpu-eval (eval-main c36a6872 plus the three branches) and,
 for overhead only, **base** dev/instruments-cpu-eval-base (eval-main plus dev/instruments-hitches
-and the same eval code). Every signal is on by default; neither build sets anything.
+f795ee81 and the same eval code). Every signal is on by default; neither build sets anything.
 
 ## Signals
 
@@ -151,3 +151,37 @@ Rules 1 to 20 hold. Device-only unknowns: whether `host_statistics`, `TASK_EVENT
 total load is per core (the scorer divides by the cores when any sample passes 100 %); whether
 240 s of every core busy moves an iPhone 17 off nominal (REVL-48008's phone stayed nominal in 80 of
 80 runs).
+
+## Amendment 1 (after queue row 12, before any run of these builds)
+
+Row 12 ran decf9413 (hang-anr 33bf8adc and main-thread 071e2e9f on hitches d948c2cb) on one
+iPhone 17. Fidelity rules 1 to 15 passed. Overhead failed rules 16, 17 and 19, and that verdict
+stands for those builds.
+
+- **Cause and fix.** In each of the 5 rounds, treatment used more CPU than base (+0.0011 to +0.0054
+  cores) and missed more frames (+3, +1, +1, +1, +1). The profiler suspended the main thread at
+  100 Hz in every pass, including the short passes of a smooth tour. It now samples a pass only
+  after the pass has run 16 ms, one 60 Hz frame (main-thread e056feab). A pass that long has
+  already missed its frame, so a pass that can still make its frame is never suspended.
+  `device.profile` is therefore a profile of the main thread's slow work, and
+  `device.profile.cpu_time` still counts all of it.
+- **Expected fidelity change.** Each injected block loses its first 16 ms of samples. Expected
+  values: A, B and C shares +1.8, −0.4 and −1.4 pp; coverage about 0.90; wait share about −1 pp.
+  All of these are within the unchanged bars of rules 4 to 6.
+- **Overhead analysis (rules 16 to 19).** Runs are paired within each interleaved round, using the
+  same `--round` for both arms, and the gate is on the median of the treatment − base differences
+  (`score/cpu_ab.py --paired`). Pairing is needed because round 4 of row 12 ran about 35 % lower
+  in both arms, and the unpaired bootstrap of medians could not see past it.
+  - CPU, main-thread share, footprint and payload: the 95 % bootstrap upper bound of the median
+    difference is within budget.
+  - Hangs, missed frames and Instruments hitches: the median difference is ≤ 0. An interval on a
+    count that is 0 or 1 at random straddles 0 even between two base arms.
+  - n = 10 rounds per phone.
+  - A third arm runs the base build again in each round (`--aa`). It is reported, not gated.
+  - Applied to row 12's runs, this analysis still fails rule 19 (median +1 missed frame) and passes
+    rule 16 (+0.0028 cores, 95 % CI [+0.0011, +0.0054]). The amendment does not rescue row 12.
+- **Rule 15.** xctrace 16's `DeviceChargingState` has no state column, so `power_plugged_agreement`
+  can't be scored. Power Profiler stays partial, with only `power_battery_state_reported` gated.
+- **Hitches base.** The base build moves to hitches f795ee81. Rules 1 to 15 carry over from row 12
+  for hang-anr and device-activity, whose code is unchanged apart from that rebase. The rebase only
+  replayed patches onto f795ee81's observer change. For main-thread, rules 3 to 8 are re-run.
