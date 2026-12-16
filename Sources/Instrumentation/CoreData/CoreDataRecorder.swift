@@ -7,7 +7,6 @@
 
   import CoreData
   import Foundation
-  import InstrumentationSemanticConventions
   import OpenTelemetryApi
 
   /// Turns one Core Data operation into a span, at most `burst` at once and one more every `interval` seconds.
@@ -16,6 +15,16 @@
     static let interval: TimeInterval = 2
     // Core Data has no value in the upstream `db.system.name` registry.
     static let dbSystemName = "coredata"
+
+    /// The attributes in Sources/Instrumentation/SemanticConventions/model/swift/coredata.yaml. Declared here rather
+    /// than generated, so branches that each add to the federated registry don't conflict in its generated files.
+    enum Attribute: String {
+      case insertedObjects = "ios.coredata.inserted_objects"
+      case updatedObjects = "ios.coredata.updated_objects"
+      case deletedObjects = "ios.coredata.deleted_objects"
+      case contextHasParent = "ios.coredata.context.has_parent"
+      case droppedOperations = "ios.coredata.dropped_operations"
+    }
 
     enum Operation: String {
       case fetch
@@ -56,7 +65,7 @@
         builder.setAttribute(key: SemanticConventions.Db.collectionName.rawValue, value: entity)
       }
       if droppedBefore > 0 {
-        builder.setAttribute(key: FederatedSemanticConventions.Ios.coredataDroppedOperations.rawValue,
+        builder.setAttribute(key: Attribute.droppedOperations.rawValue,
                              value: droppedBefore)
       }
       return builder.startSpan()

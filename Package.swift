@@ -1044,8 +1044,7 @@ extension Package {
         .target(
           name: "CoreDataInstrumentation",
           dependencies: [
-            "OpenTelemetryApi",
-            "InstrumentationSemanticConventions",
+            "OpenTelemetryApi"
           ],
           path: "Sources/Instrumentation/CoreData",
           exclude: ["README.md"]

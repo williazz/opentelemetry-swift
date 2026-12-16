@@ -7,7 +7,6 @@
 
   import CoreData
   import Foundation
-  import InstrumentationSemanticConventions
   import ObjectiveC
   import OpenTelemetryApi
 
@@ -67,13 +66,13 @@
             return original(context, saveSelector, error)
           }
           defer { Reentrancy.leave() }
-          span.setAttribute(key: FederatedSemanticConventions.Ios.coredataInsertedObjects.rawValue,
+          span.setAttribute(key: CoreDataRecorder.Attribute.insertedObjects.rawValue,
                             value: context.insertedObjects.count)
-          span.setAttribute(key: FederatedSemanticConventions.Ios.coredataUpdatedObjects.rawValue,
+          span.setAttribute(key: CoreDataRecorder.Attribute.updatedObjects.rawValue,
                             value: context.updatedObjects.count)
-          span.setAttribute(key: FederatedSemanticConventions.Ios.coredataDeletedObjects.rawValue,
+          span.setAttribute(key: CoreDataRecorder.Attribute.deletedObjects.rawValue,
                             value: context.deletedObjects.count)
-          span.setAttribute(key: FederatedSemanticConventions.Ios.coredataContextHasParent.rawValue,
+          span.setAttribute(key: CoreDataRecorder.Attribute.contextHasParent.rawValue,
                             value: context.parent != nil)
           let saved = original(context, saveSelector, error)
           recorder.end(span, error: saved ? nil : error?.pointee, failed: !saved)
