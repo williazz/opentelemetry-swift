@@ -31,9 +31,10 @@ if [ -n "$DEVICE" ]; then
     xcrun devicectl device info processes --device $U -j procs.json >/dev/null 2>&1
     for pid in $(python3 -c '
 import json
-url = json.load(open("apps.json"))["result"]["apps"][0]["url"]
+apps = json.load(open("apps.json"))["result"]["apps"]
+match = apps[0]["url"] if apps else "/HackerNewsDemo.app/"
 for p in json.load(open("procs.json"))["result"]["runningProcesses"]:
-    if p.get("executable", "").startswith(url):
+    if match in p.get("executable", ""):
         print(p["processIdentifier"])'); do
       xcrun devicectl device process terminate --device $U --pid $pid >/dev/null 2>&1
     done

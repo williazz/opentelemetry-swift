@@ -40,7 +40,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL_DIR = os.path.dirname(HERE)
 BUNDLE_ID = "io.opentelemetry.HackerNewsDemo"
 EVAL_HOME = os.path.expanduser(os.environ.get("EVAL_HOME", "~/eval"))
-SERVER_PORT = 4400
+# EVAL_SERVER_PORT moves the fault server off 4400, so a second phone can run beside the first.
+SERVER_PORT = int(os.environ.get("EVAL_SERVER_PORT", "4400"))
 DEVICE_PAGE_SIZE = 16384
 # EVAL_COLLECTOR_PORT moves the collector off 4318 when something else on the Mac listens there.
 COLLECTOR_PORT = int(os.environ.get("EVAL_COLLECTOR_PORT", "4318"))
@@ -326,11 +327,13 @@ class Device:
     def pids(self):
         _, apps, _ = devicectl("device", "info", "apps", "--device", self.args.udid, "--bundle-id", self.args.bundle_id)
         _, processes, _ = devicectl("device", "info", "processes", "--device", self.args.udid)
-        if not apps or not apps.get("apps") or not processes:
+        if not processes:
             return []
-        url = apps["apps"][0]["url"]
+        # devicectl from Xcode 26 lists no apps on an iOS 27 phone, so fall back to the bundle's name.
+        bundle = "/%s/" % os.path.basename(os.path.normpath(self.args.app))
+        url = apps["apps"][0]["url"] if apps and apps.get("apps") else None
         return [p["processIdentifier"] for p in processes.get("runningProcesses", [])
-                if p.get("executable", "").startswith(url)]
+                if (p.get("executable", "").startswith(url) if url else bundle in p.get("executable", ""))]
 
     def terminate(self):
         for pid in self.pids():
