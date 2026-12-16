@@ -43,16 +43,21 @@ final class FramePointerSampler {
 
   /// Return addresses, innermost first, the program counter at index 0. `nil` when the thread
   /// couldn't be suspended or its registers read.
+  /// Always `nil` on watchOS, which has no `thread_suspend` or `thread_get_state`.
   func sample(thread: thread_t) -> [UInt]? {
-    guard stackHigh != 0, let base = buffer.baseAddress, thread_suspend(thread) == KERN_SUCCESS else {
+    #if os(watchOS)
       return nil
-    }
-    let count = walk(thread: thread, into: base, capacity: buffer.count)
-    thread_resume(thread)
-    guard count > 0 else {
-      return nil
-    }
-    return Array(UnsafeBufferPointer(start: base, count: count))
+    #else
+      guard stackHigh != 0, let base = buffer.baseAddress, thread_suspend(thread) == KERN_SUCCESS else {
+        return nil
+      }
+      let count = walk(thread: thread, into: base, capacity: buffer.count)
+      thread_resume(thread)
+      guard count > 0 else {
+        return nil
+      }
+      return Array(UnsafeBufferPointer(start: base, count: count))
+    #endif
   }
 
   private func walk(thread: thread_t, into frames: UnsafeMutablePointer<UInt>, capacity: Int) -> Int {
@@ -84,7 +89,9 @@ final class FramePointerSampler {
   }
 
   private static func registers(of thread: thread_t) -> (pc: UInt, fp: UInt)? {
-    #if arch(arm64)
+    #if os(watchOS)
+      return nil
+    #elseif arch(arm64)
       var state = arm_thread_state64_t()
       var count = mach_msg_type_number_t(MemoryLayout<arm_thread_state64_t>.size / MemoryLayout<natural_t>.size)
       let result = withUnsafeMutablePointer(to: &state) { pointer in
