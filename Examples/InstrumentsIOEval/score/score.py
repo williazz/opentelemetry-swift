@@ -62,8 +62,9 @@ def truth_intervals(marks, offset):
 
 
 def label_of(intervals, start, end):
+    middle = (start + end) / 2
     for i in intervals:
-        if i["start"] <= start and end <= i["end"]:
+        if i["start"] <= middle <= i["end"]:
             return i["label"]
     return None
 
@@ -93,11 +94,10 @@ def score_coredata(run):
     intervals = truth_intervals(marks, offset)
     spans = [s for s in load(run, "spans.jsonl") if s["scope"] == "io.opentelemetry.coredata"]
     save_truth = sorted(load(run, "core-data-save.json"), key=lambda r: int(raw(r, "start")))
-    within = lambda r, outer: int(raw(outer, "start")) <= int(raw(r, "start")) and \
-        int(raw(r, "start")) + int(raw(r, "duration")) <= int(raw(outer, "start")) + int(raw(outer, "duration"))
+    in_save = lambda r: (label_of(intervals, int(raw(r, "start")) + offset,
+                                  int(raw(r, "start")) + offset + int(raw(r, "duration"))) or "").startswith("kind=save")
     all_fetches = load(run, "core-data-fetch.json")
-    fetch_truth = sorted([r for r in all_fetches if not any(within(r, o) for o in save_truth)],
-                         key=lambda r: int(raw(r, "start")))
+    fetch_truth = sorted([r for r in all_fetches if not in_save(r)], key=lambda r: int(raw(r, "start")))
     fetch_spans = sorted([s for s in spans if attr(s, "db.operation.name") in ("fetch", "count")], key=lambda s: s["start_ns"])
     save_spans = sorted([s for s in spans if attr(s, "db.operation.name") == "save"], key=lambda s: s["start_ns"])
 
