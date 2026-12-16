@@ -115,6 +115,21 @@
    ],
    "all_processes": true,
    "launch_at": 3
+  },
+  "oslog": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "os_log"
+   ]
+  },
+  "device-oslog": {
+   "template": "Time Profiler",
+   "instruments": [
+    "os_signpost",
+    "os_log",
+    "Thermal State"
+   ]
   }
  },
  "scenarios": [
@@ -371,6 +386,13 @@
    "seconds": 14,
    "prepare": "prime",
    "round": false
+  },
+  {
+   "id": "oslog",
+   "app_scenario": "oslog",
+   "recipe": "oslog",
+   "seconds": 42,
+   "device_recipe": "device-oslog"
   }
  ],
  "crash_types": [

@@ -23,6 +23,7 @@
 		A17C4E022F10AA0100000002 /* AppHang in Frameworks */ = {isa = PBXBuildFile; productRef = A17C4E012F10AA0100000001 /* AppHang */; };
 		A17C4E062F10AA0100000006 /* MetricKitInstrumentation in Frameworks */ = {isa = PBXBuildFile; productRef = A17C4E052F10AA0100000005 /* MetricKitInstrumentation */; };
 		A17C4E042F10AA0100000004 /* SignPostIntegration in Frameworks */ = {isa = PBXBuildFile; productRef = A17C4E032F10AA0100000003 /* SignPostIntegration */; };
+		B05A1A022F20BB0100000002 /* OSLogInstrumentation in Frameworks */ = {isa = PBXBuildFile; productRef = B05A1A012F20BB0100000001 /* OSLogInstrumentation */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -74,6 +75,7 @@
 				A17C4E022F10AA0100000002 /* AppHang in Frameworks */,
 				A17C4E062F10AA0100000006 /* MetricKitInstrumentation in Frameworks */,
 				A17C4E042F10AA0100000004 /* SignPostIntegration in Frameworks */,
+				B05A1A022F20BB0100000002 /* OSLogInstrumentation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -148,6 +150,7 @@
 				DB286F552EC3007300F39808 /* SwiftProtobuf */,
 				A17C4E012F10AA0100000001 /* AppHang */,
 				A17C4E032F10AA0100000003 /* SignPostIntegration */,
+				B05A1A012F20BB0100000001 /* OSLogInstrumentation */,
 				A17C4E052F10AA0100000005 /* MetricKitInstrumentation */,
 			);
 			productName = HackerNewsDemo;
@@ -621,6 +624,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
 			productName = SignPostIntegration;
+		};
+		B05A1A012F20BB0100000001 /* OSLogInstrumentation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E6803F12E1306FC00D1DBD3 /* XCLocalSwiftPackageReference "../.." */;
+			productName = OSLogInstrumentation;
 		};
 		A17C4E052F10AA0100000005 /* MetricKitInstrumentation */ = {
 			isa = XCSwiftPackageProductDependency;

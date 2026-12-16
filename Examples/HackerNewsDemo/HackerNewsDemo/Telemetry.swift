@@ -15,6 +15,7 @@ import OpenTelemetrySdk
 import ResourceExtension
 import ScreenInstrumentation
 import InteractionInstrumentation
+import OSLogInstrumentation
 import SignPostIntegration
 import MetricKitInstrumentation
 import NetworkStatus
@@ -244,6 +245,10 @@ enum Telemetry {
         .build()
     )
 
+    // Installed once the logger provider is registered; it reads entries back to the process's launch.
+    if TelemetryConfig.setting("INSTRUMENTS_EVAL_OSLOG") != "off" {
+      OSLogInstrumentation.install()
+    }
     SessionEventInstrumentation.install()
     NetworkChangeInstrumentation.install()
 

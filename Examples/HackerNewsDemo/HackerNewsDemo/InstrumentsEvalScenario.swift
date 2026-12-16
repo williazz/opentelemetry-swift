@@ -97,6 +97,7 @@ enum InstrumentsEvalScenario {
       case "tour": runTour()
       case "netflap": runNetworkFlap()
       case "netcost": runNetworkCost()
+      case "oslog": runOSLog()
       default: mark("unknown-scenario=\(scenario)")
       }
       finish()
@@ -376,6 +377,33 @@ enum InstrumentsEvalScenario {
       group.wait()
     }
     Thread.sleep(forTimeInterval: 1)
+  }
+
+  // MARK: os_log
+
+  /// The subsystem of the entries the `oslog` scenario logs; the scorer reads `seq` and `phase` from each message.
+  static let logSubsystem = "io.opentelemetry.instruments-eval.log"
+  static let logLevels: [OSLogType] = [.debug, .info, .default, .error, .fault]
+
+  /// 24 entries at seeded levels, one every 0.5 s, each with a private canary; then 40 errors in 0.5 s, past the
+  /// bridge's rate limit.
+  private static func runOSLog() {
+    let logger = Logger(subsystem: logSubsystem, category: "eval")
+    var generator = SeededGenerator(seed: seed)
+    for sequence in 0 ..< 24 {
+      let level = logLevels.randomElement(using: &generator)!
+      let canary = "CANARY-\(sequence)"
+      logger.log(level: level, "eval.log seq=\(sequence, privacy: .public) phase=steady secret=\(canary)")
+      Thread.sleep(forTimeInterval: 0.5)
+    }
+    Thread.sleep(forTimeInterval: 2)
+    mark("oslog burst")
+    for sequence in 24 ..< 64 {
+      logger.error("eval.log seq=\(sequence, privacy: .public) phase=burst")
+      Thread.sleep(forTimeInterval: 0.0125)
+    }
+    // The bridge reads every 10 s with 2 s of leeway; wait for the read that follows the last entry.
+    Thread.sleep(forTimeInterval: 13)
   }
 
   // MARK: Crash
