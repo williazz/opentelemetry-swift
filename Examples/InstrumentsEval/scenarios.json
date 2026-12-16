@@ -120,6 +120,7 @@
    "template": "Time Profiler",
    "instruments": [
     "os_signpost",
+    "os_log",
     "Audio Client"
    ]
   },
@@ -127,6 +128,7 @@
    "template": "Time Profiler",
    "instruments": [
     "os_signpost",
+    "os_log",
     "Audio Client",
     "Thermal State"
    ]
