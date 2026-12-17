@@ -1,4 +1,4 @@
-"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch|coreml|defaultview|dyld>
+"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch|coreml|defaultview|dyld|mainthread>
 
 Prints the paragraph squash.sh adds to the commit message."""
 import re,sys
@@ -106,6 +106,17 @@ elif which=='defaultview':
 elif which=='dyld':
     pat=r'<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n'
     sub('Sources/Instrumentation/AppLaunch/Mincore/MincoreAppStartRecorder.swift', pat, lambda m: m.group(1)+'\n'+m.group(2))
+elif which=='mainthread':
+    # memory-vm and main-thread both extend the generated Device enum: memory-vm's cases and its
+    # value structs, main-thread's cases. Weaver emits every case in name order, then the structs,
+    # so main-thread's cases go between the two. Both sides start inside the shared `/**` line.
+    p='Sources/Instrumentation/SemanticConventions/Attributes/Device_attributes.swift'
+    s=open(p).read(); head=s[:s.index('<<<<<<< ')]; doc=head[head.rstrip('\n').rfind('\n')+1:]
+    def device(m):
+        a,b=m.group(1),m.group(2)
+        k=a.rfind('\n\n',0,a.index('    public struct'))+2
+        return a[:k]+doc+b+'\n'+a[k:]
+    sub(p, r'<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n', device)
 
 NOTES = {
     "timeline": "Conflict resolution: kept both floating bars (screen stack and telemetry)\nin SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and the timeline both see\nevery record.",
@@ -117,6 +128,7 @@ NOTES = {
     "coreml": "Conflict resolution: kept the AudioSessionInstrumentation and\nCoreMLInstrumentation products and targets side by side in Package.swift.",
     "defaultview": "Conflict resolution: kept memory-vm's observable-long test and this\nitem's default-aggregation test side by side in MeterSdkTests.swift.",
     "dyld": "Conflict resolution: kept the launch histograms' bucket advice and the\nembedded_images attribute name side by side in MincoreAppStartRecorder.",
+    "mainthread": "Conflict resolution: Device_attributes.swift keeps memory-vm's and this\nitem's attributes, with every case in name order and then memory-vm's\nvalue structs, as the semantic conventions generator emits them.",
     "jitter": "Merged dev/apphang-jitter into feat/hangs first, keeping both the\\nframework-only hang filter and the jitter assertions in HangTests.swift.",
 }
 print(NOTES[which])
