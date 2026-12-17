@@ -90,12 +90,12 @@ enum InstrumentsEvalCPU {
 
   // MARK: activity
 
-  /// Named threads with known CPU, a thread making a known number of system calls, and a set of
-  /// idle threads that raise the thread count, inside one `device.activity` window. Every thread
-  /// lives until the window ends: the event lists the threads alive at its end. The work starts
-  /// in the second window, `activitySecondWindowStart` after the process starts: the first window
+  /// Named threads with known CPU, threads making known numbers of system calls and page faults,
+  /// and idle threads that raise the thread count, inside one `device.activity` window. Every
+  /// thread lives until the window ends: the event lists the threads alive at its end. The work
+  /// starts in the second window, `activitySecondWindowStart` after the process starts: the first
   /// starts during launch's burst of page faults, which Activity Monitor's one-second samples
-  /// can't place.
+  /// can't place, and without injected faults the second holds too few for a 5 % bound.
   static func runActivity() {
     if let processStart = processStartTime() {
       waitOutWindow(since: processStart, seconds: activitySecondWindowStart)
@@ -124,6 +124,19 @@ enum InstrumentsEvalCPU {
           }
         }
       }
+      thread("eval.faults") {
+        let pageSize = Int(vm_page_size)
+        InstrumentsEvalScenario.truth("kind=activity step=faults n=\(faultMappings * faultMappingBytes / pageSize)") {
+          for _ in 0 ..< faultMappings {
+            guard let region = mmap(nil, faultMappingBytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0),
+                  region != MAP_FAILED else { continue }
+            for offset in stride(from: 0, to: faultMappingBytes, by: pageSize) {
+              region.storeBytes(of: 1, toByteOffset: offset, as: UInt8.self)
+            }
+            munmap(region, faultMappingBytes)
+          }
+        }
+      }
       group.wait()
     }
     let idle = DispatchSemaphore(value: 0)
@@ -138,13 +151,15 @@ enum InstrumentsEvalCPU {
     for _ in 0 ..< idleThreadCount {
       idle.signal()
     }
-    for _ in 0 ..< 3 {
+    for _ in 0 ..< 4 {
       release.signal()
     }
   }
 
   static let syscallCount = 50_000
   static let activitySecondWindowStart: TimeInterval = 63
+  static let faultMappings = 5
+  static let faultMappingBytes = 16 << 20
   static let idleThreadCount = 16
 
   // MARK: thermal
