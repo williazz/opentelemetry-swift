@@ -21,9 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import otlp  # noqa: E402
-import signals  # noqa: E402
 import stats  # noqa: E402
-from run_data import Run  # noqa: E402
 
 # Attribute keys whose presence depends on the moment, not on the pipeline: the network type at
 # the instant, a battery reading the simulator may not have, an error only some runs hit.
@@ -32,13 +30,9 @@ VOLATILE_KEYS = {"battery.charge", "battery.state", "hw.battery.charge", "hw.bat
 SCENARIOS = json.load(open(os.path.join(os.path.dirname(__file__), "..", "scenarios.json")))
 SECONDS = {s["id"]: s.get("seconds", 0) for s in (SCENARIOS["scenarios"] if isinstance(SCENARIOS, dict) else SCENARIOS)}
 SECONDS.update({s.get("app_scenario", s["id"]): s.get("seconds", 0) for s in (SCENARIOS["scenarios"] if isinstance(SCENARIOS, dict) else SCENARIOS)})
-# Signals whose presence Instruments can confirm, with the run's truth: True when the truth
-# event occurred, False when it didn't, None when the recording lacks the instrument
-# (amendment 2 to theses/agent-launcher.md).
-TRUTH_BACKED = {
-    ("log", "io.opentelemetry.apphang", "app.jank"): lambda run: (
-        None if signals.instrument_hitches(run) is None else bool(signals.instrument_hitches(run))),
-}
+# R1's rate rule (amendment 3): a signal whose manual per-run count has p50 <= 1 passes when the
+# arm's presence rate lies inside the Wilson 95 % interval of manual's, widened by this margin.
+RATE_MARGIN = 0.10
 OVERHEAD = ("cpu_per_s", "main_thread_cpu_s", "footprint_p50_mb", "hangs", "hitches")
 
 
@@ -104,11 +98,7 @@ def describe_run(path):
                 continue
             if entry.get("kind") == "otlp" and str(entry.get("path", "")).startswith("/v1/"):
                 payload += int(entry.get("bytes") or 0)
-    truth = {}
-    if os.path.exists(os.path.join(path, "tables", "hitches.xml.gz")):
-        run = Run(path)
-        truth = {name: rule(run) for name, rule in TRUTH_BACKED.items()}
-    return {"scenario": info.get("scenario"), "ok": bool(records) or info.get("arm") == "off", "truth": truth,
+    return {"scenario": info.get("scenario"), "ok": bool(records) or info.get("arm") == "off",
             "records": records, "resource_keys": resource_keys, "payload_bytes": payload,
             "seconds": float(SECONDS.get(info.get("scenario"), 0))}
 
@@ -120,6 +110,34 @@ def core(runs):
     names = set.intersection(*(set(r["records"]) for r in runs))
     keys = {n: set.intersection(*(r["records"][n]["keys"] for r in runs)) for n in names}
     return names, keys
+
+
+def signal_set_rule(base, other, base_name, name, margin=None):
+    """R1 (amendment 3). A signal whose manual per-run count has p50 <= 1 passes when the arm's
+    presence rate lies inside manual's Wilson 95 % interval, widened by `margin`; every other
+    signal must be present in every run of one arm exactly when it is in every run of the other."""
+    margin = RATE_MARGIN if margin is None else margin
+    passed, notes = True, []
+    names = set().union(*(r["records"] for r in base + other))
+    sparse = {n for n in names if statistics.median([r["records"][n]["count"] if n in r["records"] else 0
+                                                     for r in base]) <= 1}
+    for n in sorted(sparse):
+        k_base = sum(n in r["records"] for r in base)
+        k_other = sum(n in r["records"] for r in other)
+        low, high = stats.wilson(k_base, len(base))
+        rate = k_other / len(other)
+        inside = low - margin - 1e-9 <= rate <= high + margin + 1e-9
+        passed &= inside
+        if not inside or k_base != len(base) or k_other != len(other):
+            notes.append("%s rate %d/%d vs %s %d/%d, interval [%.2f, %.2f]%s" % (
+                n, k_other, len(other), base_name, k_base, len(base), low - margin, high + margin,
+                "" if inside else " OUTSIDE"))
+    base_names, other_names = core(base)[0] - sparse, core(other)[0] - sparse
+    missing, extra = base_names - other_names, other_names - base_names
+    if missing or extra:
+        passed = False
+        notes.append("missing %s, extra %s" % (sorted(missing), sorted(extra)))
+    return passed, notes
 
 
 def main():
@@ -159,24 +177,9 @@ def main():
                 continue
             base_names, base_keys = core(base)
             other_names, other_keys = core(other)
-            r1_base, r1_other = set(base_names), set(other_names)
-            for n in TRUTH_BACKED:
-                if all(r["truth"].get(n) is not None for r in base + other):
-                    r1_base.discard(n)
-                    r1_other.discard(n)
-                    violations = {}
-                    for label, runs in ((base_name, base), (name, other)):
-                        violations[label] = [r for r in runs if (n in r["records"]) != r["truth"][n]]
-                    agreement = "%s %d/%d runs agree with Instruments, %s %d/%d" % (
-                        base_name, len(base) - len(violations[base_name]), len(base),
-                        name, len(other) - len(violations[name]), len(other))
-                    passed = len(violations[name]) <= len(violations[base_name])
-                    r1 &= passed
-                    lines.append("- R1 %s %s (truth-backed): %s%s" % (scenario, n, agreement, "" if passed else " WORSE"))
-            missing, extra = r1_base - r1_other, r1_other - r1_base
-            if missing or extra:
-                r1 = False
-                lines.append("- R1 %s: missing %s, extra %s" % (scenario, sorted(missing), sorted(extra)))
+            passed, notes = signal_set_rule(base, other, base_name, name)
+            r1 &= passed
+            lines += ["- R1 %s %s" % (scenario, note) for note in notes]
             for n in sorted(base_names & other_names):
                 if base_keys[n] != other_keys[n]:
                     r2 = False
