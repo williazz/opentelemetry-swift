@@ -136,9 +136,19 @@ def resolve_sdk(ref: str) -> tuple[str, str]:
     raise RefError(f"--sdk-ref {ref} is not a branch, tag or ref on {FORK_URL} (refs ending in it: {near})")
 
 
+def run_prefix(slug: str) -> str:
+    """An app's run-id prefix: the first three letters of its first word and the initial of each later word, as in
+    swi for swiftfin and swia for swiftfin-avplayer."""
+    first, *rest = slug.split("-")
+    return first[:3] + "".join(word[0] for word in rest)
+
+
 def discover_apps(selection: str) -> list[str]:
     ready = sorted(d.name for d in APPS_DIR.iterdir()
                    if all((d / f).exists() for f in ("apply.sh", "revyl.yaml", f"scenario-{d.name}.json", f"screens-{d.name}.json")))
+    shared = [prefix for prefix in {run_prefix(slug) for slug in ready} if sum(run_prefix(slug) == prefix for slug in ready) > 1]
+    if shared:
+        raise SystemExit(f"apps share a run-id prefix, so their run ids and receiver directories would mix: {sorted(shared)}")
     if selection == "all":
         return ready
     chosen = [a.strip() for a in selection.split(",") if a.strip()]
@@ -394,7 +404,7 @@ def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Rece
     if state.get("runs", slug):
         return state.get("runs", slug)
     out = runs_root / slug
-    prefix = f"{slug[:3]}{stamp}"
+    prefix = f"{run_prefix(slug)}{stamp}"
     seed = random.SystemRandom().randrange(1, 1 << 30)
     workers = json.loads((APPS_DIR / slug / "pin.json").read_text()).get("tour_workers", 3)
     cmd = [sys.executable, str(PLAYER_DIR / "drive" / "batch.py"), "--endpoint", receiver.url, "--out", str(out),
