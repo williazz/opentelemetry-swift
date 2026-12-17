@@ -250,3 +250,28 @@ measured mechanism justifies are made; every bar is unchanged.
   rules 9 to 15 are scored on those 10 alone. Rules 1 and 2 stand from rows 12 and 24 (n = 10).
 - The simulator `activity` recipe drops System Load and System Call Trace (their kernel-trace
   spools wedge the host); the simulator is not the gate.
+
+## Amendment 5 (after queue row 28, before any run under it)
+
+Row 28 (n = 10 on the 9fa45878 build) passed rules 9 to 13 and 15 and failed rule 14's agreement
+in 3 of 10 runs (r31, r35, r39). That verdict stands for row 28. Rules 9 to 13 and 15 stand from
+it. This is device-activity's last row: if it fails, Thermal State is recorded as partial.
+
+- **Mechanism.** In every one of the 24 scored transitions, the `device.thermal` event named the
+  state Thermal State shows next. Event − transition ran from −21.3 ms to +14.4 ms (p50 +2.9 ms),
+  with the run clocks agreeing within 0.007 ms (sync spread). The SDK reads
+  `ProcessInfo.thermalState` only after the system has changed it, so an event can't precede the
+  real change: Thermal State's own stamp is off from it by at least 21 ms. Rule 14's agreement
+  half, by matching each event to the interval at its timestamp, tested that stamp, not the SDK.
+- **New agreement half of rule 14** (`thermal_sequence_agreement` = 1 in every run): the SDK's
+  sequence of states, consecutive repeats removed, equals Thermal State's sequence of states, also
+  without repeats. Intervals that end before the SDK's first report (5 s after start) and
+  transitions in the 3 s tail (amendment 4) are left out of Thermal State's sequence. It compares
+  states in order, not stamps.
+- **Lag half, bar unchanged.** For each scored transition, the first event naming the state
+  entered, at or after the transition − 1 s, lies within −1 s to +2 s of it
+  (`thermal_matching_event_lag_s`); a transition with no such event fails.
+- `thermal_agreement` (the old half) is reported, not gated.
+- **Runs.** 10 fresh `thermal` runs on the 9fa45878 treatment build, new rounds and seeds; void
+  runs re-run in place as before. Row 28's runs rescored under this rule are reference only.
+- **If no run leaves nominal,** the transition half is reported untested, as rule 14 already says.

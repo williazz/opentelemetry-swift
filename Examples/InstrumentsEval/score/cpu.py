@@ -470,6 +470,11 @@ def score_sysmon(run, a, w0, w1):
 THERMAL_TAIL_S = 3
 
 
+def collapse(states):
+    """The states without consecutive repeats."""
+    return [state for i, state in enumerate(states) if i == 0 or state != states[i - 1]]
+
+
 def score_thermal(run):
     out = []
     intervals = []
@@ -494,6 +499,17 @@ def score_thermal(run):
         lag = [run.t(e["time_ns"]) - t for e in events if run.t(e["time_ns"]) >= t - 1]
         out.append(("thermal", "thermal_transition_lag_s", min(lag) if lag else float("nan")))
     out.append(("thermal", "thermal_transitions_truth", float(len(transitions))))
+    # The states in order, compared without Thermal State's stamps: they can be off from the
+    # change by more than the SDK's own lag, in either direction.
+    # The SDK's first report comes 5 s after start; states that ended before it can't be reported.
+    first = min((run.t(e["time_ns"]) for e in events), default=0)
+    states = [state for s, e, state in intervals if s <= end - THERMAL_TAIL_S and e >= first]
+    reported = [e["attributes"].get("device.thermal.state") for e in sorted(events, key=lambda e: e["time_ns"])]
+    out.append(("thermal", "thermal_sequence_agreement", 1.0 if collapse(reported) == collapse(states) else 0.0))
+    for t, state in [(s, state) for s, _, state in intervals[1:] if s <= end - THERMAL_TAIL_S]:
+        lag = [run.t(e["time_ns"]) - t for e in events
+               if e["attributes"].get("device.thermal.state") == state and run.t(e["time_ns"]) >= t - 1]
+        out.append(("thermal", "thermal_matching_event_lag_s", min(lag) if lag else float("nan")))
     out += score_power(run)
     return out
 
