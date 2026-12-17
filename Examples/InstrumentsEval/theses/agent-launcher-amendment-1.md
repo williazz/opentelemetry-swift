@@ -16,3 +16,7 @@ Amends [agent-launcher.md](agent-launcher.md), whose text is unchanged. Written 
 - **Gate, rounds 4–6:** seeds 14, 15 and 16, all 14 scenarios, the three arms in the order `manual, launcher, autostart`, then `launcher, autostart, manual`, then `autostart, manual, launcher`. R1–R4 are gated on these rounds alone, n = 3 runs per arm and scenario.
 - **Overhead, rounds 7–9:** seeds 17, 18 and 19, `--only tour-on`, the arms rotating as above. R5 uses the 6 `tour-on` runs per arm from rounds 4–9 and compares `autostart` and `launcher` against `manual` with the thesis's budgets, reported against each budget. The device remains R5's gate.
 - Harness-voided runs are re-run in place and reported, as before.
+
+## Correction (after device row 29)
+
+As first written, the filter applied to every scenario. On a device, `xctrace --launch` starts the measured process about 0.8 s before the host stamps `record_started_ns`, so the filter dropped the measured process in every scenario except launch-cold. The filter now applies only to scenarios prepared with `prime` (`launch-warm` and its variants), as this amendment intended. Simulator rounds 1–3 score the same under both versions.

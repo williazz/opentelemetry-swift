@@ -57,11 +57,16 @@ def run_dirs(root):
             yield path
 
 
-def earlier_processes(spans, recording_started_ns):
-    """Processes whose app.start began before the recording, such as the `prepare: prime` launch.
-    The scenario doesn't measure them, and whether their last batch arrives before the harness
-    kills them is a race (amendment 1 to theses/agent-launcher.md)."""
-    if not recording_started_ns:
+PRIMED = {s["id"] for s in (SCENARIOS["scenarios"] if isinstance(SCENARIOS, dict) else SCENARIOS)
+          if s.get("prepare") == "prime"}
+
+
+def earlier_processes(scenario, spans, recording_started_ns):
+    """In a scenario prepared with a `prime` launch, the processes whose app.start began before
+    the recording: the prime, which the scenario doesn't measure and whose last batch may or may
+    not arrive before the harness kills it (amendment 1 to theses/agent-launcher.md). Elsewhere
+    the launched process itself can start before the host stamps the recording's start."""
+    if scenario not in PRIMED or not recording_started_ns:
         return set()
     return {s["resource"].get("process.pid") for s in spans
             if s["name"] == "app.start" and s["start_ns"] < recording_started_ns}
@@ -72,7 +77,7 @@ def describe_run(path):
     records = collections.defaultdict(lambda: {"count": 0, "keys": set()})
     resource_keys = set()
     spans = otlp.spans(path)
-    earlier = earlier_processes(spans, info.get("record_started_ns"))
+    earlier = earlier_processes(info.get("scenario"), spans, info.get("record_started_ns"))
     for span in spans:
         if span["resource"].get("process.pid") in earlier:
             continue
