@@ -85,6 +85,27 @@
    "all_processes": true,
    "launch_at": 3
   },
+  "device-launch-frames": {
+   "instruments": [
+    "os_signpost",
+    "Thermal State",
+    "Virtual Memory Trace",
+    "Hitches"
+   ],
+   "all_processes": true,
+   "launch_at": 3
+  },
+  "device-network-frames": {
+   "template": "Time Profiler",
+   "instruments": [
+    "Hangs",
+    "os_signpost",
+    "Thermal State",
+    "HTTP Traffic",
+    "Network Connections",
+    "Hitches"
+   ]
+  },
   "device-app-launch": {
    "template": "App Launch",
    "instruments": [
@@ -124,7 +145,7 @@
    "recipe": "launch",
    "seconds": 14,
    "prepare": "reinstall",
-   "device_recipe": "device-launch"
+   "device_recipe": "device-launch-frames"
   },
   {
    "id": "launch-warm",
@@ -192,7 +213,7 @@
    "app_scenario": "network",
    "recipe": "common",
    "seconds": 20,
-   "device_recipe": "device-network"
+   "device_recipe": "device-network-frames"
   },
   {
    "id": "retry",

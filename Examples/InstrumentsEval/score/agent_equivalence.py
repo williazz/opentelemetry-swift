@@ -21,7 +21,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import otlp  # noqa: E402
+import signals  # noqa: E402
 import stats  # noqa: E402
+from run_data import Run  # noqa: E402
 
 # Attribute keys whose presence depends on the moment, not on the pipeline: the network type at
 # the instant, a battery reading the simulator may not have, an error only some runs hit.
@@ -30,6 +32,13 @@ VOLATILE_KEYS = {"battery.charge", "battery.state", "hw.battery.charge", "hw.bat
 SCENARIOS = json.load(open(os.path.join(os.path.dirname(__file__), "..", "scenarios.json")))
 SECONDS = {s["id"]: s.get("seconds", 0) for s in (SCENARIOS["scenarios"] if isinstance(SCENARIOS, dict) else SCENARIOS)}
 SECONDS.update({s.get("app_scenario", s["id"]): s.get("seconds", 0) for s in (SCENARIOS["scenarios"] if isinstance(SCENARIOS, dict) else SCENARIOS)})
+# Signals whose presence Instruments can confirm, with the run's truth: True when the truth
+# event occurred, False when it didn't, None when the recording lacks the instrument
+# (amendment 2 to theses/agent-launcher.md).
+TRUTH_BACKED = {
+    ("log", "io.opentelemetry.apphang", "app.jank"): lambda run: (
+        None if signals.instrument_hitches(run) is None else bool(signals.instrument_hitches(run))),
+}
 OVERHEAD = ("cpu_per_s", "main_thread_cpu_s", "footprint_p50_mb", "hangs", "hitches")
 
 
@@ -90,7 +99,11 @@ def describe_run(path):
                 continue
             if entry.get("kind") == "otlp" and str(entry.get("path", "")).startswith("/v1/"):
                 payload += int(entry.get("bytes") or 0)
-    return {"scenario": info.get("scenario"), "ok": bool(records) or info.get("arm") == "off",
+    truth = {}
+    if os.path.exists(os.path.join(path, "tables", "hitches.xml.gz")):
+        run = Run(path)
+        truth = {name: rule(run) for name, rule in TRUTH_BACKED.items()}
+    return {"scenario": info.get("scenario"), "ok": bool(records) or info.get("arm") == "off", "truth": truth,
             "records": records, "resource_keys": resource_keys, "payload_bytes": payload,
             "seconds": float(SECONDS.get(info.get("scenario"), 0))}
 
@@ -141,7 +154,21 @@ def main():
                 continue
             base_names, base_keys = core(base)
             other_names, other_keys = core(other)
-            missing, extra = base_names - other_names, other_names - base_names
+            r1_base, r1_other = set(base_names), set(other_names)
+            for n in TRUTH_BACKED:
+                if all(r["truth"].get(n) is not None for r in base + other):
+                    r1_base.discard(n)
+                    r1_other.discard(n)
+                    violations = {}
+                    for label, runs in ((base_name, base), (name, other)):
+                        violations[label] = [r for r in runs if (n in r["records"]) != r["truth"][n]]
+                    agreement = "%s %d/%d runs agree with Instruments, %s %d/%d" % (
+                        base_name, len(base) - len(violations[base_name]), len(base),
+                        name, len(other) - len(violations[name]), len(other))
+                    passed = len(violations[name]) <= len(violations[base_name])
+                    r1 &= passed
+                    lines.append("- R1 %s %s (truth-backed): %s%s" % (scenario, n, agreement, "" if passed else " WORSE"))
+            missing, extra = r1_base - r1_other, r1_other - r1_base
             if missing or extra:
                 r1 = False
                 lines.append("- R1 %s: missing %s, extra %s" % (scenario, sorted(missing), sorted(extra)))
