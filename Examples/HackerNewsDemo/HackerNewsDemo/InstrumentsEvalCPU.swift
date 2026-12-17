@@ -92,8 +92,12 @@ enum InstrumentsEvalCPU {
 
   /// Named threads with known CPU, a thread making a known number of system calls, and a set of
   /// idle threads that raise the thread count, inside one `device.activity` window. Every thread
-  /// lives until the window ends: the event lists the threads alive at its end.
+  /// lives until the window ends: the event lists the threads alive at its end. The work starts
+  /// in the second window: the first starts during launch's burst of page faults, which Activity
+  /// Monitor's one-second samples can't place.
   static func runActivity() {
+    Thread.sleep(forTimeInterval: activityLaunchWindowWait)
+    InstrumentsEvalScenario.mark("activity-start")
     let start = Date()
     let group = DispatchGroup()
     let release = DispatchSemaphore(value: 0)
@@ -137,6 +141,7 @@ enum InstrumentsEvalCPU {
   }
 
   static let syscallCount = 50_000
+  static let activityLaunchWindowWait: TimeInterval = 61
   static let idleThreadCount = 16
 
   // MARK: thermal

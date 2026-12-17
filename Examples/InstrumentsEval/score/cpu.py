@@ -343,13 +343,18 @@ def score_activity(run):
     if not events:
         out.append(("activity", "activity_emitted", 0.0))
         return out
-    marks = [t for t, m in run.marks() if m.startswith("scenario=")]
+    marks = ([t for t, m in run.marks() if m == "activity-start"]
+             or [t for t, m in run.marks() if m.startswith("scenario=")])
     covering = [e for e in events if marks and run.t(e["time_ns"]) <= marks[0] <= run.t(e["time_ns"]) + e["attributes"]["device.activity.period"]]
     record = covering[0] if covering else events[0]
     a = record["attributes"]
     w0 = run.t(record["time_ns"])
     w1 = w0 + a["device.activity.period"]
     out.append(("activity", "activity_emitted", 1.0))
+    # The launch window starts inside launch's page-fault burst, which Activity Monitor's samples
+    # can't place: a run scored on it is invalid and re-run in place.
+    if record is events[0]:
+        out.append(("activity", "activity_invalid_launch_window", 1.0))
 
     if run.has_table("SystemCPUUsage") and "device.activity.system_cpu_utilization" in a:
         weighted = total = 0.0
@@ -462,6 +467,9 @@ def score_sysmon(run, a, w0, w1):
 
 # thermal ----------------------------------------------------------------------------------------
 
+THERMAL_TAIL_S = 3
+
+
 def score_thermal(run):
     out = []
     intervals = []
@@ -477,6 +485,11 @@ def score_thermal(run):
     if agree:
         out.append(("thermal", "thermal_agreement", sum(agree) / len(agree)))
     transitions = [s for s, _, _ in intervals[1:]]
+    # A transition in the recording's last 3 s (Thermal State's last interval ends with it) has no
+    # time left for an event before the app is killed: it is reported, not scored.
+    end = max((e for _, e, _ in intervals), default=0)
+    out.append(("thermal", "thermal_transitions_in_tail", float(sum(t > end - THERMAL_TAIL_S for t in transitions))))
+    transitions = [t for t in transitions if t <= end - THERMAL_TAIL_S]
     for t in transitions:
         lag = [run.t(e["time_ns"]) - t for e in events if run.t(e["time_ns"]) >= t - 1]
         out.append(("thermal", "thermal_transition_lag_s", min(lag) if lag else float("nan")))

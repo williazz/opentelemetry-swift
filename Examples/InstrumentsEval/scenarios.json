@@ -134,8 +134,6 @@
   "activity": {
    "template": "Time Profiler",
    "instruments": [
-    "System Load",
-    "System Call Trace",
     "os_signpost"
    ]
   },
@@ -423,7 +421,7 @@
    "id": "activity",
    "app_scenario": "activity",
    "recipe": "activity",
-   "seconds": 75,
+   "seconds": 140,
    "device_recipe": "device-activity",
    "round": false,
    "named_on_device": true
@@ -432,7 +430,7 @@
    "id": "thermal",
    "app_scenario": "thermal",
    "recipe": "common",
-   "seconds": 380,
+   "seconds": 390,
    "device_recipe": "device-thermal",
    "device_only": true,
    "round": false,
