@@ -48,16 +48,32 @@ def run_dirs(root):
             yield path
 
 
+def earlier_processes(spans, recording_started_ns):
+    """Processes whose app.start began before the recording, such as the `prepare: prime` launch.
+    The scenario doesn't measure them, and whether their last batch arrives before the harness
+    kills them is a race (amendment 1 to theses/agent-launcher.md)."""
+    if not recording_started_ns:
+        return set()
+    return {s["resource"].get("process.pid") for s in spans
+            if s["name"] == "app.start" and s["start_ns"] < recording_started_ns}
+
+
 def describe_run(path):
     info = json.load(open(os.path.join(path, "run.json")))
     records = collections.defaultdict(lambda: {"count": 0, "keys": set()})
     resource_keys = set()
-    for span in otlp.spans(path):
+    spans = otlp.spans(path)
+    earlier = earlier_processes(spans, info.get("record_started_ns"))
+    for span in spans:
+        if span["resource"].get("process.pid") in earlier:
+            continue
         cell = records[("span", span["scope"], span["name"])]
         cell["count"] += 1
         cell["keys"] |= set(span["attributes"]) - VOLATILE_KEYS
         resource_keys |= set(span["resource"])
     for log in otlp.logs(path):
+        if log["resource"].get("process.pid") in earlier:
+            continue
         cell = records[("log", log["scope"], log["event_name"] or "")]
         cell["count"] += 1
         cell["keys"] |= set(log["attributes"]) - VOLATILE_KEYS
@@ -69,6 +85,8 @@ def describe_run(path):
             try:
                 entry = json.loads(line)
             except ValueError:
+                continue
+            if earlier and int(entry.get("received_ns") or 0) < info["record_started_ns"]:
                 continue
             if entry.get("kind") == "otlp" and str(entry.get("path", "")).startswith("/v1/"):
                 payload += int(entry.get("bytes") or 0)
