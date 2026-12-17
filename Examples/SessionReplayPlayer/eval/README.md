@@ -262,11 +262,15 @@ column. It never reports a mean. `runs.csv` also feeds the skill's `build_report
 `privacy_check.py <run dir> --scenario ../drive/scenario-privacy.json` checks a run of the `privacy-v1` scenario, which opens the Replay Lab's UIKit and SwiftUI login screens, types on the system keyboard and taps beside a one-time-code field while it edits. It reads the scenario's `privacy` block and writes `eval/privacy.json`, exiting 1 on any failure:
 
 - `never_sent`: passwords, one-time codes, a card number and the text of `.mask` and `.hide` views. None may appear in any record, whatever the masking.
-- `sent_unmasked_when_masking_is_none`: the email addresses. They must appear when text masking is `none`, which shows the check would see a leak.
+- `sent_unmasked_when_masking_is_none`: the email addresses. They must appear when text masking is `none`, which shows the check would see a leak, and must not appear when it is `all` or the SDK's default (`drive/run.py --arm default`, which sets no privacy).
 - `typed_by_keyboard_taps`: the field text the key taps produce. With text masking `none`, seeing it proves the taps reached the keyboard.
 - `no_touches_during`: steps whose taps must leave no touch sample and no click: the key taps, which the out-of-process keyboard receives, and the tap while a sensitive field edits, which replay drops.
 
-Control steps, such as opening a screen, must record touches, so a run with touches off fails rather than passing vacuously.
+Control steps, such as opening a screen, must record touches, so a run with touches off fails rather than passing vacuously. At the SDK's default privacy touches are off, so there the run must record no touch sample at all.
+
+### Leak check
+
+`privacy_leaks.py <run dir> [--screens <screens file>] [--ground-truth <run dir> ...]` checks any run against the text its device showed. Ground truth is every Tesseract word at confidence 50 or more in the run's recording, sampled at 2 fps below the screens file's `ignore_top_pt` band, plus the words in each `--ground-truth` run's OCR cache, each stripped of surrounding punctuation and kept at 4 or more characters. A leak is one of those words found case-sensitively, bounded by non-alphanumerics, in any string value of a resource attribute, record attribute or body (JSON bodies are walked to their string values). Web records' chunks are joined before the walk. Each leak lists the kinds of field it was found in: resource attribute, SDK label (a wireframe's `lb`), web tag name, web URL, web style, web `id`, `class` or `data-*`, other web attribute, or text. A leak found only in a resource attribute, an SDK label or a tag name is reported but doesn't fail the run, since the screen doesn't fill those fields: an app's `service.name` is often its title. The check also counts image bytes (`session.replay.resource` `d`), touch samples (`tch`) and clicks, writes `eval/privacy-leaks.json` and exits 1 on any other leak, any image byte or touch sample, or when the run has no snapshot or recording. A run with text masking `none` fails it by hundreds of words, unless the app draws its text itself (Wonderous, a Flutter app, sends none).
 
 ## Examples
 

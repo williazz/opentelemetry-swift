@@ -24,6 +24,7 @@ cd Examples/SessionReplayPlayer
 python3 eval/ci/run_eval.py --sdk-ref <branch|tag|sha> --out <dir> [--apps all|a,b] [--n 2]
     [--baseline eval/ci/baseline.json] [--write-baseline <file>] [--sessions 2]
     [--score-workers N] [--sync-workers 2] [--v1-bin <viewer>/packages/core/bin/otel-session-replay.mjs] [--fail-on-regression] [--promote]
+    [--privacy]
 python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
 ```
 
@@ -91,7 +92,11 @@ python3 eval/ci/run_eval.py --rescore <earlier out> --out <dir> [options]
     (`Scripts/fork/stack.tsv` on `dev/fork-tools`) builds main's replay and viewer items from these two
     branches, so only evaluated commits reach main. The outcome is the `promoted` field of
     `results.json` and the Promotion section of `report.md`; the gate's decision is `gate` and the
-    Promotion gate section.
+    Promotion gate section. Turns on `--privacy`.
+- `--privacy` Optional
+  - : Also runs the [privacy leg](#privacy): the Replay Lab's `privacy-v1` tours and one tour of each
+    rotation app at the SDK's default privacy. On with `--promote`, where any privacy failure holds
+    promotion; refused with `--rescore`.
 
 ### Return value
 
@@ -101,8 +106,11 @@ The script writes to `<out>`:
   table and failed apps.
 - `results.json`: the same data, with per-run values.
 - `runs/<app>/<run>/`: each run, in the layout `score_run.py` reads.
+- `privacy/<app>/<run>/`: with `--privacy`, each privacy tour, with `eval/privacy-leaks.json` and, for
+  the Replay Lab, `eval/privacy.json`. The `privacy` field of `results.json` and the Privacy section of
+  `report.md` hold each tour's outcome.
 
-It exits 0 when every app scored, 2 when any app failed to build, tour or score, 3 for
+It exits 0 when every app scored, 2 when any app failed to build, tour or score or a privacy tour failed, 3 for
 `--fail-on-regression`, 4 when the scheduler trace doesn't apply to the SDK (an infra failure), 5
 when the viewer differs from the baseline's (see Prerequisites), and 6 when a `--promote` push failed
 or the gate history could not be read or written.
@@ -299,7 +307,7 @@ Each `--promote` night appends its gated regressions, and every gated cell it co
 `history.json` on `dev/session-replay-eval-history`. A candidate is one SDK commit with one viewer
 commit, and its nights are those since the candidate last changed: a new candidate starts at night 1.
 
-- A night with any gated regression or failed app doesn't promote.
+- A night with any gated regression, failed app or [privacy](#privacy) failure doesn't promote.
 - Each earlier night's regression is settled by the next night of the same candidate that compared its
   cell: **confirmed** if it regressed again, cleared if not. A confirmed regression holds the
   candidate for good and is reported as such.
@@ -322,6 +330,31 @@ commit, and its nights are those since the candidate last changed: a new candida
 
 On the 2026-12-14 and 12-15 nightlies of one SDK, a day-level shift moved several apps' runs together
 on one night only; a real regression recurs every night.
+
+### Privacy
+
+With `--privacy` (on with `--promote`), each night also checks what the SDK sends at its default
+privacy. Each check fails the night's privacy leg, and the leg's failures are the `privacy_failed` field
+of the night in `history.json`:
+
+- **Replay Lab.** `eval/privacy/` builds the fork's HackerNewsDemo at the traced SDK commit
+  (`apply.sh` checks out the fork; the demo links the SDK as a local package) as the Revyl app
+  `otel-replay-replaylab`, and tours `drive/scenario-privacy.json` twice: with no privacy setting
+  (`drive/run.py --arm default`) and with text masking `none`. `eval/privacy_check.py` checks both
+  (see [`eval/README.md`](../README.md#privacy-check)); the default tour also goes through the leak check.
+- **Rotation.** Four apps a night, consecutive in sorted order from an offset that advances by four
+  each UTC day, so every app comes round within nine nights. Each is toured once more, right after its
+  candidate tours, on its candidate build with no privacy setting: text `.all`, images
+  `.placeholder` and touches off, the SDK's defaults, since every app's patch falls back to them when
+  the eval's launch settings are absent. `eval/privacy_leaks.py` checks the tour against the app's own
+  text: every OCR word of 4 or more characters in that tour's recording or the app's scored candidate
+  tours that appears verbatim in any record is a leak, and fails the night unless it was found only in
+  a field the screen doesn't fill (resource attributes, SDK labels, web tag names). Image bytes sent
+  and touch samples recorded must be zero; clicks are reported.
+
+A privacy tour that fails or leaves the app is toured once more with an `x` suffix; a tour that stays
+broken leaves the check unmeasured, which fails like a leak. The leg adds one Replay Lab build and six
+tours to the nightly's Revyl slots, and each rotation tour's OCR at 2 fps.
 
 ## Examples
 

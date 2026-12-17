@@ -110,7 +110,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--build-version-id", required=True)
     p.add_argument("--endpoint", required=True, help="public URL of the OTLP receiver")
-    p.add_argument("--arm", choices=["replay", "off", "private"], default="replay")
+    p.add_argument("--arm", choices=["replay", "off", "private", "default"], default="replay",
+                   help="default sets no masking, image or touch setting, so the app runs with the SDK's privacy defaults")
     p.add_argument("--masking", default="none")
     p.add_argument("--images", default="content")
     p.add_argument("--run-id", required=True)
@@ -123,6 +124,8 @@ def main():
     a = p.parse_args()
     if a.arm == "private":
         a.masking, a.images = "all", "placeholder"
+    if a.arm == "default":
+        a.masking, a.images = "default", "default"
 
     run_dir = os.path.abspath(os.path.join(a.out, a.run_id))
     os.makedirs(run_dir, exist_ok=True)
@@ -132,10 +135,12 @@ def main():
     error_words = scenario.get("error_words", [])
     errors_seen = []
 
-    env = [f"OTEL_EXPORTER_OTLP_ENDPOINT={a.endpoint.rstrip('/')}/r/{a.run_id}", f"SESSION_REPLAY_TEXT_MASKING={a.masking}",
-           f"SESSION_REPLAY_IMAGES={a.images}", f"SESSION_REPLAY={'off' if a.arm == 'off' else 'on'}",
-           # Touches are off by default; the eval turns them on because it aligns on touch-down times.
-           "SESSION_REPLAY_TOUCHES=on", *scenario.get("launch_env", []), *a.launch_env]
+    privacy = [] if a.arm == "default" else [
+        f"SESSION_REPLAY_TEXT_MASKING={a.masking}", f"SESSION_REPLAY_IMAGES={a.images}",
+        # Touches are off by default; the eval turns them on because it aligns on touch-down times.
+        "SESSION_REPLAY_TOUCHES=on"]
+    env = [f"OTEL_EXPORTER_OTLP_ENDPOINT={a.endpoint.rstrip('/')}/r/{a.run_id}", f"SESSION_REPLAY={'off' if a.arm == 'off' else 'on'}",
+           *privacy, *scenario.get("launch_env", []), *a.launch_env]
     start_args = ["device", "start", "--platform", "ios", "--build-version-id", a.build_version_id, "--open=false",
                   "--computer=none", "--json", "--timeout", "900", "--intent", "session replay eval run"]
     if a.device_model:

@@ -8,11 +8,13 @@ expectation fails. Expectations, under the scenario's "privacy" key:
 
 - never_sent: strings that must not appear anywhere in the exported logs, under any masking.
 - sent_unmasked_when_masking_is_none: strings that must appear when the run's masking is none,
-  which shows the check would have seen them.
+  which shows the check would have seen them, and must not appear when it is all or the SDK's
+  default (run.py --arm default).
 - typed_by_keyboard_taps: text the named keyboard taps produce in a field, which shows the taps
   reached the keyboard.
 - no_touches_during: steps during which replay must record no touch sample and no click.
-  Steps that tap without a sensitive field editing serve as controls and must record touches.
+  Steps that tap without a sensitive field editing serve as controls and must record touches,
+  except under the SDK's default privacy, which records no touch sample at all.
 """
 
 from __future__ import annotations
@@ -65,6 +67,8 @@ def check(run_dir: Path, scenario: dict[str, Any]) -> dict[str, Any]:
 
     leaked = [value for value in expectations.get("never_sent", []) if value in raw]
     unmasked = run.get("masking") == "none"
+    masked = run.get("masking") in ("all", "default")
+    by_default = run.get("masking") == "default"
     visible = {value: value in raw for value in expectations.get("sent_unmasked_when_masking_is_none", [])}
     typed = expectations.get("typed_by_keyboard_taps")
     quiet_steps = expectations.get("no_touches_during", [])
@@ -75,14 +79,20 @@ def check(run_dir: Path, scenario: dict[str, Any]) -> dict[str, Any]:
     failures: list[str] = [f"sent: {value}" for value in leaked]
     if unmasked:
         failures += [f"missing although unmasked: {value}" for value, seen in visible.items() if not seen]
+    if masked:
+        failures += [f"sent although masked: {value}" for value, seen in visible.items() if seen]
     if typed and unmasked and typed["field_text"] not in raw:
         failures.append(f"keyboard taps did not reach the field: {typed['field_text']}")
     failures += [f"touches recorded during {name}: {counts}" for name, counts in quiet.items() if any(counts.values())]
-    failures += [f"control step recorded no touch: {name}" for name, counts in controls.items() if not counts["samples"]]
+    if by_default:
+        failures += [f"touch samples recorded under default privacy: {len(samples)}"] if samples else []
+    else:
+        failures += [f"control step recorded no touch: {name}" for name, counts in controls.items() if not counts["samples"]]
     return {"run_id": run["run_id"], "masking": run.get("masking"), "records": len(records),
             "never_sent_found": leaked, "unmasked_values_seen": visible,
             "keyboard_text_seen": (typed["field_text"] in raw) if typed else None,
             "touches_during_quiet_steps": quiet, "touches_during_control_steps": controls,
+            "touch_samples": len(samples), "clicks": len(clicks),
             "failures": failures, "passed": not failures}
 
 

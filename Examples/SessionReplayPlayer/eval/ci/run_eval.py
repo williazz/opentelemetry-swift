@@ -15,6 +15,7 @@ import argparse
 import concurrent.futures as cf
 import contextlib
 import csv
+import datetime
 import hashlib
 import json
 import os
@@ -185,8 +186,8 @@ def revyl_app_id(slug: str) -> str:
     return find_key(revyl_json("app", "create", "--name", name, "--platform", "ios"), "id")
 
 
-def write_revyl_config(slug: str, checkout: Path, app_id: str) -> None:
-    text = (APPS_DIR / slug / "revyl.yaml").read_text()
+def write_revyl_config(source: Path, checkout: Path, app_id: str) -> None:
+    text = (source / "revyl.yaml").read_text()
     text = re.sub(r"(app_id:\s*)<[^>]+>", rf"\g<1>{app_id}", text)
     text = re.sub(r"(id:\s*)<revyl-project-id>", rf"\g<1>{PROJECT_ID}", text)
     if not re.search(r"^project:", text, re.M):
@@ -285,12 +286,14 @@ def traced_sdk(sdk: str, work: Path) -> str:
     return run(["git", "-C", str(repo), "rev-parse", "HEAD"]).stdout.strip()
 
 
-def build_app(slug: str, sdk: str, work: Path, state: State) -> str:
+def build_app(slug: str, sdk: str, work: Path, state: State, source: Path | None = None) -> str:
+    """Builds `slug` from `source` (its eval/apps directory by default): apply.sh and revyl.yaml."""
     if state.get("builds", slug):
         return state.get("builds", slug)
+    source = source or APPS_DIR / slug
     checkout = work / "apps" / slug
-    run(["bash", str(APPS_DIR / slug / "apply.sh"), str(checkout), sdk], timeout=3600)
-    write_revyl_config(slug, checkout, revyl_app_id(slug))
+    run(["bash", str(source / "apply.sh"), str(checkout), sdk], timeout=3600)
+    write_revyl_config(source, checkout, revyl_app_id(slug))
     last: Exception | None = None
     for attempt in range(2):
         try:
@@ -445,6 +448,58 @@ def tour_app(slug: str, build_id: str, n: int, max_sessions: int, receiver: Rece
     state.set(runs, "runs", slug)
     log(f"toured {slug}: {len(runs)}/{n} usable runs ({', '.join(runs)})")
     return runs
+
+
+PRIVACY_DIR: Path = EVAL_DIR / "privacy"
+PRIVACY_SCENARIO: Path = PLAYER_DIR / "drive" / "scenario-privacy.json"
+REPLAY_LAB: str = "replaylab"
+PRIVACY_ROTATION: int = 4
+PRIVACY_LAB_ARMS: dict[str, list[str]] = {"default": ["--arm", "default"], "none": ["--arm", "replay", "--masking", "none"]}
+
+
+def privacy_rotation(apps: list[str], night: datetime.date) -> list[str]:
+    """PRIVACY_ROTATION consecutive apps of the sorted set, from an offset that advances by PRIVACY_ROTATION each
+    UTC day, so every app comes round within ceil(len(apps) / PRIVACY_ROTATION) nights."""
+    ordered = sorted(apps)
+    start = night.toordinal() * PRIVACY_ROTATION % len(ordered) if ordered else 0
+    return [ordered[(start + i) % len(ordered)] for i in range(min(PRIVACY_ROTATION, len(ordered)))]
+
+
+def privacy_tour(build_id: str, scenario: Path, receiver: Receiver, out: Path, run_id: str, arm: list[str],
+                 broken: dict[str, float | None]) -> str | None:
+    """One drive/run.py tour in `arm`, toured once more under run_id + "x" when it failed or left the app. Returns
+    the usable run id, or None; `broken` collects each failed tour's replay silence (None when it never finished)."""
+    for attempt in (run_id, f"{run_id}x"):
+        if not (out / attempt / "run.json").exists():
+            before = {path: path.stat().st_size for path in receiver.out.glob("*/*.jsonl")}
+            cmd = [sys.executable, str(PLAYER_DIR / "drive" / "run.py"), "--build-version-id", build_id, "--endpoint", receiver.url,
+                   *arm, "--run-id", attempt, "--out", str(out), "--scenario", str(scenario)]
+            if run(cmd, timeout=1800, check=False).returncode == 0:
+                collect_receiver_logs(receiver, out, attempt, before)
+        if usable(out / attempt) and (silence := replay_silence_s(out / attempt)) <= TOUR_LEFT_APP_S:
+            return attempt
+        broken[attempt] = round(silence, 1) if usable(out / attempt) else None
+        log(f"privacy tour {attempt} broken ({broken[attempt]} s without replay activity)")
+    return None
+
+
+def privacy_leaks(run_dir: Path, screens: Path | None, ground_truth: list[Path]) -> dict[str, Any]:
+    cmd = [*NICE, sys.executable, str(EVAL_DIR / "privacy_leaks.py"), str(run_dir), "--workers", "2",
+           *(["--screens", str(screens)] if screens else []), *(["--ground-truth", *map(str, ground_truth)] if ground_truth else [])]
+    run(cmd, timeout=3600, check=False, env={"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
+    return json.loads((run_dir / "eval" / "privacy-leaks.json").read_text())
+
+
+def privacy_check(run_dir: Path) -> dict[str, Any]:
+    run([sys.executable, str(EVAL_DIR / "privacy_check.py"), str(run_dir), "--scenario", str(PRIVACY_SCENARIO)], check=False)
+    return json.loads((run_dir / "eval" / "privacy.json").read_text())
+
+
+def leak_summary(result: dict[str, Any]) -> dict[str, Any]:
+    return {"leaks": len(result["leaks"]), "gating_leaks": result["gating_leaks"], "leak_kinds": result["leak_kinds"],
+            "leaked": [[leak["word"], ", ".join(leak["kinds"]), leak["paths"][0]] for leak in result["leaks"]],
+            "image_bytes": result["image_bytes"], "touch_samples": result["touch_samples"], "clicks": result["clicks"],
+            "ocr_words": result["ground_truth"]["words"], "failures": result["failures"], "passed": result["passed"]}
 
 
 RUN_INPUTS: tuple[str, ...] = ("logs.jsonl", "requests.jsonl", "perf.jsonl", "run.json", "recording.mp4")
@@ -810,7 +865,8 @@ def promotion_gate(streak: list[dict[str, Any]], resolutions: list[dict[str, Any
     tonight = streak[-1]
     confirmed, unconfirmed = flag_status(streak, resolutions or [])
     held = [reason for reason, items in (("tonight's regressions", tonight["flags"]), ("confirmed regressions", confirmed),
-                                         ("unconfirmed earlier flags", unconfirmed), ("failed apps", tonight.get("failed"))) if items]
+                                         ("unconfirmed earlier flags", unconfirmed), ("failed apps", tonight.get("failed")),
+                                         ("privacy failures", tonight.get("privacy_failed"))) if items]
     return {"night": len(streak), "promotable": not held, "held_by": held, "confirmed": sorted(map(list, confirmed)),
             "unconfirmed": sorted(map(list, unconfirmed)), "nights": [n["out"] for n in streak]}
 
@@ -861,7 +917,8 @@ def fmt(value: Any) -> str:
 
 def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, Any], changes: list[dict[str, Any]],
                  baseline: dict[str, Any] | None, failed: dict[str, str], inconclusive: dict[str, dict[str, Any]],
-                 gate: dict[str, Any] | None = None, left_app: dict[str, dict[str, float | None]] | None = None) -> None:
+                 gate: dict[str, Any] | None = None, left_app: dict[str, dict[str, float | None]] | None = None,
+                 privacy: dict[str, Any] | None = None) -> None:
     own_references = {app: entry["reference_sdk"] for app, entry in (baseline or {}).get("apps", {}).items()
                       if entry.get("reference_sdk") not in (None, baseline.get("sdk"))} if baseline else {}
     references = "".join(f" {app}'s reference SDK: {sha[:8]}." for app, sha in sorted(own_references.items()))
@@ -929,6 +986,8 @@ def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, 
               f"No replay snapshot or mutation for over {TOUR_LEFT_APP_S:g} s after the last step started; each found while touring was toured once more in its arm.", ""]
     lines += [f"- {app}: " + ", ".join(f"{run_id} ({fmt(silence)} s)" for run_id, silence in sorted(runs.items())) for app, runs in sorted(broken.items())] or ["- none"]
     lines.append("")
+    if privacy:
+        lines += privacy_report(privacy)
     lines += ["## Time-sync bar failures", ""]
     lines += [f"- {app} {metric}: {fmt(value)} > {bar}" for app, metric, value, bar in bar_failures(current)] or ["- none"]
     lines += ["", "## Per app", "", "| App | Runs | Replay coverage | Pixel diff motion | Pixel diff still | Non-text pixel diff motion | Non-text pixel diff still | Text recall | Matched text recall | Native text recall | Screen agree | SDK holes | Max SDK gap ms | Drift p95 | Event offset p50 / p95 | Recovery max |",
@@ -943,6 +1002,26 @@ def write_report(out: Path, sdk: str, ref: str, viewer: str, current: dict[str, 
     if failed:
         lines += ["", "## Failed apps", ""] + [f"- {app}: {reason}" for app, reason in failed.items()]
     (out / "report.md").write_text("\n".join(lines) + "\n")
+
+
+def privacy_report(privacy: dict[str, Any]) -> list[str]:
+    lines = ["## Privacy", "",
+             f"{'Failed: ' + ', '.join(privacy['failed']) + '.' if privacy['failed'] else 'Passed.'} Any failure holds promotion. "
+             "Replay Lab: privacy-v1 through privacy_check.py at the SDK's default privacy and with masking none, plus the "
+             "leak check on the default tour. Rotation: one tour per app at the SDK's default privacy (no ReplayPrivacy "
+             "override, touches off); a leak is an on-screen OCR word of 4 or more characters found verbatim in a record, and "
+             "fails the tour unless found only in fields the screen doesn't fill (resource attributes, SDK labels, web tag names).", "",
+             "| Tour | Run | Leaks | Image bytes | Touch samples | Clicks | Failures |", "|---|---|---|---|---|---|---|"]
+    for name, entry in sorted(privacy["tours"].items()):
+        leaked = ", ".join(f"`{word}` ({kinds}: {path})" for word, kinds, path in entry.get("leaked", [])[:8])
+        failures = "; ".join(entry.get("failures", [])[:6])
+        kinds = ", ".join(f"{kind} {count}" for kind, count in entry.get("leak_kinds", {}).items())
+        lines.append(f"| {name} | {entry.get('run') or '–'} | {fmt(entry.get('leaks'))}{' (' + kinds + ')' if kinds else ''}{': ' + leaked if leaked else ''} | {fmt(entry.get('image_bytes'))} | "
+                     f"{fmt(entry.get('touch_samples'))} | {fmt(entry.get('clicks'))} | {failures or '–'} |")
+    broken = {name: entry["broken"] for name, entry in privacy["tours"].items() if entry.get("broken")}
+    if broken:
+        lines += ["", "Broken privacy tours, toured once more: " + "; ".join(f"{name}: {', '.join(runs)}" for name, runs in sorted(broken.items()))]
+    return lines + [""]
 
 
 class Slots:
@@ -1005,11 +1084,17 @@ def main() -> None:
                         "forward to the SDK and viewer commits it evaluated")
     p.add_argument("--rescore", type=Path, metavar="EARLIER_OUT",
                    help="score an earlier run's tours again with this viewer, with no Revyl session or tunnel")
+    p.add_argument("--privacy", action="store_true",
+                   help="also tour the Replay Lab's privacy-v1 scenario and a rotation of PRIVACY_ROTATION apps at the SDK's "
+                        "default privacy; on with --promote, where any privacy failure holds promotion (README: Privacy)")
     p.add_argument("--resync", action="store_true",
                    help="with --rescore: keep the earlier run's frame and motion scores and measure only time sync again")
     a = p.parse_args()
     if a.resync and not a.rescore:
         raise SystemExit("--resync needs --rescore")
+    if a.privacy and a.rescore:
+        raise SystemExit("--privacy tours on Revyl, so it can't --rescore")
+    a.privacy = a.privacy or a.promote
     if a.rescore:
         if a.promote:
             raise SystemExit("--rescore evaluates no new tours, so it can't --promote")
@@ -1090,6 +1175,10 @@ def main() -> None:
     if a.rescore:
         apps = [slug for slug in apps if state.get("runs", slug)]
     log(f"SDK {sdk_refname} = {sdk}; apps: {', '.join(apps)}")
+    if a.privacy and state.get("privacy_rotation") is None:
+        state.set(privacy_rotation(apps, datetime.datetime.now(datetime.timezone.utc).date()), "privacy_rotation")
+    privacy_apps: list[str] = state.get("privacy_rotation") or [] if a.privacy else []
+    privacy_out = out / "privacy"
     failed: dict[str, str] = {}
     build_sdk = sdk if a.no_trace else state.get("sdk_traced")
     if not build_sdk:
@@ -1153,10 +1242,66 @@ def main() -> None:
         scored = [e for e in app_entries if not scoring[e].exception()]
         return sync_runs(scored, work / "sync-site" / slug, v1_dist, a.v1_bin) if scored else {}
 
-    with cf.ThreadPoolExecutor(max(1, a.score_workers)) as scorer, cf.ThreadPoolExecutor(max(1, a.sync_workers)) as syncer:
+    privacy_jobs: dict[str, cf.Future[dict[str, dict[str, Any]]]] = {}
+
+    with cf.ThreadPoolExecutor(max(1, a.score_workers)) as scorer, cf.ThreadPoolExecutor(max(1, a.sync_workers)) as syncer, \
+            cf.ThreadPoolExecutor(2) as checker:
+        def stored_privacy_tour(name: str, build_id: str, scenario: Path, root: Path, run_id: str, arm: list[str]) -> dict[str, Any]:
+            if state.get("privacy_runs", name) is None:
+                broken: dict[str, float | None] = {}
+                with slots.hold(1):
+                    usable_run = privacy_tour(build_id, scenario, receiver, root, run_id, arm, broken)
+                state.set({"run": usable_run, "broken": sorted(broken)}, "privacy_runs", name)
+            return state.get("privacy_runs", name)
+
+        def replay_lab_privacy() -> list[str]:
+            """Builds the Replay Lab and tours privacy-v1 in each PRIVACY_LAB_ARMS arm; queues their checks."""
+            with slots.hold(1):
+                lab_build = build_app(REPLAY_LAB, build_sdk, out, state, PRIVACY_DIR)
+            lab_tours = {arm: stored_privacy_tour(f"privacy-v1 {arm}", lab_build, PRIVACY_SCENARIO, privacy_out / REPLAY_LAB,
+                                              f"lab{stamp}{arm[0]}", arm_args) for arm, arm_args in PRIVACY_LAB_ARMS.items()}
+
+            def check() -> dict[str, dict[str, Any]]:
+                entries: dict[str, dict[str, Any]] = {}
+                for arm, tour in lab_tours.items():
+                    if not tour["run"]:
+                        entries[f"privacy-v1 {arm}"] = {**tour, "failures": ["unmeasured: no usable tour"], "passed": False}
+                        continue
+                    run_dir = privacy_out / REPLAY_LAB / tour["run"]
+                    checked = privacy_check(run_dir)
+                    entry = {**tour, "touch_samples": checked["touch_samples"], "clicks": checked["clicks"],
+                             "failures": checked["failures"], "passed": checked["passed"]}
+                    if arm == "default":
+                        leaks = leak_summary(privacy_leaks(run_dir, None, []))
+                        entry = {**entry, **{k: v for k, v in leaks.items() if k not in ("failures", "passed")},
+                                 "failures": [*checked["failures"], *leaks["failures"]], "passed": checked["passed"] and leaks["passed"]}
+                    entries[f"privacy-v1 {arm}"] = entry
+                return entries
+
+            privacy_jobs[REPLAY_LAB] = checker.submit(check)
+            return [tour["run"] for tour in lab_tours.values() if tour["run"]]
+
+        def rotation_privacy(slug: str, build_id: str, app_entries: list[tuple[str, str, Path]]) -> None:
+            """Tours one rotation app once at the SDK's default privacy; queues its leak check against the OCR of
+            that tour and of the app's scored candidate tours."""
+            tour = stored_privacy_tour(slug, build_id, APPS_DIR / slug / f"scenario-{slug}.json", privacy_out / slug,
+                                       f"{run_prefix(slug)}{stamp}p", ["--arm", "default"])
+
+            def check() -> dict[str, dict[str, Any]]:
+                cf.wait([scoring[e] for e in app_entries])
+                if not tour["run"]:
+                    return {slug: {**tour, "failures": ["unmeasured: no usable tour"], "passed": False}}
+                scored = [e[2] for e in app_entries if not scoring[e].exception()]
+                result = privacy_leaks(privacy_out / slug / tour["run"], APPS_DIR / slug / f"screens-{slug}.json", scored)
+                return {slug: {**tour, **leak_summary(result)}}
+
+            privacy_jobs[slug] = checker.submit(check)
+
         def build_tour_score(item: tuple[str, str]) -> list[str]:
             """Builds, tours and queues scoring of one app on the candidate SDK, or on the reference SDK for a reference check."""
             line, slug = item
+            if line == "privacy":
+                return replay_lab_privacy()
             work, line_state, line_sdk, root, line_stamp = lines[line]
             lost = failed if line == "candidate" else reference_failed
             try:
@@ -1176,9 +1321,12 @@ def main() -> None:
             for entry in app_entries:
                 scoring[entry] = scorer.submit(score_run, slug, entry[2], a.v1_bin)
             syncing[item] = syncer.submit(sync_app, slug, app_entries, work)
+            if line == "candidate" and slug in privacy_apps:
+                rotation_privacy(slug, builds[item], app_entries)
             return runs
 
-        items = [("reference", slug) for slug in reference_apps if "reference" in lines] + [("candidate", slug) for slug in apps]
+        items = ([("privacy", REPLAY_LAB)] if a.privacy else []) + [("reference", slug) for slug in reference_apps if "reference" in lines] + \
+            [("candidate", slug) for slug in apps]
         with contextlib.nullcontext(None) if a.rescore else Receiver(out / "receiver") as receiver:
             tours = parallel(build_tour_score, items, max(1, a.sessions))
         sync: dict[tuple[str, str], dict[str, Any]] = {}
@@ -1188,7 +1336,26 @@ def main() -> None:
                 (failed if line == "candidate" else reference_failed).setdefault(slug, f"sync: {job.exception()}")
             else:
                 sync.update(job.result())
+    privacy: dict[str, Any] | None = None
+    if a.privacy:
+        privacy_tours: dict[str, dict[str, Any]] = {}
+        for name, job in privacy_jobs.items():
+            if job.exception():
+                log(f"privacy {name}: {job.exception()}")
+                privacy_tours[name] = {"failures": [f"check: {job.exception()}"], "passed": False}
+            else:
+                privacy_tours.update(job.result())
+        for name in [f"privacy-v1 {arm}" for arm in PRIVACY_LAB_ARMS] + privacy_apps:
+            if name in privacy_tours:
+                continue
+            source = tours.get(("privacy", REPLAY_LAB) if name.startswith("privacy-v1") else ("candidate", name))
+            why = failed.get(name) or (str(source) if isinstance(source, Exception) else "not toured")
+            privacy_tours[name] = {"run": None, "failures": [f"unmeasured: {why}"], "passed": False}
+        privacy = {"rotation": privacy_apps, "tours": privacy_tours,
+                   "failed": sorted(name for name, entry in privacy_tours.items() if not entry["passed"])}
     for (line, slug), result in tours.items():
+        if line == "privacy":
+            continue
         lost = failed if line == "candidate" else reference_failed
         if slug not in lost and (isinstance(result, Exception) or not result):
             lost[slug] = f"tour: {result or 'no usable run'}"
@@ -1233,7 +1400,8 @@ def main() -> None:
     gate: dict[str, Any] | None = None
     if a.promote:
         flags, scored = gate_cells(compared, baseline_view or {}, changes)
-        night = {"out": out.name, "sdk": sdk, "viewer": viewer, "flags": flags, "scored": scored, "failed": sorted(failed), "inputs": inputs}
+        night = {"out": out.name, "sdk": sdk, "viewer": viewer, "flags": flags, "scored": scored, "failed": sorted(failed), "inputs": inputs,
+                 **({"privacy_failed": privacy["failed"]} if privacy else {})}
         try:
             history, head = read_history(out)
             nights = [n for n in history["nights"] if (n["out"], n["sdk"]) != (out.name, sdk)] + [night]
@@ -1247,9 +1415,10 @@ def main() -> None:
         except RuntimeError as error:
             gate = {"error": str(error), "promotable": False}
     results = {"sdk": sdk, "sdk_ref": a.sdk_ref, "sdk_refname": sdk_refname, "sdk_built": build_sdk, "viewer": viewer, "n": a.n, "apps": compared, "changes": changes, "failed": failed,
-               "bar_failures": bar_failures(compared), "event_offset_inconclusive": inconclusive, "left_app": left_app, "gate": gate}
+               "bar_failures": bar_failures(compared), "event_offset_inconclusive": inconclusive, "left_app": left_app, "gate": gate,
+               "privacy": privacy}
     (out / "results.json").write_text(json.dumps(results, indent=1))
-    write_report(out, sdk, sdk_refname, viewer, compared, changes, baseline, failed, inconclusive, gate, left_app)
+    write_report(out, sdk, sdk_refname, viewer, compared, changes, baseline, failed, inconclusive, gate, left_app, privacy)
     if a.write_baseline:
         a.write_baseline.write_text(json.dumps({"sdk": sdk, "sdk_ref": a.sdk_ref, "viewer": viewer, "n": a.n,
                                                 "apps": {k: {m: v for m, v in d.items() if m != "per_run"} for k, d in current.items()}}, indent=1))
@@ -1265,11 +1434,13 @@ def main() -> None:
     log(f"report: {out / 'report.md'}")
     if failed:
         log(f"failed: {failed}")
+    if privacy and privacy["failed"]:
+        log(f"privacy failed: {privacy['failed']}")
     if a.fail_on_regression and regressed:
         sys.exit(3)
     if "error" in results.get("promoted", {}) or (gate and "error" in gate):
         sys.exit(6)
-    sys.exit(2 if failed else 0)
+    sys.exit(2 if failed or (privacy and privacy["failed"]) else 0)
 
 
 if __name__ == "__main__":

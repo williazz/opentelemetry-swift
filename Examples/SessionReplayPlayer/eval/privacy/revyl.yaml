@@ -1,0 +1,14 @@
+# Build profile for .revyl/config.yaml in the fork checkout made by apply.sh (.revyl/ is never
+# committed). run_eval.py sets app_id to the Revyl app "otel-replay-replaylab".
+build:
+    framework: ios
+    profiles:
+        replay:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                build_commands:
+                    - xcodebuild -project Examples/HackerNewsDemo/HackerNewsDemo.xcodeproj -scheme HackerNewsDemo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath "$HOME/replaylab-derived-data" -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= build
+                    - rm -rf dist && mkdir -p dist && cp -R "$HOME/replaylab-derived-data/Build/Products/Release-iphonesimulator/HackerNewsDemo.app" dist/
+                output_path: dist/HackerNewsDemo.app
