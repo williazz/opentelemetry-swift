@@ -39,6 +39,8 @@ branch	dev/instruments-core-data	feat(coredata): record fetch, count and save sp
 branch	dev/instruments-audio	feat(audio): emit audio interruption, route change and media service events	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	bf23ec2fa472ec3616757e80ef8f4128c0b125fb
 branch	dev/instruments-coreml	feat(coreml): record a span for every model load and compilation	coreml	ce5b13002430fd592e3ad956a92f5f7357ffed52	1118ebde3009136666e5530a30bf379e4af7cf75
 branch	dev/instruments-hitches	feat(apphang): report late ui updates as app.jank by default	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	f795ee81566cf17dda2505c5a24081efe4742297
+# The agent launcher wires every item above into one call, so it comes after them.
+branch	dev/agent-launcher	feat(agent): add a one-call launcher with declarative configuration	-	6f3deff9c3d300d3de2d41ca641116b97dfe62ad	e72f0e7e6f46295c5162965443c618427190b8f8
 patch	firstcommitfix
 patch	navhangfix
 patch	fossaguard
