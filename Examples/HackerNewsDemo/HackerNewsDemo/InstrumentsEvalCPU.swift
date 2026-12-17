@@ -93,10 +93,13 @@ enum InstrumentsEvalCPU {
   /// Named threads with known CPU, a thread making a known number of system calls, and a set of
   /// idle threads that raise the thread count, inside one `device.activity` window. Every thread
   /// lives until the window ends: the event lists the threads alive at its end. The work starts
-  /// in the second window: the first starts during launch's burst of page faults, which Activity
-  /// Monitor's one-second samples can't place.
+  /// in the second window, `activitySecondWindowStart` after the process starts: the first window
+  /// starts during launch's burst of page faults, which Activity Monitor's one-second samples
+  /// can't place.
   static func runActivity() {
-    Thread.sleep(forTimeInterval: activityLaunchWindowWait)
+    if let processStart = processStartTime() {
+      waitOutWindow(since: processStart, seconds: activitySecondWindowStart)
+    }
     InstrumentsEvalScenario.mark("activity-start")
     let start = Date()
     let group = DispatchGroup()
@@ -141,7 +144,7 @@ enum InstrumentsEvalCPU {
   }
 
   static let syscallCount = 50_000
-  static let activityLaunchWindowWait: TimeInterval = 61
+  static let activitySecondWindowStart: TimeInterval = 63
   static let idleThreadCount = 16
 
   // MARK: thermal
@@ -163,10 +166,19 @@ enum InstrumentsEvalCPU {
     InstrumentsEvalScenario.truth("kind=thermal step=cool") { Thread.sleep(forTimeInterval: 120) }
   }
 
-  private static func waitOutWindow(since start: Date) {
-    let remaining = windowWait - Date().timeIntervalSince(start)
+  private static func waitOutWindow(since start: Date, seconds: TimeInterval = windowWait) {
+    let remaining = seconds - Date().timeIntervalSince(start)
     if remaining > 0 {
       Thread.sleep(forTimeInterval: remaining)
     }
+  }
+
+  private static func processStartTime() -> Date? {
+    var info = kinfo_proc()
+    var size = MemoryLayout<kinfo_proc>.stride
+    var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+    guard sysctl(&mib, u_int(mib.count), &info, &size, nil, 0) == 0 else { return nil }
+    let start = info.kp_proc.p_starttime
+    return Date(timeIntervalSince1970: TimeInterval(start.tv_sec) + TimeInterval(start.tv_usec) / 1_000_000)
   }
 }
