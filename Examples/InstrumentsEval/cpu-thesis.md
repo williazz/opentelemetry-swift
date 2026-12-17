@@ -213,3 +213,40 @@ stands for those builds.
   f795ee81 and main-thread's 16 ms gate, neither of which touches the ANR, activity or thermal
   code paths.
 - Invalid runs (no sync, `anr_invalid_late_block`) are re-run in place, as before.
+
+## Amendment 4 (after queue row 24, before any run of these builds)
+
+Row 24 pooled with row 12 (n = 10) failed rule 10 on `fault_count_rel_err` (p50 +6.36 %, n = 9)
+and rule 14 on two runs. That verdict stands for device-activity on those runs. Only changes a
+measured mechanism justifies are made; every bar is unchanged.
+
+- **Rule 10: score a window whose ends Activity Monitor can place.** The SDK's first
+  `device.activity` window starts at 1.41–1.46 s, inside one Activity Monitor interval (about
+  1.12 to 2.15 s) that holds about 3,130 launch page faults, about 130 % of the window's count.
+  The scorer interpolates that interval linearly, which puts w0 at 0.27–0.34 of it; the SDK's
+  counts place it at 0.25–0.26 in all 9 runs, and the error tracks w0's position (row 24's w0 was
+  15–25 ms later, its error larger). Syscalls straddle the same interval with 6 % of their window
+  and pass. Faults are flat across the samples at the first window's end in every run
+  (results/cpu-v2-faults.md). So the activity scenario starts its work 63 s after the process
+  starts (read with `sysctl`, so a late launch or a system alert can't shift it), marks
+  `activity-start` and runs inside the second window; the scorer scores the window covering that
+  mark, and a run scored on the launch window is invalid and re-run in place
+  (`activity_invalid_launch_window`). Without launch the second window holds only about 100 faults,
+  too few for a 5 % bound against one-second samples, so a new thread `eval.faults` maps and touches
+  five 16 MB anonymous regions (5,120 first-touch faults on 16 KB pages). The recording grows from
+  75 s to 140 s. Rules 9 to 13 are scored on that window, bars unchanged. Simulator pilot
+  (1 run, no Activity Monitor there): the second window is scored, `fault_count` 5,221, burn
+  threads 2.999 s and 1.500 s.
+- **Rule 14: a ≥ 3 s tail.** A transition in the recording's last 3 s can't be reported before the
+  app is killed (r20's came 40 ms before the end). Such transitions are reported
+  (`thermal_transitions_in_tail`) and not scored, and the thermal recording grows from 380 s to
+  390 s, so the scripted cooling ends about 25 s before the recording does.
+- **Rule 14 agreement: no tolerance.** r17's `nominal` event was stamped 0.15 ms before Thermal
+  State's transition. The clocks agree to 0.004 ms (sync spread), and the SDK reads the state only
+  after the system changed it, so Thermal State stamps transitions late by an unknown amount. The
+  18 transitions don't bound that latency, so `thermal_agreement` stays 1 in every run, as
+  preregistered.
+- **Runs.** 10 fresh `activity` and 10 fresh `thermal` runs on a treatment build of this commit;
+  rules 9 to 15 are scored on those 10 alone. Rules 1 and 2 stand from rows 12 and 24 (n = 10).
+- The simulator `activity` recipe drops System Load and System Call Trace (their kernel-trace
+  spools wedge the host); the simulator is not the gate.
