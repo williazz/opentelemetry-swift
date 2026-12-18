@@ -48,13 +48,29 @@ function privateURL(value) {
   } catch { return ""; }
 }
 
-export function privateEvents(mirror, assetURL) {
+export function privateEvents(mirror, assetURL, emit) {
   const css = createPrivateCSS(assetURL);
   const heights = new WeakMap();
+  const observer = emit && new ResizeObserver((entries) => {
+    const attributes = [];
+    for (const { target } of entries) {
+      const id = mirror.getId(target);
+      if (!target.isConnected || mirror.getNode(id) !== target) {
+        observer.unobserve(target);
+      } else if (heights.has(target) && heights.get(target) !== maskedBlockHeight(target)) {
+        attributes.push({ id, attributes: {} });
+      }
+    }
+    if (attributes.length) emit({
+      type: 3, timestamp: Date.now(),
+      data: { source: 0, adds: [], removes: [], texts: [], attributes },
+    });
+  });
   const names = (value) => words(value).map((name) => css.token(name)).filter(Boolean).join(" ");
   const sheet = (value) => css.sheet(value) || placeholderStyle;
 
   function fitBlock(element, attrs, initial) {
+    if (!observer) return false;
     const height = maskedBlockHeight(element);
     const previous = heights.get(element);
     if (!height && !previous) return false;
@@ -62,9 +78,11 @@ export function privateEvents(mirror, assetURL) {
     const style = initial ? attrs.style : css.declarations(element.getAttribute("style") || "");
     if (height) {
       heights.set(element, height);
+      observer.observe(element);
       attrs.style = `${style || ""}height:${height}px;overflow:clip;`;
     } else {
       heights.delete(element);
+      observer.unobserve(element);
       attrs.style = style || null;
     }
     return true;
@@ -153,10 +171,10 @@ export function privateEvents(mirror, assetURL) {
   }
 
   const sanitizeRules = (rules) => { for (const entry of rules || []) entry.rule = sheet(entry.rule); };
-  return (event) => {
+  function sanitize(event) {
     const data = event.data;
     if (event.type === 4) { data.href = privateURL(data.href || ""); return true; }
-    if (event.type === 2) { node(data.node); mark(data.node); return true; }
+    if (event.type === 2) { observer?.disconnect(); node(data.node); mark(data.node); return true; }
     if (event.type === 5) {
       if (data.tag === "otel.safe-area") return true;
       if (data.tag !== "otel.animate") return false;
@@ -229,5 +247,7 @@ export function privateEvents(mirror, assetURL) {
     default:
       return [1, 2, 3, 4, 6, 7, 12, 14].includes(data.source);
     }
-  };
+  }
+  sanitize.disconnect = () => observer?.disconnect();
+  return sanitize;
 }
