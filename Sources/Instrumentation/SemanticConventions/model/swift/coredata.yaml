@@ -1,0 +1,41 @@
+groups:
+  - id: registry.swift.coredata
+    type: attribute_group
+    brief: >
+      The Core Data attributes, recorded by `CoreDataInstrumentation` on its fetch, count and save spans.
+    stability: development
+    attributes:
+      - id: ios.coredata.inserted_objects
+        type: int
+        stability: development
+        brief: >
+          How many objects the context held as inserted when the save began.
+        examples: [20]
+      - id: ios.coredata.updated_objects
+        type: int
+        stability: development
+        brief: >
+          How many objects the context held as updated when the save began.
+        examples: [3]
+      - id: ios.coredata.deleted_objects
+        type: int
+        stability: development
+        brief: >
+          How many objects the context held as deleted when the save began.
+        examples: [0]
+      - id: ios.coredata.context.has_parent
+        type: boolean
+        stability: development
+        brief: >
+          Whether the saving context has a parent context, so the save pushes its changes into that
+          context rather than writing them to the persistent store.
+        examples: [false]
+      - id: ios.coredata.dropped_operations
+        type: int
+        stability: development
+        brief: >
+          How many operations went unrecorded since the previous span because of the rate limit.
+        note: >
+          Present only when at least one was dropped. The instrumentation records at most 30
+          operations at once and one more every second.
+        examples: [12]
