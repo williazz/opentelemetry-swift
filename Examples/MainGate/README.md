@@ -101,6 +101,12 @@ On timeout or nonzero recorder exit, keep `recorder.json` beside the private tra
 
 Only after lab approval, use a fresh root and the same signed app for all five pilots in the original order. Stop on the first failed or invalid pilot. No automatic retry, timeout extension, new instrument, score change or change to the measured protocol.
 
+### Recorder pin for both phases
+
+2026-12-18, before the Amendment 2 pilot. Use **Xcode 27.3 and xctrace 27.3 (27C47)** for every recording and export on iOS 27.4 (24D5036h). This replaces only the 26.5 recorder in [Runs and boundaries](#runs-and-boundaries). Select the toolchain with `DEVELOPER_DIR` for the entire lab run, including resumes. Stop if it changes. Keep the installed Xcode 27.2 Release build.
+
+Two 10 s Time Profiler controls on 26.5 timed out before launch. On 27.3 the same standalone control yielded 251 positive-weight samples over 9.859 s for one launched app process. No control or earlier pilot contributes to the study.
+
 ### Reproduce the offline checks
 
 With the full fork history and `opentelemetry-proto` installed:
