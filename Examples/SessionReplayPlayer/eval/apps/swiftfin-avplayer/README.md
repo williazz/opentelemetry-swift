@@ -47,20 +47,20 @@ revyl -C ~/.capy/work/apps/swiftfin build --build-profile replay --platform ios 
 
 ## Scenario
 
-`swiftfin-avplayer-v1`, 29 steps over about 100 s of waits plus action time (about 3 min per run
+`swiftfin-avplayer-v2`, 29 steps over about 100 s of waits plus action time (about 3 min per run
 with session start and download) on an iPhone 18 Pro Max (440 × 956 pt).
 
 1. Connect to the demo server and sign in as `demo`, as in `swiftfin-v1`.
 2. Open Settings from Home's bar button, then Advanced, Video player, the Player menu, and pick
    AVPlayer. Back out twice and close the Settings sheet with its Close button.
-3. Open the second movie in Latest Movies (Jungle Book on 2026-12-09) and play it. AVPlayer
-   loads the stream for about 10 s, then plays from where the `demo` user last stopped; the hold
-   is 20 s. The launch hold is 6 s and the item page's 8 s: shorter holds let the Connect and Play
-   taps land before the screen is ready.
+3. Swipe the home row, then open Media › Movies and tap the third tile in the first row,
+   `Caminandes: Llama Drama`. The tour clears that film's resume position before launch.
+   It checks the title or synopsis and a detail-page heading before tapping Play, then waits
+   20 s for the stream to load and play.
 4. Show the controls, pause, hide the controls and hold 6 s on the paused frame (a still video
    surface), then resume for 16 s, long enough for the picture to change even during the opening
    credits.
-5. Close the player, scroll Recently Added, then the Media tab and the Movies grid.
+5. Close the player, return to Movies and scroll the grid.
 
 Every demo movie is MP4 with H.264 video and AAC audio (checked 2026-12-08 through
 `/Users/{id}/Items?Fields=MediaSources` as `demo`), which the AVPlayer profile direct-plays.
@@ -69,8 +69,8 @@ switches again.
 
 ## Risks
 
-- The demo server resets daily and its Latest Movies row can change, so the movie the tour opens
-  is whichever is second in the row. Playback resumes where the last demo visitor stopped, so the
-  frames can differ between runs, as in `swiftfin-v1`.
+- Other demo visitors can move Latest Movies by adding a Continue or Next Up row. The library
+  grid avoids those rows. If the catalog changes or the detail page or player controls can't be
+  verified, the tour stops as broken.
 - The player screen is labelled only while its controls show (`Info`); with the controls hidden
   the frame carries only the film's own text and classifies as unknown.
