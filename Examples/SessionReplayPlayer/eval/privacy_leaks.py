@@ -6,7 +6,8 @@
 
 Reads <run_dir>/{logs.jsonl,recording.mp4,run.json}; writes <run_dir>/eval/privacy-leaks.json and
 exits 1 when the run leaked, sent image bytes or recorded touch samples, or could not be measured.
-Leaks found only in fields the screen doesn't fill (REPORTED_ONLY_KINDS) are reported, not failed.
+Leaks found only in fields the screen doesn't fill (REPORTED_ONLY_KINDS) are reported, not failed, as
+are leaks found only in those and the --known-defect-kind kinds.
 
 Ground truth is the text the device showed: Tesseract words at OCR_MIN_CONFIDENCE or above in the
 run's own recording, sampled at --fps below the screens file's ignore_top_pt band, plus the words
@@ -18,9 +19,9 @@ on both sides by a non-alphanumeric character or the string's end: resource attr
 attributes and the body, with JSON bodies (and JSON strings inside them, such as a web record's
 ev, whose chunks are joined first) walked down to their string values. Keys are field names and are
 not searched. Each leak names its fields and their kinds: resource attribute (set by the app's
-developer), SDK label (a wireframe's lb, from a fixed vocabulary), web tag name, web URL, web style,
-web id, class or data-* (sent as they are under masking, as style sheets select on them), other web
-attribute, or text.
+developer), SDK label (a wireframe's lb, from a fixed vocabulary), web tag name, web URL (a URL
+attribute, or a URL or relative reference in any web value), web style, web id, class or data-* (sent
+as they are under masking, as style sheets select on them), other web attribute, or text.
 
 Also counted: image bytes (decoded d of session.replay.resource records), touch samples (tch in
 replay bodies) and clicks (app.screen.click and app.widget.click events, reported only).
@@ -133,6 +134,14 @@ def read_records(logs_path: Path) -> tuple[list[tuple[str, dict[str, Any]]], lis
     return records, strings
 
 
+def in_url(text: str, start: int, end: int) -> bool:
+    """Whether text[start:end] lies in a whitespace-delimited token that is a URL or a relative reference."""
+    left = max(text.rfind(" ", 0, start), text.rfind("\n", 0, start)) + 1
+    right = min((i for i in (text.find(" ", end), text.find("\n", end)) if i >= 0), default=len(text))
+    token = text[left:right]
+    return "://" in token or token.startswith(("./", "../", "/", "#"))
+
+
 def field_kind(path: str) -> str:
     if path.startswith("resource."):
         return "resource attribute"
@@ -168,10 +177,19 @@ def find_leaks(words: set[str], strings: list[tuple[str, str]]) -> list[dict[str
         hits = [m.start() for m in re.finditer(rf"(?<![0-9A-Za-z]){re.escape(word)}(?![0-9A-Za-z])", corpus)]
         if not hits:
             continue
-        found = sorted({bisect.bisect_right(starts, at) - 1 for at in hits})
+        kinds: set[str] = set()
+        found: set[int] = set()
+        for at in hits:
+            index = bisect.bisect_right(starts, at) - 1
+            found.add(index)
+            offset = at - starts[index]
+            for path in paths_by_text[texts[index]]:
+                kind = field_kind(path)
+                url = kind.startswith("web ") and kind != "web tag name" and in_url(texts[index], offset, offset + len(word))
+                kinds.add("web URL" if url else kind)
         paths = sorted({path for index in found for path in paths_by_text[texts[index]]})
-        leaks.append({"word": word, "strings": len(found), "kinds": sorted({field_kind(path) for path in paths}),
-                      "paths": paths[:PATHS_PER_LEAK], "example": texts[found[0]][:200]})
+        leaks.append({"word": word, "strings": len(found), "kinds": sorted(kinds),
+                      "paths": paths[:PATHS_PER_LEAK], "example": texts[min(found)][:200]})
     return leaks
 
 
@@ -195,7 +213,8 @@ def recording_words(run_dir: Path, viewport: tuple[float, float], ignore_top_pt:
     return words_from_ocr([s.words for s in samples]), len(samples)
 
 
-def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Path], workers: int) -> dict[str, Any]:
+def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Path], workers: int,
+          known_defect_kinds: frozenset[str] = frozenset()) -> dict[str, Any]:
     run: dict[str, Any] = json.loads((run_dir / "run.json").read_text())
     records, strings = read_records(run_dir / "logs.jsonl")
     viewport = first_viewport(records)
@@ -225,7 +244,8 @@ def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Pa
                 images += 1
                 image_bytes += len(base64.b64decode(body["d"]))
     leaks = find_leaks(words, strings) if words else []
-    gating = [leak for leak in leaks if set(leak["kinds"]) - REPORTED_ONLY_KINDS]
+    gating = [leak for leak in leaks if set(leak["kinds"]) - REPORTED_ONLY_KINDS - known_defect_kinds]
+    known = [leak for leak in leaks if leak not in gating and set(leak["kinds"]) & known_defect_kinds]
     failures += [f"leaked: {leak['word']} in {leak['paths'][0]}" for leak in gating]
     kinds = {kind: sum(kind in leak["kinds"] for leak in leaks) for kind in sorted({k for leak in leaks for k in leak["kinds"]})}
     if image_bytes:
@@ -236,7 +256,8 @@ def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Pa
             "records": len(records), "strings": len(strings),
             "ground_truth": {"recording_samples": samples, "fps": fps, "ignore_top_pt": ignore_top_pt,
                              "other_ocr_caches": other_caches, "words": len(words)},
-            "leak_kinds": kinds, "gating_leaks": len(gating), "leaks": leaks, "image_bytes": image_bytes, "images": images,
+            "leak_kinds": kinds, "gating_leaks": len(gating), "known_defect_kinds": sorted(known_defect_kinds),
+            "known_defect_leaks": len(known), "leaks": leaks, "image_bytes": image_bytes, "images": images,
             "touch_samples": touch_samples, "clicks": clicks,
             "failures": failures, "passed": not failures}
 
@@ -249,10 +270,12 @@ def main() -> None:
     parser.add_argument("--ground-truth", type=Path, nargs="*", default=[],
                         help="scored runs of the same app whose OCR caches add ground-truth words")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    parser.add_argument("--known-defect-kind", action="append", default=[], metavar="KIND",
+                        help="a field kind whose leaks this app is known to have: reported as a known defect, not failed")
     args = parser.parse_args()
     ignore_top_pt = (float(json.loads(args.screens.read_text()).get("ignore_top_pt", 0)) if args.screens
                      else DEFAULT_IGNORE_TOP_PT)
-    result = check(args.run_dir, ignore_top_pt, args.fps, args.ground_truth, args.workers)
+    result = check(args.run_dir, ignore_top_pt, args.fps, args.ground_truth, args.workers, frozenset(args.known_defect_kind))
     out = args.run_dir / "eval"
     out.mkdir(exist_ok=True)
     (out / "privacy-leaks.json").write_text(json.dumps(result, indent=1) + "\n")

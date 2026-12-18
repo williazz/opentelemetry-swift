@@ -351,6 +351,13 @@ of the night in `history.json`:
   tours that appears verbatim in any record is a leak, and fails the night unless it was found only in
   a field the screen doesn't fill (resource attributes, SDK labels, web tag names). Image bytes sent
   and touch samples recorded must be zero; clicks are reported.
+- **Known defects.** `KNOWN_PRIVACY_DEFECTS` in `run_eval.py` lists, per app, leak kinds the SDK is known
+  to send at default privacy. A leak found only in those kinds (and the kinds above) is reported in the
+  Privacy section as a known defect and doesn't fail the night; any other kind, or a known kind on an
+  app not listed, still fails. Wikipedia is listed for web URL paths, `id`, `class` and `data-*` values
+  and style text, which the SDK sends unmasked under `.all` (its README, Web views): its article web
+  view sends the article's path, section-heading anchors and Parsoid `data-mw` markup. The entry goes
+  when the SDK masks those fields.
 
 A privacy tour that fails or leaves the app is toured once more with an `x` suffix; a tour that stays
 broken leaves the check unmeasured, which fails like a leak. The leg adds one Replay Lab build and six

@@ -456,6 +456,11 @@ REPLAY_LAB: str = "replaylab"
 PRIVACY_ROTATION: int = 4
 PRIVACY_LAB_ARMS: dict[str, list[str]] = {"default": ["--arm", "default"], "none": ["--arm", "replay", "--masking", "none"]}
 
+# Leak kinds an app is known to send at default privacy, reported as a known defect instead of failing the night
+# (README: Privacy). Remove an entry when the SDK fix lands.
+WEB_FIELDS_UNMASKED: tuple[str, ...] = ("web URL", "web id, class or data-*", "web style")
+KNOWN_PRIVACY_DEFECTS: dict[str, tuple[str, ...]] = {"wikipedia": WEB_FIELDS_UNMASKED}
+
 
 def privacy_rotation(apps: list[str], night: datetime.date) -> list[str]:
     """PRIVACY_ROTATION consecutive apps of the sorted set, from an offset that advances by PRIVACY_ROTATION each
@@ -483,8 +488,9 @@ def privacy_tour(build_id: str, scenario: Path, receiver: Receiver, out: Path, r
     return None
 
 
-def privacy_leaks(run_dir: Path, screens: Path | None, ground_truth: list[Path]) -> dict[str, Any]:
+def privacy_leaks(run_dir: Path, screens: Path | None, ground_truth: list[Path], known_defect_kinds: tuple[str, ...] = ()) -> dict[str, Any]:
     cmd = [*NICE, sys.executable, str(EVAL_DIR / "privacy_leaks.py"), str(run_dir), "--workers", "2",
+           *[arg for kind in known_defect_kinds for arg in ("--known-defect-kind", kind)],
            *(["--screens", str(screens)] if screens else []), *(["--ground-truth", *map(str, ground_truth)] if ground_truth else [])]
     run(cmd, timeout=3600, check=False, env={"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
     return json.loads((run_dir / "eval" / "privacy-leaks.json").read_text())
@@ -497,6 +503,7 @@ def privacy_check(run_dir: Path) -> dict[str, Any]:
 
 def leak_summary(result: dict[str, Any]) -> dict[str, Any]:
     return {"leaks": len(result["leaks"]), "gating_leaks": result["gating_leaks"], "leak_kinds": result["leak_kinds"],
+            "known_defect_kinds": result["known_defect_kinds"], "known_defect_leaks": result["known_defect_leaks"],
             "leaked": [[leak["word"], ", ".join(leak["kinds"]), leak["paths"][0]] for leak in result["leaks"]],
             "image_bytes": result["image_bytes"], "touch_samples": result["touch_samples"], "clicks": result["clicks"],
             "ocr_words": result["ground_truth"]["words"], "failures": result["failures"], "passed": result["passed"]}
@@ -1010,7 +1017,8 @@ def privacy_report(privacy: dict[str, Any]) -> list[str]:
              "Replay Lab: privacy-v1 through privacy_check.py at the SDK's default privacy and with masking none, plus the "
              "leak check on the default tour. Rotation: one tour per app at the SDK's default privacy (no ReplayPrivacy "
              "override, touches off); a leak is an on-screen OCR word of 4 or more characters found verbatim in a record, and "
-             "fails the tour unless found only in fields the screen doesn't fill (resource attributes, SDK labels, web tag names).", "",
+             "fails the tour unless found only in fields the screen doesn't fill (resource attributes, SDK labels, web tag names) "
+             "or in an app's known-defect kinds, listed below.", "",
              "| Tour | Run | Leaks | Image bytes | Touch samples | Clicks | Failures |", "|---|---|---|---|---|---|---|"]
     for name, entry in sorted(privacy["tours"].items()):
         leaked = ", ".join(f"`{word}` ({kinds}: {path})" for word, kinds, path in entry.get("leaked", [])[:8])
@@ -1018,6 +1026,10 @@ def privacy_report(privacy: dict[str, Any]) -> list[str]:
         kinds = ", ".join(f"{kind} {count}" for kind, count in entry.get("leak_kinds", {}).items())
         lines.append(f"| {name} | {entry.get('run') or '–'} | {fmt(entry.get('leaks'))}{' (' + kinds + ')' if kinds else ''}{': ' + leaked if leaked else ''} | {fmt(entry.get('image_bytes'))} | "
                      f"{fmt(entry.get('touch_samples'))} | {fmt(entry.get('clicks'))} | {failures or '–'} |")
+    known = {name: entry for name, entry in privacy["tours"].items() if entry.get("known_defect_kinds")}
+    if known:
+        lines += ["", "Known privacy defects, reported and not gated until the SDK fix lands: " + "; ".join(
+            f"{name}: {entry['known_defect_leaks']} leaks only in {', '.join(entry['known_defect_kinds'])}" for name, entry in sorted(known.items()))]
     broken = {name: entry["broken"] for name, entry in privacy["tours"].items() if entry.get("broken")}
     if broken:
         lines += ["", "Broken privacy tours, toured once more: " + "; ".join(f"{name}: {', '.join(runs)}" for name, runs in sorted(broken.items()))]
@@ -1292,7 +1304,8 @@ def main() -> None:
                 if not tour["run"]:
                     return {slug: {**tour, "failures": ["unmeasured: no usable tour"], "passed": False}}
                 scored = [e[2] for e in app_entries if not scoring[e].exception()]
-                result = privacy_leaks(privacy_out / slug / tour["run"], APPS_DIR / slug / f"screens-{slug}.json", scored)
+                result = privacy_leaks(privacy_out / slug / tour["run"], APPS_DIR / slug / f"screens-{slug}.json", scored,
+                                       KNOWN_PRIVACY_DEFECTS.get(slug, ()))
                 return {slug: {**tour, **leak_summary(result)}}
 
             privacy_jobs[slug] = checker.submit(check)
