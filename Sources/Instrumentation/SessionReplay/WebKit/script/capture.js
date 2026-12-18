@@ -1,4 +1,5 @@
 import { record } from "@rrweb/record";
+import { privateEvents } from "./private-events.js";
 
 const config = __OTEL_SESSION_REPLAY_WEB_CONFIG__;
 const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|cc-number|cc-csc|cc-exp)\b/;
@@ -11,12 +12,11 @@ const TIMING_DEFAULTS = { delay: 0, endDelay: 0, iterations: 1, iterationStart: 
 const WEB_SCHEMES = /^(https?|data|blob|about|javascript|wss?):$/;
 const ASSET_LIMITS = { perPage: 300, bytes: 8_000_000, scanMs: 500 };
 const ASSET_SELECTOR = "img[src],img[srcset],source[srcset],image[href],link[rel~=icon][href],[style*='url(']";
-const TEXT_ATTRIBUTES =
-  /^(alt|title|placeholder|label|value|abbr|summary|download|aria-(label|description|placeholder|roledescription|valuetext|braillelabel|brailleroledescription))$/;
-const URL_ATTRIBUTES = /^(href|src|rr_src|xlink:href|action|formaction|poster|cite|data|background|longdesc|ping|manifest)$/;
-const SRCSET_ATTRIBUTES = /^(srcset|imagesrcset)$/;
-const RENDERING_META = /^(viewport|color-scheme|supported-color-schemes|theme-color)$/i;
-const PERSONAL_SCHEMES = /^(mailto|tel|sms|facetime|facetime-audio):/i;
+const PRIVATE_ASSET_ORIGIN = "otel-asset://replay/";
+const PRIVATE_ASSET_TYPES = {
+  image: new Set(["image/png", "image/apng", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/avif", "image/x-icon", "image/vnd.microsoft.icon", "image/bmp"]),
+  font: new Set(["font/woff", "font/woff2", "font/ttf", "font/otf"]),
+};
 const MASKED_INPUTS = Object.fromEntries(
   "color date datetime-local email month number range search tel text time url week textarea select password hidden"
     .split(" ")
@@ -74,20 +74,23 @@ async function sha256(buffer) {
 
 function install() {
   const existing = window.__otelSessionReplayWeb;
-  if (existing) {
+  if (existing && existing.generation === config.generation) {
     existing.checkout();
     return;
   }
+  existing?.retire?.();
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[config.handler];
   const emitsHere = window.parent === window;
-  if (emitsHere && !handler) return;
+  const crossOriginFrames = !config.maskText && config.crossOriginFrames !== false;
+  if ((emitsHere && !handler) || (!crossOriginFrames && !emitsHere)) return;
+  let retired = false;
 
   let buffer = [];
   let flushTimer = null;
   let tokens = config.bytesPerMinute;
   let refilledAt = Date.now();
   let dropped = null;
-  const assetOrigin = location.host ? `${location.protocol}//${location.host}/` : "";
+  const assetOrigin = config.maskText ? PRIVATE_ASSET_ORIGIN : location.host ? `${location.protocol}//${location.host}/` : "";
   let assetsHashed = [];
   let resumeTimer = null;
   let stopRecording = null;
@@ -96,70 +99,29 @@ function install() {
     !!element && (element.type === "password" || SENSITIVE_AUTOCOMPLETE.test(element.getAttribute("autocomplete") || ""));
   const mask = (text) => text.replace(/\S/g, "*");
 
-  function stripUrl(value) {
-    const url = value.trim();
-    if (/^(data|blob):/i.test(url)) return value;
-    const scheme = PERSONAL_SCHEMES.exec(url);
-    if (scheme) return scheme[0] + mask(url.slice(scheme[0].length));
-    const end = url.search(/[?#]/);
-    return end < 0 ? value : url.slice(0, end);
-  }
-
-  const stripCssUrls = (text) =>
-    text.includes("url(")
-      ? text.replace(/url\(\s*(['"]?)([^'")]*)\1\s*\)/g, (whole, quote, url) =>
-          url.trim().startsWith("#") ? whole : `url(${quote}${stripUrl(url)}${quote})`)
-      : text;
-
-  function stripCssUrlsDeep(value) {
-    if (typeof value === "string") return stripCssUrls(value);
-    if (value && typeof value === "object") for (const key in value) value[key] = stripCssUrlsDeep(value[key]);
-    return value;
-  }
-
-  function hideAttributes(attributes, tagName, svg) {
-    for (const name in attributes) {
-      const value = attributes[name];
-      if (typeof value !== "string") {
-        attributes[name] = stripCssUrlsDeep(value);
-      } else if (TEXT_ATTRIBUTES.test(name)) {
-        attributes[name] = mask(value);
-      } else if (name === "content" && tagName === "meta") {
-        if (!RENDERING_META.test(attributes.name || "")) attributes[name] = mask(value);
-      } else if (SRCSET_ATTRIBUTES.test(name)) {
-        attributes[name] = value.replace(/(^|,)(\s*)([^\s,]+)/g, (whole, comma, space, url) => comma + space + stripUrl(url));
-      } else if (URL_ATTRIBUTES.test(name)) {
-        if (!(svg && value.trim().startsWith("#"))) attributes[name] = stripUrl(value);
-      } else {
-        attributes[name] = stripCssUrls(value);
-      }
+  const privateAssets = new Map();
+  const pageNonce = config.maskText ? Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, "0")).join("") : "";
+  function privateAsset(value, kind) {
+    if (!value || !PRIVATE_ASSET_TYPES[kind] || kind === "image" && config.blockImages) return "";
+    let url;
+    try { url = new URL(value, document.baseURI); } catch { return ""; }
+    if (!url.host || url.host !== location.host || url.protocol !== location.protocol || url.username || url.password ||
+        /^(?:file|blob|data|javascript|ws|wss):$/.test(url.protocol)) return "";
+    const key = url.href;
+    let entry = privateAssets.get(key);
+    if (!entry) {
+      if (privateAssets.size >= ASSET_LIMITS.perPage) return "";
+      entry = { alias: pageNonce + privateAssets.size.toString(36), kind };
+      privateAssets.set(key, entry);
     }
-  }
-
-  function hideNode(node) {
-    if (node.type === 2) hideAttributes(node.attributes, node.tagName, !!node.isSVG);
-    else if (node.type === 3 && node.isStyle && node.textContent) node.textContent = stripCssUrls(node.textContent);
-    if (node.childNodes) for (const child of node.childNodes) hideNode(child);
-  }
-
-  function hide(event) {
-    const data = event.data;
-    if (!data) return;
-    if (event.type === 4 && typeof data.href === "string") {
-      data.href = stripUrl(data.href);
-    } else if (event.type === 2) {
-      hideNode(data.node);
-    } else if (event.type === 3 && data.source === 0) {
-      for (const add of data.adds || []) hideNode(add.node);
-      for (const item of data.attributes || []) {
-        const element = record.mirror.getNode(item.id);
-        hideAttributes(item.attributes, element && element.localName, !!element && element.namespaceURI === SVG_NAMESPACE);
-      }
-      for (const text of data.texts || []) if (typeof text.value === "string") text.value = stripCssUrls(text.value);
-    } else if (event.type === 3 || event.type === 5) {
-      stripCssUrlsDeep(data);
+    if (!assetsSeen.has(key)) {
+      assetsSeen.add(key);
+      assetQueue.push(key);
+      queueMicrotask(hashAssets);
     }
+    return PRIVATE_ASSET_ORIGIN + entry.alias;
   }
+  const sanitize = config.maskText ? privateEvents(record.mirror, privateAsset) : null;
   const utf8Bytes = (text) => {
     let bytes = text.length;
     for (let i = 0; i < text.length; i++) {
@@ -192,7 +154,7 @@ function install() {
     }
     dropped = null;
     tokens -= noticeBytes;
-    handler.postMessage({ t: now, e: notice });
+    handler.postMessage({ t: now, e: notice, g: config.generation });
     if (flushTimer !== null) clearTimeout(flushTimer);
     flushTimer = null;
     buffer = [];
@@ -212,7 +174,7 @@ function install() {
       return;
     }
     tokens -= bytes;
-    const message = { t: events.length ? events[0].timestamp : now, e: json };
+    const message = { t: events.length ? events[0].timestamp : now, e: json, g: config.generation };
     if (assetsHashed.length) {
       message.o = assetOrigin;
       message.a = assetsHashed;
@@ -385,8 +347,22 @@ function install() {
   }
 
   function scheduleAssetScan() {
-    if (config.blockImages || assetScan !== null || !stopRecording) return;
+    if (config.maskText || config.blockImages || assetScan !== null || !stopRecording) return;
     assetScan = setTimeout(scanAssets, ASSET_LIMITS.scanMs);
+  }
+
+  async function privateAssetBytes(response) {
+    const reader = response.body?.getReader();
+    if (!reader || Number(response.headers.get("content-length")) > ASSET_LIMITS.bytes) return null;
+    const chunks = [];
+    let length = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return new Blob(chunks).arrayBuffer();
+      length += value.byteLength;
+      if (length > ASSET_LIMITS.bytes) return null;
+      chunks.push(value);
+    }
   }
 
   async function hashAssets() {
@@ -395,16 +371,20 @@ function install() {
     try {
       while (assetQueue.length && stopRecording) {
         const url = assetQueue.shift();
+        const entry = privateAssets.get(url);
+        const controller = entry ? new AbortController() : null;
+        const timeout = controller && setTimeout(() => controller.abort(), 5000);
         try {
-          const response = await fetch(url);
+          const response = await fetch(url, entry ? { signal: controller.signal, redirect: "error", cache: "force-cache", credentials: "same-origin", referrerPolicy: "no-referrer" } : undefined);
           if (!response.ok) continue;
-          const buffer = await response.arrayBuffer();
-          if (buffer.byteLength > ASSET_LIMITS.bytes) continue;
           const type = (response.headers.get("content-type") || "").split(";")[0].trim();
+          if (entry && !PRIVATE_ASSET_TYPES[entry.kind].has(type)) continue;
+          const buffer = entry ? await privateAssetBytes(response) : await response.arrayBuffer();
+          if (!buffer || buffer.byteLength > ASSET_LIMITS.bytes) continue;
           const hash = await sha256(buffer);
-          const sent = config.maskText ? stripUrl(url) : url;
+          const sent = entry ? PRIVATE_ASSET_ORIGIN + entry.alias : url;
           if (stopRecording) assetsHashed.push([sent.startsWith(assetOrigin) ? sent.slice(assetOrigin.length) : sent, hash, type]);
-        } catch (error) {}
+        } catch (error) {} finally { if (controller) { clearTimeout(timeout); controller.abort(); } }
       }
     } finally {
       assetFetching = false;
@@ -419,6 +399,7 @@ function install() {
     const animate = {
       animate(keyframes, options) {
         const animation = original.apply(this, arguments);
+        if (!stopRecording) return animation;
         try {
           animationNumber(animation);
           queueAnimation({ element: this, animation, attempt: 0 });
@@ -427,10 +408,25 @@ function install() {
       },
     }.animate;
     Object.defineProperty(animate, "length", { value: original.length });
-    Object.defineProperty(proto, "animate", { ...Object.getOwnPropertyDescriptor(proto, "animate"), value: animate });
+    const descriptor = Object.getOwnPropertyDescriptor(proto, "animate");
+    Object.defineProperty(proto, "animate", { ...descriptor, value: animate });
+    return () => {
+      if (proto.animate === animate) Object.defineProperty(proto, "animate", descriptor);
+    };
   }
 
+  let reportedSanitizerFailure = false;
   function emit(event) {
+    if (retired) return;
+    if (sanitize) {
+      try {
+        if (!sanitize(event)) return;
+      } catch {
+        if (!reportedSanitizerFailure) console.warn("otel session replay: discarded an unsupported masked web event");
+        reportedSanitizerFailure = true;
+        return;
+      }
+    }
     if (event.type === 2 || (event.type === 3 && event.data && event.data.source === 0)) scheduleAssetScan();
     if (event.type === 2) {
       setTimeout(() => emitSafeArea(true), 0);
@@ -441,18 +437,17 @@ function install() {
       }, 0);
       for (const ms of SAFE_AREA_SETTLE_MS) setTimeout(() => emitSafeArea(false), ms);
     }
-    if (config.maskText) hide(event);
     buffer.push(event);
     if (event.type === 2 || buffer.length >= config.maximumBatchEvents) flush();
     else if (flushTimer === null) flushTimer = setTimeout(flush, config.flushMs);
   }
 
   function start() {
-    if (stopRecording) return;
+    if (retired || stopRecording) return;
     stopRecording =
       record({
         emit: emitsHere ? emit : undefined,
-        recordCrossOriginIframes: true,
+        recordCrossOriginIframes: crossOriginFrames,
         recordAfter: "DOMContentLoaded",
         checkoutEveryNms: config.checkoutMs,
         inlineStylesheet: true,
@@ -477,10 +472,20 @@ function install() {
         maskTextSelector: config.maskText ? "*" : null,
         blockSelector: config.blockImages ? IMAGES : null,
       }) || null;
+    scheduleAssetScan();
   }
 
-  window.__otelSessionReplayWeb = {
+  const control = window.__otelSessionReplayWeb = {
+    generation: config.generation,
+    retire() {
+      retired = true;
+      this.stop();
+      lifecycle.abort();
+      unhookAnimations?.();
+      if (window.__otelSessionReplayWeb === this) delete window.__otelSessionReplayWeb;
+    },
     checkout() {
+      if (retired) return;
       assetsSeen.clear();
       if (stopRecording) record.takeFullSnapshot(true);
       else start();
@@ -490,21 +495,29 @@ function install() {
       stopRecording = null;
       buffer = [];
       assetsHashed = [];
+      assetQueue = [];
+      animationQueue = [];
+      if (assetScan !== null) clearTimeout(assetScan);
+      assetScan = null;
+      if (flushTimer !== null) clearTimeout(flushTimer);
+      flushTimer = null;
       if (resumeTimer !== null) clearTimeout(resumeTimer);
       resumeTimer = null;
     },
   };
+  const lifecycle = new AbortController();
+  let unhookAnimations;
   start();
   if (emitsHere) {
-    hookAnimations();
-    addEventListener("pagehide", flush);
-    addEventListener("resize", () => emitSafeArea(false));
+    if (!config.maskText) unhookAnimations = hookAnimations();
+    addEventListener("pagehide", flush, { signal: lifecycle.signal });
+    addEventListener("resize", () => emitSafeArea(false), { signal: lifecycle.signal });
     addEventListener("pageshow", (event) => {
-      if (event.persisted) window.__otelSessionReplayWeb.checkout();
-    });
+      if (event.persisted) control.checkout();
+    }, { signal: lifecycle.signal });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") flush();
-    });
+    }, { signal: lifecycle.signal });
   }
 }
 

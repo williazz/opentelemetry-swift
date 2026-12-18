@@ -1,0 +1,167 @@
+import { createPrivateCSS } from "./private-css.js";
+
+const mask = (value) => value.replace(/\S/g, "*");
+const words = (value) => value.trim().split(/\s+/u).filter(Boolean);
+const tagNames = new Set(words(`a abbr address area article aside audio b base bdi bdo blockquote body br button
+  canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption
+  figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main
+  map mark menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp
+  section select slot small source span strong style sub summary sup table tbody td template textarea tfoot th thead
+  time title tr track u ul var video wbr svg circle clipPath clippath defs desc ellipse g image line linearGradient
+  lineargradient mask path pattern polygon polyline radialGradient radialgradient rect stop symbol text tspan use`));
+const numeric = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:%|px|em|rem)?$/i;
+const numberFields = new Set(words("width height rows cols colspan rowspan size start span tabindex x y x1 y1 x2 y2 cx cy rx ry r offset opacity stroke-width rr_width rr_height rr_scrollLeft rr_scrollTop rr_mediaCurrentTime rr_mediaVolume rr_mediaPlaybackRate"));
+const boolFields = new Set(words("hidden disabled checked selected multiple readonly required open reversed controls loop muted autoplay playsinline inert rr_mediaLoop rr_mediaMuted"));
+const inputTypes = new Set(words("button checkbox color date datetime-local email file hidden image month number password radio range reset search submit tel text time url week"));
+const references = new Set(words("for list headers aria-activedescendant aria-controls aria-describedby aria-details aria-errormessage aria-flowto aria-labelledby aria-owns"));
+const textFields = /^(?:alt|title|placeholder|label|value|abbr|summary|download|aria-(?:label|description|placeholder|roledescription|valuetext|braillelabel|brailleroledescription))$/;
+const geometryFields = new Set(words("d points viewBox viewbox transform"));
+const geometry = /^(?:[\s,.\d+\-eEAaCcHhLlMmQqSsTtVvZz]|matrix|translate|scale|rotate|skewX|skewY|[()])*$/;
+const viewportDirective = /^(?:(?:width|height)=(?:device-width|device-height|[0-9.]+)|(?:initial-scale|maximum-scale|minimum-scale)=[0-9.]+|user-scalable=(?:yes|no|0|1)|viewport-fit=(?:auto|cover|contain))$/;
+const placeholderStyle = "x{}";
+
+function privateURL(value) {
+  const raw = value.trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw, document.baseURI);
+    if (!url.host || /^(?:javascript|data|blob|file):$/.test(url.protocol)) return "";
+    const path = url.pathname.split("/").map((segment) => {
+      try { return "*".repeat(decodeURIComponent(segment).length); }
+      catch { return "*".repeat(segment.length); }
+    }).join("/");
+    return `${url.protocol}//${url.host}${path}`;
+  } catch { return ""; }
+}
+
+export function privateEvents(mirror, assetURL) {
+  const css = createPrivateCSS(assetURL);
+  const names = (value) => words(value).map((name) => css.token(name)).filter(Boolean).join(" ");
+  const sheet = (value) => css.sheet(value) || placeholderStyle;
+
+  function styles(diff) {
+    const clean = {};
+    for (const [name, entry] of Object.entries(diff)) {
+      const prop = css.property(name);
+      if (!prop) continue;
+      const value = Array.isArray(entry) ? entry[0] : entry;
+      const safe = typeof value === "string" && css.declaration(prop, value);
+      clean[prop] = !safe ? false : Array.isArray(entry) && entry[1] === "important" ? [safe, "important"] : safe;
+    }
+    return clean;
+  }
+
+  function attributes(raw, tag, svg) {
+    const clean = {};
+    for (const [name, value] of Object.entries(raw || {})) {
+      if (name.startsWith("data-")) {
+        const key = css.dataName(name);
+        if (key) clean[key] = value === "" ? "" : typeof value === "string" && css.dataValue(value) || null;
+        continue;
+      }
+      if (name === "style" && value && typeof value === "object") { clean.style = styles(value); continue; }
+      if (value === null) {
+        if (name === "id" || name === "class" || name === "style" || name === "_cssText" || numberFields.has(name) ||
+            boolFields.has(name) || references.has(name) || textFields.test(name) || /^(href|xlink:href|src|dir|type)$/.test(name))
+          clean[name] = null;
+        continue;
+      }
+      if (typeof value !== "string" && typeof value !== "boolean" && typeof value !== "number") continue;
+      const str = String(value);
+      if (name === "id") clean.id = css.token(str);
+      else if (name === "class" || references.has(name)) clean[name] = names(str);
+      else if (name === "style") clean.style = css.declarations(str);
+      else if (name === "_cssText") clean._cssText = sheet(str);
+      else if (textFields.test(name)) clean[name] = mask(str);
+      else if (name === "src" && tag === "img" || svg && tag === "image" && /^(?:href|xlink:href)$/.test(name)) {
+        const alias = assetURL(str, "image");
+        if (alias) clean[name] = alias;
+      } else if (/^(?:href|xlink:href)$/.test(name) && svg && str.startsWith("#")) clean[name] = "#" + css.token(str.slice(1));
+      else if (name === "href" && (tag === "a" || tag === "area") || name === "action" || name === "formaction" || name === "cite")
+        clean[name] = privateURL(str);
+      else if (boolFields.has(name)) clean[name] = typeof value === "boolean" ? value : "";
+      else if (numberFields.has(name) && numeric.test(str)) clean[name] = value;
+      else if (name === "dir" && /^(?:ltr|rtl|auto)$/.test(str)) clean.dir = str;
+      else if (tag === "input" && name === "type" && inputTypes.has(str)) clean.type = str;
+      else if (name === "name" && tag === "meta" && str === "viewport") clean.name = str;
+      else if (name === "content" && tag === "meta" && raw.name === "viewport")
+        clean.content = str.toLowerCase().split(",").map((s) => s.replace(/\s+/g, "")).filter((s) => viewportDirective.test(s)).join(",");
+      else if (svg && geometryFields.has(name) && geometry.test(str)) clean[name] = str;
+      else if (svg && /^(?:fill|stroke|clip-path|mask|stop-color)$/.test(name)) {
+        const safe = css.declaration(name, str);
+        if (safe) clean[name] = safe;
+      }
+    }
+    return clean;
+  }
+
+  function node(item, parentTag) {
+    if (item.type === 1) { item.name = "html"; item.publicId = ""; item.systemId = ""; }
+    if (item.type === 2) {
+      if (!tagNames.has(item.tagName)) item.tagName = item.isSVG ? "g" : "div";
+      item.attributes = attributes(item.attributes, item.tagName, item.isSVG);
+    } else if (typeof item.textContent === "string") {
+      item.textContent = parentTag === "style" || item.isStyle ? sheet(item.textContent) : mask(item.textContent);
+    }
+    for (const child of item.childNodes || []) node(child, item.tagName);
+  }
+
+  const sanitizeRules = (rules) => { for (const entry of rules || []) entry.rule = sheet(entry.rule); };
+  return (event) => {
+    const data = event.data;
+    if (event.type === 4) { data.href = privateURL(data.href || ""); return true; }
+    if (event.type === 2) { node(data.node); return true; }
+    if (event.type === 5) {
+      if (data.tag === "otel.safe-area") return true;
+      if (data.tag !== "otel.animate") return false;
+      for (const animation of data.payload.a || []) {
+        for (const frame of animation.kf || []) {
+          for (const [key, val] of Object.entries(frame)) {
+            if (typeof val === "number") {
+              if (key !== "offset" && !css.property(key.replace(/[A-Z]/g, (s) => "-" + s.toLowerCase()))) delete frame[key];
+              continue;
+            }
+            const prop = key.replace(/[A-Z]/g, (s) => "-" + s.toLowerCase());
+            const safe = typeof val === "string" && css.declaration(prop, val);
+            if (safe) frame[key] = safe; else delete frame[key];
+          }
+        }
+        if (animation.t) for (const key of Object.keys(animation.t)) if (typeof animation.t[key] !== "number") delete animation.t[key];
+      }
+      return true;
+    }
+    if (event.type !== 3) return event.type === 0 || event.type === 1;
+    switch (data.source) {
+    case 0:
+      for (const add of data.adds || []) node(add.node, mirror.getNode(add.parentId)?.localName);
+      for (const entry of data.attributes || []) {
+        const el = mirror.getNode(entry.id);
+        entry.attributes = attributes(entry.attributes, el?.localName, el?.namespaceURI === "http://www.w3.org/2000/svg");
+      }
+      for (const text of data.texts || []) if (typeof text.value === "string")
+        text.value = mirror.getNode(text.id)?.parentElement?.localName === "style" ? sheet(text.value) : mask(text.value);
+      return true;
+    case 5:
+      if (typeof data.text === "string") data.text = mask(data.text);
+      return true;
+    case 8:
+      sanitizeRules(data.adds);
+      for (const key of ["replace", "replaceSync"]) if (typeof data[key] === "string") data[key] = sheet(data[key]);
+      return true;
+    case 13:
+      if (data.set) {
+        const prop = css.property(data.set.property);
+        if (!prop) return false;
+        const value = css.declaration(prop, data.set.value);
+        if (!value) { data.remove = { property: prop }; delete data.set; }
+        else data.set = { property: prop, value, priority: data.set.priority === "important" ? "important" : "" };
+      }
+      return !data.remove || !!css.property(data.remove.property);
+    case 15:
+      for (const style of data.styles || []) sanitizeRules(style.rules);
+      return true;
+    default:
+      return [1, 2, 3, 4, 6, 7, 12, 14].includes(data.source);
+    }
+  };
+}
