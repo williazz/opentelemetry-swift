@@ -1,7 +1,7 @@
 {
  "sdk": "f9fb0163d9a4cf307e2b73a3b3b082aec1a60702",
  "sdk_ref": "f9fb0163d9a4cf307e2b73a3b3b082aec1a60702",
- "viewer": "3a19393d187343a99f5b3f0d59207127b1f34ec6",
+ "viewer": "3a83e4e9e3b2326b103d4765a7ef2f84c8f0bd03",
  "n": 3,
  "apps": {
   "amperfy": {
@@ -14783,7 +14783,7 @@
     "n": 3
    },
    "text_recall_matched": {
-    "median": 0.8643,
+    "median": 0.8645,
     "min": 0.8591,
     "max": 0.866,
     "n": 3
@@ -21313,9 +21313,9 @@
     "n": 3
    },
    "text_recall_matched": {
-    "median": 0.9279,
-    "min": 0.9141,
-    "max": 0.9289,
+    "median": 0.9283,
+    "min": 0.9146,
+    "max": 0.9299,
     "n": 3
    },
    "text_recall_native": {
@@ -25837,13 +25837,13 @@
    "text_recall": {
     "median": 0.92,
     "min": 0.92,
-    "max": 0.9243,
+    "max": 0.9351,
     "n": 3
    },
    "text_recall_matched": {
-    "median": 0.7971,
-    "min": 0.7944,
-    "max": 0.8331,
+    "median": 0.7981,
+    "min": 0.7966,
+    "max": 0.8351,
     "n": 3
    },
    "text_recall_native": {
@@ -25854,7 +25854,7 @@
    },
    "screen_agreement": {
     "median": 0.9653,
-    "min": 0.9476,
+    "min": 0.9516,
     "max": 0.9728,
     "n": 3
    },
