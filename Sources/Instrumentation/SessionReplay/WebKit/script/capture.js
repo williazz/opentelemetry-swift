@@ -123,7 +123,7 @@ function install() {
     }
     return PRIVATE_ASSET_ORIGIN + entry.alias;
   }
-  const sanitize = config.maskText ? privateEvents(record.mirror, privateAsset) : null;
+  const sanitize = config.maskText ? privateEvents(record.mirror, privateAsset, emitsHere ? emit : null) : null;
   const frameRelay = config.maskText && crossOriginFrames
     ? privateFrames(config.generation, privateEvents(record.mirror, () => ""), () => !retired)
     : null;
@@ -498,6 +498,7 @@ function install() {
     },
     stop() {
       if (stopRecording) stopRecording();
+      sanitize?.disconnect();
       stopRecording = null;
       buffer = [];
       assetsHashed = [];
