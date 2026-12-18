@@ -1,4 +1,4 @@
-import { webAnimations, withSafeAreaInsets, withStoredAssets, type WebAnimation, type WebViewLayer, type WebViewStream } from "@otel-session-replay/core";
+import { webAnimations, withSafeAreaInsets, withStoredAssets, type WebAnimation, type WebEvent, type WebViewLayer, type WebViewStream } from "@otel-session-replay/core";
 import { Replayer } from "@rrweb/replay";
 
 /** What the viewer shows at one moment: the web views on screen and how it draws them. */
@@ -38,10 +38,10 @@ interface View {
   replayer: Replayer | null;
   firstMs: number;
   appliedMs: number;
+  seeking: boolean;
   width: number;
   height: number;
-  playing: boolean | null;
-  speed: number;
+  cssStarts: Map<Animation, number>;
   scrolls: Map<number, ScrollTrack>;
   /** How far the document is pulled past its top, in CSS pixels, as when it bounces. */
   overscrollY: number;
@@ -75,10 +75,10 @@ export class WebViewOverlay {
     frame.layers.forEach((layer, order) => {
       const view = this.#view(layer.stream);
       shown.add(view);
-      this.#place(view, layer, frame.scale);
       view.box.style.zIndex = String(frame.zIndex ? frame.zIndex(order) : 1);
       view.box.hidden = false;
       this.#seek(view, frame.timeMs);
+      this.#place(view, layer, frame.scale);
       this.#animate(view, frame.playing, frame.speed);
     });
     for (const view of this.#views.values()) if (!shown.has(view)) view.box.hidden = true;
@@ -94,8 +94,8 @@ export class WebViewOverlay {
   }
 
   #view(stream: WebViewStream): View {
-    let view = this.#views.get(stream);
-    if (view) return view;
+    const existing = this.#views.get(stream);
+    if (existing) return existing;
     const box = document.createElement("div");
     box.setAttribute("part", "web-view");
     box.style.cssText = "position:absolute;overflow:hidden;pointer-events:none;contain:strict;";
@@ -105,17 +105,17 @@ export class WebViewOverlay {
     this.#host.append(box);
     const first = stream.events.findIndex((e) => e.type === META);
     const events = withStoredAssets(withSafeAreaInsets(first > 0 ? stream.events.slice(first) : stream.events), this.#assets);
-    view = {
+    const view: View = {
       stream,
       box,
       page,
       replayer: null,
       firstMs: events[0]?.timestamp ?? 0,
       appliedMs: NaN,
+      seeking: false,
       width: 0,
       height: 0,
-      playing: null,
-      speed: 1,
+      cssStarts: new Map(),
       scrolls: scrollTracks(events),
       overscrollY: 0,
       animations: webAnimations(events),
@@ -129,7 +129,8 @@ export class WebViewOverlay {
         showWarning: false,
         showDebug: false,
         triggerFocus: false,
-        pauseAnimation: true,
+        pauseAnimation: false,
+        useVirtualDom: false,
         UNSAFE_replayCanvas: false,
       });
       const replayer = view.replayer;
@@ -139,10 +140,17 @@ export class WebViewOverlay {
         if (element instanceof HTMLElement) element.style.display = "none";
       }
       const resize = (size: { width: number; height: number }) => {
-        view!.width = size.width;
-        view!.height = size.height;
+        view.width = size.width;
+        view.height = size.height;
       };
-      replayer.on("resize", (size) => resize(size as { width: number; height: number }));
+      replayer.on("resize", (size) => {
+        if (view.seeking || !view.width) resize(size as { width: number; height: number });
+        else {
+          replayer.iframe.width = String(view.width);
+          replayer.iframe.height = String(view.height);
+        }
+      });
+      replayer.on("event-cast", (event) => this.#trackCSS(view, event as WebEvent));
       const meta = events.find((e) => e.type === META)?.data as { width?: number; height?: number } | undefined;
       if (meta?.width && meta.height) resize({ width: meta.width, height: meta.height });
     }
@@ -175,8 +183,12 @@ export class WebViewOverlay {
   #seek(view: View, timeMs: number): void {
     if (!view.replayer || timeMs === view.appliedMs) return;
     view.appliedMs = timeMs;
-    view.replayer.pause(Math.max(0, timeMs - view.firstMs));
-    view.playing = null;
+    view.seeking = true;
+    try {
+      view.replayer.pause(Math.max(0, Math.floor(timeMs) + 1 - view.firstMs));
+    } finally {
+      view.seeking = false;
+    }
     this.#scroll(view, timeMs);
     this.#replayAnimations(view, timeMs);
   }
@@ -237,14 +249,29 @@ export class WebViewOverlay {
     }
   }
 
-  #animate(view: View, playing: boolean, speed: number): void {
-    if (view.playing === playing && view.speed === speed) return;
-    view.playing = playing;
-    view.speed = speed;
+  #trackCSS(view: View, event: WebEvent): void {
+    if (event.type === FULL_SNAPSHOT) view.cssStarts.clear();
+    else if (event.type !== INCREMENTAL || (event.data as { source?: number })?.source === SCROLL) return;
     const doc = view.replayer?.iframe.contentDocument;
     if (!doc) return;
-    doc.documentElement?.classList.toggle("rrweb-paused", !playing);
-    for (const animation of doc.getAnimations?.() ?? []) animation.playbackRate = speed;
+    for (const animation of doc.getAnimations?.() ?? []) {
+      if (animation.timeline !== doc.timeline) continue;
+      if (!("animationName" in animation || "transitionProperty" in animation)) continue;
+      if (!view.cssStarts.has(animation)) view.cssStarts.set(animation, event.timestamp);
+    }
+  }
+
+  #animate(view: View, playing: boolean, speed: number): void {
+    for (const [animation, startMs] of view.cssStarts) {
+      if (animation.playState === "idle") {
+        view.cssStarts.delete(animation);
+        continue;
+      }
+      if (animation.playState === "paused") continue;
+      const rate = playing ? speed : 0;
+      if (animation.playbackRate !== rate) animation.playbackRate = rate;
+      animation.currentTime = view.appliedMs - startMs;
+    }
   }
 }
 
