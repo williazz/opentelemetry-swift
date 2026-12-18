@@ -1,0 +1,38 @@
+{
+  "name": "@opentelemetry-swift/react-native-session-replay",
+  "version": "0.1.0",
+  "description": "Optional React Native companion for OpenTelemetry Swift session replay: screen names, navigation tracking and privacy components.",
+  "license": "Apache-2.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "react-native": "src/index.ts",
+  "files": [
+    "src",
+    "ios",
+    "otel-session-replay-react-native.podspec",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "react": "*",
+    "react-native": ">=0.76"
+  },
+  "codegenConfig": {
+    "name": "OTelSessionReplaySpec",
+    "type": "all",
+    "jsSrcsDir": "src/specs",
+    "ios": {
+      "componentProvider": {
+        "OTelReplayPrivacyView": "OTelReplayPrivacyView"
+      },
+      "modulesProvider": {
+        "OTelSessionReplay": "OTelSessionReplay"
+      }
+    }
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

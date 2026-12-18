@@ -1,0 +1,27 @@
+{
+  "name": "tour-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "home loads", "action": "wait", "screen": "home", "wait": 6},
+    {"name": "scroll stories", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "home", "wait": 2},
+    {"name": "open first story", "action": "tap", "x": 220, "y": 140, "screen": "comments", "wait": 4},
+    {"name": "back to home", "action": "swipe", "x": 2, "y": 500, "direction": "right", "duration": 400, "screen": "home", "wait": 2},
+    {"name": "settings tab", "action": "tap", "x": 220, "y": 893, "screen": "settings", "wait": 2},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 650, "direction": "up", "duration": 500, "screen": "settings", "wait": 2},
+    {"name": "lab tab", "action": "tap", "x": 306, "y": 893, "screen": "lab", "wait": 2},
+    {"name": "images", "action": "tap", "x": 220, "y": 178, "screen": "images", "wait": 3},
+    {"name": "back from images", "action": "swipe", "x": 2, "y": 500, "direction": "right", "duration": 400, "screen": "lab", "wait": 2},
+    {"name": "web view", "action": "tap", "x": 220, "y": 231, "screen": "webview", "wait": 3},
+    {"name": "back from web view", "action": "swipe", "x": 2, "y": 500, "direction": "right", "duration": 400, "screen": "lab", "wait": 2},
+    {"name": "animation", "action": "tap", "x": 220, "y": 284, "screen": "animation", "wait": 5},
+    {"name": "back from animation", "action": "swipe", "x": 2, "y": 500, "direction": "right", "duration": 400, "screen": "lab", "wait": 2},
+    {"name": "sheet", "action": "tap", "x": 220, "y": 336, "screen": "sheet", "wait": 3},
+    {"name": "dismiss sheet", "action": "swipe", "x": 220, "y": 560, "direction": "down", "duration": 300, "screen": "lab", "wait": 2},
+    {"name": "keyboard", "action": "tap", "x": 220, "y": 389, "screen": "keyboard", "wait": 2},
+    {"name": "type name", "action": "type", "x": 220, "y": 182, "text": "Ada Lovelace", "screen": "keyboard", "wait": 3},
+    {"name": "back from keyboard", "action": "swipe", "x": 2, "y": 500, "direction": "right", "duration": 400, "screen": "lab", "wait": 2},
+    {"name": "swiftui shapes", "action": "tap", "x": 220, "y": 442, "screen": "swiftui", "wait": 3},
+    {"name": "back from swiftui", "action": "swipe", "x": 2, "y": 500, "direction": "right", "duration": 400, "screen": "lab", "wait": 2},
+    {"name": "home tab", "action": "tap", "x": 134, "y": 893, "screen": "home", "wait": 3}
+  ]
+}

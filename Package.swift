@@ -103,6 +103,8 @@ let package = Package(
     .library(name: "Sessions", targets: ["Sessions"]),
     .library(name: "Users", targets: ["Users"]),
     .library(name: "ScreenInstrumentation", targets: ["ScreenInstrumentation"]),
+    .library(name: "SessionReplay", targets: ["SessionReplay"]),
+    .library(name: "SessionReplayCompose", targets: ["SessionReplayCompose"]),
     .executable(name: "ConcurrencyContext", targets: ["ConcurrencyContext"]),
     .executable(name: "loggingTracer", targets: ["LoggingTracer"]),
     .executable(name: "StableMetricSample", targets: ["StableMetricSample"]),
@@ -295,6 +297,20 @@ let package = Package(
       ],
       path: "Sources/Instrumentation/Sessions",
       exclude: ["README.md"]
+    ),
+    .target(
+      name: "SessionReplay",
+      dependencies: [
+        "OpenTelemetryApi",
+        "Sessions",
+      ],
+      path: "Sources/Instrumentation/SessionReplay",
+      exclude: ["README.md", "docs", "img", "WebKit/script"]
+    ),
+    .target(
+      name: "SessionReplayCompose",
+      dependencies: ["SessionReplay"],
+      path: "Sources/Instrumentation/SessionReplayCompose"
     ),
     .target(
       name: "Users",
@@ -491,6 +507,23 @@ let package = Package(
         "OpenTelemetrySdk",
       ],
       path: "Tests/InstrumentationTests/SessionTests"
+    ),
+    .testTarget(
+      name: "SessionReplayTests",
+      dependencies: [
+        "SessionReplay",
+        "Sessions",
+        "OpenTelemetrySdk",
+      ],
+      path: "Tests/InstrumentationTests/SessionReplayTests"
+    ),
+    .testTarget(
+      name: "SessionReplayComposeTests",
+      dependencies: [
+        "SessionReplayCompose",
+        "SessionReplay",
+      ],
+      path: "Tests/InstrumentationTests/SessionReplayComposeTests"
     ),
     .testTarget(
       name: "UsersTests",
@@ -1006,6 +1039,11 @@ extension Package {
           path: "Tests/InstrumentationTests/AppHangTests"
         ),
       ])
+      for name in ["SessionReplay", "SessionReplayTests"] {
+        targets.first { $0.name == name }?.dependencies.append(
+          .target(name: "InteractionInstrumentation", condition: .when(platforms: [.iOS]))
+        )
+      }
     #endif
 
     return self

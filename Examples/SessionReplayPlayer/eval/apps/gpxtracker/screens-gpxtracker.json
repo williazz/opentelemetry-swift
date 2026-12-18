@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of Open GPX Tracker at pin.json's commit, read from the screen on an iPhone 18 Pro Max. The map is an MKMapView: its street, place and water labels are drawn by MapKit, not by UIKit labels, so they are video-only text and are not anchors; the map screen is recognised by the app's own chrome over the map, which is the same in standard and satellite mode, so both are labelled map. The location prompt is a system alert, another process's window, which replay never shows. Preferences and GPX files are sheets over the map; their priority wins over the map chrome still visible above them. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "location-prompt": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["to use your location", 3], ["where you have been", 2], ["Allow While Using App", 2], ["Allow Once", 1], ["Don't Allow", 1]]
+  },
+  "map": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["ViewController"],
+   "anchors": [["Open GPX Tracker", 2], ["Start Tracking", 2], ["Not getting location", 2], ["Save", 1], ["Reset", 1], ["0.00mph", 1], ["0.00mi", 1], ["Legal", 1]]
+  },
+  "preferences": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["PreferencesTableViewController"],
+   "anchors": [["Preferences", 2], ["Use imperial units", 2], ["Keep screen always on", 2], ["Display the scale bar", 2], ["Offline cache", 1], ["Clear cache", 1], ["Map Source", 2],
+               ["Apple Mapkit", 2], ["Apple Satellite", 2], ["OpenStreetMap", 1], ["Carto DB", 1], ["OpenTopoMap", 1], ["OpenSeaMap", 1], ["Activity Type", 1], ["Automotive navigation", 1], ["Fitness", 1]]
+  },
+  "files": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["GPXFilesTableViewController"],
+   "anchors": [["Your GPX files", 3], ["No GPX files", 3], ["Documents", 1]]
+  }
+ }
+}

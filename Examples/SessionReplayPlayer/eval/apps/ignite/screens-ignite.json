@@ -1,0 +1,42 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. Strings come from app/i18n/en.ts and app/i18n/demo-en.ts of the Ignite 11.5.0 boilerplate; podcast titles are live RSS content and are not anchors. The drawer lists the showroom's section and item names, so it needs a higher score and wins on priority. screen_names lists the SDK's scr values for reference only; React Navigation (react-native-screens) reports UIViewController for every screen.",
+ "screens": {
+  "login": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Enter your details below", 3], ["Tap to log in", 3], ["top secret info", 2], ["Email", 1], ["Password", 1]]
+  },
+  "welcome": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["almost ready for launch", 3], ["this is exciting", 2], ["Let's go", 2], ["probably isn't what your app looks like", 2], ["Log Out", 1]]
+  },
+  "showroom": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Components to jump start", 3], ["List of icons registered", 2], ["registered icon", 1], ["Variants", 1], ["Toggle", 1], ["Components", 0.5]]
+  },
+  "drawer": {
+   "priority": 3, "min_score": 6,
+   "screen_names": ["UIViewController"],
+   "anchors": [["TextField", 1.5], ["Passing Content", 2], ["Statuses", 1], ["Size", 1], ["Color", 1], ["Variants", 1], ["Icons", 1]]
+  },
+  "community": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Connect with the community", 3], ["Join us on Slack", 2], ["Make Ignite even better", 2], ["Join the Slack Community", 1], ["Contribute to Ignite", 1]]
+  },
+  "podcasts": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["React Native Radio episodes", 3], ["Only Show Favorites", 3], ["Favorite", 1], ["RNR", 1]]
+  },
+  "debug": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UIViewController"],
+   "anchors": [["Current system theme", 3], ["Toggle Theme", 2], ["Send to Reactotron", 2], ["Fabric Enabled", 2], ["Hermes Enabled", 2], ["App Build Version", 1], ["Debug", 1]]
+  }
+ }
+}

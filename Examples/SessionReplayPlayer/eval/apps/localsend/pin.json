@@ -1,0 +1,8 @@
+{
+ "repo": "https://github.com/localsend/localsend",
+ "commit": "2da80e7877490586e5352262a3d96b59279b2c2a",
+ "app_subdir": "app",
+ "architecture": "flutter",
+ "sdk_revision": "fb93a9aa7f50a2f148da724b12e5e27a8ba530aa",
+ "flutter_version": "3.47.1"
+}
