@@ -6,13 +6,14 @@ offline from ZIM archives ([kiwix/kiwix-apple](https://github.com/kiwix/kiwix-ap
 is a sheet with a floating tab bar (Explore, Downloads, Library, Hotspot), lists, `searchable`
 fields and a download-progress list. Articles are ZIM HTML served to a `WKWebView` through a
 custom URL scheme, with a SwiftUI toolbar, table of contents sheet and find-in-ZIM search over it.
-libkiwix and libzim come as the C++ `CoreKiwix.xcframework`. Kiwix needs no account: the catalog
-is the public OPDS feed at `opds.library.kiwix.org`, and the tour downloads one public ZIM from
-`download.kiwix.org`.
+libkiwix and libzim come as the C++ `CoreKiwix.xcframework`. The evaluation uses Kiwix's
+[bundled-archive mode](https://github.com/kiwix/kiwix-apple/blob/b778384a781b3e636ee633b0e4d9d62d40d61729/Model/Brand.swift#L19-L45).
+No account, live catalog or device download is needed.
 
 ```mermaid
 flowchart LR
   P[pin.json]:::y -->|apply.sh| C[Kiwix checkout + sdk.patch]:::b
+  Z[Public ZIM]:::y -->|verify SHA-256 at build time| B
   C -->|revyl build: xcframework, XcodeGen, xcodebuild| B[Revyl build version]:::b
   B -->|run.py --scenario scenario-kiwix.json| R[run dir]:::y
   R -->|score_run.py --screens screens-kiwix.json| S[eval/summary.json]:::y
@@ -20,7 +21,9 @@ flowchart LR
   classDef b fill:#cfe2f3,stroke:#000,color:#b45f06
 ```
 
-## Files
+## Description
+
+### Files
 
 - `pin.json`
   - : The app repository, release tag (`3.19.0`, the App Store version) and commit, the
@@ -43,7 +46,7 @@ flowchart LR
 - `scenario-kiwix.json`, `screens-kiwix.json`
   - : The `drive/run.py` scenario and the `score_run.py` screen anchors.
 
-## Build
+### Build
 
 ```bash
 eval/apps/kiwix/apply.sh ~/.capy/work/apps/kiwix
@@ -60,40 +63,36 @@ slice, generate the localization enum with `localizations.py` and run `xcodegen`
 the `ios-macos-26-xcode-27.1` image (upstream CI builds 3.19.0 on Xcode 27), builds with
 `-destination 'generic/platform=iOS Simulator'` and no `-sdk`, and is left unsigned
 (`CODE_SIGNING_ALLOWED=NO`): Kiwix keeps nothing in the keychain. The Release build takes about
-three minutes.
+three minutes. The build downloads the [October 2026 maxi archive](https://download.kiwix.org/zim/wikipedia/wikipedia_en_ray-charles_maxi_2026-10.zim),
+checks its SHA-256 against `revyl.yaml`, sets `BRANDED_ZIM_FILE` to `ReplayArchive` and copies
+`ReplayArchive.zim` into the unsigned simulator app. Neither the archive nor the app belongs
+in Git. Kiwix [opens the bundled file](https://github.com/kiwix/kiwix-apple/blob/b778384a781b3e636ee633b0e4d9d62d40d61729/App/App_iOS.swift#L92-L112)
+with its normal `LibraryOperations.open` and web reader. This mode omits the Library button.
 
-## Scenario
+### Scenario
 
-`kiwix-v3` has 29 steps on an iPhone 18 Pro Max (440 × 956 pt): a 14 s launch wait,
-16 taps, 10 swipes and 2 typed fields. Bounded screen checks add time when the catalog,
-download or page is slow.
+`kiwix-v4` has 19 steps on an iPhone 18 Pro Max (440 × 956 pt). Bounded screen checks
+wait for the main-page grid and first article body.
 
-1. Launch. The app fetches the 4.5 MB OPDS catalog and presents the Explore sheet.
-2. Open the Wikipedia category, scroll it, then search the catalog for `ray charles`.
-3. Open the first result (the 30 MB `wikipedia_en_ray-charles` maxi ZIM) and tap Download.
-   Decline the notification prompt it raises.
-4. Wait for Open Main Page on the archive details. Visit Downloads, confirm the downloaded
-   archive appears in Library, reopen its details and tap Open Main Page.
-5. Scroll the main page's image grid down and back, then pull down to show the search bar.
-6. Open Hank Crawford, open the table of contents and jump to Career, which scrolls the page,
+1. Launch directly into the bundled `wikipedia_en_ray-charles` archive.
+2. Scroll the main page's image grid down and back, then pull down to show the search bar.
+3. Open Hank Crawford, open the table of contents and jump to Career, which scrolls the page,
    then follow the in-text Ray Charles link. Scroll that article down and up, and go back.
-7. Scroll back to the top, pull down to show the search bar, search the ZIM for `georgia` and
+4. Scroll back to the top, pull down to show the search bar, search the ZIM for `georgia` and
    open Georgia On My Mind.
-8. Open Settings, scroll it and close it.
+5. Open Settings, scroll it and close it.
 
-The ZIM is versioned content, so articles are the same every run. The catalog is live but the
-Wikipedia category and the Ray Charles results have been stable. Two pull-downs pin the layout:
+The ZIM is versioned content, so articles are the same every run. Two pull-downs pin the layout:
 the SwiftUI search bar shows or hides depending on scroll history, which moves the web content
 about 50 pt; pulling down at the top always shows it. The in-text link is tapped after a
 table-of-contents jump, which lands at the same offset every time, not after a fling.
 
-An empty download queue does not establish that the archive is ready. The driver checks
-the archive title, the Open Main Page action, the Library entry, the main-page grid and
-the first article's screen and body text. If a required check times out or cannot read
+The driver checks the main-page grid and the first article's screen and body text.
+If a required check times out or cannot read
 the screen, the driver stops the tour, marks it broken and exits 3 after collection.
 Do not score it.
 
-## Known gaps
+### Known gaps in the earlier catalog scenario
 
 Ranked by screen time times pixel difference over runs `kwx01` to `kwx03` (v1 viewer):
 
