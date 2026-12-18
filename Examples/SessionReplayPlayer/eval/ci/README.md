@@ -349,7 +349,8 @@ of the night in `history.json`:
   the eval's launch settings are absent. `eval/privacy_leaks.py` checks the tour against the app's own
   text: every OCR word of 4 or more characters in that tour's recording or the app's scored candidate
   tours that appears verbatim in any record is a leak, and fails the night unless it was found only in
-  a field the screen doesn't fill (resource attributes, SDK labels, web tag names, RDFa vocabulary
+  a field the screen doesn't fill (resource attributes, controller types in snapshot and mutation
+  `scr`, SDK labels, web tag names, RDFa vocabulary
   attributes and the viewport `<meta>` content). Image bytes sent
   and touch samples recorded must be zero; clicks are reported.
 - **Known defects.** `KNOWN_PRIVACY_DEFECTS` in `run_eval.py` lists, per app, leak kinds the SDK is known

@@ -19,7 +19,7 @@ on both sides by a non-alphanumeric character or the string's end: resource attr
 attributes and the body, with JSON bodies (and JSON strings inside them, such as a web record's
 ev, whose chunks are joined first) walked down to their string values. Keys are field names and are
 not searched. Each leak names its fields and their kinds: resource attribute (set by the app's
-developer), SDK label (a wireframe's lb, from a fixed vocabulary), web tag name, web vocabulary
+developer), controller type (snapshot or mutation scr), SDK label (a wireframe's lb), web tag name, web vocabulary
 (RDFa property, typeof, rel, rev, vocab and prefix, and the viewport meta content), web URL (a URL
 attribute, or a URL or relative reference in any web value), web style, web id, class or data-* (sent
 as they are under masking, as style sheets select on them; attributes that hold id references, such
@@ -48,7 +48,7 @@ DEFAULT_IGNORE_TOP_PT: float = 54.0
 PATHS_PER_LEAK: int = 5
 CLICK_EVENTS: frozenset[str] = frozenset({"app.screen.click", "app.widget.click"})
 WEB_EVENT: str = "session.replay.web"
-REPORTED_ONLY_KINDS: frozenset[str] = frozenset({"resource attribute", "SDK label", "web tag name", "web vocabulary"})
+REPORTED_ONLY_KINDS: frozenset[str] = frozenset({"resource attribute", "controller type", "SDK label", "web tag name", "web vocabulary"})
 VOCABULARY_ATTRIBUTES: tuple[str, ...] = ("property", "typeof", "rel", "rev", "vocab", "prefix", "content[viewport]")
 ID_REFERENCE_ATTRIBUTES: tuple[str, ...] = ("aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant",
                                             "aria-details", "aria-errormessage", "aria-flowto", "for", "headers", "list", "form", "itemref")
@@ -151,6 +151,8 @@ def in_url(text: str, start: int, end: int) -> bool:
 def field_kind(path: str) -> str:
     if path.startswith("resource."):
         return "resource attribute"
+    if path in ("session.replay.snapshot body.scr", "session.replay.mutation body.scr"):
+        return "controller type"
     if path.endswith(".lb"):
         return "SDK label"
     if path.startswith(WEB_EVENT):
