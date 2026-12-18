@@ -33,7 +33,7 @@
     {"name": "resume, the credits roll on to the next card", "action": "tap", "x": 220, "y": 479, "screen": "player", "wait": 16},
     {"name": "show player controls", "action": "tap", "x": 220, "y": 200, "screen": "player", "wait": 1},
     {"name": "close player", "action": "tap", "x": 38, "y": 87, "screen": "item", "wait": 1.5},
-    {"name": "back to movies", "action": "tap", "x": 38, "y": 87, "screen": "movies", "wait": 2},
+    {"name": "back to movies", "action": "tap", "x": 38, "y": 87, "screen": "movies", "wait": 2, "expect": {"screen": "movies", "retry": 1, "required": true}},
     {"name": "scroll library grid", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "movies", "wait": 2}
   ]
 }
