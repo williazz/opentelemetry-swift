@@ -273,9 +273,11 @@ def score_dyld(run):
                 valid = False
             elif valid and start <= mapped < start + duration:
                 paths.add(path)
-    starts = [s for s in load(run, "spans.jsonl") if s["name"] == "app.start"]
+    spans = load(run, "spans.jsonl")
+    starts = [s for s in spans if s["name"] == "app.start"]
     value = starts[0].get("attributes", {}).get("app.start.dyld.embedded_images") if len(starts) == 1 else None
     return {"run": str(run), "truth_map_images": len(paths) if valid else None,
+            "valid": valid and bool(paths) and bool(spans),
             "paths": sorted(p.split("/IOProbe.app/")[1] for p in paths),
             "app_start_spans": len(starts), "embedded_images": unsigned_integer(value)}
 
@@ -285,7 +287,9 @@ def summarize_dyld(runs):
                 and r["embedded_images"] == r["truth_map_images"])
     s = {"runs": len(runs), "exact": exact, "exact_share": exact / max(len(runs), 1)}
     distinct = {Path(r["run"]).resolve() for r in runs if r.get("run")}
-    s["pass"] = len(runs) >= 10 and exact == len(runs) == len(distinct)
+    valid = len(runs) == len(distinct) >= 10 and all(r["valid"] for r in runs)
+    s["pass"] = valid and exact == len(runs)
+    s["verdict"] = "invalid" if not valid else "pass" if s["pass"] else "fail"
     return s
 
 
