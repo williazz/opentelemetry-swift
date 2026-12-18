@@ -27,6 +27,19 @@ public struct AppLaunchInstrumentationConfiguration: Equatable, Sendable {
     case prewarmed
   }
 
+  /// The frame that ends an `app.start` or `app.resume` span.
+  public enum FirstFrame: Sendable {
+    /// The second display refresh after the app becomes active, read with a `CADisplayLink`. A
+    /// launch becomes active tens of milliseconds after its first frame, and a resume only after
+    /// the system's app-switch animation, so on the iOS simulator this ends a launch about 65 ms
+    /// and a resume about 450 ms after the frame Apple's launch measurement ends them at.
+    case afterActivation
+    /// The end of the first Core Animation commit after the app enters the foreground, which is
+    /// where Apple's launch measurement (`com.apple.app_launch_measurement`) ends a launch and a
+    /// resume. The span can end before the app becomes active.
+    case firstCommit
+  }
+
   /// The launch types to record. Activations of other types are still tracked, so later ones are
   /// classified correctly, but don't produce spans. By default every type is recorded.
   public var launchTypes: Set<LaunchType>
@@ -56,17 +69,36 @@ public struct AppLaunchInstrumentationConfiguration: Equatable, Sendable {
   /// its pages were sampled, since the environment variable names its type either way.
   public var coldPageInRatio: Double
 
+  /// The frame that ends each `app.start` and `app.resume` span. Defaults to `.afterActivation`,
+  /// which every earlier release used. `.firstCommit` matches the frame Instruments ends a launch
+  /// and a resume at. Only platforms with a `CADisplayLink` read either frame; on macOS a span
+  /// ends when the app becomes active.
+  public var firstFrame: FirstFrame
+
+  /// Whether to emit a `device.app.lifecycle` event, with `ios.app.state`, each time the app
+  /// enters the foreground, becomes active, resigns active, enters the background or is about to
+  /// terminate. Off by default. Each event uses the logger provider registered when it's emitted,
+  /// and only UIKit platforms emit them.
+  public var recordsLifecycleEvents: Bool
+
   /// - Parameters:
   ///   - launchTypes: The launch types to record. By default all of them.
   ///   - maxLaunchDuration: The longest launch, in seconds, that's recorded. It must be above 0,
   ///     and `.infinity` records every launch however long it was.
   ///   - coldPageInRatio: The share of sampled code a launch must page in from disk to be `cold`,
   ///     above 0 and at most 1.
+  ///   - firstFrame: The frame that ends each span. By default the one after the app becomes active.
+  ///   - recordsLifecycleEvents: Whether to emit a `device.app.lifecycle` event on each lifecycle
+  ///     transition. Off by default.
   public init(launchTypes: Set<LaunchType> = Set(LaunchType.allCases),
               maxLaunchDuration: TimeInterval = 60,
-              coldPageInRatio: Double = 0.5) {
+              coldPageInRatio: Double = 0.5,
+              firstFrame: FirstFrame = .afterActivation,
+              recordsLifecycleEvents: Bool = false) {
     self.launchTypes = launchTypes
     self.maxLaunchDuration = maxLaunchDuration
     self.coldPageInRatio = coldPageInRatio
+    self.firstFrame = firstFrame
+    self.recordsLifecycleEvents = recordsLifecycleEvents
   }
 }
