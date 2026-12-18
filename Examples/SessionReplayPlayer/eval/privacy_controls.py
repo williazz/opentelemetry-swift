@@ -42,6 +42,10 @@ def main():
              'grid-template-columns:repeat(2,1fr);'
              'border:1px solid black!important} @font-face{font-family:x;font-display:swap;src:url("' + ASSET + alias + '")}'
              '@supports (display:grid){@media screen{a:not([data-p1-2-3])::before{color:blue}}}'
+             '@supports ((-webkit-mask-image:none) or (mask-image:none)){a:enabled{list-style-type:disc;'
+             'transition:background-color 1s ease;transition-property:width;font-family:Georgia,"Helvetica Neue",serif}}'
+             'a{--p1-2-3: color-mix(in srgb, var(--p1-2-4) 40%, transparent)}'
+             'a::part(p1-2-3){transition-property:padding-left,padding-right}'
              '@font-feature-values x{@styleset{y:1}}')
     children = [element(5, "a", {"href": "https://orchard.example:443/"}),
                 element(6, "svg", {"stroke-linecap": "square", "stroke-linejoin": "round"}),
@@ -54,7 +58,7 @@ def main():
                    {"type": 3, "data": {"source": 13, "set": {"property": "place-content", "value": "center"}}}])
     words = set("""html https orchard square round search list button hover display inline flex grid auto minmax content
                    template repeat border solid black important font asset replay woff2 viewport sticky blue hidden place center
-                   supports media screen data before feature values swap""".split())
+                   supports media screen data before feature values swap enabled disc color width Georgia Helvetica Neue part left right""".split())
     web, hits, gating = scan(events, words)
     assert web.documents == 1 and not web.failures() and hits == words and not gating, (words - hits, gating)
     assert scan(events, words, truncate=True)[0].invalid
@@ -76,6 +80,18 @@ def main():
         ('[data-p1-2-3="data"]{}', "data"), ("@media orchard{}", "orchard"), ("@font-feature-values feature{}", "feature"),
         ("@supports (font-family:screen){a{color:red}}", "screen"), ("@font-face{font-display:orchard}", "orchard"),
         ("@font-face{font-family:swap}", "swap"), ("@supports (display:grid){.before{color:red}}", "before"),
+        ("@supports ((display:grid) or (display:flex)){.enabled{color:red}}", "enabled"),
+        ("a:is(:enabled,!!){}", "enabled"), ("a{list-style-type:disc-archive}", "disc"),
+        ("a{transition:custom-color 1s}", "color"), ("a{transition-property:--width}", "width"),
+        ("a{font-family:Georgia Peach,serif}", "Georgia"), ('a{font-family:"New Georgia"}', "Georgia"),
+        ('a{font-family:"Helvetica Neue,serif"}', "Helvetica"), ('a{content:"Georgia"}', "Georgia"),
+        ("@font-face{font-family:Georgia}", "Georgia"), ("a{animation-name:width}", "width"),
+        ("a{--custom:color-mix(in srgb,red,blue)}", "color"),
+        ("a{--p1-2-3:color-mix(in srgb,var(--orchard),blue)}", "color"),
+        ("a{--p1-2-3:color-mix(in srgb,orchard,blue)}", "color"),
+        ('a{--p1-2-3:"color-mix(in srgb,red,blue)"}', "color"),
+        ("a::part(part){}", "part"), ("a::part(p01-2-3){}", "part"), (".part{}", "part"),
+        ("a{transition-property:custom-left}", "left"), ("a{transition-property:--right}", "right"),
     ]:
         body["childNodes"] = [element(19, "style", {"_cssText": css})]
         assert scan(events[:2], {word})[2] == {word}, css

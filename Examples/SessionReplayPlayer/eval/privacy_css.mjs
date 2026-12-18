@@ -18,9 +18,17 @@ const pseudos = new Set(`root scope empty first-child last-child only-child firs
   placeholder not is where has nth-child nth-last-child nth-of-type nth-last-of-type`.split(/\s+/));
 const attributes = new Set("id class disabled checked selected required hidden readonly multiple open".split(" "));
 const images = new Set(["background-image", "mask-image", "-webkit-mask-image", "list-style-image", "border-image-source", "background"]);
+const listStyles = new Set("disc circle square decimal decimal-leading-zero lower-alpha upper-alpha lower-roman upper-roman".split(" "));
+const platformFonts = new Set([
+  "Arial", "Helvetica", "Helvetica Neue", "Times", "Times New Roman", "Georgia", "Verdana", "Tahoma",
+  "Trebuchet MS", "Courier", "Courier New", "Monaco", "Menlo", "Consolas", "SFMono-Regular", "SF Mono",
+  "Roboto", "Segoe UI", "Lucida Grande", "Lucida Console", "Apple Color Emoji", "Segoe UI Emoji",
+  "Segoe UI Symbol", "Noto Color Emoji", "Liberation Mono", "Liberation Sans", "Linux Libertine",
+  "Source Serif 4", "Source Serif Pro", "Inter", "Inter Variable", "Roboto Mono", "Fira Sans", "Fira Code",
+].map(name => name.toLowerCase()));
 
-function generatedAttribute(name) {
-  const match = /^data-p([0-9a-z]{1,7})-([0-9a-z]{1,7})-([0-9a-z]{1,3})$/.exec(name);
+function generatedName(name) {
+  const match = /^p([0-9a-z]{1,7})-([0-9a-z]{1,7})-([0-9a-z]{1,3})$/.exec(name);
   return match && match.slice(1).every((part, i) =>
     (part === "0" || !part.startsWith("0")) && parseInt(part, 36) < [2 ** 32, 2 ** 32, 8192][i]);
 }
@@ -45,10 +53,15 @@ function parse([mode, text, prop]) {
   try {
     const ast = css.parse(source, {
       context: mode === "value" ? "declaration" : mode, positions: true,
-      onParseError() { invalid = true; },
+      onParseError(_error, fallback) { if (fallback !== null) invalid = true; },
     });
     if (invalid || (mode === "value" && (ast.property !== prop || ast.important))) return;
-    css.walk(ast, { visit: "Declaration", enter(d) { if (property.test(d.property)) names.add(d.property); } });
+    css.walk(ast, { visit: "Declaration", enter(d) {
+      if (property.test(d.property)) names.add(d.property);
+      if (d.property === "transition" || d.property === "transition-property") {
+        d.value.children?.forEach(n => { if (n.type === "Identifier" && property.test(n.name)) names.add(n.name); });
+      }
+    } });
     return ast;
   } catch {
     return;
@@ -87,13 +100,42 @@ function intervals([mode, text, prop, assets], index) {
     const start = node.loc.start.offset + delta - offset;
     if (start >= 0 && text.startsWith(value, start)) spans.push([start, start + value.length, kind]);
   }
+  function familyNames(value) {
+    let entry = [];
+    function finish() {
+      if (!entry.length) return;
+      const first = entry[0];
+      const raw = text.slice(first.loc.start.offset - offset, entry.at(-1).loc.end.offset - offset);
+      if (entry.length === 1 && first.type === "String") {
+        if (platformFonts.has(first.value.toLowerCase())) token(first, first.value, 1);
+      } else if (entry.every(n => n.type === "Identifier") && platformFonts.has(raw.toLowerCase())) {
+        token(first, raw);
+      }
+      entry = [];
+    }
+    value.children.forEach(n => {
+      if (n.type === "Operator" && n.value === ",") finish();
+      else entry.push(n);
+    });
+    finish();
+  }
+  function generatedColor(d) {
+    if (d.value.type !== "Raw" || !d.property.startsWith("--") || !generatedName(d.property.slice(2))) return;
+    const raw = d.value.value;
+    const value = raw.trim();
+    if (!value.startsWith("color-mix(") || /[\\'"]|\/\*/.test(value)) return;
+    const resolved = value.replace(/var\(--([a-z0-9-]+)\)/g, (ref, name) => generatedName(name) ? "black" : ref);
+    if (css.lexer.matchProperty("color", resolved).matched) token(d.value, "color-mix", raw.indexOf(value));
+  }
   function declaration(d, descriptor) {
+    if (!descriptor && d.property.startsWith("--")) return generatedColor(d);
     if (!(descriptor ? font : known).has(d.property)) return;
     token(d, d.property);
     if (d.important === true && text.slice(d.loc.end.offset - offset - 9, d.loc.end.offset - offset) === "important") {
       token(d, "important", d.loc.end.offset - d.loc.start.offset - 9);
     }
     const match = descriptor ? css.lexer.matchAtruleDescriptor("font-face", d.property, d.value) : css.lexer.matchDeclaration(d);
+    if (match.matched && d.property === "font-family" && !descriptor) familyNames(d.value);
     css.walk(d.value, n => {
       if (n.type === "Url" && aliases.has(n.value)) {
         const prefix = descriptor && d.property === "src" ? "font/" : images.has(d.property) ? "image/" : null;
@@ -103,7 +145,14 @@ function intervals([mode, text, prop, assets], index) {
         }
       }
       if (!match.matched) return;
-      if (n.type === "Identifier" && match.getTrace(n)?.some(t => t.type === "Keyword" && t.name === n.name)) token(n, n.name);
+      if (n.type === "Identifier") {
+        const trace = match.getTrace(n) ?? [];
+        if (trace.some(t => t.type === "Keyword" && t.name === n.name) ||
+            (trace.some(t => t.name === "single-transition-property") && known.has(n.name)) ||
+            (d.property === "list-style-type" && trace.some(t => t.name === "counter-style-name") && listStyles.has(n.name))) {
+          token(n, n.name);
+        }
+      }
       if (n.type === "Function" && /^(?:repeat|minmax|fit-content|calc|min|max|clamp|(?:repeating-)?(?:linear|radial|conic)-gradient|rgba?|hsla?|cubic-bezier|steps|translate[XYZ]?|rotate|scale|matrix|blur)$/.test(n.name)) token(n, n.name);
     });
   }
@@ -120,8 +169,10 @@ function intervals([mode, text, prop, assets], index) {
     } else if (n.type === "TypeSelector" && tags.has(n.name)) token(n, n.name);
     else if (n.type === "PseudoClassSelector" && pseudos.has(n.name)) token(n, n.name, 1);
     else if (n.type === "PseudoElementSelector" && pseudos.has(n.name)) token(n, n.name, 2);
+    else if (n.type === "PseudoElementSelector" && n.name === "part" && n.children?.size === 1 &&
+             n.children.first.type === "Raw" && generatedName(n.children.first.value)) token(n, "part", 2);
     else if (n.type === "AttributeSelector" && attributes.has(n.name.name)) token(n.name, n.name.name);
-    else if (n.type === "AttributeSelector" && generatedAttribute(n.name.name)) token(n.name, "data");
+    else if (n.type === "AttributeSelector" && n.name.name.startsWith("data-") && generatedName(n.name.name.slice(5))) token(n.name, "data");
     else if (n.type === "MediaQuery" && ["all", "screen", "print"].includes(n.mediaType)) {
       const start = n.loc.start.offset - offset;
       const modifier = /^(?:only|not)\s+/.exec(text.slice(start, n.loc.end.offset - offset));
