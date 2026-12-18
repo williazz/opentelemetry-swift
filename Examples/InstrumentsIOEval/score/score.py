@@ -253,25 +253,39 @@ def summarize_net(runs):
 
 # dyld Activity -----------------------------------------------------------------------------------------------------
 
+def unsigned_integer(value):
+    return int(value) if str(value).isdecimal() else None
+
+
 def score_dyld(run):
     rows = load(run, "dyld-activity-interval.json")
-    launch = next((r for r in rows if fmt(r, "type") == "Launch Executable" and fmt(r, "level") == "2"), None)
+    launches = [r for r in rows if fmt(r, "type") == "Launch Executable" and fmt(r, "level") == "2"]
+    launch = launches[0] if len(launches) == 1 else {}
+    start = unsigned_integer(raw(launch, "start"))
+    duration = unsigned_integer(raw(launch, "duration"))
+    valid = start is not None and duration is not None and duration > 0
     paths = set()
     for r in rows:
         path = fmt(r, "path") or ""
         if fmt(r, "type") == "Map Image" and "/IOProbe.app/" in path:
-            if launch is None or int(raw(r, "start")) <= int(raw(launch, "start")) + int(raw(launch, "duration")):
+            mapped = unsigned_integer(raw(r, "start"))
+            if mapped is None:
+                valid = False
+            elif valid and start <= mapped < start + duration:
                 paths.add(path)
     starts = [s for s in load(run, "spans.jsonl") if s["name"] == "app.start"]
-    value = attr(starts[0], "app.start.dyld.embedded_images") if starts else None
-    return {"run": str(run), "truth_map_images": len(paths), "paths": sorted(p.split("/IOProbe.app/")[1] for p in paths),
-            "app_start_spans": len(starts), "embedded_images": None if value is None else int(value)}
+    value = starts[0].get("attributes", {}).get("app.start.dyld.embedded_images") if len(starts) == 1 else None
+    return {"run": str(run), "truth_map_images": len(paths) if valid else None,
+            "paths": sorted(p.split("/IOProbe.app/")[1] for p in paths),
+            "app_start_spans": len(starts), "embedded_images": unsigned_integer(value)}
 
 
 def summarize_dyld(runs):
-    exact = sum(1 for r in runs if r["embedded_images"] is not None and r["embedded_images"] == r["truth_map_images"])
+    exact = sum(1 for r in runs if r["app_start_spans"] == 1 and (r["truth_map_images"] or 0) > 0
+                and r["embedded_images"] == r["truth_map_images"])
     s = {"runs": len(runs), "exact": exact, "exact_share": exact / max(len(runs), 1)}
-    s["pass"] = bool(len(runs) >= 10 and exact == len(runs))
+    distinct = {Path(r["run"]).resolve() for r in runs if r.get("run")}
+    s["pass"] = len(runs) >= 10 and exact == len(runs) == len(distinct)
     return s
 
 
