@@ -153,7 +153,7 @@ Masking happens on the device, on the capture queue, before a record is emitted.
 
 | Page field | What the masked recording contains |
 | --- | --- |
-| Page address, navigation link or form target | The page and same-origin targets keep their scheme, host and port. Each decoded UTF-16 unit in a path segment becomes `*`. Slashes remain. No user information, query or fragment. For example, `/one/two?q=x` becomes `/***/***`. Off-origin, unsupported and nonhierarchical destinations are omitted or empty. |
+| Page address, navigation link or form target | The page and supported same-origin targets keep their scheme, host and port. Each decoded UTF-16 unit in a path segment becomes `*`. Slashes remain. No user information, query or fragment. For example, `/one/two?q=x` becomes `/***/***`. Off-origin, unsupported and nonhierarchical destinations are omitted or empty. The SDK drops URL attributes on unrelated elements, such as `action` on a `div`. |
 | Text, labels and form values | Mask characters, not values. Recognized sensitive inputs use the fixed mask described above. Unrecognized attributes and metadata are omitted. |
 | DOM identifiers | Opaque names local to the page. Supported selectors, ID references and local SVG fragments use the same names. Simple `data-*` selectors can match opaque attribute names and values; structured payloads such as `data-mw` and `data-parsoid` are omitted. |
 | CSS, including inline and changed styles | Supported rendering rules with sanitized selectors and values. Text-producing strings, imports and unsupported syntax do not pass through verbatim. Inaccessible external sheets are omitted rather than fetched by their original address. Masked layout can differ from the page. |

@@ -49,6 +49,7 @@
     <body><p>TEXTTOK</p><a id="a" href="/next?q=HREFQTOK#HREFFRAGTOK">link</a> <a href="mailto:MAILTOK@example.com">mail</a>
     <a href="otelasset://outside.test/target">external</a><a id="away" href="/local">local</a>
     <button formaction="otelasset://store:9123/submit">submit</button>
+    <section href="/north" action="/west" formaction="/home" src="/east" cite="/south">inert</section>
     <img id="i" alt="ALTTOK" src="pic.png?a=ASSETQTOK">
     <div title="TITLETOK" aria-label="ARIATOK" style="background:url('https://example.test/x.png?s=STYLEQTOK')">box</div>
     <form action="/palette/paint"><input placeholder="PLACEHOLDERTOK"><button value="VALUETOK">go</button></form>
@@ -57,6 +58,9 @@
     private static let mutate = """
     document.getElementById("a").href = "/later?m=MUTHREFTOK";
     document.getElementById("away").href = "https://store/changed";
+    const section = document.querySelector("section");
+    for (const key of ["href", "action", "formaction", "src", "cite"]) section.setAttribute(key, "/changed");
+    section.setAttribute("height", "41");
     document.getElementById("i").alt = "MUTALTTOK";
     document.styleSheets[document.styleSheets.length - 1].insertRule(".r{background:url(/r.png?r=RULEQTOK)}", 0);
     document.querySelector("rect").setAttribute("width", "37");
@@ -153,6 +157,14 @@
       XCTAssertFalse(wire.contains("outside.test"), "off-origin link host")
       XCTAssertFalse(wire.contains("store:9123"), "off-origin form target port")
       XCTAssertFalse(wire.contains("https://store"), "changed off-origin link scheme")
+      let section = try XCTUnwrap(nodes.first { $0["tagName"] as? String == "section" })
+      let sectionID = try XCTUnwrap(section["id"] as? Int)
+      let updates = changes.filter { $0["id"] as? Int == sectionID }.compactMap { $0["attributes"] as? Object }
+      XCTAssertTrue(updates.contains { $0["height"] as? String == "41" })
+      for name in ["href", "action", "formaction", "src", "cite"] {
+        XCTAssertNil(attribute(name, of: "section"))
+        XCTAssertTrue(updates.allSatisfy { $0[name] == nil })
+      }
 
       let id = try XCTUnwrap(attribute("id", of: "g"))
       XCTAssertFalse(id.isEmpty)

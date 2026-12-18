@@ -14,6 +14,8 @@ const numberFields = new Set(words("width height rows cols colspan rowspan size 
 const boolFields = new Set(words("hidden disabled checked selected multiple readonly required open reversed controls loop muted autoplay playsinline inert rr_mediaLoop rr_mediaMuted"));
 const inputTypes = new Set(words("button checkbox color date datetime-local email file hidden image month number password radio range reset search submit tel text time url week"));
 const references = new Set(words("for list headers aria-activedescendant aria-controls aria-describedby aria-details aria-errormessage aria-flowto aria-labelledby aria-owns"));
+const svgReferences = new Set(words("a image use pattern linearGradient lineargradient radialGradient radialgradient textPath textpath"));
+const citationTags = new Set(words("blockquote q del ins"));
 const textFields = /^(?:alt|title|placeholder|label|value|abbr|summary|download|aria-(?:label|description|placeholder|roledescription|valuetext|braillelabel|brailleroledescription))$/;
 const geometryFields = new Set(words("d points viewBox viewbox transform"));
 const geometry = /^(?:[\s,.\d+\-eEAaCcHhLlMmQqSsTtVvZz]|matrix|translate|scale|rotate|skewX|skewY|[()])*$/;
@@ -61,9 +63,15 @@ export function privateEvents(mirror, assetURL) {
         continue;
       }
       if (name === "style" && value && typeof value === "object") { clean.style = styles(value); continue; }
+      const navigation = name === "href" && (tag === "a" || tag === "area") ||
+        name === "action" && tag === "form" || name === "formaction" && (tag === "button" || tag === "input") ||
+        name === "cite" && citationTags.has(tag);
+      const svgReference = svg && (name === "href" || name === "xlink:href") && svgReferences.has(tag);
+      const image = name === "src" && tag === "img" || svgReference && tag === "image";
       if (value === null) {
         if (name === "id" || name === "class" || name === "style" || name === "_cssText" || numberFields.has(name) ||
-            boolFields.has(name) || references.has(name) || textFields.test(name) || /^(href|xlink:href|src|dir|type)$/.test(name))
+            boolFields.has(name) || references.has(name) || textFields.test(name) || navigation || svgReference || image ||
+            name === "dir" || name === "type")
           clean[name] = null;
         continue;
       }
@@ -74,12 +82,11 @@ export function privateEvents(mirror, assetURL) {
       else if (name === "style") clean.style = css.declarations(str);
       else if (name === "_cssText") clean._cssText = sheet(str);
       else if (textFields.test(name)) clean[name] = mask(str);
-      else if (name === "src" && tag === "img" || svg && tag === "image" && /^(?:href|xlink:href)$/.test(name)) {
+      else if (image) {
         const alias = assetURL(str, "image");
         if (alias) clean[name] = alias;
-      } else if (/^(?:href|xlink:href)$/.test(name) && svg && str.startsWith("#")) clean[name] = "#" + css.token(str.slice(1));
-      else if (name === "href" && (tag === "a" || tag === "area") || name === "action" || name === "formaction" || name === "cite")
-        clean[name] = privateURL(str);
+      } else if (svgReference && str.startsWith("#")) clean[name] = "#" + css.token(str.slice(1));
+      else if (navigation) clean[name] = privateURL(str);
       else if (boolFields.has(name)) clean[name] = typeof value === "boolean" ? value : "";
       else if (numberFields.has(name) && numeric.test(str)) clean[name] = value;
       else if (name === "dir" && /^(?:ltr|rtl|auto)$/.test(str)) clean.dir = str;
