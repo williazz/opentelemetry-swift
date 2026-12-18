@@ -148,6 +148,8 @@ A launch span carries the following attributes. The `app.start.pages.text` count
 <dd>A number of seconds giving the duration of the <code>app.start.app_init</code> child span.</dd>
 <dt><code>app.start.determined_by</code></dt>
 <dd>A string naming what decided <code>app.start.type</code>. Either <code>page_sampling</code>, from the page-in ratio, <code>launch_history</code>, from what changed since the previous launch, or <code>prewarm_flag</code>, from the <code>ActivePrewarm</code> environment variable. See <a href="docs/classification.md">How the launch type is decided</a>.</dd>
+<dt><code>app.start.dyld.embedded_images</code></dt>
+<dd>A number of libraries and frameworks from the app's bundle that dyld loaded for the launch, not counting the main executable. The library counts them in its static initializer, by which time dyld has loaded every library the launch links. dyld maps and binds each one separately, unlike the system's, which come bound from the shared cache, so each adds pre-main time; Instruments' dyld Activity shows them as Map Image intervals. Merging them into the executable or making them static brings the count down. A library opened later with <code>dlopen</code> isn't counted.</dd>
 <dt><code>app.start.outcome</code></dt>
 <dd>A string giving how the launch ended. Either <code>completed</code>, meaning it reached its first frame, or <code>abandoned</code>, meaning the app left the foreground first.</dd>
 <dt><code>app.start.page_ins.after_text_sample</code></dt>
