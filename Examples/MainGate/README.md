@@ -93,6 +93,14 @@ Export one table at a time. Keep the export bytes even on a missing node or sche
 
 After lab approval, archive the first block privately, choose a fresh root and restart all five pilots in the original order with the same installed binary. Stop on a failed or invalid pilot. No change to the app, scoring, evidence requirements, schedule, budgets or measured replacement policy.
 
+### Amendment 2: classify recorder failures
+
+2026-12-18, still before measurement. The [Amendment 1 collector](https://github.com/williazz/opentelemetry-swift/blob/b6c7067928f72e9cc36e12329075babd1a12f13e/Examples/MainGate/collect.py#L147-L169) timed out at 196 s on the first unmeasured off tour. No export started. The incomplete trace did not establish that launch or recording succeeded. One void, four pilots not attempted. Do not pool either invalid block with a fresh block.
+
+On timeout or nonzero recorder exit, keep `recorder.json` beside the private trace. It records elapsed time, exit status, trace existence and counts of fixed progress and error phrases per output stream. No raw lines, command arguments or identifiers. “Launching process” indicates a request, not a successful launch. “Recording completed” or “Saving output file” indicates the recorder reached finalization. Missing or buffered output leaves the stage unknown. Never substitute these diagnostics for a scored trace.
+
+Only after lab approval, use a fresh root and the same signed app for all five pilots in the original order. Stop on the first failed or invalid pilot. No automatic retry, timeout extension, new instrument, score change or change to the measured protocol.
+
 ### Reproduce the offline checks
 
 With the full fork history and `opentelemetry-proto` installed:

@@ -100,6 +100,43 @@ def command(*args, timeout=180):
     return subprocess.check_output(["xcrun", *args], timeout=timeout, stderr=subprocess.PIPE)
 
 
+def recorder_events(data):
+    markers = {
+        b"starting recording": "starting",
+        b"launching process:": "launch requested",
+        b"ctrl-c to stop the recording": "recording active",
+        b"recording completed": "recording complete",
+        b"saving output file": "saving",
+        b"output file saved": "saved",
+        b"failed to launch": "launch error",
+        b"failed to start": "start error",
+        b"device is locked": "locked",
+        b"device disconnected": "disconnect",
+        b"device discovery": "discovery",
+        b"error": "error",
+        b"warning": "warning",
+    }
+    data = (data or b"").lower()
+    return {label: count for marker, label in markers.items() if (count := data.count(marker))}
+
+
+def run_recorder(trace, *args, timeout):
+    start = time.monotonic()
+    try:
+        return command("xctrace", "record", *args, timeout=timeout)
+    except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as error:
+        report = {
+            "result": type(error).__name__,
+            "exit_code": getattr(error, "returncode", None),
+            "elapsed_s": round(time.monotonic() - start, 3),
+            "stdout": recorder_events(error.stdout),
+            "stderr": recorder_events(error.stderr),
+            "trace_created": trace.exists(),
+        }
+        (trace.parent / "recorder.json").write_text(json.dumps(report))
+        raise
+
+
 def extract(trace, root, scenario):
     def export(schema):
         xpath = f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"]'
@@ -147,9 +184,8 @@ def record(opts, row, path):
     with recording(path, row["phase"]) as trace:
         with receive(opts.host, opts.port, path) as base:
             args = arguments(arm, scenario, base)
-            command(
-                "xctrace",
-                "record",
+            run_recorder(
+                trace,
                 "--no-prompt",
                 "--template",
                 "Time Profiler",
