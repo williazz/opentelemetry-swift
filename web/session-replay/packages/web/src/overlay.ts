@@ -25,6 +25,7 @@ const FULL_SNAPSHOT = 2;
 const META = 4;
 const INCREMENTAL = 3;
 const SCROLL = 3;
+const LARGE_VH = "--otel-replay-large-vh";
 /** Scroll samples further apart than this are a stop and a new start, not one movement to interpolate. */
 const SCROLL_GAP_MS = 400;
 
@@ -41,6 +42,7 @@ interface View {
   seeking: boolean;
   width: number;
   height: number;
+  usesLargeViewport: boolean;
   cssStarts: Map<Animation, number>;
   scrolls: Map<number, ScrollTrack>;
   /** How far the document is pulled past its top, in CSS pixels, as when it bounces. */
@@ -104,7 +106,10 @@ export class WebViewOverlay {
     box.append(page);
     this.#host.append(box);
     const first = stream.events.findIndex((e) => e.type === META);
-    const events = withStoredAssets(withSafeAreaInsets(first > 0 ? stream.events.slice(first) : stream.events), this.#assets);
+    const pageEvents = withSafeAreaInsets(first > 0 ? stream.events.slice(first) : stream.events);
+    const inset = stream.insets.some(([, top, , bottom]) => top > 0 || bottom > 0);
+    const sized = inset ? pageEvents.map(withLargeViewport) : pageEvents;
+    const events = withStoredAssets(sized, this.#assets);
     const view: View = {
       stream,
       box,
@@ -115,6 +120,7 @@ export class WebViewOverlay {
       seeking: false,
       width: 0,
       height: 0,
+      usesLargeViewport: sized.some((event, i) => event !== pageEvents[i]),
       cssStarts: new Map(),
       scrolls: scrollTracks(events),
       overscrollY: 0,
@@ -173,11 +179,18 @@ export class WebViewOverlay {
     box.height = `${vh * scale}px`;
     box.opacity = String(layer.wireframe.op ?? 1);
     const contentWidth = Math.max(1, w - left - right);
-    const pageScale = view.width ? (contentWidth / view.width) * scale : scale;
+    const pointsPerPixel = view.width ? contentWidth / view.width : 1;
+    const pageScale = pointsPerPixel * scale;
+    const root = view.usesLargeViewport && view.replayer?.iframe.contentDocument?.documentElement;
+    if (root) {
+      const missing = h - view.height * pointsPerPixel;
+      const inset = missing > 0 && [top, bottom, top + bottom].some((n) => n > 0 && Math.abs(n - missing) <= pointsPerPixel);
+      const unit = inset ? `${h / pointsPerPixel / 100}px` : "";
+      if (root.style.getPropertyValue(LARGE_VH) !== unit) root.style.setProperty(LARGE_VH, unit);
+    }
     const pullY = -view.overscrollY * (pageScale / scale);
     view.page.style.transform = `translate(${(x - vx + left) * scale}px, ${(y - vy + top + pullY) * scale}px) scale(${pageScale})`;
     view.box.style.background = view.replayer ? pageBackground(view.replayer.iframe.contentDocument) : "";
-    void bottom;
   }
 
   #seek(view: View, timeMs: number): void {
@@ -273,6 +286,24 @@ export class WebViewOverlay {
       animation.currentTime = view.appliedMs - startMs;
     }
   }
+}
+
+function withLargeViewport(event: WebEvent): WebEvent {
+  if (event.type !== FULL_SNAPSHOT && event.type !== INCREMENTAL) return event;
+  const json = JSON.stringify(event);
+  if (!/\dl?vh\b/i.test(json)) return event;
+  let changed = false;
+  const sized = JSON.parse(json, function (key, value) {
+    if (typeof value !== "string") return value;
+    if (key !== "_cssText" && key !== "style" && key !== "rule" && !(key === "textContent" && this.isStyle)) return value;
+    const css = value.replace(
+      /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\)|\/\*[\s\S]*?\*\/|@(?:media|supports|container)\b[^{]*|(?<![\w.-])(-?(?:\d*\.)?\d+)l?vh\b/gi,
+      (token, amount) => amount === undefined ? token : `calc(${amount} * var(${LARGE_VH}, 1vh))`,
+    );
+    if (css !== value) changed = true;
+    return css;
+  }) as WebEvent;
+  return changed ? sized : event;
 }
 
 function scrollTracks(events: readonly { type: number; timestamp: number; data?: unknown }[]): Map<number, ScrollTrack> {
