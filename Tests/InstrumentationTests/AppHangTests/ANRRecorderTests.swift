@@ -55,7 +55,7 @@ final class ANRRecorderTests: XCTestCase {
     let session = makeSession(id: "hung-session", previousId: "earlier-session")
 
     let uid = try XCTUnwrap(makeRecorder(reader: reader, session: session)
-      .record(anr(duration: 5.2), stackTrace: CapturedStackTrace(addresses: [0x1000], isTruncated: false)))
+      .record(anr(duration: 5.2), stackTrace: CapturedStackTrace(addresses: [0x1000], isTruncated: false))?.uid)
 
     let record = try XCTUnwrap(exporter.getFinishedLogRecords().first)
     XCTAssertEqual(exporter.getFinishedLogRecords().count, 1)
@@ -83,9 +83,9 @@ final class ANRRecorderTests: XCTestCase {
 
   func testRecoveredANRIsNoLongerStored() throws {
     let recorder = makeRecorder()
-    let uid = try XCTUnwrap(recorder.record(anr(), stackTrace: nil))
+    let recorded = try XCTUnwrap(recorder.record(anr(), stackTrace: nil))
 
-    recorder.recovered(uid: uid)
+    recorder.recovered(uid: recorded.uid)
 
     XCTAssertTrue(store.load().isEmpty)
   }
@@ -122,7 +122,7 @@ final class ANRRecorderTests: XCTestCase {
     try Data().write(to: directory)
     defer { try? FileManager.default.removeItem(at: directory) }
 
-    XCTAssertNil(makeRecorder().record(anr(), stackTrace: nil))
+    XCTAssertEqual(makeRecorder().record(anr(), stackTrace: nil)?.isStored, false)
 
     XCTAssertEqual(exporter.getFinishedLogRecords().count, 1)
   }

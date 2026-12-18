@@ -40,6 +40,8 @@ final class AppHangWatchdog: @unchecked Sendable {
   private var timer: DispatchSourceTimer?
   /// The ANR still stored because the main thread hasn't recovered from it.
   private var pendingANR: (startUptime: TimeInterval, uid: String)?
+  /// The last ANR reported, for the `device.anr.recovered` event if the main thread recovers.
+  private var reportedANR: (startUptime: TimeInterval, start: Date, uid: String)?
   private var observer: CFRunLoopObserver?
   private var lifecycleObservers: [NSObjectProtocol] = []
   #if canImport(UIKit) && !os(watchOS)
@@ -310,19 +312,27 @@ final class AppHangWatchdog: @unchecked Sendable {
   }
 
   /// Reports the ongoing hang as an ANR once it has lasted `anrThreshold`, with a stack trace
-  /// taken now, and deletes the stored ANR once the main thread has moved on from it. The earlier
-  /// trace is the fallback, for a capture that fails.
+  /// taken now, and deletes the stored ANR once the main thread has moved on from it, reporting
+  /// how long it lasted as `device.anr.recovered`. The earlier trace is the fallback, for a
+  /// capture that fails.
   private func reportANRIfDue() {
     if let pendingANR, !detector.isBusy(since: pendingANR.startUptime) {
       anrRecorder.recovered(uid: pendingANR.uid)
       self.pendingANR = nil
     }
+    if let recovery = detector.recoveredANRIsDue(), let reportedANR, reportedANR.startUptime == recovery.startUptime {
+      anrRecorder.recordRecovery(uid: reportedANR.uid, start: reportedANR.start, duration: recovery.duration)
+      self.reportedANR = nil
+    }
     guard let anr = detector.anrIsDue() else {
       return
     }
     let stackTrace = stackTraceReader.capture(thread: mainThread) ?? anr.stackTrace
-    if let uid = anrRecorder.record(anr, stackTrace: stackTrace) {
-      pendingANR = (anr.startUptime, uid)
+    if let recorded = anrRecorder.record(anr, stackTrace: stackTrace) {
+      reportedANR = (anr.startUptime, anr.start, recorded.uid)
+      if recorded.isStored {
+        pendingANR = (anr.startUptime, recorded.uid)
+      }
     }
   }
 
