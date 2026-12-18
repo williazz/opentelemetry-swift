@@ -1,7 +1,7 @@
-"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch|coreml|defaultview|dyld|mainthread>
+"""Resolves the known conflicts between stack items. usage: resolve.py <timeline|views|hangs|replay|jitter|taps|applaunch|coreml|defaultview|dyld|mainthread|activity>
 
 Prints the paragraph squash.sh adds to the commit message."""
-import re,sys
+import re,subprocess,sys
 def sub(p, pat, fn):
     s=open(p).read()
     s=re.sub(pat, fn, s, flags=re.S)
@@ -117,8 +117,29 @@ elif which=='mainthread':
         k=a.rfind('\n\n',0,a.index('    public struct'))+2
         return a[:k]+doc+b+'\n'+a[k:]
     sub(p, r'<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n', device)
+elif which=='activity':
+    root='Sources/Instrumentation/SemanticConventions/'
+    sub(root+'model/swift/registry.yaml',
+        r'<<<<<<< ours\n(      - id: app\.start\.dyld\.embedded_images\n.*?)=======\n(  - id: registry\.swift\.device_activity\n.*?)>>>>>>> theirs\n',
+        lambda m: m.group(1)+m.group(2))
+    p=root+'Attributes/Device_attributes.swift'
+    members={}
+    header=None
+    footer='\n  }\n}'
+    for stage in (2,3):
+        side=subprocess.check_output(['git','show',f':{stage}:{p}'],text=True)
+        prefix,*blocks=re.split(r'\n\n(?=    /\*\*)',side.removesuffix(footer))
+        if not side.endswith(footer) or not blocks or header not in (None,prefix):
+            sys.exit('unexpected Device enum layout')
+        header=prefix
+        for block in blocks:
+            key=re.search(r'^    (case|public struct) (\w+)',block,re.M).groups()
+            if members.setdefault(key,block)!=block:
+                sys.exit(f'conflicting Device definitions for {key[1]}')
+    open(p,'w').write('\n\n'.join([header]+[members[k] for k in sorted(members)])+footer)
 
 NOTES = {
+    "activity": "Conflict resolution: retained the dyld attribute before the device\nregistry groups and merged the generated Device cases and value structs\nin Weaver order.",
     "timeline": "Conflict resolution: kept both floating bars (screen stack and telemetry)\nin SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and the timeline both see\nevery record.",
     "views": "Conflict resolution: kept both floating bars (telemetry and screen\nstack) in SceneDelegate, and chained the screen, vitals and timeline log\nprocessors in Telemetry.swift so feat(screen) and upstream's timeline\nboth see every record.",
     "taps": "Conflict resolution: kept the AppHang and InteractionInstrumentation\nproducts side by side in Package.swift.",

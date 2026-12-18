@@ -29,8 +29,8 @@ branch	dev/signpost-accuracy	fix(signpost): pair overlapping spans and honour ex
 branch	dev/crash-accuracy	fix(crash): drop false crashes after kills, symbolicate, add app.crash opt-in	-
 branch	dev/network-connectivity	feat(network): add connectivity to every signal and network.change	-
 branch	dev/applaunch-accuracy	fix(applaunch): end launch and resume at first commit, add lifecycle events	applaunch
-# Instruments parity. Each passed its device gate (handoffs/instruments/results/ in the captain
-# drive) at its pin. A branch stacked on the previous one replaces that line rather than adding to it.
+# Instruments parity. Device verdicts are in handoffs/instruments/results/ in the captain
+# drive. Device activity passed rules 9–13 and 15; Thermal State remains partial (rule 14).
 branch	dev/instruments-memory-vm	feat(vitals): emit device.memory.pressure and memory vm metrics	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	53b0719b3e2418f5f4a3ab88131cb1b7fd53e801
 branch	dev/instruments-metrics-default-view	fix(metrics): export instruments matching no view with default aggregation	defaultview	bace0e5921c629c755474c2c25142d53cbb7ab43	f60a9a4be0d8200edae304063406ee4df78df010
 branch	dev/instruments-dyld	feat(applaunch): count the libraries dyld loads from the app's bundle	dyld	ce5b13002430fd592e3ad956a92f5f7357ffed52	d12c807336c6224acf4d2a7e460c12d25af70c2e
@@ -41,6 +41,7 @@ branch	dev/instruments-coreml	feat(coreml): record a span for every model load a
 branch	dev/instruments-hitches	feat(apphang): report late ui updates as app.jank by default	-	ce5b13002430fd592e3ad956a92f5f7357ffed52	f795ee81566cf17dda2505c5a24081efe4742297
 branch	dev/instruments-hang-anr	feat(apphang): report a recovered anr's duration as device.anr.recovered	-	f795ee81566cf17dda2505c5a24081efe4742297	eff84cc1bee22c5ac20007c166ae2bcdd71fbd81
 branch	dev/instruments-main-thread	feat(apphang): sample the main thread for device.profile and device.runloop	mainthread	eff84cc1bee22c5ac20007c166ae2bcdd71fbd81	e056feab97b67b4fa2059f9b5a6eb6a46b63fff5
+branch	dev/instruments-device-activity	feat(vitals): report device activity, thermal state and power state	activity	ce5b13002430fd592e3ad956a92f5f7357ffed52	3c72395a9c7da61dd4d1703f58cdbc130cad28c9
 # The agent launcher wires every item above into one call, so it comes after them.
 branch	dev/agent-launcher	feat(agent): add a one-call launcher with declarative configuration	-	6f3deff9c3d300d3de2d41ca641116b97dfe62ad	e72f0e7e6f46295c5162965443c618427190b8f8
 patch	firstcommitfix
