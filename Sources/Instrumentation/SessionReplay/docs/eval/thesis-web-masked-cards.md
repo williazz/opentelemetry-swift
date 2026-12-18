@@ -60,3 +60,21 @@ same ordering, inputs, metrics and bars. Do not pool rounds. Additionally,
 require the 208 → 650 → 100 px width sequence to match all three original
 paragraph heights, preserve the changed text color and drop the override
 when the block gains another child. Verify with the original viewer.
+
+## Separate confirmation: the 208 px reproducer
+
+The discarded first candidate's exploratory width sweep reproduced overlap
+at five of ten widths. Its pooled feed mismatch effect was −0.054 pp
+with interval [−10.290, 0]; this does not pass. Keep the second sweep
+and its original gate intact, without selecting cases or extending n.
+
+Independently confirm the effect on the original diagnostic page: a 208 px
+paragraph, ten new launch blocks, same four timed states in every launch.
+Use the same iOS app binaries as the second sweep (`c2abe1ba` and `e16a922a`),
+viewer and thresholds. The only input difference is that the width index
+is fixed at zero. Shuffle A, A2 and B with seed 63596; use the original
+bootstrap seed. Require overlap in both controls and none in treatment in
+every block, and no increased height or footer errors in the broad sweep.
+Apply the original primary, privacy and cost gates on these 30 launches,
+without pooling with the sweep. A positive result here supports a claim
+about the 208 px reproducer only, not about the width distribution.
