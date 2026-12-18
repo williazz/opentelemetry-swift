@@ -46,7 +46,7 @@ def generated_name(name: str) -> bool:
 
 
 @lru_cache(maxsize=8)
-def css_spans(text: str) -> Spans:
+def css_spans(text: str, *, nested_pseudos: bool = False) -> Spans:
     if len(text) > 524288 or any(char in text for char in "\r\f\0"):
         return ()
     tokens = tinycss2.parse_component_value_list(text)
@@ -96,6 +96,11 @@ def css_spans(text: str) -> Spans:
                 list(selectors(prelude))
             except (SelectorError, RecursionError):
                 continue
+            if nested_pseudos:
+                from release_v3 import nested_pseudo_tokens
+
+                for token in nested_pseudo_tokens(prelude):
+                    mark(token, token.value, len(token.value))
             for i, token in enumerate(prelude):
                 if i and prelude[i - 1] == ":" and token.type == "ident":
                     double = i >= 2 and prelude[i - 2] == ":"
@@ -134,6 +139,9 @@ def items(value: Any) -> list:
 
 
 class ReleaseV2:
+    gate_version = "release-v2"
+    nested_pseudos = False
+
     def __init__(self, hosts: frozenset[str]) -> None:
         if not isinstance(hosts, frozenset) or not all(isinstance(h, str) and HOST.fullmatch(h) for h in hosts):
             raise ValueError("expected frozen set of literal lowercase DNS hosts")
@@ -197,7 +205,7 @@ class ReleaseV2:
         kind = node["type"]
         tag = node.get("tagName")
         if kind == 3 and parent == "style" and isinstance(text := node.get("textContent"), str):
-            self.mark(text, path + ".textContent", css_spans(text))
+            self.mark(text, path + ".textContent", css_spans(text, nested_pseudos=self.nested_pseudos))
         if kind not in (0, 2) or not isinstance(node.get("childNodes"), list):
             return
         if kind == 2:
@@ -214,7 +222,7 @@ class ReleaseV2:
                 elif tag == "meta" and attrs.get("name") == "viewport" and key == "content":
                     self.mark(text, field + "[viewport]", viewport_spans(text))
                 elif tag in ("style", "link") and key == "_cssText":
-                    self.mark(text, field, css_spans(text))
+                    self.mark(text, field, css_spans(text, nested_pseudos=self.nested_pseudos))
         for child in node["childNodes"]:
             self.node(child, path + ".childNodes[]", tag if kind == 2 else None)
 

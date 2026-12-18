@@ -250,9 +250,16 @@ def recording_words(run_dir: Path, viewport: tuple[float, float], ignore_top_pt:
 
 
 def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Path], workers: int,
-          known_defect_kinds: frozenset[str] = frozenset(), *, release_v2_hosts: frozenset[str] | None = None) -> dict[str, Any]:
+          known_defect_kinds: frozenset[str] = frozenset(), *, release_v2_hosts: frozenset[str] | None = None,
+          release_v3_hosts: frozenset[str] | None = None) -> dict[str, Any]:
     run: dict[str, Any] = json.loads((run_dir / "run.json").read_text())
     policy = None
+    if release_v3_hosts is not None:
+        from release_v3 import ReleaseV3
+
+        if release_v2_hosts is not None or known_defect_kinds:
+            raise ValueError("release-v3 cannot combine with v2 or known defect exemptions")
+        policy = ReleaseV3(release_v3_hosts)
     if release_v2_hosts is not None:
         from release_v2 import ReleaseV2
 
@@ -308,7 +315,7 @@ def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Pa
             "known_defect_leaks": len(known), "leaks": leaks, "image_bytes": image_bytes, "images": images,
             "touch_samples": touch_samples, "clicks": clicks,
             "failures": failures, "passed": not failures,
-            **({"report_only_leaks": len(leaks) - len(gating), "gate_version": "release-v2"} if policy is not None else {})}
+            **({"report_only_leaks": len(leaks) - len(gating), "gate_version": policy.gate_version} if policy is not None else {})}
 
 
 def main() -> None:
