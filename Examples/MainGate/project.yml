@@ -1,0 +1,26 @@
+name: MainGate
+packages:
+  SDK:
+    path: ../..
+targets:
+  MainGate:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [App]
+    info:
+      path: Info.plist
+      properties:
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: Connect to the local evaluation receiver.
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.opentelemetry.maingate
+      OTHER_LDFLAGS: $(inherited) -ObjC -Wl,-u,_otel_agent_autostart_arm
+      SWIFT_VERSION: 5.0
+    dependencies:
+      - package: SDK
+        products: [OpenTelemetryAgent, OpenTelemetryAgentYAML, OpenTelemetryAgentAutoStart, OpenTelemetryApi, OpenTelemetrySdk, OpenTelemetryProtocolExporterHTTP, AppHang, MincoreLaunchInstrumentation, SessionReplay, ScreenInstrumentation, Vitals, ResourceExtension, URLSessionInstrumentation, Sessions, Users, NetworkStatus, SignPostIntegration, InteractionInstrumentation, MetricKitInstrumentation]
