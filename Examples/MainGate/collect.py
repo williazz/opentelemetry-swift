@@ -110,6 +110,8 @@ def recorder_events(data):
         b"output file saved": "saved",
         b"failed to launch": "launch error",
         b"failed to start": "start error",
+        b"waiting for device to boot": "boot wait",
+        b"timed out waiting for device to boot": "boot timeout",
         b"device is locked": "locked",
         b"device disconnected": "disconnect",
         b"device discovery": "discovery",
