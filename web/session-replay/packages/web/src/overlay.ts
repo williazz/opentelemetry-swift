@@ -243,8 +243,8 @@ export class WebViewOverlay {
       if (node.nodeType === Node.DOCUMENT_NODE) {
         (node as Document).defaultView?.scrollTo({ left: x, top: Math.max(0, y), behavior: "instant" });
         if (y < 0) view.overscrollY = y;
-      } else if (node instanceof Element) {
-        node.scrollTo({ left: x, top: y, behavior: "instant" });
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        (node as Element).scrollTo({ left: x, top: y, behavior: "instant" });
       }
     }
   }
