@@ -7,7 +7,7 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
-    sources: [App]
+    sources: [App, ../../Sources/Agent/OpenTelemetryAgent/ScopeSkippingProcessors.swift]
     info:
       path: Info.plist
       properties:
@@ -23,4 +23,4 @@ targets:
       SWIFT_VERSION: 5.0
     dependencies:
       - package: SDK
-        products: [OpenTelemetryAgent, OpenTelemetryAgentYAML, OpenTelemetryAgentAutoStart, OpenTelemetryApi, OpenTelemetrySdk, OpenTelemetryProtocolExporterHTTP, AppHang, MincoreLaunchInstrumentation, SessionReplay, ScreenInstrumentation, Vitals, ResourceExtension, URLSessionInstrumentation, Sessions, Users, NetworkStatus, SignPostIntegration, InteractionInstrumentation, MetricKitInstrumentation]
+        products: [OpenTelemetryAgent, OpenTelemetryAgentYAML, OpenTelemetryAgentAutoStart, OpenTelemetryApi, OpenTelemetrySdk, OpenTelemetryProtocolExporterHTTP, AppHang, MincoreLaunchInstrumentation, SessionReplay, ScreenInstrumentation, Vitals, ResourceExtension, URLSessionInstrumentation, Sessions, Users, NetworkStatus, SignPostIntegration, InteractionInstrumentation, MetricKitInstrumentation, CoreMLInstrumentation, CoreDataInstrumentation, AudioSessionInstrumentation]

@@ -11,7 +11,7 @@ final class App: UIResponder, UIApplicationDelegate {
   static let mask = MaskProbe()
 
   func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-    if Self.probe != nil { Self.mask.start() }
+    if Self.probe != nil { Self.mask.start() } else { Tour.shared.start() }
     return true
   }
 
@@ -34,6 +34,7 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
     window.rootViewController = root
     if App.probe != nil { App.mask.show(in: root.view) }
     window.makeKeyAndVisible()
+    if App.probe == nil { Tour.shared.run(in: root.view) }
   }
 }
 
