@@ -21,6 +21,17 @@ const geometryFields = new Set(words("d points viewBox viewbox transform"));
 const geometry = /^(?:[\s,.\d+\-eEAaCcHhLlMmQqSsTtVvZz]|matrix|translate|scale|rotate|skewX|skewY|[()])*$/;
 const viewportDirective = /^(?:(?:width|height)=(?:device-width|device-height|[0-9.]+)|(?:initial-scale|maximum-scale|minimum-scale)=[0-9.]+|user-scalable=(?:yes|no|0|1)|viewport-fit=(?:auto|cover|contain))$/;
 const placeholderStyle = "x{}";
+const textBlocks = new Set(words("p div h1 h2 h3 h4 h5 h6 blockquote figcaption"));
+
+function maskedBlockHeight(element) {
+  if (!textBlocks.has(element?.localName) || !element.isConnected || element.childNodes.length !== 1 ||
+      element.firstChild.nodeType !== Node.TEXT_NODE || !/\S/.test(element.firstChild.data)) return 0;
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  if (style?.display !== "block" || style.writingMode !== "horizontal-tb" ||
+      style.overflow !== "visible" || !style.height.endsWith("px")) return 0;
+  const height = Math.round(parseFloat(style.height));
+  return height > 0 && Number.isFinite(height) ? height : 0;
+}
 
 function privateURL(value) {
   const raw = value.trim();
@@ -39,8 +50,25 @@ function privateURL(value) {
 
 export function privateEvents(mirror, assetURL) {
   const css = createPrivateCSS(assetURL);
+  const heights = new WeakMap();
   const names = (value) => words(value).map((name) => css.token(name)).filter(Boolean).join(" ");
   const sheet = (value) => css.sheet(value) || placeholderStyle;
+
+  function fitBlock(element, attrs, initial) {
+    const height = maskedBlockHeight(element);
+    const previous = heights.get(element);
+    if (!height && !previous) return false;
+    if (!initial && height === previous && !Object.hasOwn(attrs, "style")) return false;
+    const style = initial ? attrs.style : css.declarations(element.getAttribute("style") || "");
+    if (height) {
+      heights.set(element, height);
+      attrs.style = `${style || ""}height:${height}px;overflow:clip;`;
+    } else {
+      heights.delete(element);
+      attrs.style = style || null;
+    }
+    return true;
+  }
 
   function styles(diff) {
     const clean = {};
@@ -116,7 +144,11 @@ export function privateEvents(mirror, assetURL) {
   }
 
   function mark(item) {
-    if (item.type === 2) css.mark(mirror.getNode(item.id), item.attributes);
+    if (item.type === 2) {
+      const element = mirror.getNode(item.id);
+      css.mark(element, item.attributes);
+      fitBlock(element, item.attributes, true);
+    }
     for (const child of item.childNodes || []) mark(child);
   }
 
@@ -146,7 +178,10 @@ export function privateEvents(mirror, assetURL) {
     }
     if (event.type !== 3) return event.type === 0 || event.type === 1;
     switch (data.source) {
-    case 0:
+    case 0: {
+      const changedBlocks = new Set();
+      for (const change of data.adds || []) changedBlocks.add(change.parentId);
+      for (const change of data.removes || []) changedBlocks.add(change.parentId);
       for (const add of data.adds || []) node(add.node, mirror.getNode(add.parentId)?.localName);
       for (const add of data.adds || []) mark(add.node);
       for (const entry of data.attributes || []) {
@@ -154,10 +189,20 @@ export function privateEvents(mirror, assetURL) {
         const changed = entry.attributes;
         entry.attributes = attributes(entry.attributes, el?.localName, el?.namespaceURI === "http://www.w3.org/2000/svg");
         css.mark(el, entry.attributes, changed);
+        fitBlock(el, entry.attributes, false);
+        changedBlocks.delete(entry.id);
       }
-      for (const text of data.texts || []) if (typeof text.value === "string")
-        text.value = mirror.getNode(text.id)?.parentElement?.localName === "style" ? sheet(text.value) : mask(text.value);
+      for (const text of data.texts || []) if (typeof text.value === "string") {
+        const parent = mirror.getNode(text.id)?.parentElement;
+        text.value = parent?.localName === "style" ? sheet(text.value) : mask(text.value);
+        if (parent) changedBlocks.add(mirror.getId(parent));
+      }
+      for (const id of changedBlocks) {
+        const attrs = {};
+        if (fitBlock(mirror.getNode(id), attrs, false)) (data.attributes ??= []).push({ id, attributes: attrs });
+      }
       return true;
+    }
     case 5:
       if (typeof data.text === "string") data.text = mask(data.text);
       return true;
