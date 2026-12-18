@@ -26,6 +26,7 @@
       let privacy: ReplayPrivacyOverride?
       let hierarchyPrivacy: ReplayPrivacyOverride?
       let generation = UUID().uuidString
+      var scriptRevision = 0
       var stopped = false
       var assets = ReplayWebAssetLog()
 
@@ -59,12 +60,7 @@
         }
         return
       }
-      let effective = hierarchyPrivacy == .mask ? ReplayPrivacyOverride.mask : privacy
-      if let entry = attached[key], entry.view === webView, entry.id == id, entry.privacy == effective,
-         entry.hierarchyPrivacy == hierarchyPrivacy, existing?.bridges.object(forKey: webView) === self { return }
       guard replaysSession() else { return }
-      attached = attached.filter { $0.value.view != nil }
-      attached[key] = Attached(webView, id: id, privacy: effective, hierarchyPrivacy: hierarchyPrivacy)
       let proxy: ReplayWebMessageProxy
       if let existing {
         proxy = existing
@@ -74,10 +70,24 @@
         for (world, source) in Self.bootstraps {
           controller.add(proxy, contentWorld: world, name: Self.handlerName)
           controller.addScriptMessageHandler(proxy, contentWorld: world, name: Self.settingsHandler)
-          controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
+          proxy.scripts.append(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
         }
       }
-      proxy.bridges.setObject(self, forKey: webView)
+      let installed = controller.userScripts
+      for script in proxy.scripts where !installed.reversed().contains(where: { $0 === script }) {
+        controller.addUserScript(script)
+        proxy.scriptRevision += 1
+      }
+      let effective = hierarchyPrivacy == .mask ? ReplayPrivacyOverride.mask : privacy
+      if let entry = attached[key], entry.view === webView, entry.id == id, entry.privacy == effective,
+         entry.hierarchyPrivacy == hierarchyPrivacy, proxy.bridges.object(forKey: webView) === self {
+        guard entry.scriptRevision != proxy.scriptRevision else { return }
+      } else {
+        attached = attached.filter { $0.value.view != nil }
+        attached[key] = Attached(webView, id: id, privacy: effective, hierarchyPrivacy: hierarchyPrivacy)
+        proxy.bridges.setObject(self, forKey: webView)
+      }
+      attached[key]?.scriptRevision = proxy.scriptRevision
       for (world, source) in Self.bootstraps {
         webView.evaluateJavaScript(source, in: nil, in: world) { _ in }
       }
@@ -223,6 +233,8 @@
   @MainActor
   private final class ReplayWebMessageProxy: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
     let bridges = NSMapTable<WKWebView, ReplayWebViewBridge>.weakToWeakObjects()
+    var scripts: [WKUserScript] = []
+    var scriptRevision = 0
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
       guard let view = message.webView else { return }
