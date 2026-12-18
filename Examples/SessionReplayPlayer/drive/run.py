@@ -22,7 +22,8 @@ than a flat placeholder: at least ART_EDGE_SHARE of its pixels sit on an edge), 
 for "art" each poll may still be waiting for a download; if the expectation is unmet,
 the step's action runs again, up to n times. run.json records each such step's "expect_met" (null when
 no screenshot could be read, which never retries) and "attempts"; a step whose expectation stayed unmet
-is marked "unreached".
+is marked "unreached". Set "required": true in an expectation to end the tour as broken on a
+miss or an unreadable screen, before driving later actions against the wrong page.
 
 A scenario may list "error_words": text the app shows only when its server broke the tour, such as an
 error dialog. They are looked for in every expect check's OCR and in one more screenshot after the last
@@ -209,6 +210,9 @@ def main():
                     act(step)
                     time.sleep(step.get("wait", 2))
                     entry["expect_met"] = landed(expect)
+                if entry["expect_met"] is not True and expect.get("required"):
+                    entry["unreached"] = True
+                    break
                 if entry["expect_met"] is False:
                     entry["unreached"] = True
         if error_words:

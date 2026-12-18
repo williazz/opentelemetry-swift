@@ -64,16 +64,16 @@ three minutes.
 
 ## Scenario
 
-`kiwix-v1`, 29 steps over about 137 s (run window, flush included; 90 s of waits after the
-launch wait) on an iPhone 18 Pro Max (440 × 956 pt, iOS 27.0): a 14 s launch wait, 16 taps,
-10 swipes and 2 typed fields.
+`kiwix-v3` has 29 steps on an iPhone 18 Pro Max (440 × 956 pt): a 14 s launch wait,
+16 taps, 10 swipes and 2 typed fields. Bounded screen checks add time when the catalog,
+download or page is slow.
 
 1. Launch. The app fetches the 4.5 MB OPDS catalog and presents the Explore sheet.
 2. Open the Wikipedia category, scroll it, then search the catalog for `ray charles`.
 3. Open the first result (the 30 MB `wikipedia_en_ray-charles` maxi ZIM) and tap Download.
    Decline the notification prompt it raises.
-4. Watch the progress bar on the Downloads tab for 20 s, then open the ZIM from the Library tab
-   and tap Open Main Page.
+4. Wait for Open Main Page on the archive details. Visit Downloads, confirm the downloaded
+   archive appears in Library, reopen its details and tap Open Main Page.
 5. Scroll the main page's image grid down and back, then pull down to show the search bar.
 6. Open Hank Crawford, open the table of contents and jump to Career, which scrolls the page,
    then follow the in-text Ray Charles link. Scroll that article down and up, and go back.
@@ -87,10 +87,11 @@ the SwiftUI search bar shows or hides depending on scroll history, which moves t
 about 50 pt; pulling down at the top always shows it. The in-text link is tapped after a
 table-of-contents jump, which lands at the same offset every time, not after a fling.
 
-Kiwix itself sometimes fails to register a finished download: it logs `Download Ok` and
-`opened downloaded zimFile` but the ZIM never appears in the Library (seen in 2 of 7 exploratory
-downloads, 0 of 3 measured runs). Such a run shows an empty Library and the rest of the tour
-taps blank screens; rerun it.
+An empty download queue does not establish that the archive is ready. The driver checks
+the archive title, the Open Main Page action, the Library entry, the main-page grid and
+the first article's screen and body text. If a required check times out or cannot read
+the screen, the driver stops the tour, marks it broken and exits 3 after collection.
+Do not score it.
 
 ## Known gaps
 
