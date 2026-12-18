@@ -47,6 +47,8 @@
     <meta name="description" content="DESCTOK"><link rel="stylesheet" href="https://example.test/s.css?v=CSSQTOK">
     <style>#fixtureBadge{opacity:.75}@font-face{font-family:X;src:url(https://example.test/f.woff?f=FONTQTOK)}</style></head>
     <body><p>TEXTTOK</p><a id="a" href="/next?q=HREFQTOK#HREFFRAGTOK">link</a> <a href="mailto:MAILTOK@example.com">mail</a>
+    <a href="otelasset://outside.test/target">external</a><a id="away" href="/local">local</a>
+    <button formaction="otelasset://store:9123/submit">submit</button>
     <img id="i" alt="ALTTOK" src="pic.png?a=ASSETQTOK">
     <div title="TITLETOK" aria-label="ARIATOK" style="background:url('https://example.test/x.png?s=STYLEQTOK')">box</div>
     <form action="/palette/paint"><input placeholder="PLACEHOLDERTOK"><button value="VALUETOK">go</button></form>
@@ -54,6 +56,7 @@
     """
     private static let mutate = """
     document.getElementById("a").href = "/later?m=MUTHREFTOK";
+    document.getElementById("away").href = "https://store/changed";
     document.getElementById("i").alt = "MUTALTTOK";
     document.styleSheets[document.styleSheets.length - 1].insertRule(".r{background:url(/r.png?r=RULEQTOK)}", 0);
     document.querySelector("rect").setAttribute("width", "37");
@@ -147,6 +150,9 @@
       XCTAssertTrue(attribute("action", of: "form")?.hasSuffix("/*******/*****") == true, "masked form path")
       let changes = eventData(3).flatMap { $0["attributes"] as? [Object] ?? [] }
       XCTAssertTrue(changes.contains { (($0["attributes"] as? Object)?["href"] as? String)?.hasSuffix("/*****") == true }, "masked link change")
+      XCTAssertFalse(wire.contains("outside.test"), "off-origin link host")
+      XCTAssertFalse(wire.contains("store:9123"), "off-origin form target port")
+      XCTAssertFalse(wire.contains("https://store"), "changed off-origin link scheme")
 
       let id = try XCTUnwrap(attribute("id", of: "g"))
       XCTAssertFalse(id.isEmpty)

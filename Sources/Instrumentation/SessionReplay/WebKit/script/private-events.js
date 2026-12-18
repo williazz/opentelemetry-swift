@@ -25,7 +25,8 @@ function privateURL(value) {
   if (!raw) return "";
   try {
     const url = new URL(raw, document.baseURI);
-    if (!url.host || /^(?:javascript|data|blob|file):$/.test(url.protocol)) return "";
+    if (!url.host || url.protocol !== location.protocol || url.host !== location.host ||
+        /^(?:javascript|data|blob|file):$/.test(url.protocol)) return "";
     const path = url.pathname.split("/").map((segment) => {
       try { return "*".repeat(decodeURIComponent(segment).length); }
       catch { return "*".repeat(segment.length); }
