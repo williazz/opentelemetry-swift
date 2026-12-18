@@ -69,6 +69,8 @@ public final class BaseHTTPClient: HTTPClient {
 /// An error returned if `URLSession` response state is inconsistent (like no data, no response and no error).
 struct HTTPClientError: Error, CustomStringConvertible {
   let description: String
+  /// The response that carried a non-2xx status, so exporters can read its status and headers.
+  var response: HTTPURLResponse? = nil
 }
 
 /// Maps `URLSessionDataTask` response to `HTTPClient` response.
@@ -91,7 +93,8 @@ func httpClientResult(for taskResult: (Data?, URLResponse?, Error?)) -> Result<H
   guard (200..<300).contains(statusCode) else {
     return .failure(
       HTTPClientError(
-        description: "HTTP request failed with status code: \(statusCode)"
+        description: "HTTP request failed with status code: \(statusCode)",
+        response: httpResponse
       )
     )
   }
