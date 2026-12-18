@@ -85,6 +85,14 @@ run fidelity && python score.py "$ROOT" final > "$ROOT/verdict.json"
 
 Run one line at a time. Stop for invalid evidence. The runner resumes by skipping complete receipt paths, not by silently excluding missing attempts. Do not inspect treatment data before sealing `aa.json`. The final scorer rechecks the A/A recordings and results. Return aggregate JSON only. Exit 1 denotes invalid, unresolved or failed; read the verdict.
 
+### Amendment 1: serial export and diagnostic retention
+
+2026-12-18, before any measured launch. The first unmeasured off tour on iOS 27.4 had `os-signpost` in the table of contents but no usable node with a schema in the export. [The original collector](https://github.com/williazz/opentelemetry-swift/blob/3dfa980cde6710385d700999e49a7f9306fb45bb/Examples/MainGate/collect.py#L103-L129) used four parallel exporters and deleted the trace. The cause is unconfirmed. One pilot is invalid, four were not attempted. None count toward the new block.
+
+Export one table at a time. Keep the export bytes even on a missing node or schema. Keep all pilot traces and failed collection traces locally in private `$ROOT/.<cell>-*/gate.trace` directories, outside the scored cells. Remove the pilot trace directories after a valid pilot score and remove failed traces after diagnosis. Never publish them or use a diagnostic re-export for scoring.
+
+After lab approval, archive the first block privately, choose a fresh root and restart all five pilots in the original order with the same installed binary. Stop on a failed or invalid pilot. No change to the app, scoring, evidence requirements, schedule, budgets or measured replacement policy.
+
 ### Reproduce the offline checks
 
 With the full fork history and `opentelemetry-proto` installed:

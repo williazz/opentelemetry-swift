@@ -1,5 +1,4 @@
 import argparse
-import concurrent.futures
 import contextlib
 import gzip
 import hashlib
@@ -7,6 +6,7 @@ import http.server
 import ipaddress
 import json
 import secrets
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -104,10 +104,12 @@ def extract(trace, root, scenario):
     def export(schema):
         xpath = f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"]'
         data = command("xctrace", "export", "--input", trace, "--xpath", xpath)
-        nodes = ET.fromstring(data).findall(".//node")
-        if not nodes or any(node.find("schema") is None for node in nodes):
-            raise ValueError(f"missing {schema}")
         (root / (schema + ".xml.gz")).write_bytes(gzip.compress(data, compresslevel=1))
+        nodes = ET.fromstring(data).findall(".//node")
+        if not nodes:
+            raise ValueError(f"missing {schema} node")
+        if any(node.find("schema") is None for node in nodes):
+            raise ValueError(f"missing {schema} schema")
         return schema, sum(len(node.findall("row")) for node in nodes)
 
     toc = command("xctrace", "export", "--input", trace, "--toc")
@@ -121,12 +123,19 @@ def extract(trace, root, scenario):
         names = tables(scenario)
     if set(tables(scenario)) - schemas:
         raise ValueError(f"missing tables {set(tables(scenario)) - schemas}")
-    with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        counts = dict(pool.map(export, names))
+    counts = dict(map(export, names))
     if "OSSignpostIntervals" in counts:
         counts["os-signpost-interval"] = counts.pop("OSSignpostIntervals")
         (root / "OSSignpostIntervals.xml.gz").rename(root / "os-signpost-interval.xml.gz")
     return pid, counts
+
+
+@contextlib.contextmanager
+def recording(path, phase):
+    folder = Path(tempfile.mkdtemp(prefix=f".{path.name}-", dir=path.parent))
+    yield folder / "gate.trace"
+    if phase != "pilot":
+        shutil.rmtree(folder)
 
 
 def record(opts, row, path):
@@ -135,8 +144,7 @@ def record(opts, row, path):
     instruments = ["os_signpost", "Hangs"]
     if scenario == "tour":
         instruments += ["Hitches", "Activity Monitor"]
-    with tempfile.TemporaryDirectory() as tmp:
-        trace = Path(tmp) / "gate.trace"
+    with recording(path, row["phase"]) as trace:
         with receive(opts.host, opts.port, path) as base:
             args = arguments(arm, scenario, base)
             command(
@@ -187,7 +195,7 @@ def main():
         path = opts.root / row["id"]
         if (path / "receipt.json").exists():
             continue
-        path.mkdir(parents=True)
+        path.mkdir(mode=0o700, parents=True)
         print(time.strftime("%FT%TZ", time.gmtime()), row["id"], flush=True)
         try:
             record(opts, row, path)
