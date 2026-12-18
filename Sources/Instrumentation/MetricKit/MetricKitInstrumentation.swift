@@ -26,12 +26,39 @@
 
         deinit {
             reportStreamTasks.forEach { $0.cancel() }
+            if isStarted { Self.adjustStartedInstances(by: -1) }
+        }
+
+        private var isStarted = false
+        private static let startedLock = NSLock()
+        nonisolated(unsafe) private static var startedInstances = 0
+
+        /// Whether any instance is reporting, so the agent doesn't start a second one.
+        package static var isAnyStarted: Bool {
+            startedLock.lock()
+            defer { startedLock.unlock() }
+            return startedInstances > 0
+        }
+
+        private static func adjustStartedInstances(by delta: Int) {
+            startedLock.lock()
+            startedInstances += delta
+            startedLock.unlock()
+        }
+
+        private func setStarted(_ started: Bool) {
+            lock.lock()
+            let changed = isStarted != started
+            isStarted = started
+            lock.unlock()
+            if changed { Self.adjustStartedInstances(by: started ? 1 : -1) }
         }
 
         /// Starts reporting MetricKit data. On iOS 27 and later, this reads `MetricManager`'s reports;
         /// on earlier versions, it subscribes to `MXMetricManager.shared`.
         /// Keep the instance alive until `stop()`.
         public func start() {
+            setStarted(true)
             #if canImport(StateReporting) && os(iOS) && !targetEnvironment(macCatalyst)
                 if #available(iOS 27.0, *) {
                     lock.lock()
@@ -47,6 +74,7 @@
 
         /// Stops reporting MetricKit data.
         public func stop() {
+            setStarted(false)
             lock.lock()
             let tasks = reportStreamTasks
             reportStreamTasks = []
