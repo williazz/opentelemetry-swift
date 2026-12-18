@@ -19,6 +19,12 @@ const pseudos = new Set(`root scope empty first-child last-child only-child firs
 const attributes = new Set("id class disabled checked selected required hidden readonly multiple open".split(" "));
 const images = new Set(["background-image", "mask-image", "-webkit-mask-image", "list-style-image", "border-image-source", "background"]);
 
+function generatedAttribute(name) {
+  const match = /^data-p([0-9a-z]{1,7})-([0-9a-z]{1,7})-([0-9a-z]{1,3})$/.exec(name);
+  return match && match.slice(1).every((part, i) =>
+    (part === "0" || !part.startsWith("0")) && parseInt(part, 36) < [2 ** 32, 2 ** 32, 8192][i]);
+}
+
 function parse([mode, text, prop]) {
   if (prop && property.test(prop)) names.add(prop);
   if (mode === "property" || mode === "priority" || text.length > 524288 || /[\r\f\0]/.test(text)) return;
@@ -56,7 +62,7 @@ try {
   const page = await browser.newPage({ offline: true, serviceWorkers: "block" });
   const result = await page.evaluate(properties => {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync("@font-face{font-family:Fixture;src:local(Fixture);font-weight:400;font-style:normal;font-stretch:normal}");
+    sheet.replaceSync("@font-face{font-family:Fixture;src:local(Fixture);font-weight:400;font-style:normal;font-stretch:normal;font-display:auto}");
     const descriptors = sheet.cssRules[0].style;
     return [properties.filter(name => {
       if (!CSS.supports(name, "initial")) return false;
@@ -103,8 +109,11 @@ function intervals([mode, text, prop, assets], index) {
   }
   css.walk(ast, function(n) {
     if (n.type === "Atrule") {
-      if (!["media", "font-face", "keyframes"].includes(n.name)) return css.walk.skip;
+      if (!["media", "supports", "font-face", "font-feature-values", "keyframes"].includes(n.name)) return css.walk.skip;
       token(n, n.name, 1);
+      if (n.name === "font-feature-values") return css.walk.skip;
+    } else if (n.type === "AtrulePrelude" && !["media", "supports"].includes(this.atrule?.name)) {
+      return css.walk.skip;
     } else if (n.type === "Declaration") {
       declaration(n, this.atrule?.name === "font-face");
       return css.walk.skip;
@@ -112,6 +121,12 @@ function intervals([mode, text, prop, assets], index) {
     else if (n.type === "PseudoClassSelector" && pseudos.has(n.name)) token(n, n.name, 1);
     else if (n.type === "PseudoElementSelector" && pseudos.has(n.name)) token(n, n.name, 2);
     else if (n.type === "AttributeSelector" && attributes.has(n.name.name)) token(n.name, n.name.name);
+    else if (n.type === "AttributeSelector" && generatedAttribute(n.name.name)) token(n.name, "data");
+    else if (n.type === "MediaQuery" && ["all", "screen", "print"].includes(n.mediaType)) {
+      const start = n.loc.start.offset - offset;
+      const modifier = /^(?:only|not)\s+/.exec(text.slice(start, n.loc.end.offset - offset));
+      token(n, n.mediaType, modifier?.[0].length ?? 0);
+    }
     else if (n.type === "Feature" && /^(?:(?:min-|max-)?(?:width|height)|orientation|prefers-color-scheme|prefers-reduced-motion)$/.test(n.name)) {
       token(n, n.name, 1);
       if (n.value?.type === "Identifier" && /^(?:landscape|portrait|light|dark|reduce|no-preference)$/.test(n.value.name)) token(n.value, n.value.name);

@@ -270,7 +270,33 @@ Control steps, such as opening a screen, must record touches, so a run with touc
 
 ### Leak check
 
-`privacy_leaks.py <run dir> [--screens <screens file>] [--ground-truth <run dir> ...]` checks any run against the text its device showed. Ground truth is every Tesseract word at confidence 50 or more in the run's recording, sampled at 2 fps below the screens file's `ignore_top_pt` band, plus the words in each `--ground-truth` run's OCR cache, each stripped of surrounding punctuation and kept at 4 or more characters. A leak is one of those words found case-sensitively, bounded by non-alphanumerics, in any string value of a resource attribute, record attribute or body (JSON bodies are walked to their string values). Web records' chunks are joined before the walk. Each leak lists the kinds of field it was found in: resource attribute, controller type (`scr` on snapshots and mutations), SDK label (a wireframe's `lb`), web tag name, web vocabulary (the RDFa attributes `property`, `typeof`, `rel`, `rev`, `vocab` and `prefix`, and the viewport `<meta>` `content`), web URL, web style, web `id`, `class` or `data-*`, other web attribute, or text. A leak found only in a resource attribute, a controller type, an SDK label, a tag name or web vocabulary is reported but doesn't fail the run, since the screen doesn't fill those fields: an app's `service.name` is often its title, and Wikipedia's `property="mw:pageProtection:edit"` matched an on-screen "edit". The check also counts image bytes (`session.replay.resource` `d`), touch samples (`tch`) and clicks, writes `eval/privacy-leaks.json` and exits 1 on any other leak, any image byte or touch sample, or when the run has no snapshot or recording. A run with text masking `none` fails it by hundreds of words, unless the app draws its text itself (Wonderous, a Flutter app, sends none).
+**`privacy_leaks.py`** checks the run's exported records against text the device showed.
+
+```mermaid
+flowchart LR
+  A[Recording and OCR caches] --> B[Screen words]
+  C[Records and joined web batches] --> D[Strings and syntax spans]
+  B --> E[Check every occurrence]
+  D --> E
+  E --> F[Privacy report]
+  classDef input fill:#fff2cc,stroke:#000,color:#000
+  classDef analysis fill:#cfe2f3,stroke:#000,color:#000
+  classDef output fill:#f4cccc,stroke:#000,color:#000
+  class A,C input
+  class B,D,E analysis
+  class F output
+```
+
+`privacy_leaks.py <run dir> [--screens <screens file>] [--ground-truth <run dir> ...]` samples the recording at 2 fps below `ignore_top_pt` and adds each `--ground-truth` run's OCR cache. It keeps Tesseract words at confidence 50 or more with at least four characters after stripping surrounding punctuation. Matches are case-sensitive, bounded by non-alphanumerics, in string values of resource attributes, record attributes and JSON bodies.
+
+The report distinguishes fixed vocabulary (resource attributes, snapshot and mutation `scr`, wireframe `lb`, tag names, RDFa vocabulary and viewport metadata) from content. For web records the scanner also checks the exact position of each match:
+
+- The HTML doctype, fixed DOM enumerations and verified asset metadata are structural. A URL's host qualifies only in a URL field with the current document's scheme, host and effective port. Paths, queries, fragments and off-origin hosts still count.
+- Chromium's CSSOM checks declaration names offline. `css-tree` parses selectors and matches values against each property's grammar, including grid tracks. Captured styles never run in the browser. In `grid: "auto" auto / auto`, the quoted area name still fails an `auto` match even though both track keywords are structural. IDs, classes, comments, free identifiers and arbitrary URLs remain in scope.
+
+The scanner writes `eval/privacy-leaks.json` and exits `1` for any content match, exported image bytes (`session.replay.resource` `d`), touch samples (`tch`) or missing measurement. Clicks are reported only. A run needs a replay snapshot and recording. A web placeholder or web event also requires a full rrweb document with a populated `body`. An empty shell, metadata alone or an incomplete chunk batch cannot pass. A native-only tour needs no document.
+
+After `eval/ci/setup.sh`, `"$PY" eval/privacy_controls.py` runs the synthetic positive and opposite controls without a device.
 
 ## Examples
 

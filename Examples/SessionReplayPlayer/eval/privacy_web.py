@@ -20,6 +20,7 @@ URL_TAGS = {"href": {"a", "area", "base", "link"}, "src": {"img", "audio", "vide
 INPUT_TYPES = set("""button checkbox color date datetime-local email file hidden image month number password
                      radio range reset search submit tel text time url week""".split())
 SVG_VALUES = {"stroke-linecap": {"butt", "round", "square"}, "stroke-linejoin": {"miter", "round", "bevel", "miter-clip", "arcs"}}
+RDFA = {"property", "typeof", "rel", "rev", "vocab", "prefix"}
 DNS = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
 
@@ -46,7 +47,8 @@ def populated(root: dict) -> bool:
         if len(matches) != 1:
             return False
         node = matches[0]
-    return any(c.get("type") == 2 and c.get("tagName") or c.get("type") == 3 and c.get("textContent", "").strip()
+    return any(c.get("type") == 2 and c.get("tagName") and type(c.get("id")) is int
+               or c.get("type") == 3 and c.get("textContent", "").strip()
                for c in node.get("childNodes", []))
 
 
@@ -60,7 +62,7 @@ def asset_rows(event: dict) -> list:
 
 class WebCapture:
     def __init__(self) -> None:
-        self.views: set[tuple] = set()
+        self.expected = False
         self.documents = 0
         self.invalid = False
         self.events: dict[tuple, list] = defaultdict(list)
@@ -69,7 +71,6 @@ class WebCapture:
         self.styles: dict[tuple, list] = defaultdict(list)
 
     def batch(self, scope: tuple, ts: int, seq: int, events: Any) -> None:
-        self.views.add(scope)
         if not isinstance(events, list):
             self.invalid = True
             return
@@ -77,11 +78,21 @@ class WebCapture:
             if isinstance(ev, dict) and isinstance(ev.get("data"), dict) and type(ev.get("type")) is int:
                 self.events[scope].append((ev.get("timestamp", ts), seq, i, ev))
 
+    def failures(self) -> list[str]:
+        failures = []
+        if self.expected and not self.documents:
+            failures.append("unmeasured: no populated web document")
+        if self.invalid:
+            failures.append("unmeasured: incomplete or invalid web batch")
+        return failures
+
     def inspect(self) -> None:
         for timeline in self.events.values():
             batches: dict[int, set] = defaultdict(set)
             for t, seq, _, ev in timeline:
                 batches[t].add(seq)
+                if ev["type"] == 2 and populated(ev["data"].get("node", {})):
+                    self.documents += 1
             ambiguous = {t for t, _, _, ev in timeline if ev["type"] == 4 and len(batches[t]) > 1}
             events = []
             for t, _, _, ev in sorted(timeline, key=lambda x: x[:3]):
@@ -90,8 +101,6 @@ class WebCapture:
                     events = []
                 if t not in ambiguous:
                     events.append(ev)
-                elif ev["type"] == 2 and populated(ev["data"].get("node", {})):
-                    self.documents += 1
             if events:
                 self.document(events)
         if self.styles:
@@ -145,7 +154,9 @@ class WebCapture:
                             css(entry, 1, "priority", prop)
                 if not isinstance(value, str):
                     continue
-                if key == "style":
+                if key in RDFA or full and tag == "meta" and attrs.get("name") == "viewport" and key == "content":
+                    self.fixed(attrs, key, "web vocabulary")
+                elif key == "style":
                     css(attrs, key, "declarationList")
                 elif key == "_cssText" and tag in {"style", "link"}:
                     css(attrs, key)
@@ -172,6 +183,7 @@ class WebCapture:
                     and parent in nodes and nodes[parent][4] == 0):
                 self.fixed(node, "name")
             if tag:
+                self.fixed(node, "tagName", "web tag name")
                 attributes(tag, svg, node.get("attributes", {}), page, True)
             if kind == 3 and parent_tag == "style" and "textContent" in node:
                 css(node, "textContent")
@@ -191,7 +203,6 @@ class WebCapture:
                 nodes.clear()
                 children.clear()
                 root = data.get("node", {})
-                self.documents += int(populated(root))
                 visit(root, origin)
             elif source == 0:
                 removed = [row["id"] for row in data.get("removes", [])]

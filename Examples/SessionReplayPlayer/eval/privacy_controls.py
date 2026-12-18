@@ -35,12 +35,14 @@ def main():
     root = {"type": 0, "id": 1, "childNodes": [{"type": 1, "id": 4, "name": "html", "publicId": "", "systemId": ""},
                                                element(2, "html", children=[body])]}
     events = [{"type": 4, "data": {"href": "https://orchard.example/"}}, {"type": 2, "data": {"node": root}}]
-    assert not scan(events, set())[0].documents
+    assert scan(events, set())[0].failures()
     alias = "a" * 32 + "0"
     events.append({"type": 5, "data": {"tag": "otel.asset", "payload": {"o": ASSET, "a": [[alias, "0" * 64, "font/woff2"]]}}})
     sheet = ('button:hover{display:inline-flex;grid:"masked" auto / minmax(0,max-content);grid-template:"masked" auto / auto;'
              'grid-template-columns:repeat(2,1fr);'
-             'border:1px solid black!important} @font-face{font-family:x;src:url("' + ASSET + alias + '")}')
+             'border:1px solid black!important} @font-face{font-family:x;font-display:swap;src:url("' + ASSET + alias + '")}'
+             '@supports (display:grid){@media screen{a:not([data-p1-2-3])::before{color:blue}}}'
+             '@font-feature-values x{@styleset{y:1}}')
     children = [element(5, "a", {"href": "https://orchard.example:443/"}),
                 element(6, "svg", {"stroke-linecap": "square", "stroke-linejoin": "round"}),
                 element(7, "input", {"type": "search", "style": "list-style:none"}),
@@ -51,9 +53,10 @@ def main():
                    {"type": 3, "data": {"source": 8, "adds": [{"rule": "a{visibility:hidden}"}]}},
                    {"type": 3, "data": {"source": 13, "set": {"property": "place-content", "value": "center"}}}])
     words = set("""html https orchard square round search list button hover display inline flex grid auto minmax content
-                   template repeat border solid black important font asset replay woff2 viewport sticky blue hidden place center""".split())
+                   template repeat border solid black important font asset replay woff2 viewport sticky blue hidden place center
+                   supports media screen data before feature values swap""".split())
     web, hits, gating = scan(events, words)
-    assert web.documents == 1 and not web.invalid and hits == words and not gating, (words - hits, gating)
+    assert web.documents == 1 and not web.failures() and hits == words and not gating, (words - hits, gating)
     assert scan(events, words, truncate=True)[0].invalid
     children.append({"type": 3, "id": 12, "textContent": " ".join(sorted(words))})
     assert scan(events, words)[2] == words
@@ -68,6 +71,20 @@ def main():
     opposite = set("hover button display auto repeat black solid list inline border orchard query fragment grid flex elsewhere search font woff2 round replay square".split())
     opposite.add("blue")
     assert scan(events, opposite)[2] == opposite
+    for css, word in [
+        ("[data-secret]{}", "data"), ("[data-p01-2-3]{}", "data"), ("[data-p1-2-zzz]{}", "data"),
+        ('[data-p1-2-3="data"]{}', "data"), ("@media orchard{}", "orchard"), ("@font-feature-values feature{}", "feature"),
+        ("@supports (font-family:screen){a{color:red}}", "screen"), ("@font-face{font-display:orchard}", "orchard"),
+        ("@font-face{font-family:swap}", "swap"), ("@supports (display:grid){.before{color:red}}", "before"),
+    ]:
+        body["childNodes"] = [element(19, "style", {"_cssText": css})]
+        assert scan(events[:2], {word})[2] == {word}, css
+    for url in ("https://orchard.example:444/", "http://orchard.example/", "https://orchard.example/orchard"):
+        body["childNodes"] = [element(19, "a", {"href": url})]
+        assert scan(events[:2], {"orchard"})[2] == {"orchard"}
+    body["childNodes"] = [element(20, "a", {"href": "https://orchard.example/"})]
+    events.insert(1, {"type": 4, "data": {"href": "https://elsewhere.example/"}})
+    assert scan(events[:3], {"orchard"})[2] == {"orchard"}
     print(f"Populated, empty and incomplete captures; {len(words)} syntax/content pairs; {len(opposite)} unsafe contexts passed.")
 
 

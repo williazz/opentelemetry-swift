@@ -49,7 +49,6 @@ CLICK_EVENTS: frozenset[str] = frozenset({"app.screen.click", "app.widget.click"
 WEB_EVENT: str = "session.replay.web"
 REPORTED_ONLY_KINDS: frozenset[str] = frozenset({"resource attribute", "controller type", "SDK label", "web tag name", "web vocabulary",
                                                  "CSS syntax", "web syntax", "web page host", "asset metadata"})
-VOCABULARY_ATTRIBUTES: tuple[str, ...] = ("property", "typeof", "rel", "rev", "vocab", "prefix", "content[viewport]")
 ID_REFERENCE_ATTRIBUTES: tuple[str, ...] = ("aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant",
                                             "aria-details", "aria-errormessage", "aria-flowto", "for", "headers", "list", "form", "itemref")
 EDGE_PUNCTUATION: re.Pattern[str] = re.compile(r"^[^0-9A-Za-z]+|[^0-9A-Za-z]+$")
@@ -154,17 +153,18 @@ def read_records(logs_path: Path, web: WebCapture | None = None) -> tuple[list[t
                     body = record.get("body", {})
                     if name != WEB_EVENT:
                         strings += any_value_strings(body, f"{name} body")
-                        if name in {"session.replay.snapshot", "session.replay.mutation"}:
+                        if not capture.expected and name in {"session.replay.snapshot", "session.replay.mutation"}:
                             b = json.loads(body.get("stringValue") or "{}")
-                            if any(w.get("k") == "p" and w.get("lb") == "web" for w in
-                                   b.get("wf", []) + b.get("up", []) + [r[1] for r in b.get("add", [])]):
-                                capture.views.add(("native", None))
+                            frames = b.get("wf", []) + b.get("up", []) + [r[1] for r in b.get("add", [])]
+                            capture.expected = any(w.get("k") == "p" and w.get("lb") == "web" for w in frames)
                         continue
                     chunk = json.loads(body.get("stringValue") or "{}")
                     session = next((a["value"].get("stringValue") for a in record.get("attributes", []) if a["key"] == "session.id"), None)
                     scope = session, chunk.get("wv")
-                    capture.views.add(scope)
+                    capture.expected = True
                     ts = chunk.get("ts")
+                    if ("ck" in chunk) != ("ep" in chunk):
+                        capture.invalid = True
                     if "ck" in chunk and "ep" in chunk:
                         index, count = chunk["ck"]
                         pieces = chunks.setdefault((scope, ts, count), {})
@@ -204,16 +204,12 @@ def field_kind(path: str) -> str:
         return "resource attribute"
     if path in ("session.replay.snapshot body.scr", "session.replay.mutation body.scr"):
         return "controller type"
-    if path.endswith(".lb") and not path.startswith(WEB_EVENT):
+    if path in ("session.replay.snapshot body.wf[].lb", "session.replay.mutation body.add[][].lb", "session.replay.mutation body.up[].lb"):
         return "SDK label"
     if path in ("session.replay.resource body.mt", "session.replay.snapshot body.wf[].ai.mt",
                 "session.replay.mutation body.add[][].ai.mt", "session.replay.mutation body.up[].ai.mt"):
         return "media type"
     if path.startswith(WEB_EVENT):
-        if path.endswith(".tagName"):
-            return "web tag name"
-        if path.endswith(tuple(f"attributes.{name}" for name in VOCABULARY_ATTRIBUTES)):
-            return "web vocabulary"
         if re.search(r"(attributes\.(href|src|srcset|action|poster)|data\.href)$", path):
             return "web URL"
         if path.endswith("attributes._cssText"):
@@ -244,6 +240,7 @@ def find_leaks(words: set[str], strings: list[tuple[str, str]], web: WebCapture 
             continue
         kinds: set[str] = set()
         found: set[int] = set()
+        gating_paths: set[str] = set()
         for at in hits:
             index = bisect.bisect_right(starts, at) - 1
             found.add(index)
@@ -257,9 +254,11 @@ def find_leaks(words: set[str], strings: list[tuple[str, str]], web: WebCapture 
                 kind = field_kind(path)
                 if kind == "media type" and texts[index] in MIMES:
                     kind = "asset metadata"
+                if kind not in REPORTED_ONLY_KINDS:
+                    gating_paths.add(path)
                 url = kind.startswith("web ") and kind not in REPORTED_ONLY_KINDS and in_url(texts[index], offset, offset + len(word))
                 kinds.add("web URL" if url else kind)
-        paths = sorted({path for index in found for path, _ in paths_by_text[texts[index]]})
+        paths = sorted(gating_paths) + sorted({path for index in found for path, _ in paths_by_text[texts[index]]} - gating_paths)
         leaks.append({"word": word, "strings": len(found), "kinds": sorted(kinds),
                       "paths": paths[:PATHS_PER_LEAK], "example": texts[min(found)][:200]})
     return leaks
@@ -290,11 +289,7 @@ def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Pa
     web = WebCapture()
     records, strings = read_records(run_dir / "logs.jsonl", web)
     viewport = first_viewport(records)
-    failures: list[str] = []
-    if web.views and not web.documents:
-        failures.append("unmeasured: no populated web document")
-    if web.invalid:
-        failures.append("unmeasured: incomplete or invalid web batch")
+    failures = web.failures()
     words: set[str] = set()
     samples = 0
     if viewport is None or not (run_dir / "recording.mp4").exists():
