@@ -47,3 +47,16 @@ a missing replay of a reached state fails, not a retry.
   leaks, no image bytes or touches, and a planted leak detected. Check
   initial and changed text for any non-mask payload. Keep all film,
   builds and logs local, outside Git. No wire changes.
+
+## Amendment: ancestor resizing
+
+Registered before running the revised candidate. The first candidate
+`3541a2e4` kept the right height after an unrelated style change but fixed
+it in place across changes to its parent: a 44 px paragraph stayed 44 px
+at both 650 px and 100 px parent width, versus 22 and 88 px at source.
+Discard that candidate regardless of its feed score. Repeat all ten blocks
+with two fresh independent base launches and one revised candidate each,
+same ordering, inputs, metrics and bars. Do not pool rounds. Additionally,
+require the 208 → 650 → 100 px width sequence to match all three original
+paragraph heights, preserve the changed text color and drop the override
+when the block gains another child. Verify with the original viewer.
