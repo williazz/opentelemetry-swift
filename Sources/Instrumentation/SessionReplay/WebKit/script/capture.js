@@ -1,5 +1,6 @@
 import { record } from "@rrweb/record";
 import { privateEvents } from "./private-events.js";
+import { privateFrames } from "./private-frames.js";
 
 const config = __OTEL_SESSION_REPLAY_WEB_CONFIG__;
 const SENSITIVE_AUTOCOMPLETE = /\b(one-time-code|current-password|new-password|cc-number|cc-csc|cc-exp)\b/;
@@ -81,7 +82,8 @@ function install() {
   existing?.retire?.();
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[config.handler];
   const emitsHere = window.parent === window;
-  const crossOriginFrames = !config.maskText && config.crossOriginFrames !== false;
+  const crossOriginFrames = config.crossOriginFrames !== false &&
+    (!config.maskText || (window.isSecureContext && !!crypto.subtle && !!config.generation));
   if ((emitsHere && !handler) || (!crossOriginFrames && !emitsHere)) return;
   let retired = false;
 
@@ -122,6 +124,9 @@ function install() {
     return PRIVATE_ASSET_ORIGIN + entry.alias;
   }
   const sanitize = config.maskText ? privateEvents(record.mirror, privateAsset) : null;
+  const frameRelay = config.maskText && crossOriginFrames
+    ? privateFrames(config.generation, privateEvents(record.mirror, () => ""), () => !retired)
+    : null;
   const utf8Bytes = (text) => {
     let bytes = text.length;
     for (let i = 0; i < text.length; i++) {
@@ -448,6 +453,7 @@ function install() {
       record({
         emit: emitsHere ? emit : undefined,
         recordCrossOriginIframes: crossOriginFrames,
+        frameRelay,
         recordAfter: "DOMContentLoaded",
         checkoutEveryNms: config.checkoutMs,
         inlineStylesheet: true,

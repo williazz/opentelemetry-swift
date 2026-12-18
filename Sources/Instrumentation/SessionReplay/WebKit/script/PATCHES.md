@@ -15,3 +15,15 @@ In an app, that iframe is a frame navigation the app's `WKNavigationDelegate` se
 crashes on it: the frame's `mainDocumentURL` is nil and it dereferences it. A recorder must not change the page it
 records, so the patch makes rrweb use the page's own prototypes. A page that patches DOM accessors may be recorded
 through its patches.
+
+## private-frame-sender, private-frame-receiver and private-frame-options
+
+The unmodified cross-origin recorder posts its event to the parent window before the top-level
+recorder's `emit` callback. Page scripts can observe that message, even when the recorder itself
+runs in an isolated WebKit content world. Masking only at the top of the frame tree is too late.
+
+The three hooks route masked cross-origin traffic through [`private-frames.js`](private-frames.js).
+The child sanitizes the event and the isolated worlds exchange an authenticated encrypted envelope
+using their per-attachment generation. The receiver passes decrypted events through rrweb's existing
+origin checks and node mapping, then the main frame sanitizes them again. Without Web Crypto the
+masked recorder disables cross-origin capture. Unmasked capture uses rrweb's original transport.

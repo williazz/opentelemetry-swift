@@ -10,7 +10,7 @@ const tagNames = new Set(words(`a abbr address area article aside audio b base b
   time title tr track u ul var video wbr svg circle clipPath clippath defs desc ellipse g image line linearGradient
   lineargradient mask path pattern polygon polyline radialGradient radialgradient rect stop symbol text tspan use`));
 const numeric = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:%|px|em|rem)?$/i;
-const numberFields = new Set(words("width height rows cols colspan rowspan size start span tabindex x y x1 y1 x2 y2 cx cy rx ry r offset opacity stroke-width rr_width rr_height rr_scrollLeft rr_scrollTop rr_mediaCurrentTime rr_mediaVolume rr_mediaPlaybackRate"));
+const numberFields = new Set(words("width height rows cols colspan rowspan cellpadding cellspacing border size start span tabindex x y x1 y1 x2 y2 cx cy rx ry r offset opacity stroke-width rr_width rr_height rr_scrollLeft rr_scrollTop rr_mediaCurrentTime rr_mediaVolume rr_mediaPlaybackRate"));
 const boolFields = new Set(words("hidden disabled checked selected multiple readonly required open reversed controls loop muted autoplay playsinline inert rr_mediaLoop rr_mediaMuted"));
 const inputTypes = new Set(words("button checkbox color date datetime-local email file hidden image month number password radio range reset search submit tel text time url week"));
 const references = new Set(words("for list headers aria-activedescendant aria-controls aria-describedby aria-details aria-errormessage aria-flowto aria-labelledby aria-owns"));
@@ -48,7 +48,7 @@ export function privateEvents(mirror, assetURL) {
       const prop = css.property(name);
       if (!prop) continue;
       const value = Array.isArray(entry) ? entry[0] : entry;
-      const safe = typeof value === "string" && css.declaration(prop, value);
+      const safe = typeof value === "string" && css.declaration(name, value);
       clean[prop] = !safe ? false : Array.isArray(entry) && entry[1] === "important" ? [safe, "important"] : safe;
     }
     return clean;
@@ -68,17 +68,18 @@ export function privateEvents(mirror, assetURL) {
         name === "cite" && citationTags.has(tag);
       const svgReference = svg && (name === "href" || name === "xlink:href") && svgReferences.has(tag);
       const image = name === "src" && tag === "img" || svgReference && tag === "image";
+      const slot = name === "slot" || (name === "name" && tag === "slot");
       if (value === null) {
         if (name === "id" || name === "class" || name === "style" || name === "_cssText" || numberFields.has(name) ||
             boolFields.has(name) || references.has(name) || textFields.test(name) || navigation || svgReference || image ||
-            name === "dir" || name === "type")
+            name === "dir" || name === "type" || slot || name === "part")
           clean[name] = null;
         continue;
       }
       if (typeof value !== "string" && typeof value !== "boolean" && typeof value !== "number") continue;
       const str = String(value);
-      if (name === "id") clean.id = css.token(str);
-      else if (name === "class" || references.has(name)) clean[name] = names(str);
+      if (name === "id" || slot) clean[name] = css.token(str);
+      else if (name === "class" || name === "part" || references.has(name)) clean[name] = names(str);
       else if (name === "style") clean.style = css.declarations(str);
       else if (name === "_cssText") clean._cssText = sheet(str);
       else if (textFields.test(name)) clean[name] = mask(str);
@@ -95,7 +96,7 @@ export function privateEvents(mirror, assetURL) {
       else if (name === "content" && tag === "meta" && raw.name === "viewport")
         clean.content = str.toLowerCase().split(",").map((s) => s.replace(/\s+/g, "")).filter((s) => viewportDirective.test(s)).join(",");
       else if (svg && geometryFields.has(name) && geometry.test(str)) clean[name] = str;
-      else if (svg && /^(?:fill|stroke|clip-path|mask|stop-color)$/.test(name)) {
+      else if (svg && /^(?:fill|stroke|stroke-linecap|stroke-linejoin|clip-path|mask|stop-color)$/.test(name)) {
         const safe = css.declaration(name, str);
         if (safe) clean[name] = safe;
       }
@@ -106,7 +107,7 @@ export function privateEvents(mirror, assetURL) {
   function node(item, parentTag) {
     if (item.type === 1) { item.name = "html"; item.publicId = ""; item.systemId = ""; }
     if (item.type === 2) {
-      if (!tagNames.has(item.tagName)) item.tagName = item.isSVG ? "g" : "div";
+      if (!tagNames.has(item.tagName)) item.tagName = item.isSVG ? "g" : css.customTag(item.tagName) || "div";
       item.attributes = attributes(item.attributes, item.tagName, item.isSVG);
     } else if (typeof item.textContent === "string") {
       item.textContent = parentTag === "style" || item.isStyle ? sheet(item.textContent) : mask(item.textContent);
@@ -114,11 +115,16 @@ export function privateEvents(mirror, assetURL) {
     for (const child of item.childNodes || []) node(child, item.tagName);
   }
 
+  function mark(item) {
+    if (item.type === 2) css.mark(mirror.getNode(item.id), item.attributes);
+    for (const child of item.childNodes || []) mark(child);
+  }
+
   const sanitizeRules = (rules) => { for (const entry of rules || []) entry.rule = sheet(entry.rule); };
   return (event) => {
     const data = event.data;
     if (event.type === 4) { data.href = privateURL(data.href || ""); return true; }
-    if (event.type === 2) { node(data.node); return true; }
+    if (event.type === 2) { node(data.node); mark(data.node); return true; }
     if (event.type === 5) {
       if (data.tag === "otel.safe-area") return true;
       if (data.tag !== "otel.animate") return false;
@@ -142,9 +148,12 @@ export function privateEvents(mirror, assetURL) {
     switch (data.source) {
     case 0:
       for (const add of data.adds || []) node(add.node, mirror.getNode(add.parentId)?.localName);
+      for (const add of data.adds || []) mark(add.node);
       for (const entry of data.attributes || []) {
         const el = mirror.getNode(entry.id);
+        const changed = entry.attributes;
         entry.attributes = attributes(entry.attributes, el?.localName, el?.namespaceURI === "http://www.w3.org/2000/svg");
+        css.mark(el, entry.attributes, changed);
       }
       for (const text of data.texts || []) if (typeof text.value === "string")
         text.value = mirror.getNode(text.id)?.parentElement?.localName === "style" ? sheet(text.value) : mask(text.value);
@@ -160,11 +169,15 @@ export function privateEvents(mirror, assetURL) {
       if (data.set) {
         const prop = css.property(data.set.property);
         if (!prop) return false;
-        const value = css.declaration(prop, data.set.value);
+        const value = css.declaration(data.set.property, data.set.value);
         if (!value) { data.remove = { property: prop }; delete data.set; }
         else data.set = { property: prop, value, priority: data.set.priority === "important" ? "important" : "" };
+      } else if (data.remove) {
+        const prop = css.property(data.remove.property);
+        if (!prop) return false;
+        data.remove = { property: prop };
       }
-      return !data.remove || !!css.property(data.remove.property);
+      return true;
     case 15:
       for (const style of data.styles || []) sanitizeRules(style.rules);
       return true;
