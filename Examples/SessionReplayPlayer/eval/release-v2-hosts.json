@@ -1,0 +1,7 @@
+{
+  "duckduckgo": ["developer.mozilla.org"],
+  "firefox": ["developer.mozilla.org"],
+  "kiwix": ["download.kiwix.org", "opds.library.kiwix.org"],
+  "netnewswire": ["daringfireball.net"],
+  "wikipedia": ["commons.wikimedia.org", "en.wikipedia.org", "thumb.wikimedia.org", "upload.wikimedia.org"]
+}

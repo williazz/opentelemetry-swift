@@ -39,7 +39,10 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any, Iterator
+
+if TYPE_CHECKING:
+    from release_v2 import ReleaseV2
 
 import score_run as sr
 
@@ -111,7 +114,7 @@ def parsed_strings(value: Any, path: str) -> Iterator[tuple[str, str]]:
             yield from parsed_strings(item, f"{path}[]")
 
 
-def read_records(logs_path: Path) -> tuple[list[tuple[str, dict[str, Any]]], list[tuple[str, str]]]:
+def read_records(logs_path: Path, *, policy: ReleaseV2 | None = None) -> tuple[list[tuple[str, dict[str, Any]]], list[tuple[str, str]]]:
     """Log records with their event names, and every string the export carries with its path. A web record's
     chunks (ck, ep) are joined into its ev; a batch missing a chunk is searched piece by piece."""
     records: list[tuple[str, dict[str, Any]]] = []
@@ -119,7 +122,10 @@ def read_records(logs_path: Path) -> tuple[list[tuple[str, dict[str, Any]]], lis
     chunks: dict[tuple[Any, ...], dict[int, str]] = {}
     for line in logs_path.read_text().splitlines():
         for resource_logs in json.loads(line).get("resourceLogs", []):
-            strings += attribute_strings(resource_logs.get("resource", {}).get("attributes", []), "resource")
+            attrs = resource_logs.get("resource", {}).get("attributes", [])
+            strings += attribute_strings(attrs, "resource")
+            if policy is not None:
+                policy.resource(attrs)
             for scope_logs in resource_logs.get("scopeLogs", []):
                 for record in scope_logs.get("logRecords", []):
                     name = record.get("eventName") or "(no event name)"
@@ -129,14 +135,30 @@ def read_records(logs_path: Path) -> tuple[list[tuple[str, dict[str, Any]]], lis
                     chunk = json.loads(body["stringValue"]) if name == WEB_EVENT and "stringValue" in body else {}
                     if "ck" in chunk and "ep" in chunk:
                         session = next((a["value"].get("stringValue") for a in record.get("attributes", []) if a["key"] == "session.id"), None)
-                        chunks.setdefault((session, chunk.get("wv"), chunk.get("ts"), chunk["ck"][1]), {})[chunk["ck"][0]] = chunk["ep"]
+                        index, count = chunk["ck"][0], chunk["ck"][1]
+                        pieces = chunks.setdefault((session, chunk.get("wv"), chunk.get("ts"), count), {})
+                        if policy is not None:
+                            if (not isinstance(chunk["ck"], list) or len(chunk["ck"]) != 2 or type(index) is not int
+                                    or type(count) is not int or not 0 <= index < count or index in pieces or "ev" in chunk):
+                                raise ValueError("ambiguous web chunk")
+                            strings += parsed_strings({k: v for k, v in chunk.items() if k != "ep"}, f"{WEB_EVENT} body")
+                        pieces[index] = chunk["ep"]
                     else:
                         strings += any_value_strings(body, f"{name} body")
+                        if policy is not None and "stringValue" in body:
+                            policy.body(name, body["stringValue"])
     for (_, _, _, count), pieces in chunks.items():
         if len(pieces) == count:
-            strings += json_strings("".join(pieces[index] for index in range(count)), f"{WEB_EVENT} body.ev")
+            joined = "".join(pieces[index] for index in range(count))
+            strings += json_strings(joined, f"{WEB_EVENT} body.ev")
+            if policy is not None:
+                policy.events(json.loads(joined), f"{WEB_EVENT} body.ev")
         else:
+            if policy is not None:
+                raise ValueError("incomplete web chunk set")
             strings += [(piece, f"{WEB_EVENT} body.ep") for piece in pieces.values()]
+    if policy is not None:
+        policy.finish(strings)
     return records, strings
 
 
@@ -169,7 +191,7 @@ def field_kind(path: str) -> str:
     return "text"
 
 
-def find_leaks(words: set[str], strings: list[tuple[str, str]]) -> list[dict[str, Any]]:
+def find_leaks(words: set[str], strings: list[tuple[str, str]], *, policy: ReleaseV2 | None = None) -> list[dict[str, Any]]:
     paths_by_text: dict[str, set[str]] = {}
     for text, path in strings:
         paths_by_text.setdefault(text, set()).add(path)
@@ -186,6 +208,7 @@ def find_leaks(words: set[str], strings: list[tuple[str, str]]) -> list[dict[str
         if not hits:
             continue
         kinds: set[str] = set()
+        gating_kinds: set[str] = set()
         found: set[int] = set()
         for at in hits:
             index = bisect.bisect_right(starts, at) - 1
@@ -194,10 +217,15 @@ def find_leaks(words: set[str], strings: list[tuple[str, str]]) -> list[dict[str
             for path in paths_by_text[texts[index]]:
                 kind = field_kind(path)
                 url = kind.startswith("web ") and kind not in REPORTED_ONLY_KINDS and in_url(texts[index], offset, offset + len(word))
-                kinds.add("web URL" if url else kind)
+                hit_kind = "web URL" if url else kind
+                kinds.add(hit_kind)
+                if policy is not None and not policy.report_only(texts[index], path, offset, offset + len(word)):
+                    gating_kinds.add(hit_kind)
         paths = sorted({path for index in found for path in paths_by_text[texts[index]]})
         leaks.append({"word": word, "strings": len(found), "kinds": sorted(kinds),
                       "paths": paths[:PATHS_PER_LEAK], "example": texts[min(found)][:200]})
+        if policy is not None:
+            leaks[-1]["gating_kinds"] = sorted(gating_kinds)
     return leaks
 
 
@@ -222,9 +250,16 @@ def recording_words(run_dir: Path, viewport: tuple[float, float], ignore_top_pt:
 
 
 def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Path], workers: int,
-          known_defect_kinds: frozenset[str] = frozenset()) -> dict[str, Any]:
+          known_defect_kinds: frozenset[str] = frozenset(), *, release_v2_hosts: frozenset[str] | None = None) -> dict[str, Any]:
     run: dict[str, Any] = json.loads((run_dir / "run.json").read_text())
-    records, strings = read_records(run_dir / "logs.jsonl")
+    policy = None
+    if release_v2_hosts is not None:
+        from release_v2 import ReleaseV2
+
+        if known_defect_kinds:
+            raise ValueError("release-v2 does not accept known defect exemptions")
+        policy = ReleaseV2(release_v2_hosts)
+    records, strings = read_records(run_dir / "logs.jsonl", policy=policy)
     viewport = first_viewport(records)
     failures: list[str] = []
     words: set[str] = set()
@@ -251,8 +286,13 @@ def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Pa
             if name == "session.replay.resource" and body.get("d"):
                 images += 1
                 image_bytes += len(base64.b64decode(body["d"]))
-    leaks = find_leaks(words, strings) if words else []
-    gating = [leak for leak in leaks if set(leak["kinds"]) - REPORTED_ONLY_KINDS - known_defect_kinds]
+    leaks = find_leaks(words, strings, policy=policy) if words else []
+    if policy is not None:
+        gating = [leak for leak in leaks if leak["gating_kinds"]]
+        if samples == 0 or not words:
+            failures.append("unmeasured: no recording samples or OCR words")
+    else:
+        gating = [leak for leak in leaks if set(leak["kinds"]) - REPORTED_ONLY_KINDS - known_defect_kinds]
     known = [leak for leak in leaks if leak not in gating and set(leak["kinds"]) & known_defect_kinds]
     failures += [f"leaked: {leak['word']} in {leak['paths'][0]}" for leak in gating]
     kinds = {kind: sum(kind in leak["kinds"] for leak in leaks) for kind in sorted({k for leak in leaks for k in leak["kinds"]})}
@@ -267,7 +307,8 @@ def check(run_dir: Path, ignore_top_pt: float, fps: float, ground_truth: list[Pa
             "leak_kinds": kinds, "gating_leaks": len(gating), "known_defect_kinds": sorted(known_defect_kinds),
             "known_defect_leaks": len(known), "leaks": leaks, "image_bytes": image_bytes, "images": images,
             "touch_samples": touch_samples, "clicks": clicks,
-            "failures": failures, "passed": not failures}
+            "failures": failures, "passed": not failures,
+            **({"report_only_leaks": len(leaks) - len(gating), "gate_version": "release-v2"} if policy is not None else {})}
 
 
 def main() -> None:
