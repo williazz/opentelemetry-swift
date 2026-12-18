@@ -172,10 +172,11 @@ def main():
     try:
         jank, metrics, payload = inputs(args)
     except (OSError, ValueError, KeyError, TypeError, OverflowError, csv.Error) as error:
-        print("VERDICT FAIL (incomplete inputs: %s)" % error)
-        return
+        print("VERDICT INVALID (incomplete inputs: %s)" % error)
+        return 1
     runs = sorted({r["run_id"] for r in jank})
     results = []
+    unresolved = False
     p50 = statistics.median
 
     def rule(number, ok, detail):
@@ -229,6 +230,7 @@ def main():
         noise = p50(aa[name]) - p50(base[name])
         if abs(noise) > limit and not math.isclose(abs(noise), limit, rel_tol=1e-12):
             print("%2d REPORTED %s; A/A p50 %+.4f exceeds the limit" % (number, detail, noise))
+            unresolved = True
             continue
         rule(number, diff <= limit or math.isclose(diff, limit, rel_tol=1e-12), detail + "; A/A p50 %+.4f" % noise)
 
@@ -237,8 +239,10 @@ def main():
          "hangs base %s after %s; missed_frames p50 diff %+.1f" % (sum(base["hangs"]), sum(after["hangs"]), missed_diff))
     rule(12, all(v <= 20_000 for v in payload.values()), "OTLP bytes/min after-base: %s" % {k: round(v) for k, v in payload.items()})
 
-    print("VERDICT", "PASS" if all(results) else "FAIL", "(%d runs)" % len(runs))
+    verdict = "FAIL" if not all(results) else "UNRESOLVED" if unresolved else "PASS"
+    print("VERDICT", verdict, "(%d runs)" % len(runs))
+    return int(verdict != "PASS")
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
