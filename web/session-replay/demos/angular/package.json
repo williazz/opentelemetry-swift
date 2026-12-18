@@ -1,0 +1,31 @@
+{
+  "name": "demo-angular",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "copy-session": "node -e \"const fs = require('node:fs'); fs.mkdirSync('public', { recursive: true }); fs.copyFileSync('../../fixtures/replay-lab.session.json.gz', 'public/session.json.gz')\"",
+    "predev": "pnpm run copy-session",
+    "dev": "ng serve --host 0.0.0.0 --port 5177 --serve-path /angular/",
+    "prebuild": "pnpm run copy-session",
+    "build": "ng build",
+    "typecheck": "ngc -p tsconfig.app.json --noEmit"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.2",
+    "@angular/compiler": "^22.3.2",
+    "@angular/core": "^22.3.2",
+    "@angular/platform-browser": "^22.3.2",
+    "@angular/platform-server": "^22.3.2",
+    "@angular/ssr": "^22.3.0",
+    "@otel-session-replay/angular": "workspace:*",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.2",
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3"
+  }
+}

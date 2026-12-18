@@ -1,0 +1,4 @@
+/dist/
+/out-tsc/
+/.angular/
+/public/session.json.gz

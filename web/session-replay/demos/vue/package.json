@@ -1,0 +1,21 @@
+{
+  "name": "demo-vue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "cp ../../fixtures/replay-lab.session.json.gz public/session.json.gz",
+    "dev": "vite",
+    "prebuild": "cp ../../fixtures/replay-lab.session.json.gz public/session.json.gz",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@otel-session-replay/vue": "workspace:*",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
+    "vite": "8.4.1",
+    "vue-tsc": "3.4.0"
+  }
+}
