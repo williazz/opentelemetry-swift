@@ -159,8 +159,10 @@ def frame_period(updates):
 
 
 def hitches_in(updates, period, start, end):
-    """(hitch count, missed frames) from gaps between frame updates over 1.5 periods."""
+    """Count gaps over 1.5 periods and missed frames, or report missing evidence without a gap."""
     inside = [u for u in updates if start <= u < end]
+    if len(inside) < 2:
+        return None, None
     count, missed = 0, 0
     for a, b in zip(inside, inside[1:]):
         gap = b - a
@@ -844,6 +846,8 @@ def overhead(run):
 def gap_hitches(updates, period, start, end):
     """[(update_s, hitch_s, missed)] for every gap over 1.5 periods between updates in [start, end)."""
     inside = [u for u in updates if start <= u < end]
+    if len(inside) < 2:
+        raise ValueError("insufficient UIKit update timestamps for jank window")
     out = []
     for a, b in zip(inside, inside[1:]):
         if b - a > 1.5 * period:
