@@ -138,13 +138,24 @@ def run_recorder(trace, *args, timeout):
 
 
 def extract(trace, root, scenario):
+    selectors = {
+        "os-signpost": '[@target-pid="SINGLE"][not(@subsystem)][not(@category)]',
+        "OSSignpostIntervals": (
+            '[contains(@swift-table,"categories: Set([])")]'
+            '[contains(@swift-table,"mustTargetAllProcesses: false")]'
+        ),
+    }
+
     def export(schema):
         xpath = f'/trace-toc/run[@number="1"]/data/table[@schema="{schema}"]'
+        xpath += selectors.get(schema, "")
         data = command("xctrace", "export", "--input", trace, "--xpath", xpath)
         (root / (schema + ".xml.gz")).write_bytes(gzip.compress(data, compresslevel=1))
         nodes = ET.fromstring(data).findall(".//node")
         if not nodes:
             raise ValueError(f"missing {schema} node")
+        if schema in selectors and len(nodes) != 1:
+            raise ValueError(f"ambiguous {schema} table")
         if any(node.find("schema") is None for node in nodes):
             raise ValueError(f"missing {schema} schema")
         return schema, sum(len(node.findall("row")) for node in nodes)
@@ -153,17 +164,12 @@ def extract(trace, root, scenario):
     tree = ET.fromstring(toc)
     (pid,) = [int(p.get("pid")) for p in tree.iter("process") if p.get("type") == "launched"]
     schemas = {t.get("schema") for t in tree.iter("table")}
-    if "os-signpost-interval" not in schemas and "OSSignpostIntervals" in schemas:
-        schemas.add("os-signpost-interval")
-        names = ["OSSignpostIntervals" if t == "os-signpost-interval" else t for t in tables(scenario)]
-    else:
-        names = tables(scenario)
-    if set(tables(scenario)) - schemas:
-        raise ValueError(f"missing tables {set(tables(scenario)) - schemas}")
+    names = ["OSSignpostIntervals" if t == "os-signpost-interval" else t for t in tables(scenario)]
+    if set(names) - schemas:
+        raise ValueError(f"missing tables {set(names) - schemas}")
     counts = dict(map(export, names))
-    if "OSSignpostIntervals" in counts:
-        counts["os-signpost-interval"] = counts.pop("OSSignpostIntervals")
-        (root / "OSSignpostIntervals.xml.gz").rename(root / "os-signpost-interval.xml.gz")
+    counts["os-signpost-interval"] = counts.pop("OSSignpostIntervals")
+    (root / "OSSignpostIntervals.xml.gz").rename(root / "os-signpost-interval.xml.gz")
     return pid, counts
 
 

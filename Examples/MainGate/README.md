@@ -107,6 +107,19 @@ Only after lab approval, use a fresh root and the same signed app for all five p
 
 Two 10 s Time Profiler controls on 26.5 timed out before launch. On 27.3 the same standalone control yielded 251 positive-weight samples over 9.859 s for one launched app process. No control or earlier pilot contributes to the study.
 
+### Amendment 3: select the unfiltered signpost tables
+
+2026-12-18, before measurement. The Amendment 2 off pilot timed out after a launch request. One void, four unattempted. After reconnecting the phone, a standalone 10 s full-instrument control recorded successfully. The [broad schema queries](https://github.com/williazz/opentelemetry-swift/blob/236d0a615c7e57be2711c6af30d219b2e82c43bb/Examples/MainGate/collect.py#L140-L167) returned overlapping tables. Two filtered event subsets each repeated all 14 gate and sync marks. Only the first node in each result carried a schema. Neither summing nor silently skipping nodes is valid.
+
+On 27C47, append the following predicates to `/trace-toc/run[@number="1"]/data/table`. Select by metadata, never table position, row count or signal content.
+
+| Table | Predicate |
+|---|---|
+| Events | `[@schema="os-signpost"][@target-pid="SINGLE"][not(@subsystem)][not(@category)]` |
+| Intervals | `[@schema="OSSignpostIntervals"][contains(@swift-table,"categories: Set([])")][contains(@swift-table,"mustTargetAllProcesses: false")]` |
+
+Require exactly one node with its own schema for each signpost export. Zero matches, ambiguous matches and missing schemas are invalid. `SINGLE` is a table selector, not a numeric PID. Keep the launched PID, mark, sync, UIKit, interval, OTLP and receipt checks unchanged. The off control does not prove SDK span delivery. Use a new root and rerun all five pilots in order with the same signed binary and pinned recorder. No change to timing, replacement rules, scores, budgets or the required evidence.
+
 ### Reproduce the offline checks
 
 With the full fork history and `opentelemetry-proto` installed:
