@@ -1017,7 +1017,8 @@ def privacy_report(privacy: dict[str, Any]) -> list[str]:
              "Replay Lab: privacy-v1 through privacy_check.py at the SDK's default privacy and with masking none, plus the "
              "leak check on the default tour. Rotation: one tour per app at the SDK's default privacy (no ReplayPrivacy "
              "override, touches off); a leak is an on-screen OCR word of 4 or more characters found verbatim in a record, and "
-             "fails the tour unless found only in fields the screen doesn't fill (resource attributes, SDK labels, web tag names) "
+             "fails the tour unless found only in fields the screen doesn't fill (resource attributes, SDK labels, web tag names, "
+             "RDFa vocabulary and viewport meta content) "
              "or in an app's known-defect kinds, listed below.", "",
              "| Tour | Run | Leaks | Image bytes | Touch samples | Clicks | Failures |", "|---|---|---|---|---|---|---|"]
     for name, entry in sorted(privacy["tours"].items()):

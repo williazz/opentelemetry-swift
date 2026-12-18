@@ -19,9 +19,11 @@ on both sides by a non-alphanumeric character or the string's end: resource attr
 attributes and the body, with JSON bodies (and JSON strings inside them, such as a web record's
 ev, whose chunks are joined first) walked down to their string values. Keys are field names and are
 not searched. Each leak names its fields and their kinds: resource attribute (set by the app's
-developer), SDK label (a wireframe's lb, from a fixed vocabulary), web tag name, web URL (a URL
+developer), SDK label (a wireframe's lb, from a fixed vocabulary), web tag name, web vocabulary
+(RDFa property, typeof, rel, rev, vocab and prefix, and the viewport meta content), web URL (a URL
 attribute, or a URL or relative reference in any web value), web style, web id, class or data-* (sent
-as they are under masking, as style sheets select on them), other web attribute, or text.
+as they are under masking, as style sheets select on them; attributes that hold id references, such
+as aria-labelledby, count as ids), other web attribute, or text.
 
 Also counted: image bytes (decoded d of session.replay.resource records), touch samples (tch in
 replay bodies) and clicks (app.screen.click and app.widget.click events, reported only).
@@ -46,7 +48,10 @@ DEFAULT_IGNORE_TOP_PT: float = 54.0
 PATHS_PER_LEAK: int = 5
 CLICK_EVENTS: frozenset[str] = frozenset({"app.screen.click", "app.widget.click"})
 WEB_EVENT: str = "session.replay.web"
-REPORTED_ONLY_KINDS: frozenset[str] = frozenset({"resource attribute", "SDK label", "web tag name"})
+REPORTED_ONLY_KINDS: frozenset[str] = frozenset({"resource attribute", "SDK label", "web tag name", "web vocabulary"})
+VOCABULARY_ATTRIBUTES: tuple[str, ...] = ("property", "typeof", "rel", "rev", "vocab", "prefix", "content[viewport]")
+ID_REFERENCE_ATTRIBUTES: tuple[str, ...] = ("aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant",
+                                            "aria-details", "aria-errormessage", "aria-flowto", "for", "headers", "list", "form", "itemref")
 EDGE_PUNCTUATION: re.Pattern[str] = re.compile(r"^[^0-9A-Za-z]+|[^0-9A-Za-z]+$")
 
 
@@ -98,8 +103,9 @@ def parsed_strings(value: Any, path: str) -> Iterator[tuple[str, str]]:
     if isinstance(value, str):
         yield from json_strings(value, path)
     elif isinstance(value, dict):
+        viewport = value.get("name") == "viewport"
         for key, item in value.items():
-            yield from parsed_strings(item, f"{path}.{key}")
+            yield from parsed_strings(item, f"{path}.{key}{'[viewport]' if viewport and key == 'content' else ''}")
     elif isinstance(value, list):
         for item in value:
             yield from parsed_strings(item, f"{path}[]")
@@ -150,11 +156,13 @@ def field_kind(path: str) -> str:
     if path.startswith(WEB_EVENT):
         if path.endswith(".tagName"):
             return "web tag name"
+        if path.endswith(tuple(f"attributes.{name}" for name in VOCABULARY_ATTRIBUTES)):
+            return "web vocabulary"
         if re.search(r"(attributes\.(href|src|srcset|action|poster)|data\.href)$", path):
             return "web URL"
         if path.endswith("attributes._cssText"):
             return "web style"
-        if re.search(r"attributes\.(id|class|data-[^.]*)(\.|\[|$)", path):
+        if re.search(r"attributes\.(id|class|data-[^.]*)(\.|\[|$)", path) or path.endswith(tuple(f"attributes.{name}" for name in ID_REFERENCE_ATTRIBUTES)):
             return "web id, class or data-*"
         if ".attributes." in path:
             return "web attribute"
@@ -185,7 +193,7 @@ def find_leaks(words: set[str], strings: list[tuple[str, str]]) -> list[dict[str
             offset = at - starts[index]
             for path in paths_by_text[texts[index]]:
                 kind = field_kind(path)
-                url = kind.startswith("web ") and kind != "web tag name" and in_url(texts[index], offset, offset + len(word))
+                url = kind.startswith("web ") and kind not in REPORTED_ONLY_KINDS and in_url(texts[index], offset, offset + len(word))
                 kinds.add("web URL" if url else kind)
         paths = sorted({path for index in found for path in paths_by_text[texts[index]]})
         leaks.append({"word": word, "strings": len(found), "kinds": sorted(kinds),
