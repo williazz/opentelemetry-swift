@@ -116,10 +116,9 @@ The walk attaches every `WKWebView` it meets, by class, so web views the app doe
 
 **Limits:**
 
-- Fonts, images and style sheets the page loaded by URL are stored as URLs; a viewer fetches them again, or misses them when they need the app's cookies.
+- Unmasked pages can reference external assets by URL. Assets that require the app's cookies may not replay. Masked pages never export an asset's original address; see [Privacy](#privacy).
 - Canvas content, video frames and pinch zoom aren't recorded.
-- A cross-origin frame that loaded before the web view was attached is recorded only after it navigates.
-- A privacy override set on a web view or its ancestors after the view was attached applies from its next page.
+- On masked pages, a cross-origin frame sanitizes events before sending them to the parent. The isolated recorders use [authenticated encryption](WebKit/script/PATCHES.md#private-frame-sender-private-frame-receiver-and-private-frame-options) between frames. A frame without a secure context or Web Crypto cannot use this relay. Reattaching to the same document with a new recording generation also disables the relay until navigation. The isolated recorder observes DOM changes but does not intercept the page world's JavaScript animation or CSSOM methods. On unmasked pages, a cross-origin frame loaded before attachment is recorded only after it navigates.
 
 ### What replay can't see
 
@@ -150,7 +149,21 @@ Masking happens on the device, on the capture queue, before a record is emitted.
 - In web views, password fields and fields whose `autocomplete` is `one-time-code`, `current-password`, `new-password`, `cc-number`, `cc-csc` or `cc-exp` are always masked at a fixed length of 3, as native secure text is.
 - With `recordsTouches` on, touches are dropped while a secure field edits. The system keyboard renders out of process, so its key taps never reach the app's recognizer: in the privacy eval, three key taps typed `qwe` into the email field and replay recorded no touch sample or click for them, and a tap beside a one-time-code field while it edited was dropped ([privacy check](../../../Examples/SessionReplayPlayer/eval/README.md#privacy-check)).
 
-**Web views** follow the same settings: page text is masked under `.all`; inputs, hidden inputs included, are masked under `.all` and `.inputs`; images are blocked, drawn as empty boxes of their size, under `.placeholder`. Wherever page text is masked, so is every attribute that carries text (`alt`, `title`, `placeholder`, `label`, `value`, `abbr`, `summary`, `download`, the ARIA text attributes such as `aria-label`, and `content` of `<meta>` other than `viewport`, `color-scheme`, `supported-color-schemes` and `theme-color`), at the same length, and description and keywords `<meta>` elements are dropped. There, every URL the page sends, in attributes, style sheets, inline styles, the page URL and asset reports, loses its query and fragment; `mailto:`, `tel:`, `sms:` and FaceTime URLs keep only their scheme, the rest masked. SVG references to an element of the same page, such as `href="#icon"` and `url(#gradient)`, are kept. Attribute names, `class`, `id` and `data-*` values are sent as they are, since style sheets select on them. A web view's override applies to its page: `.mask` masks all text, inputs and images; `.unmask` shows text and, when `privacy.images` is `.content`, images, but keeps inputs masked; `.hide` keeps the placeholder and attaches nothing, so no page event is recorded.
+**Web views.** With the default `.all` text setting or a `.mask` override, the SDK sanitizes page events on the device, before export. The viewer receives the existing rrweb format; it does not need a new privacy filter.
+
+| Page field | What the masked recording contains |
+| --- | --- |
+| Page address, navigation link or form target | The page and supported same-origin targets keep their scheme, host and port. Each decoded UTF-16 unit in a path segment becomes `*`. Slashes remain. No user information, query or fragment. For example, `/one/two?q=x` becomes `/***/***`. Off-origin, unsupported and nonhierarchical destinations are omitted or empty. The SDK drops URL attributes on unrelated elements, such as `action` on a `div`. |
+| Text, labels and form values | Mask characters, not values. Recognized sensitive inputs use the fixed mask described above. Unrecognized attributes and metadata are omitted. |
+| DOM identifiers | Opaque names local to the page. Supported selectors, ID references and local SVG fragments use the same names. Simple `data-*` selectors can match opaque attribute names and values; structured payloads such as `data-mw` and `data-parsoid` are omitted. |
+| CSS, including inline and changed styles | Supported rules keep their rendering values and known font fallbacks. Custom properties and `var()` references share opaque names. Some attribute selectors use opaque match markers instead of the tested attributes. Free-form text, imports and unsupported syntax are omitted. Inaccessible external sheets are omitted rather than fetched by their original address. Masked layout can differ from the page. |
+| Assets | Readable style sheets are sanitized and inlined. Supported same-origin fonts and **explicitly enabled** images can reference a preconfigured content-addressed store through an opaque URL and an `otel.asset` digest. The SDK emits neither the source path nor the asset bytes in the web event. A missing store entry falls back to the browser's font or an unavailable image; replay does not retry the original URL. With the default image policy or a `.mask` override, image URLs and image digests are not sent. |
+
+Replay never follows links. A destination on another origin could reveal what the page links to, so the SDK compares scheme, hostname and port against the page, not the document's `<base>` element. There is no path exemption based on `.css`, a font extension or a custom scheme: a resource name can contain user content just as a navigation target can. The page origin, retained path segment lengths, DOM structure, styling and relationships between repeated opaque names remain observable. A resource digest can identify a known asset; only populate the replay asset store with resources intended for viewers.
+
+`.inputs` still masks inputs, including hidden fields. `.none` and `.unmask` use the original page serialization rather than the default metadata filter. `.unmask` keeps inputs masked and only shows images when `privacy.images` is `.content`; `.hide` excludes the page.
+
+**[Privacy gate exception](docs/eval/thesis-web-field-privacy.md#merge-exception-december-18-2026).** The default metadata fix was approved without a passing four-app privacy scan. Firefox introduced no new word and field-kind pairs. The comparator counted a shared CSS grid-sizing keyword as content because it did not parse the `grid-template` shorthand. Kiwix, Wikipedia and NetNewsWire had not run on this build at approval.
 
 **Limits:**
 

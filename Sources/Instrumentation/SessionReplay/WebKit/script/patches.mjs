@@ -6,6 +6,25 @@ import { readFile } from "node:fs/promises";
  */
 const PATCHES = [
   {
+    name: "private-frame-sender",
+    find: 'window.parent.postMessage(message, "*");',
+    replace: 'if (options.frameRelay) options.frameRelay.send(message); else window.parent.postMessage(message, "*");',
+  },
+  {
+    name: "private-frame-receiver",
+    find: "this.recordCrossOriginIframes = options.recordCrossOriginIframes;",
+    replace: `this.recordCrossOriginIframes = options.recordCrossOriginIframes;
+      if (options.frameRelay) this.messageHandler = message => {
+        if (message.source && this.crossOriginIframeMap.has(message.source))
+          options.frameRelay.receive(message, verified => this.handleMessage(verified));
+      };`,
+  },
+  {
+    name: "private-frame-options",
+    find: "\t\trecordCrossOriginIframes,\n",
+    replace: "\t\trecordCrossOriginIframes,\n\t\tframeRelay: options.frameRelay,\n",
+  },
+  {
     name: "no-untainted-iframe",
     find: '\tlet iframeEl;\n\ttry {\n\t\tiframeEl = document.createElement("iframe");',
     replace: '\tuntaintedBasePrototype[key] = defaultPrototype;\n\treturn defaultPrototype;\n\tlet iframeEl;\n\ttry {\n\t\tiframeEl = document.createElement("iframe");',
