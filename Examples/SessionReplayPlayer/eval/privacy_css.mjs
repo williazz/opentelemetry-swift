@@ -19,6 +19,12 @@ const pseudos = new Set(`root scope empty first-child last-child only-child firs
 const attributes = new Set("id class disabled checked selected required hidden readonly multiple open".split(" "));
 const images = new Set(["background-image", "mask-image", "-webkit-mask-image", "list-style-image", "border-image-source", "background"]);
 const listStyles = new Set("disc circle square decimal decimal-leading-zero lower-alpha upper-alpha lower-roman upper-roman".split(" "));
+const mediaValues = new Map([
+  ["hover", ["hover", "none"]],
+  ["orientation", ["landscape", "portrait"]],
+  ["prefers-color-scheme", ["dark", "light"]],
+  ["prefers-reduced-motion", ["reduce", "no-preference"]],
+]);
 const platformFonts = new Set([
   "Arial", "Helvetica", "Helvetica Neue", "Times", "Times New Roman", "Georgia", "Verdana", "Tahoma",
   "Trebuchet MS", "Courier", "Courier New", "Monaco", "Menlo", "Consolas", "SFMono-Regular", "SF Mono",
@@ -136,6 +142,11 @@ function intervals([mode, text, prop, assets], index) {
     }
     const match = descriptor ? css.lexer.matchAtruleDescriptor("font-face", d.property, d.value) : css.lexer.matchDeclaration(d);
     if (match.matched && d.property === "font-family" && !descriptor) familyNames(d.value);
+    if (match.matched && descriptor && d.property === "src") {
+      d.value.children.forEach(n => {
+        if (n.type === "Function" && ["format", "local"].includes(n.name)) token(n, n.name);
+      });
+    }
     css.walk(d.value, n => {
       if (n.type === "Url" && aliases.has(n.value)) {
         const prefix = descriptor && d.property === "src" ? "font/" : images.has(d.property) ? "image/" : null;
@@ -178,9 +189,10 @@ function intervals([mode, text, prop, assets], index) {
       const modifier = /^(?:only|not)\s+/.exec(text.slice(start, n.loc.end.offset - offset));
       token(n, n.mediaType, modifier?.[0].length ?? 0);
     }
-    else if (n.type === "Feature" && /^(?:(?:min-|max-)?(?:width|height)|orientation|prefers-color-scheme|prefers-reduced-motion)$/.test(n.name)) {
+    else if (n.type === "Feature" && this.atrule?.name === "media" &&
+             (/^(?:min-|max-)?(?:width|height)$/.test(n.name) || mediaValues.has(n.name))) {
       token(n, n.name, 1);
-      if (n.value?.type === "Identifier" && /^(?:landscape|portrait|light|dark|reduce|no-preference)$/.test(n.value.name)) token(n.value, n.value.name);
+      if (n.value?.type === "Identifier" && mediaValues.get(n.name)?.includes(n.value.name)) token(n.value, n.value.name);
     }
   });
   spans.sort((a, b) => a[0] - b[0]);

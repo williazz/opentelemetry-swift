@@ -40,23 +40,27 @@ def main():
     events.append({"type": 5, "data": {"tag": "otel.asset", "payload": {"o": ASSET, "a": [[alias, "0" * 64, "font/woff2"]]}}})
     sheet = ('button:hover{display:inline-flex;grid:"masked" auto / minmax(0,max-content);grid-template:"masked" auto / auto;'
              'grid-template-columns:repeat(2,1fr);'
-             'border:1px solid black!important} @font-face{font-family:x;font-display:swap;src:url("' + ASSET + alias + '")}'
+             'border:1px solid black!important} @font-face{font-family:x;font-display:swap;'
+             'src:local("Fixture"),url("' + ASSET + alias + '") format("woff")}'
+             '@media (hover: none){a{display:block}}'
              '@supports (display:grid){@media screen{a:not([data-p1-2-3])::before{color:blue}}}'
-             '@supports ((-webkit-mask-image:none) or (mask-image:none)){a:enabled{list-style-type:disc;'
+             '@supports ((-webkit-mask-image:initial) or (mask-image:initial)){a:enabled{list-style-type:disc;'
              'transition:background-color 1s ease;transition-property:width;font-family:Georgia,"Helvetica Neue",serif}}'
              'a{--p1-2-3: color-mix(in srgb, var(--p1-2-4) 40%, transparent)}'
              'a::part(p1-2-3){transition-property:padding-left,padding-right}'
              '@font-feature-values x{@styleset{y:1}}')
     children = [element(5, "a", {"href": "https://orchard.example:443/"}),
-                element(6, "svg", {"stroke-linecap": "square", "stroke-linejoin": "round"}),
+                element(6, "svg", {"stroke-linecap": "square", "stroke-linejoin": "round", "fill": "none", "stroke": "currentColor"}),
                 element(7, "input", {"type": "search", "style": "list-style:none"}),
                 element(8, "style", {"_cssText": sheet}), element(9, "meta", {"name": "viewport"}),
                 element(10, "style", children=[{"type": 3, "id": 11, "textContent": "a{position:sticky}"}])]
     body["childNodes"] = children
-    events.extend([{"type": 3, "data": {"source": 0, "texts": [{"id": 11, "value": "a{color:blue}"}]}},
+    events.extend([{"type": 3, "data": {"source": 0, "texts": [{"id": 11, "value": "a{color:blue}"}],
+                                       "attributes": [{"id": 6, "attributes": {"fill": "context-fill", "stroke": "context-stroke"}}]}},
                    {"type": 3, "data": {"source": 8, "adds": [{"rule": "a{visibility:hidden}"}]}},
                    {"type": 3, "data": {"source": 13, "set": {"property": "place-content", "value": "center"}}}])
     words = set("""html https orchard square round search list button hover display inline flex grid auto minmax content
+                   none currentColor context-fill context-stroke format local
                    template repeat border solid black important font asset replay woff2 viewport sticky blue hidden place center
                    supports media screen data before feature values swap enabled disc color width Georgia Helvetica Neue part left right""".split())
     web, hits, gating = scan(events, words)
@@ -92,9 +96,20 @@ def main():
         ('a{--p1-2-3:"color-mix(in srgb,red,blue)"}', "color"),
         ("a::part(part){}", "part"), ("a::part(p01-2-3){}", "part"), (".part{}", "part"),
         ("a{transition-property:custom-left}", "left"), ("a{transition-property:--right}", "right"),
+        ('@font-face{src:url("format.woff") format("woff")}', "format"),
+        ('@font-face{src:url("font.woff") format("format")}', "format"),
+        ('@font-face{src:local("local")}', "local"), ('@font-face{src:format("woff")}', "format"),
+        ('a{src:local("Fixture")}', "local"), ('a{content:"format"}', "format"),
+        ('@media (orientation:none){a{color:red}}', "none"),
+        ('@supports ((-webkit-mask-image:none) or (mask-image:none)){a{color:red}}', "none"),
     ]:
         body["childNodes"] = [element(19, "style", {"_cssText": css})]
         assert scan(events[:2], {word})[2] == {word}, css
+    for tag, key, value, word in [("div", "fill", "none", "none"), ("svg", "title", "none", "none"),
+                                  ("svg", "fill", "none orchard", "none"), ("svg", "stroke", "url(#currentColor)", "currentColor"),
+                                  ("svg", "fill", "orchard", "orchard")]:
+        body["childNodes"] = [element(19, tag, {key: value})]
+        assert scan(events[:2], {word})[2] == {word}
     for url in ("https://orchard.example:444/", "http://orchard.example/", "https://orchard.example/orchard"):
         body["childNodes"] = [element(19, "a", {"href": url})]
         assert scan(events[:2], {"orchard"})[2] == {"orchard"}

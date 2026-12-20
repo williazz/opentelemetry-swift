@@ -19,7 +19,9 @@ URL_TAGS = {"href": {"a", "area", "base", "link"}, "src": {"img", "audio", "vide
             "action": {"form"}, "formaction": {"button", "input"}, "poster": {"video"}, "cite": {"blockquote", "q", "del", "ins"}}
 INPUT_TYPES = set("""button checkbox color date datetime-local email file hidden image month number password
                      radio range reset search submit tel text time url week""".split())
-SVG_VALUES = {"stroke-linecap": {"butt", "round", "square"}, "stroke-linejoin": {"miter", "round", "bevel", "miter-clip", "arcs"}}
+SVG_PAINT = {"none", "currentcolor", "context-fill", "context-stroke"}
+SVG_VALUES = {"fill": SVG_PAINT, "stroke": SVG_PAINT, "stroke-linecap": {"butt", "round", "square"},
+              "stroke-linejoin": {"miter", "round", "bevel", "miter-clip", "arcs"}}
 RDFA = {"property", "typeof", "rel", "rev", "vocab", "prefix"}
 DNS = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
@@ -166,7 +168,7 @@ class WebCapture:
                     else:
                         self.url(attrs, key, page)
                 elif (key == "dir" and value in {"ltr", "rtl", "auto"} or tag == "input" and key == "type" and value in INPUT_TYPES
-                      or (svg or tag == "svg") and value in SVG_VALUES.get(key, ())
+                      or (svg or tag == "svg") and value.lower() in SVG_VALUES.get(key, ())
                       or full and tag == "meta" and key == "name" and value == "viewport"):
                     self.fixed(attrs, key)
 
