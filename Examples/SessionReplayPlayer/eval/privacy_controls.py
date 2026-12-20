@@ -36,6 +36,16 @@ def main():
                                                element(2, "html", children=[body])]}
     events = [{"type": 4, "data": {"href": "https://orchard.example/"}}, {"type": 2, "data": {"node": root}}]
     assert scan(events, set())[0].failures()
+    insets = {"top": 0, "right": 0, "bottom": 1.5, "left": 0}
+    safe_area = {"tag": "otel.safe-area", "payload": insets}
+    assert scan([{"type": 5, "data": safe_area}], {"area"})[1:] == ({"area"}, set())
+    for event in [{"type": 4, "data": safe_area},
+                  {"type": 5, "data": {**safe_area, "tag": "other.safe-area"}},
+                  {"type": 5, "data": {**safe_area, "payload": {**insets, "left": True}}},
+                  {"type": 5, "data": {**safe_area, "payload": {"top": 0}}}]:
+        assert scan([event], {"area"})[2] == {"area"}
+    payload = {**insets, "text": "orchard"}
+    assert scan([{"type": 5, "data": {**safe_area, "payload": payload}}], {"area", "orchard"})[2] == {"area", "orchard"}
     alias = "a" * 32 + "0"
     events.append({"type": 5, "data": {"tag": "otel.asset", "payload": {"o": ASSET, "a": [[alias, "0" * 64, "font/woff2"]]}}})
     sheet = ('button:hover{display:inline-flex;grid:"masked" auto / minmax(0,max-content);grid-template:"masked" auto / auto;'

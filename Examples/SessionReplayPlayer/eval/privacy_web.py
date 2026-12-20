@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import subprocess
 from collections import defaultdict
@@ -240,6 +241,11 @@ class WebCapture:
                             css(decl, "value", "value", prop)
                             if decl.get("priority") == "important":
                                 css(decl, "priority", "priority", prop)
+            elif t == 5 and data.get("tag") == "otel.safe-area":
+                insets = data.get("payload")
+                if (isinstance(insets, dict) and insets.keys() == {"top", "right", "bottom", "left"}
+                        and all(type(v) in (int, float) and 0 <= v < math.inf for v in insets.values())):
+                    self.fixed(data, "tag", "SDK label")
             elif rows := asset_rows(event):
                 payload = data["payload"]
                 self.fixed(data, "tag", "asset metadata")
