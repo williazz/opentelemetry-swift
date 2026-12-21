@@ -365,6 +365,8 @@ The session's end time is carried on the log record's `timestamp` field, not as 
 
 **Special Handling**: A log record that already carries `session.id`, such as `session.start`, `session.end`, or a `device.anr` stored by an earlier launch, keeps its session attributes rather than taking the current session's, so it stays in the session it describes.
 
+**Passive device samples**: `device.thermal`, `device.power`, and `device.activity` from `io.opentelemetry.vitals` take the active session's identifiers without extending its inactivity deadline. If no session is active, normal session creation and rollover still apply.
+
 **Contention**: The processors never wait for another thread that holds the session lock, such as one persisting a `resetSession()`. While another thread holds it, they attribute the signal to the current session as it stands, without extending it, and that session can be the one the reset is ending; they wait only if there is no session at all. Otherwise they extend the active session, or create one when none is active, as `getSession()` does. A thread that must not block, like the [AppHang](../AppHang/README.md) watchdog reporting while the main thread is stuck in session work, still delivers its telemetry.
 
 ## Best Practices

@@ -73,6 +73,25 @@ final class SessionLogRecordProcessorTests: XCTestCase {
     XCTAssertGreaterThan(manager.peekSession()?.expireTime ?? .distantPast, session.expireTime)
   }
 
+  func testPassiveDeviceSamplesKeepSessionAttributionWithoutRefreshingActivity() throws {
+    let persistence = TestSessionPersistence()
+    persistence.write(SessionPersistenceFixtures.versionOne)
+    let manager = try SessionManager(persistence: persistence)
+    let session = try XCTUnwrap(manager.peekSession())
+    let processor = SessionLogRecordProcessor(nextProcessor: mockNextProcessor, sessionManager: manager)
+    let provider = LoggerProviderBuilder().with(processors: [processor]).build()
+    let logger = provider.get(instrumentationScopeName: "io.opentelemetry.vitals")
+
+    for event in ["device.thermal", "device.power", "device.activity"] {
+      logger.logRecordBuilder().setEventName(event).emit()
+      let record = try XCTUnwrap(mockNextProcessor.receivedLogRecords.last)
+      XCTAssertEqual(record.eventName, event)
+      XCTAssertEqual(record.attributes["session.id"], .string(session.id))
+      XCTAssertEqual(record.attributes["session.previous_id"], session.previousId.map(AttributeValue.string))
+      XCTAssertEqual(manager.peekSession()?.expireTime, session.expireTime)
+    }
+  }
+
   func testOnEmitPreservesOriginalAttributes() {
     mockSessionManager.sessionId = "test-session"
 
