@@ -639,6 +639,7 @@ extension Package {
           url: "https://github.com/kstenerud/KSCrash.git",
           .upToNextMinor(from: "2.6.2-beta.1")
         ),
+        .package(url: "https://github.com/jpsim/Yams.git", from: "6.0.0"),
       ])
       products.append(contentsOf: [
         .library(name: "JaegerExporter", targets: ["JaegerExporter"]),
@@ -668,6 +669,9 @@ extension Package {
         ),
         .library(name: "AppHang", targets: ["AppHang"]),
         .library(name: "CoreDataInstrumentation", targets: ["CoreDataInstrumentation"]),
+        .library(name: "OpenTelemetryAgent", targets: ["OpenTelemetryAgent"]),
+        .library(name: "OpenTelemetryAgentAutoStart", targets: ["OpenTelemetryAgentAutoStart"]),
+        .library(name: "OpenTelemetryAgentYAML", targets: ["OpenTelemetryAgentYAML"]),
         .library(
           name: "InteractionInstrumentation",
           targets: ["InteractionInstrumentation"]
@@ -1066,6 +1070,55 @@ extension Package {
           ],
           path: "Sources/Instrumentation/CoreData",
           exclude: ["README.md"]
+        ),
+        .target(
+          name: "OpenTelemetryAgent",
+          dependencies: [
+            "OpenTelemetryApi",
+            "OpenTelemetrySdk",
+            "OpenTelemetryProtocolExporterHttp",
+            "StdoutExporter",
+            "ResourceExtension",
+            "Sessions",
+            "Users",
+            "Vitals",
+            "ScreenInstrumentation",
+            "SessionReplay",
+            "AppHang",
+            "MincoreLaunchInstrumentation",
+            "Crash",
+            "URLSessionInstrumentation",
+            "NetworkStatus",
+            "SignPostIntegration",
+            "MetricKitInstrumentation",
+            "CoreDataInstrumentation",
+            "AudioSessionInstrumentation",
+            "CoreMLInstrumentation",
+            .target(name: "InteractionInstrumentation", condition: .when(platforms: [.iOS])),
+          ],
+          path: "Sources/Agent/OpenTelemetryAgent",
+          exclude: ["README.md"]
+        ),
+        .target(
+          name: "OpenTelemetryAgentAutoStartLoader",
+          path: "Sources/Agent/AutoStartLoader"
+        ),
+        .target(
+          name: "OpenTelemetryAgentAutoStart",
+          dependencies: [
+            "OpenTelemetryAgent",
+            "OpenTelemetryApi",
+            "OpenTelemetryAgentAutoStartLoader",
+          ],
+          path: "Sources/Agent/AutoStart"
+        ),
+        .target(
+          name: "OpenTelemetryAgentYAML",
+          dependencies: [
+            "OpenTelemetryAgent",
+            .product(name: "Yams", package: "Yams"),
+          ],
+          path: "Sources/Agent/YAML"
         ),
       ])
       for name in ["SessionReplay", "SessionReplayTests"] {

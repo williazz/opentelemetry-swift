@@ -40,6 +40,11 @@
     private static let installLock = NSLock()
     private nonisolated(unsafe) static var installed: AudioSessionInstrumentation?
 
+    /// Whether `install` has run.
+    package static var hasInstalled: Bool {
+      installLock.withLock { installed != nil }
+    }
+
     private let loggerProvider: LoggerProvider?
     private var observers: [NSObjectProtocol] = []
 
