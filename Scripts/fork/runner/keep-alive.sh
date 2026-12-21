@@ -1,8 +1,9 @@
 #!/bin/bash
 # usage: REVYL_API_KEY=... GH_TOKEN=... ./keep-alive.sh
 # Keeps the fork's runner Macs (Revyl persistent computers labelled
-# purpose=otel-swift-fork-ci) up. Run it every CADENCE_MIN minutes. It never waits on a
-# start and never deletes a Mac, so a sweep ends in minutes and the next one picks up.
+# purpose=otel-swift-fork-ci) up. Run it every CADENCE_MIN minutes. Only a replacement
+# waits for a boot: with KEEP_ALIVE_REPLACE=1, at most one offline Mac still stopping
+# on a second sweep.
 # 0. One sweep changes the Macs at a time, wherever it runs: it holds a lease, a commit on
 #    the fork's LEASE_REF naming its holder and expiry, taken and extended only by
 #    compare-and-swap (creating the ref, or fast-forwarding it). Before each change it
@@ -48,6 +49,7 @@ reason() { grep -oE 'refused: [a-z_]+|Error: .{0,120}' <<<"$1" | head -1 | grep 
 
 # The lease: LEASE_REF points at a commit whose message reads "... until <epoch> ...".
 holder="$(hostname)-$$-$RANDOM" lease_sha='' lease_until=0
+previous_stops='' stopping=() work=''
 lease_commit() { # parent-sha-or-empty until-epoch what; prints the new commit's sha
   local tree
   tree=$(jq -n --arg c "$holder $2 $3" '{tree: [{path: "LEASE", mode: "100644", type: "blob", content: $c}]}' |
@@ -80,22 +82,33 @@ lease_take() { # 0 taken, 3 held by another sweep, 1 error
     grep -q '(ambiguous: ' <<<"$msg" && return 4
     return 3
   fi
+  if [[ $msg =~ \(release((\ [0-9a-f]{64})+)\)$ ]]; then
+    previous_stops="${BASH_REMATCH[1]} "
+  fi
   lease_move "$cur" "$until" take || return 3
 }
 # Before a change that can take up to $1 seconds: hold the lease for longer than that.
 fence() {
-  local cur
+  local cur duration=$((LEASE_MIN * 60))
   if [ $(( lease_until - $(date -u +%s) )) -lt $(( $1 + CLOCK_SKEW_S )) ]; then
-    lease_move "$lease_sha" $(( $(date -u +%s) + LEASE_MIN * 60 )) extend ||
+    ((duration >= $1 + CLOCK_SKEW_S + 240)) || duration=$(($1 + CLOCK_SKEW_S + 240))
+    lease_move "$lease_sha" $(( $(date -u +%s) + duration )) extend ||
       { echo "the sweep failed to finish: it lost the keep-alive lease; the next sweep picks up"; exit 2; }
   fi
   cur=$(gha "repos/$REPO/git/ref/$LEASE_REF" --jq .object.sha) && [ "$cur" = "$lease_sha" ] ||
     { echo "the sweep failed to finish: it lost the keep-alive lease; the next sweep picks up"; exit 2; }
 }
-lease_give_back() { [ -n "$lease_sha" ] && lease_move "$lease_sha" "$(date -u +%s)" release; }
+cleanup() { if [ -n "$work" ]; then rm -rf -- "$work"; fi; }
+lease_give_back() {
+  local rc=$? note=release
+  cleanup
+  if ((rc < 2 && ${#stopping[@]})); then note+=" ${stopping[*]}"; fi
+  lease_move "$lease_sha" "$(date -u +%s)" "$note" ||
+    { echo "releasing the keep-alive lease failed"; exit 2; }
+}
 hold_after_ambiguous() { # verb computer-id
   local until=$(( $(date -u +%s) + AMBIGUOUS_HOLD_MIN * 60 ))
-  trap - EXIT
+  trap cleanup EXIT
   lease_move "$lease_sha" "$until" "ambiguous: $1" ||
     echo "keeping the keep-alive lease failed; the next sweep may act before the $1 settles"
   echo "the sweep failed closed: $1 got no answer in time and may still be running at Revyl; no more changes until $(date -u -d "@$until" +%FT%TZ)"
@@ -129,9 +142,18 @@ revyl_change() {
   local limit=$1 rc attempt; shift
   for attempt in 1 2 3; do
     fence "$limit"
+    if [ "$2" = create ] || [ "$2" = delete ]; then
+      out=$(timeout "$limit" revyl "$@" 2>/dev/null); rc=$?
+      if [ "$rc" -ne 0 ]; then hold_after_ambiguous "computer $2"; fi
+      return 0
+    fi
     out=$(timeout "$limit" revyl "$@" 2>&1); rc=$?
-    [ $rc -eq 124 ] && hold_after_ambiguous "$2 $3"
-    if [ $rc -eq 0 ] || ! temporary "$out"; then return $rc; fi
+    [ $rc -eq 0 ] && return 0
+    if [ $rc -eq 124 ] || [ $rc -eq 137 ] || [ -z "$out" ] ||
+       grep -qiE 'timed.out|timeout|deadline exceeded|termination[=: ]+unknown|lost_ack|unexpected EOF|connection reset' <<<"$out"; then
+      hold_after_ambiguous "$2 $3"
+    fi
+    temporary "$out" || return $rc
     [ $attempt -lt 3 ] && sleep $((attempt * 10))
   done
   return $rc
@@ -153,16 +175,17 @@ label() {
 }
 
 macs=$(revyl_retry 120 computer list --persistent --label "$LABEL" --json) &&
-  macs=$(jq -r '.computers[] | [.computer_id, .name, .state, (.durable // false), (.saved_at // "-")] | @tsv' <<<"$macs") ||
+  macs=$(jq -r '.computers[] | select(.labels.purpose == "otel-swift-fork-ci") |
+    [.computer_id, .name, .state, (.durable // false), (.saved_at // "-"), (.run_session_id // "-")] | @tsv' <<<"$macs") ||
   { echo "listing the Macs failed: $(reason "$macs")"; exit 2; }
 runners=$(gha "repos/$REPO/actions/runners?per_page=100" --jq '.runners[] | [.name, .status, .busy, .id, any(.labels[]; .name == "macos-latest")] | @tsv') ||
   { echo "listing the runners failed"; exit 2; }
 now=$(date -u +%s)
 cadence=$((CADENCE_MIN * 60))
-down=() queue=() out_of_service=0 last_save=0
+down=() queue=() out_of_service=0 last_save=0 replacement=()
 
 # 1. Stopped Macs.
-while IFS=$'\t' read -r -u 3 id name state durable saved; do
+while IFS=$'\t' read -r -u 3 id name state durable saved run; do
   [ -n "$id" ] || continue
   s=0
   if [ "$saved" != - ]; then
@@ -192,6 +215,19 @@ while IFS=$'\t' read -r -u 3 id name state durable saved; do
       fi
       revyl_change 180 computer start "$id" --timeout 72h ||
         { echo "$name: start failed ($(reason "$out")); the next sweep retries"; down+=("$name"); } ;;
+    stopping)
+      if [[ ${KEEP_ALIVE_REPLACE:-0} == 1 && $name =~ ^otel-ci-mac-[1-9]$ &&
+            $id =~ ^[0-9a-f-]{36}$ && $run =~ ^[0-9a-f-]{36}$ ]]; then
+        key=$(printf '%s\n' "$name" "$id" "$run" | sha256sum | cut -d' ' -f1) || exit 2
+        stopping+=("$key")
+        rid=$(awk -F'\t' -v n="$name" '$1 == n && $2 == "offline" && $3 == "false" {print $4}' <<<"$runners")
+        if [[ $previous_stops == *" $key "* && $rid =~ ^[0-9]+$ && ${#replacement[@]} == 0 ]]; then
+          replacement=("$id" "$name" "$run" "$rid")
+          continue
+        fi
+      fi
+      echo "$name: stopping"
+      down+=("$name") ;;
     *)
       echo "$name: $state"
       down+=("$name") ;;
@@ -199,7 +235,7 @@ while IFS=$'\t' read -r -u 3 id name state durable saved; do
 done 3<<<"$macs"
 
 # 2. Running Macs.
-while IFS=$'\t' read -r -u 3 id name state durable saved; do
+while IFS=$'\t' read -r -u 3 id name state durable saved run; do
   [ "$state" = running ] || continue
   status='' busy='' rid='' labelled=''
   read -r status busy rid labelled < <(awk -F'\t' -v n="$name" '$1 == n { print $2, $3, $4, $5 }' <<<"$runners")
@@ -222,8 +258,11 @@ while IFS=$'\t' read -r -u 3 id name state durable saved; do
     echo "$name: renewed; giving its labels back"
     label "$rid" || echo "$name: label restore failed"
   fi
-  free=$(revyl_retry 180 computer exec "$id" --timeout 2m -- /bin/bash -lc \
-    'df -g /System/Volumes/Data | awk "NR == 2 { print \$4 }"' | grep -E '^[0-9]+$' | tail -1)
+  free=''
+  if revyl_change 180 computer exec "$id" --timeout 2m -- /bin/bash -lc \
+    'df -g /System/Volumes/Data | awk "NR == 2 { print \$4 }"'; then
+    free=$(grep -E '^[0-9]+$' <<<"$out" | tail -1)
+  fi
   echo "$name: running, runner online, busy=$busy, $((left / 3600)) h left, ${free:-?} GB free"
   if [ "$busy" = false ] && [ -n "$free" ] && [ "$free" -lt "$FLOOR_GB" ]; then
     echo "$name: under $FLOOR_GB GB free; draining it and clearing build output"
@@ -274,7 +313,97 @@ for i in "${!queue[@]}"; do
   fi
 done
 
+offline_runner() {
+  gha "repos/$REPO/actions/runners/$1" |
+    jq -e --arg name "$2" --argjson rid "$1" \
+      '.id == $rid and .name == $name and .status == "offline" and .busy == false' >/dev/null
+}
+replace_mac() {
+  local old=$1 name=$2 run=$3 rid=$4 sku new sha file asset token arn attempt
+  local bucket=revyl-simulator-runtimes xip=xcode/Xcode_26.6.xip
+  local files=(install-xcode select-xcode pin-simulators setup-mac install-guard disk-guard prune-runtimes)
+  local aws_cli=(aws)
+  echo "$name: stopping for two sweeps; checking replacement prerequisites"
+  timeout 30 revyl auth status --json | jq -e '.org_name == "Revyl Benchmarks"' >/dev/null || return 1
+  [[ ${READ_ONLY_CLOUD_ACCESS:-} != off && ${AWS_ROLE_ARN:-} == */agent-read-only ]] || return 1
+  command -v aws >/dev/null || aws_cli=(env -u REVYL_API_KEY -u GH_TOKEN -u WILLIAZZ_GITHUB_TOKEN uvx --from awscli aws)
+  arn=$(timeout 90 "${aws_cli[@]}" sts get-caller-identity --query Arn --output text) &&
+    [[ $arn == arn:aws:sts::*:assumed-role/agent-read-only/* ]] || return 1
+  timeout 60 "${aws_cli[@]}" s3api head-object --bucket "$bucket" --key "$xip" >/dev/null || return 1
+  work=$(mktemp -d) || return 1
+  sha=$(gha "repos/$REPO/commits/dev/fork-tools" --jq .sha) && [[ $sha =~ ^[a-f0-9]{40}$ ]] || return 1
+  for file in "${files[@]}"; do
+    gha -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/Scripts/fork/runner/$file.sh?ref=$sha" >"$work/$file.sh" &&
+      test -s "$work/$file.sh" && bash -n "$work/$file.sh" || return 1
+  done
+  asset=$(gha repos/actions/runner/releases/latest --jq \
+    '.assets[] | select(.name | test("^actions-runner-osx-arm64-[0-9.]+\\.tar\\.gz$")) | [.name, .digest] | @tsv') || return 1
+  [[ $asset =~ ^actions-runner-osx-arm64-([0-9]+\.[0-9]+\.[0-9]+)\.tar\.gz[[:space:]]sha256:([0-9a-f]{64})$ ]] || return 1
+  local version=${BASH_REMATCH[1]} digest=${BASH_REMATCH[2]}
+
+  sku=$(timeout 60 revyl computer get "$old" --json | jq -er --arg id "$old" --arg name "$name" --arg run "$run" '
+    select(.persistent | .computer_id == $id and .name == $name and .run_session_id == $run
+      and .labels.purpose == "otel-swift-fork-ci" and .state == "stopping") | .host_sku') &&
+    [[ $sku == m5-pro-24gb || $sku == m5-pro-48gb ]] && offline_runner "$rid" "$name" || return 1
+  echo "$name: confirmed offline and idle; replacing on $sku"
+  revyl_change 180 computer delete "$old" --yes --json || return 1
+  jq -e '.state == "deleted"' <<<"$out" >/dev/null || hold_after_ambiguous "delete $name"
+  revyl_change 660 computer create --name "$name" --persistent --label "$LABEL" --sku "$sku" \
+    --timeout 72h --session-profile none --wait --wait-timeout 10m --json || return 1
+  if ! new=$(jq -er 'select(.state == "active") | .computer_session_id' <<<"$out") ||
+      [[ ! $new =~ ^[0-9a-f-]{36}$ || $new == "$old" ]]; then
+    hold_after_ambiguous "create $name"
+  fi
+  timeout 60 revyl computer get "$new" --json | jq -e --arg id "$new" --arg name "$name" '
+    .state == "active" and (.persistent | .computer_id == $id and .name == $name
+      and .labels.purpose == "otel-swift-fork-ci" and .state == "running")' >/dev/null || return 1
+  for file in "${files[@]}"; do
+    revyl_change 60 computer upload "$new" "$work/$file.sh" "$file.sh" || return 1
+  done
+  timeout 60 "${aws_cli[@]}" s3 presign "s3://$bucket/$xip" --expires-in 3600 >"$work/xcode-url" || return 1
+  revyl_change 60 computer upload "$new" "$work/xcode-url" xcode-url || return 1
+  rm -f "$work/xcode-url"
+  echo "$name: installing Xcode, simulators and runner"
+  revyl_change 2460 computer exec "$new" --timeout 40m -- bash -ec '
+    bash ./install-xcode.sh 26.6 ./xcode-url
+    bash ./select-xcode.sh 26.6
+    bash ./pin-simulators.sh
+    bash ./prune-runtimes.sh
+    mkdir -p "/Users/$(id -un)/actions-runner"
+    cd "/Users/$(id -un)/actions-runner"
+    test ! -e .runner
+    curl --max-time 180 -fsSL -o runner.tgz "https://github.com/actions/runner/releases/download/v$1/actions-runner-osx-arm64-$1.tar.gz"
+    echo "$2  runner.tgz" | shasum -a 256 -c -
+    tar xzf runner.tgz
+    rm runner.tgz' bash "$version" "$digest" || return 1
+  offline_runner "$rid" "$name" || return 1
+  token=$(gha -X POST "repos/$REPO/actions/runners/registration-token" --jq .token) && [ -n "$token" ] || return 1
+  RUNNER_TOKEN=$token revyl_change 1260 computer exec "$new" --timeout 20m --env RUNNER_TOKEN \
+    --env "RUNNER_NAME=$name" -- bash ./setup-mac.sh || return 1
+  for attempt in {1..12}; do
+    if gha "repos/$REPO/actions/runners/$rid" | jq -e --arg name "$name" '
+        .name == $name and .status == "online" and ([.labels[].name] | contains(["revyl-mac","macos-latest"]))' >/dev/null; then
+      echo "$name: replaced, online with both labels"
+      return 0
+    fi
+    sleep 5
+  done
+  return 1
+}
+if ((${#replacement[@]})); then
+  if replace_mac "${replacement[@]}"; then
+    out_of_service=$((out_of_service - 1))
+  else
+    echo "${replacement[1]}: replacement failed; inspect the computer and runner before continuing"
+    down+=("${replacement[1]}")
+  fi
+fi
+
 total=$(grep -c . <<<"$macs")
+if [[ ${KEEP_ALIVE_REPLACE:-0} == 1 && $total -lt 9 ]]; then
+  echo "runner inventory failed: found $total of 9 labeled Macs; check for an incomplete replacement"
+  exit 1
+fi
 if [ ${#down[@]} -gt 0 ]; then
   echo "down after the sweep: ${down[*]}"
   exit 1

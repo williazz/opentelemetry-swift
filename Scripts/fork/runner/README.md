@@ -53,6 +53,12 @@ A Revyl persistent computer runs for at most 72 hours. Then it saves its disk an
 
 Only one sweep changes the Macs at a time, wherever it runs. A sweep holds a lease: the fork's `dev/keep-alive-lease` branch points at a commit naming the holder and an expiry, and a sweep takes or extends it only by compare-and-swap (creating the branch, or fast-forwarding it). Before each change it checks it still holds the lease for longer than the change can take. A sweep that finds the lease held leaves the Macs alone. One whose change gets no answer in time keeps the lease for two hours, since that change may still be running at Revyl, and every sweep in that window exits 2 naming it. The branch holds only a `LEASE` file and no workflows, so moving it runs no CI. Never delete it; to clear a stuck lease, wait for its expiry.
 
+By default, `keep-alive.sh` reports a Mac in `stopping` and leaves it alone. With `KEEP_ALIVE_REPLACE=1`, two consecutive sweeps must see the same name, computer ID and run ID in `stopping`. The lease release records their combined hash. A completed sweep without that observation or an ambiguous hold breaks the streak.
+
+The script replaces at most one such Mac per sweep. It checks the Revyl Benchmarks org, Xcode access, setup scripts and runner archive metadata first. It rechecks the computer's pool label, name, run and state, and requires its matching GitHub runner to be offline and idle. **Deletion discards the old disk.** The new Mac uses the same name and SKU. Setup replaces only that name's registration and checks both custom labels online. If setup fails after deletion, inspect the named computer before following the manual steps below; do not assume a timed-out create failed.
+
+Replacement requires the Capy `agent-read-only` AWS role, `aws` or `uvx`, and a 7,200-second sweep timeout. The script downloads the setup scripts from one `dev/fork-tools` commit and keeps the Xcode URL and registration token out of the lease.
+
 ## Add or re-register a Mac
 
 Use the Revyl Benchmarks API key, and `gh` with admin access to the fork.
