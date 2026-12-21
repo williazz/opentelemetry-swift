@@ -51,6 +51,14 @@ final class HangDetector {
     let startUptime: TimeInterval
   }
 
+  /// A hang reported as an ANR that has since ended.
+  struct RecoveredANR: Equatable {
+    /// The `ANR.startUptime` of the ANR it was reported as.
+    let startUptime: TimeInterval
+    /// The whole hang, from the start of the work to the end.
+    let duration: TimeInterval
+  }
+
   private struct Busy {
     let start: Date
     let startUptime: TimeInterval
@@ -70,6 +78,7 @@ final class HangDetector {
   private var pendingJitter: Jitter?
   /// When the last jitter was found, so sustained jitter reports at most once per period.
   private var lastJitterUptime: TimeInterval?
+  private var recoveredANR: RecoveredANR?
 
   init(configuration: AppHangInstrumentationConfiguration,
        clock: HangClock = .system,
@@ -96,13 +105,17 @@ final class HangDetector {
   }
 
   /// The main run loop finished its work and is about to sleep. Returns the hang to record, if
-  /// the work took longer than `hangThreshold` and was not already reported as an ANR. Shorter
-  /// work counts toward jitter.
+  /// the work took longer than `hangThreshold` and was not already reported as an ANR; one that
+  /// was is kept for `recoveredANRIsDue()` instead. Shorter work counts toward jitter.
   func willSleep() -> Hang? {
     let endUptime = clock.uptime()
     return lock.withLock { () -> Hang? in
       defer { busy = nil }
-      guard let busy, isForeground, !busy.isANR else {
+      guard let busy, isForeground else {
+        return nil
+      }
+      guard !busy.isANR else {
+        recoveredANR = RecoveredANR(startUptime: busy.startUptime, duration: endUptime - busy.startUptime)
         return nil
       }
       let duration = endUptime - busy.startUptime
@@ -143,6 +156,14 @@ final class HangDetector {
       busy.isCapturing = false
       busy.stackTrace = stackTrace
       self.busy = busy
+    }
+  }
+
+  /// The last ANR the main thread recovered from, once; `nil` if none has since the last call.
+  func recoveredANRIsDue() -> RecoveredANR? {
+    lock.withLock { () -> RecoveredANR? in
+      defer { recoveredANR = nil }
+      return recoveredANR
     }
   }
 

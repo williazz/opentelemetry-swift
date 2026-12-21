@@ -355,6 +355,23 @@ groups:
           Named for the `__TEXT` segment, in capitals, not the `__text` section inside it: `__TEXT` holds
           the app's executable code together with its constant data, and residency can only be measured
           per page, which belongs to the segment because sections aren't page-aligned.
+  - id: registry.swift.device_anr
+    type: attribute_group
+    brief: >
+      Attributes of a `device.anr.recovered` event.
+    stability: development
+    attributes:
+      - id: device.anr.record_uid
+        type: string
+        stability: development
+        brief: >
+          The `log.record.uid` of the `device.anr` event the main thread recovered from.
+      - id: device.anr.duration
+        type: double
+        stability: development
+        brief: >
+          Seconds the hang reported as that ANR lasted in all, from the start of the work to its
+          end.
   - id: registry.swift.device_jitter
     type: attribute_group
     brief: >
