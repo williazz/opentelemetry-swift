@@ -74,4 +74,26 @@ class MeterProviderTests: XCTestCase {
       metric.name == "upDown" && (metric.data.points[0] as! LongPointData).value == 100
     }))
   }
+
+  func testObservableLongInstrumentsExportTheValueTheCallbackRecords() {
+    let exporter = MockMetricExporter()
+    let reader = PeriodicMetricReaderSdk(exporter: exporter, exportInterval: 60)
+    let provider = MeterProviderSdk.builder()
+      .registerMetricReader(reader: reader)
+      .registerView(selector: InstrumentSelectorBuilder().build(), view: View.builder().build())
+      .build()
+    let meter = provider.meterBuilder(name: "myMeter").build()
+    _ = meter.counterBuilder(name: "observable_counter").buildWithCallback { $0.record(value: 7) }
+    _ = meter.upDownCounterBuilder(name: "observable_up_down").buildWithCallback { $0.record(value: 8) }
+    _ = meter.gaugeBuilder(name: "observable_long_gauge").ofLongs().buildWithCallback { $0.record(value: 9) }
+
+    XCTAssertEqual(provider.forceFlush(), .success)
+
+    let values = Dictionary(uniqueKeysWithValues: exporter.exportData.map { metric in
+      (metric.name, (metric.data.points.first as? LongPointData)?.value)
+    })
+    XCTAssertEqual(values["observable_counter"], 7)
+    XCTAssertEqual(values["observable_up_down"], 8)
+    XCTAssertEqual(values["observable_long_gauge"], 9)
+  }
 }
