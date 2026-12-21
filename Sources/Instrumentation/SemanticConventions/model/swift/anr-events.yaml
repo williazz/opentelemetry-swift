@@ -1,0 +1,45 @@
+groups:
+  - id: event.device.anr
+    type: event
+    name: device.anr
+    stability: development
+    brief: >
+      A main-thread hang long enough to count as the app not responding, reported while the main
+      thread was still blocked, with that thread's stack trace.
+    note: |
+      **Event name** MUST be `device.anr`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.apphang`.
+
+      An ANR is a pass of the main run loop that has lasted the configured ANR threshold, 5 s by
+      default, and is still running. It is reported from a watchdog thread at that moment,
+      because an app hung that long is often killed by the user or the system before the hang
+      ends. A hang reported as an ANR is not also reported as a `device.hang` span if it ends.
+
+      The record's timestamp is when the main thread started the work it hung in; its observed
+      timestamp is when the hang was reported as an ANR.
+
+      Each ANR is written to disk before it is emitted and deleted once the main thread recovers.
+      If the app is killed first, the next launch emits the stored record again, unchanged, so the
+      same ANR can arrive twice with the same `log.record.uid`. Consumers SHOULD drop the copy.
+
+      `exception.stacktrace` is in the format `device.hang` uses, captured when the hang was
+      reported as an ANR. `session.id` and `session.previous_id` name the session the hang
+      happened in, also for a record the next launch emits.
+    attributes:
+      - ref: exception.type
+        requirement_level: required
+        note: Always `anr`.
+      - ref: exception.message
+        requirement_level: required
+      - ref: exception.stacktrace
+        requirement_level:
+          conditionally_required: If the main thread's stack could be captured.
+      - ref: log.record.uid
+        requirement_level: required
+      - ref: session.id
+        requirement_level:
+          conditionally_required: If a session was active when the hang was reported.
+      - ref: session.previous_id
+        requirement_level:
+          conditionally_required: If that session has a previous session.

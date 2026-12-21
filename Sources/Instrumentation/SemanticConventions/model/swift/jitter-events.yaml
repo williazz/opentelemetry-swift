@@ -1,0 +1,44 @@
+groups:
+  - id: event.device.jitter
+    type: event
+    name: device.jitter
+    stability: development
+    brief: >
+      A stretch where the app's main thread was busy, or frames reached the display late, for a
+      configured share of a period, in stalls too short to be hangs.
+    note: |
+      **Event name** MUST be `device.jitter`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.apphang`.
+
+      Jitter is the stutter of many short stalls, none long enough to be a `device.hang`. Each
+      pass of the main run loop shorter than the hang threshold adds its duration to a rolling
+      window of `device.jitter.period`, and, when the app counts hitches, each frame that reached
+      the display late adds its hitch time. The event is emitted when that window holds at least
+      `device.jitter.busy_rate_threshold` × `device.jitter.period` of busy time or
+      `device.jitter.hitch_time_ratio_threshold` × `device.jitter.period` of hitch time. The
+      window is then emptied, and at most one event is emitted per period.
+
+      The record's timestamp is when the pass or the frame that crossed the threshold ended.
+
+      Nothing is counted while the app is in the background, and nothing is reported while a
+      debugger has the process traced.
+    attributes:
+      - ref: device.jitter.busy_time
+        requirement_level: required
+      - ref: device.jitter.pass_count
+        requirement_level: required
+      - ref: device.jitter.busy_rate_threshold
+        requirement_level:
+          conditionally_required: If the app set a busy rate threshold.
+      - ref: device.jitter.hitch_time
+        requirement_level:
+          conditionally_required: If the app counts hitches.
+      - ref: device.jitter.hitch_count
+        requirement_level:
+          conditionally_required: If the app counts hitches.
+      - ref: device.jitter.hitch_time_ratio_threshold
+        requirement_level:
+          conditionally_required: If the app counts hitches.
+      - ref: device.jitter.period
+        requirement_level: required

@@ -35,9 +35,7 @@ struct SettingsView: View {
   // Entries whose instrumentation is not available in this repo yet. They are
   // shown disabled so nobody expects telemetry from them; the picker views
   // stay in the file for when the instrumentations land.
-  private static let comingSoon: Set<String> = [
-    "Trigger App Hang"
-  ]
+  private static let comingSoon: Set<String> = []
 
   var body: some View {
     List {
