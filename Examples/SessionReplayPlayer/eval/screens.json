@@ -1,0 +1,61 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]. A phrase is present when each of its tokens (lowercase alnum, at least 3 characters) fuzzily matches a frame token. A screen qualifies when its score reaches min_score; the highest priority wins, then the highest score. screen_names lists the SDK's scr values (top view controller type) for reference only; classification uses text on both sides. ignore_top_pt is the status bar band left out of OCR, replay text, boxes, SSIM and alignment. Strings come from Examples/HackerNewsDemo/HackerNewsDemo/{HackerNewsDemo,SettingsView,ReplayLab}.swift.",
+ "screens": {
+  "home": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["HackerNewsViewController"],
+   "anchors": [["Hacker News", 3], ["Top", 1], ["Best", 1], ["Loading more stories", 1]]
+  },
+  "comments": {
+   "priority": 2, "min_score": 2,
+   "screen_names": ["CommentsViewController"],
+   "anchors": [["points", 2], ["Hot", 1.5], ["load replies", 1], ["No comments yet", 2], ["show parent", 1]]
+  },
+  "settings": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["SettingsHostingController"],
+   "anchors": [["Settings", 2], ["OTel Config", 2], ["User Session", 2], ["Troubleshooting", 2], ["Vitals", 1],
+               ["Service Name", 1], ["Logs Endpoint", 1], ["Traces Endpoint", 1], ["Blue fields", 1],
+               ["can be interacted with", 1], ["Trigger App Crash", 1], ["Load Test", 1], ["Memory Test", 1]]
+  },
+  "lab": {
+   "priority": 2, "min_score": 4,
+   "screen_names": ["ReplayLabViewController"],
+   "anchors": [["Replay Lab", 1], ["Images", 1], ["Web View", 1], ["Animation", 1], ["Sheet", 1], ["Keyboard", 1],
+               ["SwiftUI Shapes", 2]]
+  },
+  "images": {
+   "priority": 1, "min_score": 2,
+   "screen_names": ["ImageGridViewController"],
+   "anchors": [["Six generated images", 4], ["Images", 1]]
+  },
+  "webview": {
+   "priority": 1, "min_score": 2,
+   "screen_names": ["WebViewController"],
+   "anchors": [["Web View", 2], ["Inside a web view", 3], ["renders in another process", 2], ["replay shows a placeholder", 2],
+               ["quick brown fox", 1], ["Same-origin frame", 2], ["Load more", 1]]
+  },
+  "animation": {
+   "priority": 1, "min_score": 2,
+   "screen_names": ["AnimationViewController"],
+   "anchors": [["Animation", 2]]
+  },
+  "sheet": {
+   "priority": 3, "min_score": 3,
+   "screen_names": ["UIHostingController<LabSheetView>"],
+   "anchors": [["Presented over the lab", 3], ["medium detent", 3], ["Swipe down to close", 3]]
+  },
+  "keyboard": {
+   "priority": 1, "min_score": 2,
+   "screen_names": ["KeyboardViewController"],
+   "anchors": [["Keyboard", 2], ["Your name", 2], ["Password", 2]]
+  },
+  "swiftui": {
+   "priority": 1, "min_score": 2,
+   "screen_names": ["UIHostingController<SwiftUIShapesView>"],
+   "anchors": [["Drawn by SwiftUI", 3], ["Shapes, text and a button", 2], ["Tap me", 2], ["SwiftUI Shapes", 1]]
+  }
+ }
+}

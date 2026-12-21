@@ -1,0 +1,14 @@
+# Build profile for .revyl/config.yaml at the root of this repository (.revyl/ is never committed).
+# Set app_id to your Revyl app ("otel-replay-surfaces"), then:
+#   revyl build --build-profile surfaces --platform ios --json
+build:
+    framework: ios
+    profiles:
+        surfaces:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: <revyl-app-id>
+                timeout_seconds: 3600
+                build_commands:
+                    - xcodebuild build -project Examples/SessionReplaySurfaces/SessionReplaySurfaces.xcodeproj -scheme SessionReplaySurfaces -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation -quiet CODE_SIGNING_ALLOWED=NO
+                output_path: build/Build/Products/Release-iphonesimulator/SessionReplaySurfaces.app

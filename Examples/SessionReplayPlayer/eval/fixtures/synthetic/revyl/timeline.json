@@ -1,0 +1,21 @@
+{
+ "platform": "ios",
+ "actions": [
+  {
+   "action_type": "tap",
+   "video_timestamp_start": 2.36
+  },
+  {
+   "action_type": "input",
+   "video_timestamp_start": 3.5
+  },
+  {
+   "action_type": "tap",
+   "video_timestamp_start": 4.905
+  },
+  {
+   "action_type": "tap",
+   "video_timestamp_start": 6.235
+  }
+ ]
+}

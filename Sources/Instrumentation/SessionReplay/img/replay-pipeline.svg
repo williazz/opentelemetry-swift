@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title id="t">How one walk becomes a replay frame</title>
+  <desc id="d">Phases left to right: a scheduled walk of the view tree on the main thread; masking, culling, diffing and encoding on a background queue; the log record processors that stamp session.id; the batch processor and OTLP/HTTP exporter; and a player that rebuilds frames from the exported logs. The emit boundary is marked with the three event names session.replay.snapshot, session.replay.mutation and session.replay.resource. Only the walk runs on the main thread.</desc>
+  <rect width="1000" height="300" fill="#ffffff"/>
+  <g fill="none" stroke="#b45f06" stroke-dasharray="4 3">
+    <path d="M20 58 V44 H180 V58"/>
+    <path d="M190 58 V44 H510 V58"/>
+    <path d="M520 58 V44 H980 V58"/>
+  </g>
+  <g fill="#b45f06" text-anchor="middle">
+    <text x="100" y="36">Main thread</text>
+    <text x="350" y="36">Capture queue (background)</text>
+    <text x="750" y="36">OpenTelemetry pipeline and outside the app</text>
+  </g>
+  <g stroke="#000000">
+    <rect x="20" y="70" width="160" height="70" fill="#fff2cc"/>
+    <rect x="190" y="70" width="150" height="70" fill="#fff2cc" stroke-dasharray="6 4"/>
+    <rect x="350" y="70" width="160" height="70" fill="#fff2cc" stroke-dasharray="6 4"/>
+    <rect x="520" y="70" width="140" height="70" fill="#cfe2f3" stroke-dasharray="8 3 2 3"/>
+    <rect x="670" y="70" width="150" height="70" fill="#cfe2f3" stroke-dasharray="8 3 2 3"/>
+    <rect x="830" y="70" width="150" height="70" fill="#cfe2f3" stroke-dasharray="8 3 2 3"/>
+  </g>
+  <g fill="#000000" text-anchor="middle">
+    <text x="100" y="98">Walk windows, views</text>
+    <text x="100" y="116">and plain layers</text>
+    <text x="265" y="98">Mask text, cull</text>
+    <text x="265" y="116">hidden wireframes</text>
+    <text x="430" y="98">Diff against last</text>
+    <text x="430" y="116">frame, encode JSON</text>
+    <text x="590" y="98">Processors stamp</text>
+    <text x="590" y="116">resource, user</text>
+    <text x="745" y="98">Batch, gzip,</text>
+    <text x="745" y="116">OTLP/HTTP</text>
+    <text x="905" y="98">Player rebuilds</text>
+    <text x="905" y="116">frames from logs</text>
+  </g>
+  <g fill="#b45f06" text-anchor="middle" font-size="12">
+    <text x="100" y="160">p50 2.12 ms per walk¹</text>
+    <text x="265" y="160">no main-thread time</text>
+    <text x="430" y="160">mutation or snapshot</text>
+    <text x="745" y="160">every 5 s by default</text>
+    <text x="905" y="160">replay-player.js</text>
+  </g>
+  <g stroke="#b45f06" fill="none">
+    <path d="M515 190 V142"/>
+    <path d="M20 190 V142"/>
+  </g>
+  <g fill="#b45f06" font-family="Menlo, monospace" font-size="12">
+    <text x="20" y="206">every 0.25–2 s, sooner after a touch²</text>
+    <text x="515" y="206" text-anchor="middle">session.replay.snapshot</text>
+    <text x="515" y="222" text-anchor="middle">session.replay.mutation</text>
+    <text x="515" y="238" text-anchor="middle">session.replay.resource</text>
+  </g>
+  <g font-size="12" fill="#000000">
+    <line x1="660" y1="200" x2="690" y2="200" stroke="#000000"/><text x="696" y="204">main thread</text>
+    <line x1="660" y1="220" x2="690" y2="220" stroke="#000000" stroke-dasharray="6 4"/><text x="696" y="224">background queue</text>
+    <line x1="660" y1="240" x2="690" y2="240" stroke="#000000" stroke-dasharray="8 3 2 3"/><text x="696" y="244">SDK pipeline or outside the app</text>
+  </g>
+  <g font-size="11" fill="#000000">
+    <text x="20" y="272">1. Measured on a Revyl iOS 27 simulator, HackerNewsDemo Release build; see the eval report.</text>
+    <text x="20" y="288">2. The interval backs off while nothing changes and stretches so walks stay within 2 % of main-thread time.</text>
+  </g>
+</svg>
