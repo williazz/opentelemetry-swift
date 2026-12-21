@@ -23,6 +23,7 @@ public final class VitalsLogRecordProcessor: LogRecordProcessor {
     self.nextProcessor = nextProcessor
     injectedManager = vitalsManager
     self.logLimits = logLimits
+    DeviceActivityMonitor.shared.start()
   }
 
   public func onEmit(logRecord: ReadableLogRecord) {
