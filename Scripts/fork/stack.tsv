@@ -44,6 +44,7 @@ branch	dev/instruments-main-thread	feat(apphang): sample the main thread for dev
 branch	dev/instruments-device-activity	feat(vitals): report device activity, thermal state and power state	activity	ce5b13002430fd592e3ad956a92f5f7357ffed52	3c72395a9c7da61dd4d1703f58cdbc130cad28c9
 # The agent launcher wires every item above into one call, so it comes after them.
 branch	dev/agent-launcher	feat(agent): add a one-call launcher with declarative configuration	-	6f3deff9c3d300d3de2d41ca641116b97dfe62ad	e72f0e7e6f46295c5162965443c618427190b8f8
+patch	passivevitals
 patch	firstcommitfix
 patch	navhangfix
 patch	fossaguard

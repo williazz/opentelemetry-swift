@@ -1,0 +1,72 @@
+diff --git a/Sources/Instrumentation/Sessions/README.md b/Sources/Instrumentation/Sessions/README.md
+index 50a91d10..74f6b297 100644
+--- a/Sources/Instrumentation/Sessions/README.md
++++ b/Sources/Instrumentation/Sessions/README.md
+@@ -366,4 +366,6 @@ The session's end time is carried on the log record's `timestamp` field, not as
+ **Special Handling**: A log record that already carries `session.id`, such as `session.start`, `session.end`, or a `device.anr` stored by an earlier launch, keeps its session attributes rather than taking the current session's, so it stays in the session it describes.
+
++**Passive device samples**: `device.thermal`, `device.power`, and `device.activity` from `io.opentelemetry.vitals` take the active session's identifiers without extending its inactivity deadline. If no session is active, normal session creation and rollover still apply.
++
+ **Contention**: The processors never wait for another thread that holds the session lock, such as one persisting a `resetSession()`. While another thread holds it, they attribute the signal to the current session as it stands, without extending it, and that session can be the one the reset is ending; they wait only if there is no session at all. Otherwise they extend the active session, or create one when none is active, as `getSession()` does. A thread that must not block, like the [AppHang](../AppHang/README.md) watchdog reporting while the main thread is stuck in session work, still delivers its telemetry.
+
+diff --git a/Sources/Instrumentation/Sessions/SessionLogRecordProcessor.swift b/Sources/Instrumentation/Sessions/SessionLogRecordProcessor.swift
+index 8fa6ad8d..6e717c51 100644
+--- a/Sources/Instrumentation/Sessions/SessionLogRecordProcessor.swift
++++ b/Sources/Instrumentation/Sessions/SessionLogRecordProcessor.swift
+@@ -10,4 +10,7 @@ import OpenTelemetryApi
+ /// OpenTelemetry log record processor that adds session attributes to all log records
+ public class SessionLogRecordProcessor: LogRecordProcessor {
++  private static let vitalsScope = "io.opentelemetry.vitals"
++  private static let passiveDeviceEvents: Set<String> = ["device.thermal", "device.power", "device.activity"]
++
+   /// Reference to the session manager for retrieving current session
+   private var sessionManager: SessionManager
+@@ -39,5 +42,5 @@ public class SessionLogRecordProcessor: LogRecordProcessor {
+     // session's predecessor.
+     if logRecord.attributes[SemanticConventions.Session.id.rawValue] == nil {
+-      guard let session = sessionManager.sessionForSignalAttribution() else {
++      guard let session = sessionForAttribution(of: logRecord) else {
+         nextProcessor.onEmit(logRecord: enhancedRecord)
+         return
+@@ -53,4 +56,13 @@ public class SessionLogRecordProcessor: LogRecordProcessor {
+   }
+
++  private func sessionForAttribution(of record: ReadableLogRecord) -> Session? {
++    if record.instrumentationScopeInfo.name == Self.vitalsScope,
++       let event = record.eventName, Self.passiveDeviceEvents.contains(event),
++       let session = sessionManager.peekSession(), !session.isExpired() {
++      return session
++    }
++    return sessionManager.sessionForSignalAttribution()
++  }
++
+   /// Shuts down the processor by delegating to the next processor in the chain
+   public func shutdown(explicitTimeout: TimeInterval?) -> ExportResult {
+diff --git a/Tests/InstrumentationTests/SessionTests/SessionLogRecordProcessorTests.swift b/Tests/InstrumentationTests/SessionTests/SessionLogRecordProcessorTests.swift
+index 003c6cf0..4ee4f6ba 100644
+--- a/Tests/InstrumentationTests/SessionTests/SessionLogRecordProcessorTests.swift
++++ b/Tests/InstrumentationTests/SessionTests/SessionLogRecordProcessorTests.swift
+@@ -74,4 +74,23 @@ final class SessionLogRecordProcessorTests: XCTestCase {
+   }
+
++  func testPassiveDeviceSamplesKeepSessionAttributionWithoutRefreshingActivity() throws {
++    let persistence = TestSessionPersistence()
++    persistence.write(SessionPersistenceFixtures.versionOne)
++    let manager = try SessionManager(persistence: persistence)
++    let session = try XCTUnwrap(manager.peekSession())
++    let processor = SessionLogRecordProcessor(nextProcessor: mockNextProcessor, sessionManager: manager)
++    let provider = LoggerProviderBuilder().with(processors: [processor]).build()
++    let logger = provider.get(instrumentationScopeName: "io.opentelemetry.vitals")
++
++    for event in ["device.thermal", "device.power", "device.activity"] {
++      logger.logRecordBuilder().setEventName(event).emit()
++      let record = try XCTUnwrap(mockNextProcessor.receivedLogRecords.last)
++      XCTAssertEqual(record.eventName, event)
++      XCTAssertEqual(record.attributes["session.id"], .string(session.id))
++      XCTAssertEqual(record.attributes["session.previous_id"], session.previousId.map(AttributeValue.string))
++      XCTAssertEqual(manager.peekSession()?.expireTime, session.expireTime)
++    }
++  }
++
+   func testOnEmitPreservesOriginalAttributes() {
+     mockSessionManager.sessionId = "test-session"
