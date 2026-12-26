@@ -1,0 +1,15 @@
+{
+  "name": "demo-gallery",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:all": "node dev-all.mjs"
+  },
+  "dependencies": {
+    "@otel-session-replay/element": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.4.1"
+  }
+}
