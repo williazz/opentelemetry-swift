@@ -1,8 +1,8 @@
 # App Hang Instrumentation
 
-Status: experimental. Names may change in any release. `device.hang`, `device.anr`, `device.jitter` and the `ios.*` attributes on `app.jank` are at `development` stability in the federated registry, in [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml), [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml) and [`jitter-events.yaml`](../SemanticConventions/model/swift/jitter-events.yaml).
+Status: experimental. Names may change in any release. `device.hang`, `device.anr`, `device.anr.recovered`, `device.jitter` and the `ios.*` attributes on `app.jank` are at `development` stability in the federated registry, in [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml), [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml) and [`jitter-events.yaml`](../SemanticConventions/model/swift/jitter-events.yaml).
 
-The **`AppHangInstrumentation`** class reports when the app's main thread stops answering, with that thread's stack trace taken while it is still blocked. A hang the main thread recovers from is a [`device.hang`](#devicehang) span. A hang that lasts 5 s is reported while it is still going on, as a [`device.anr`](#deviceanr) event, and again by the next launch if the app is killed first. Frames the main thread made late are reported every 5 s they occur, as OpenTelemetry's [`app.jank`](#appjank) event. Optionally, many short stalls, or many late frames, that add up to a set share of a period are a [`device.jitter`](#devicejitter) event.
+The **`AppHangInstrumentation`** class reports when the app's main thread stops answering, with that thread's stack trace taken while it is still blocked. A hang the main thread recovers from is a [`device.hang`](#devicehang) span. A hang that lasts 5 s is reported while it is still going on, as a [`device.anr`](#deviceanr) event, and again by the next launch if the app is killed first; if the main thread recovers, a [`device.anr.recovered`](#deviceanrrecovered) event gives its whole duration. Frames the main thread made late are reported every 5 s they occur, as OpenTelemetry's [`app.jank`](#appjank) event. Optionally, many short stalls, or many late frames, that add up to a set share of a period are a [`device.jitter`](#devicejitter) event.
 
 ![Three passes of the main run loop that start alike at afterWaiting. The stack trace is captured at 0.17 s, two thirds of hangThreshold, and the pass becomes a hang at 0.25 s. A pass that ends at 1 s is one device.hang span. A pass still running at anrThreshold, 5 s, emits a device.anr event and stores it on disk; if the main thread recovers at 6 s, the file is deleted and no span is recorded. If the app is killed at 8 s, the file is kept and the next launch emits the same event, with the same log.record.uid.](img/hang-timeline.svg)
 
@@ -55,7 +55,7 @@ A hang that lasts `anrThreshold`, 5 s by default, is an ANR, an app not respondi
 
 > Input dispatching timed out: If your app has not responded to an input event (such as a key press or screen touch) within 5 seconds.
 
-Each hang is reported once. A hang reported as an ANR is not reported again as a `device.hang` if the main thread recovers.
+Each hang is reported once. A hang reported as an ANR is not reported again as a `device.hang` if the main thread recovers. Its recovery is a [`device.anr.recovered`](#deviceanrrecovered) event instead, which names the ANR and adds how long the hang lasted in all.
 
 The ANR is written to disk before it is emitted, and kept until the main thread recovers or the next launch reports it:
 
@@ -64,7 +64,7 @@ The ANR is written to disk before it is emitted, and kept until the main thread 
 | Where | `Library/Application Support/<bundle identifier>/io.opentelemetry.apphang/anr-<uid>.json` | The bundle identifier keeps unsandboxed macOS apps, which share one Application Support directory, from reporting each other's ANRs |
 | Write | To a temporary file, `FileHandle.synchronize()`, then a rename, so a kill leaves the whole record or none | [`synchronize()`](https://developer.apple.com/documentation/foundation/filehandle/synchronize()): "Causes all in-memory data and attributes of the file represented by the file handle to write to permanent storage" |
 | Not `UserDefaults` | It writes in the background, and a kill can lose what it has not written | [`UserDefaults`](https://developer.apple.com/documentation/foundation/userdefaults): "updates its in-memory version", then "writes the value to disk asynchronously" |
-| Recovery | The file is deleted at the watchdog's next poll after the hung pass ends | This module |
+| Recovery | The file is deleted, and `device.anr.recovered` emitted, at the watchdog's next poll after the hung pass ends | This module |
 | Kill | The file stays. The next `install` emits it unchanged, then deletes it | This module |
 | Unreadable file | Deleted, such as a temporary file left by a kill mid-write | This module |
 
@@ -201,7 +201,7 @@ Those frames are a real hang: the demo app slept one second on the main thread, 
 
 <dl>
 <dt><code>instrumentationScope</code> <em>Read only</em></dt>
-<dd><code>io.opentelemetry.apphang</code>, the scope of every <code>device.hang</code> span and <code>device.anr</code> and <code>device.jitter</code> event.</dd>
+<dd><code>io.opentelemetry.apphang</code>, the scope of every <code>device.hang</code> span and <code>device.anr</code>, <code>device.anr.recovered</code> and <code>device.jitter</code> event.</dd>
 <dt><code>isInstalled</code> <em>Read only</em></dt>
 <dd>Whether the main thread is being watched.</dd>
 </dl>
@@ -276,6 +276,32 @@ One log record per hang that lasts `anrThreshold`, emitted while the main thread
 <dd>A UUID, the same on the live record and its replay.</dd>
 <dt><code>session.id</code>, <code>session.previous_id</code> <em>Conditionally required</em></dt>
 <dd>The session the hang happened in, if there was one, also on a replay.</dd>
+</dl>
+
+### `device.anr.recovered`
+
+One log record when the main thread recovers from a hang already reported as a [`device.anr`](#deviceanr), within one watchdog poll, 100 ms by default. It is not another hang or ANR: count ANRs by `device.anr`, and join this record to it by uid for the duration. An app killed before it recovers emits none.
+
+#### Event properties
+
+<dl>
+<dt>Event name</dt>
+<dd><code>device.anr.recovered</code>.</dd>
+<dt>Instrumentation scope</dt>
+<dd><code>io.opentelemetry.apphang</code>.</dd>
+<dt>Timestamp</dt>
+<dd>When the main thread started the work it hung in, as on the <code>device.anr</code>.</dd>
+<dt>Observed timestamp</dt>
+<dd>When the watchdog saw the recovery.</dd>
+</dl>
+
+#### Attributes
+
+<dl>
+<dt><code>device.anr.record_uid</code> <em>Required</em></dt>
+<dd>The <code>log.record.uid</code> of the <code>device.anr</code> it recovered from.</dd>
+<dt><code>device.anr.duration</code> <em>Required</em></dt>
+<dd>Seconds the hang lasted in all, from <code>afterWaiting</code> to <code>beforeWaiting</code>.</dd>
 </dl>
 
 ### `device.jitter`
@@ -400,6 +426,7 @@ OpenTelemetry has no convention for a hang, an ANR or jitter, so the span, both 
 | --- | --- | --- |
 | `device.hang` | Span | [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml), from ADOT Swift |
 | `device.anr` | Event | [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml), Swift only |
+| `device.anr.recovered`, `device.anr.record_uid`, `device.anr.duration` | Event, attribute | [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml), [`registry.yaml`](../SemanticConventions/model/swift/registry.yaml), Swift only |
 | `device.jitter` | Event | [`jitter-events.yaml`](../SemanticConventions/model/swift/jitter-events.yaml), Swift only |
 | `app.jank`, `app.jank.frame_count`, `app.jank.threshold`, `app.jank.period` | Event, attribute | [OpenTelemetry semantic conventions](https://github.com/open-telemetry/semantic-conventions/blob/v1.38.0/model/app/events.yaml), moving to the client-side repository |
 | `ios.jank.hitch_time`, `ios.jank.max_hitch_time`, `ios.jank.missed_frame_count`, `ios.jank.commit_hitch_count`, `ios.ui_update.count`, `ios.ui_update.commit_time`, `ios.display.refresh_rate` | Attribute | [`registry.yaml`](../SemanticConventions/model/swift/registry.yaml), Swift only |

@@ -14,7 +14,8 @@ groups:
       An ANR is a pass of the main run loop that has lasted the configured ANR threshold, 5 s by
       default, and is still running. It is reported from a watchdog thread at that moment,
       because an app hung that long is often killed by the user or the system before the hang
-      ends. A hang reported as an ANR is not also reported as a `device.hang` span if it ends.
+      ends. A hang reported as an ANR is not also reported as a `device.hang` span if it ends;
+      the main thread's recovery is a `device.anr.recovered` event instead.
 
       The record's timestamp is when the main thread started the work it hung in; its observed
       timestamp is when the hang was reported as an ANR.
@@ -43,3 +44,27 @@ groups:
       - ref: session.previous_id
         requirement_level:
           conditionally_required: If that session has a previous session.
+  - id: event.device.anr.recovered
+    type: event
+    name: device.anr.recovered
+    stability: development
+    brief: >
+      The main thread recovered from a hang already reported as a `device.anr` event, with how
+      long the hang lasted in all.
+    note: |
+      **Event name** MUST be `device.anr.recovered`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.apphang`.
+
+      Emitted once, within one watchdog poll of the main thread's recovery. It adds the end the
+      `device.anr` event, reported at the threshold, can't know; it is not another hang or ANR,
+      and consumers counting ANRs or hangs SHOULD NOT count it. An app killed before it recovers
+      emits none.
+
+      The record's timestamp is when the main thread started the work it hung in, as on the
+      `device.anr` it names; its observed timestamp is when the recovery was seen.
+    attributes:
+      - ref: device.anr.record_uid
+        requirement_level: required
+      - ref: device.anr.duration
+        requirement_level: required

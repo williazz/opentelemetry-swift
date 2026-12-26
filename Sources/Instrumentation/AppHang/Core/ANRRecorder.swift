@@ -4,6 +4,7 @@
  */
 
 import Foundation
+import InstrumentationSemanticConventions
 import OpenTelemetryApi
 import Sessions
 
@@ -18,6 +19,7 @@ import Sessions
 /// so a replayed ANR is attributed to that session and not to the launch that reports it.
 struct ANRRecorder {
   static let eventName = "device.anr"
+  static let recoveredEventName = "device.anr.recovered"
   /// `exception.type`. A hang reports `hang`, `Crash` the kind of crash.
   static let exceptionType = "anr"
 
@@ -34,8 +36,16 @@ struct ANRRecorder {
     OpenTelemetry.instance.loggerProvider.get(instrumentationScopeName: scope)
   }
 
-  /// Stores and emits the ANR. Returns its uid if it was stored, for `recovered(uid:)`.
-  func record(_ anr: HangDetector.ANR, stackTrace: CapturedStackTrace?) -> String? {
+  /// An emitted ANR: its `log.record.uid`, and whether it was stored, so `recovered(uid:)` has a
+  /// file to delete.
+  struct Recorded: Equatable {
+    let uid: String
+    let isStored: Bool
+  }
+
+  /// Stores and emits the ANR. Returns its uid and whether it was stored, or `nil` if it was
+  /// dropped because a debugger is attached.
+  func record(_ anr: HangDetector.ANR, stackTrace: CapturedStackTrace?) -> Recorded? {
     guard recordsHangsWhileTraced || !isTraced() else {
       return nil
     }
@@ -62,12 +72,29 @@ struct ANRRecorder {
       }
     }
     emit(record)
-    return isStored ? record.uid : nil
+    return Recorded(uid: record.uid, isStored: isStored)
   }
 
   /// The main thread recovered from the ANR, so the live record is the only one needed.
   func recovered(uid: String) {
     store?.delete(uid: uid)
+  }
+
+  /// Emits `device.anr.recovered` for an ANR the main thread came back from: the `log.record.uid`
+  /// of its `device.anr` and how long the whole hang lasted, which the ANR, reported at the
+  /// threshold, can't know.
+  func recordRecovery(uid: String, start: Date, duration: TimeInterval) {
+    guard recordsHangsWhileTraced || !isTraced() else {
+      return
+    }
+    typealias Device = FederatedSemanticConventions.Device
+    logger.logRecordBuilder()
+      .setEventName(Self.recoveredEventName)
+      .setTimestamp(start)
+      .setObservedTimestamp(Date())
+      .setAttributes([Device.anrRecordUid.rawValue: .string(uid),
+                      Device.anrDuration.rawValue: .double(duration)])
+      .emit()
   }
 
   /// Emits the ANRs an earlier launch stored and never saw recover, then deletes them.
