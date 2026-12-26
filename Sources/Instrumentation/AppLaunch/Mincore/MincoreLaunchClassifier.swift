@@ -40,6 +40,12 @@
     func readBackgroundSample() -> LaunchPageSample?
     /// Every samplable page of the app's code, whether or not the sample covers it.
     func readTextPageTotal() -> Int?
+    /// The libraries and frameworks from the app's bundle loaded at launch, less the executable.
+    func readEmbeddedImageCount() -> Int?
+  }
+
+  extension LaunchPageSampler {
+    func readEmbeddedImageCount() -> Int? { nil }
   }
 
   /// Compares the pages now with the sample the `AppLaunchPageSampling` initializer took.
@@ -57,6 +63,12 @@
       var afterTextSample: Int32 = 0
       guard otel_app_launch_read_page_ins(&beforeTextSample, &afterTextSample) else { return nil }
       return LaunchPageIns(beforeTextSample: Int(beforeTextSample), afterTextSample: Int(afterTextSample))
+    }
+
+    func readEmbeddedImageCount() -> Int? {
+      var count: Int32 = 0
+      guard otel_app_launch_read_embedded_image_count(&count) else { return nil }
+      return Int(count)
     }
 
     func readPageInsNow() -> Int? {
