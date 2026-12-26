@@ -39,16 +39,20 @@ public struct OtlpConfiguration: Sendable {
   public let timeout: TimeInterval
   public let compression: CompressionType
   public let exportAsJson: Bool
+  /// How the OTLP/HTTP exporters retry transient failures. `nil` makes one attempt per export.
+  public let retryPolicy: OtlpRetryPolicy?
   public init(timeout: TimeInterval = OtlpConfiguration.DefaultTimeoutInterval,
               compression: CompressionType = .gzip,
               headers: [(String, String)]? = nil,
               exportAsJson: Bool = true,
-              headersProvider: (@Sendable () -> [(String, String)]?)? = nil) {
+              headersProvider: (@Sendable () -> [(String, String)]?)? = nil,
+              retryPolicy: OtlpRetryPolicy? = .default) {
     self.headers = headers
     self.headersProvider = headersProvider
     self.timeout = timeout
     self.compression = compression
     self.exportAsJson = exportAsJson
+    self.retryPolicy = retryPolicy
   }
 
   /// Returns the headers to include in the next export.
