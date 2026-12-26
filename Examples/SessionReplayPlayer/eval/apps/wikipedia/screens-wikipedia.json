@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json. Strings are the English UI text of Wikipedia iOS at pin.json's commit, read from the screen on an iPhone 18 Pro Max; explore, results and article text is live content, so anchors favour section headers and the query's own results. The tab bar labels (Home, Places, Saved, Activity, Search) show on most screens and are not anchors. The article body is a WKWebView, which replay draws as a placeholder, so replay frames of the article mostly classify as unknown. screen_names lists the SDK's scr values, for reference only.",
+ "screens": {
+  "welcome": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["WMFAppOnboardingHostingController"],
+   "anchors": [["All the world's knowledge", 3], ["free online encyclopedia", 2], ["collaboratively written", 2], ["Learn more about Wikipedia", 2]]
+  },
+  "privacy": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["WMFAppOnboardingHostingController"],
+   "anchors": [["Data & Privacy", 3], ["provide personal information", 2], ["free knowledge movement", 2], ["Usage data collected", 2], ["privacy policy", 1], ["terms of use", 1]]
+  },
+  "languages": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["WMFAppOnboardingHostingController"],
+   "anchors": [["Read in more than 300 languages", 3], ["noticed the following languages", 2], ["Add or edit your languages", 2], ["Primary", 1]]
+  },
+  "topics": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["WMFAppOnboardingHostingController"],
+   "anchors": [["Follow your curiosity", 3], ["Select topics that interest you", 2], ["personalize your feed", 2], ["minimal data that is anonymized", 2], ["Skip", 1]]
+  },
+  "explore": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["HomeViewController"],
+   "anchors": [["Featured article", 2], ["From English Wikipedia", 1], ["On English Wikipedia", 1], ["Community", 1], ["For You", 1],
+               ["All top read articles", 2], ["Picture of the day", 2], ["From Wikimedia Commons", 1], ["Save for later", 1],
+               ["Which came first", 1], ["Play today's game", 1], ["In the news", 1], ["On this day", 1]]
+  },
+  "search": {
+   "priority": 1, "min_score": 2,
+   "screen_names": ["SearchViewController"],
+   "anchors": [["Search Wikipedia", 2], ["No history to show", 2], ["Keep track of what you've been reading", 2], ["History", 1], ["Clear", 1]]
+  },
+  "results": {
+   "priority": 2, "min_score": 3,
+   "screen_names": ["UISearchController"],
+   "anchors": [["Ada Lovelace Award", 3], ["Ada Lovelace Day", 2], ["Alan M. Lovelace", 2], ["Award for women in computing", 2],
+               ["GPU microarchitecture by Nvidia", 2], ["Portrait of Ada Lovelace", 2], ["English", 1]]
+  },
+  "article": {
+   "priority": 1, "min_score": 3,
+   "screen_names": ["ArticleViewController"],
+   "anchors": [["Augusta Ada King", 3], ["Countess of Lovelace", 2], ["Charles Babbage", 2], ["analytical engine", 2], ["Quick facts", 2],
+               ["English mathematician", 1], ["mathematician and writer", 1], ["computer programmer", 1]]
+  }
+ }
+}

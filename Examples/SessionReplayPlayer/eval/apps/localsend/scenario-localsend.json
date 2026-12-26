@@ -1,0 +1,21 @@
+{
+  "name": "localsend-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "receive loads", "action": "wait", "screen": "receive", "wait": 6},
+    {"name": "open device info", "action": "tap", "x": 400, "y": 102, "screen": "receive_info", "wait": 2},
+    {"name": "close device info", "action": "tap", "x": 400, "y": 102, "screen": "receive", "wait": 2},
+    {"name": "open history", "action": "tap", "x": 359, "y": 102, "screen": "history", "wait": 3},
+    {"name": "back from history", "action": "tap", "x": 30, "y": 95, "screen": "receive", "wait": 3},
+    {"name": "send tab", "action": "tap", "x": 220, "y": 880, "screen": "send", "wait": 3},
+    {"name": "settings tab", "action": "tap", "x": 367, "y": 880, "screen": "settings_general", "wait": 3},
+    {"name": "quick save on", "action": "tap", "x": 330, "y": 565, "screen": "settings_general", "wait": 2},
+    {"name": "quick save off", "action": "tap", "x": 330, "y": 565, "screen": "settings_general", "wait": 2},
+    {"name": "scroll settings", "action": "swipe", "x": 220, "y": 600, "direction": "up", "duration": 500, "screen": "settings_other", "wait": 2},
+    {"name": "scroll to about", "action": "swipe", "x": 220, "y": 600, "direction": "up", "duration": 500, "screen": "settings_other", "wait": 2},
+    {"name": "receive tab", "action": "tap", "x": 73, "y": 880, "screen": "receive", "wait": 3},
+    {"name": "send tab again", "action": "tap", "x": 220, "y": 880, "screen": "send", "wait": 3},
+    {"name": "back to receive", "action": "tap", "x": 73, "y": 880, "screen": "receive", "wait": 3}
+  ],
+  "privacy": {"never_sent": ["Receive via link", "Nearby devices", "Quick Save", "The history is empty", "Advanced settings", "192.168."], "sent_unmasked_when_masking_is_none": ["Receive via link", "Nearby devices", "Quick Save", "The history is empty", "Advanced settings", "192.168."], "no_touches_during": []}
+}

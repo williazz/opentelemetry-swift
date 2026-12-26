@@ -1,0 +1,76 @@
+{
+ "name": "surfaces-v1",
+ "flush_wait": 8,
+ "steps": [
+  {
+   "name": "launch on MKMapView",
+   "action": "wait",
+   "screen": "map.uikit",
+   "wait": 10
+  },
+  {
+   "name": "next to SwiftUI Map",
+   "action": "tap",
+   "x": 360,
+   "y": 892,
+   "screen": "map.swiftui",
+   "wait": 7
+  },
+  {
+   "name": "next to AVPlayerLayer",
+   "action": "tap",
+   "x": 360,
+   "y": 892,
+   "screen": "video.layer",
+   "wait": 7
+  },
+  {
+   "name": "next to AVPlayerViewController",
+   "action": "tap",
+   "x": 360,
+   "y": 892,
+   "screen": "video.avkit",
+   "wait": 7
+  },
+  {
+   "name": "next to MTKView",
+   "action": "tap",
+   "x": 360,
+   "y": 892,
+   "screen": "metal",
+   "wait": 7
+  },
+  {
+   "name": "next to SpriteKit",
+   "action": "tap",
+   "x": 360,
+   "y": 892,
+   "screen": "sprite",
+   "wait": 7
+  },
+  {
+   "name": "next to SceneKit",
+   "action": "tap",
+   "x": 360,
+   "y": 892,
+   "screen": "scene",
+   "wait": 7
+  },
+  {
+   "name": "next to OpenGL ES",
+   "action": "tap",
+   "x": 360,
+   "y": 892,
+   "screen": "opengl",
+   "wait": 7
+  },
+  {
+   "name": "next to draw(_:)",
+   "action": "tap",
+   "x": 360,
+   "y": 892,
+   "screen": "draw",
+   "wait": 7
+  }
+ ]
+}
