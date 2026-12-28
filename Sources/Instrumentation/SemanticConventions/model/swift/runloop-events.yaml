@@ -1,0 +1,34 @@
+groups:
+  - id: event.device.runloop
+    type: event
+    name: device.runloop
+    stability: development
+    brief: >
+      How the app's main run loop spent a window: how many passes it made, how long it was busy,
+      and how pass durations spread over frame-sized buckets.
+    note: |
+      **Event name** MUST be `device.runloop`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.apphang`.
+
+      A pass runs from `CFRunLoopActivity.afterWaiting` to `beforeWaiting`, the same pass a
+      `device.hang` measures, so iterations the run loop makes without sleeping in between are
+      one pass. Every foreground pass counts, hangs included. One event is emitted per 60 s
+      window that saw a pass, and when the app leaves the foreground, for the part of the window
+      before it left. The record's timestamp is when the window began.
+
+      Nothing is counted in the background, and nothing is emitted while a debugger has the
+      process traced.
+    attributes:
+      - ref: device.runloop.period
+        requirement_level: required
+      - ref: device.runloop.pass_count
+        requirement_level: required
+      - ref: device.runloop.busy_time
+        requirement_level: required
+      - ref: device.runloop.max_pass_duration
+        requirement_level: required
+      - ref: device.runloop.pass_duration_bounds
+        requirement_level: required
+      - ref: device.runloop.pass_duration_counts
+        requirement_level: required
