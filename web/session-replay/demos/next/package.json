@@ -1,0 +1,23 @@
+{
+  "name": "demo-next",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node prepare.mjs",
+    "dev": "next dev --port 5178 --hostname 0.0.0.0",
+    "prebuild": "node prepare.mjs",
+    "build": "next build",
+    "start": "next start --port 5178 --hostname 0.0.0.0",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@otel-session-replay/react": "workspace:*",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
+}

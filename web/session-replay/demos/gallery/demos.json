@@ -1,0 +1,51 @@
+[
+  {
+    "id": "static",
+    "title": "Plain HTML",
+    "note": "Only the two-line snippet; no build step",
+    "port": null,
+    "filter": null
+  },
+  {
+    "id": "react",
+    "title": "React",
+    "note": "Vite + React 19",
+    "port": 5174,
+    "filter": "demo-react"
+  },
+  {
+    "id": "next",
+    "title": "Next.js",
+    "note": "App Router, server-rendered",
+    "port": 5178,
+    "filter": "demo-next"
+  },
+  {
+    "id": "vue",
+    "title": "Vue",
+    "note": "Vite + Vue 3",
+    "port": 5175,
+    "filter": "demo-vue"
+  },
+  {
+    "id": "nuxt",
+    "title": "Nuxt",
+    "note": "Server-rendered",
+    "port": 5179,
+    "filter": "demo-nuxt"
+  },
+  {
+    "id": "svelte",
+    "title": "Svelte",
+    "note": "SvelteKit, server-rendered",
+    "port": 5176,
+    "filter": "demo-svelte"
+  },
+  {
+    "id": "angular",
+    "title": "Angular",
+    "note": "Standalone components",
+    "port": 5177,
+    "filter": "demo-angular"
+  }
+]

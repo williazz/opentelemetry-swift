@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.next/
+.nuxt/
+.output/
+.angular/
+.svelte-kit/
+test-results/
+playwright-report/
+*.tsbuildinfo

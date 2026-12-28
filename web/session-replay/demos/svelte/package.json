@@ -1,0 +1,26 @@
+{
+  "name": "demo-svelte",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "copy-session": "node -e \"const fs = require('node:fs'); fs.mkdirSync('static', { recursive: true }); fs.copyFileSync('../../fixtures/replay-lab.session.json.gz', 'static/session.json.gz')\"",
+    "predev": "pnpm run copy-session",
+    "dev": "vite dev",
+    "prebuild": "pnpm run copy-session",
+    "build": "vite build",
+    "preview": "vite preview --port 5176",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@otel-session-replay/svelte": "workspace:*"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.6",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1"
+  }
+}

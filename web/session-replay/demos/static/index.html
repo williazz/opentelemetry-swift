@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session replay: plain HTML embed</title>
+  <style>
+    body { margin: 0 auto; max-width: 720px; padding: 24px; font: 15px/1.5 system-ui, sans-serif; }
+    otel-session-replay { height: 640px; }
+  </style>
+</head>
+<body>
+  <h1>Plain HTML</h1>
+  <p>This page uses only the two-line embed snippet: no build step, no framework.</p>
+
+  <script type="module" src="./otel-session-replay.js"></script>
+  <otel-session-replay src="./session.json.gz" data-testid="replay"></otel-session-replay>
+</body>
+</html>
