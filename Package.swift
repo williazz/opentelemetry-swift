@@ -654,6 +654,7 @@ extension Package {
         .executable(name: "OTLPHTTPExporter", targets: ["OTLPHTTPExporter"]),
         .library(name: "SignPostIntegration", targets: ["SignPostIntegration"]),
         .library(name: "AudioSessionInstrumentation", targets: ["AudioSessionInstrumentation"]),
+        .library(name: "CoreMLInstrumentation", targets: ["CoreMLInstrumentation"]),
         .library(name: "ResourceExtension", targets: ["ResourceExtension"]),
         .library(name: "Vitals", targets: ["Vitals"]),
         .library(
@@ -857,6 +858,14 @@ extension Package {
             "OpenTelemetryApi"
           ],
           path: "Sources/Instrumentation/AudioSession",
+          exclude: ["README.md"]
+        ),
+        .target(
+          name: "CoreMLInstrumentation",
+          dependencies: [
+            "OpenTelemetryApi"
+          ],
+          path: "Sources/Instrumentation/CoreML",
           exclude: ["README.md"]
         ),
         .target(
