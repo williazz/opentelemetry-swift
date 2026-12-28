@@ -96,4 +96,19 @@ class MeterProviderTests: XCTestCase {
     XCTAssertEqual(values["observable_up_down"], 8)
     XCTAssertEqual(values["observable_long_gauge"], 9)
   }
+
+  func testInstrumentsMatchingNoViewExportWithTheDefaultAggregation() {
+    let exporter = MockMetricExporter()
+    let reader = PeriodicMetricReaderSdk(exporter: exporter, exportInterval: 60)
+    let provider = MeterProviderSdk.builder().registerMetricReader(reader: reader).build()
+    let meter = provider.meterBuilder(name: "meter").build()
+    meter.counterBuilder(name: "counter").build().add(value: 3)
+    let gauge = meter.gaugeBuilder(name: "gauge").buildWithCallback { $0.record(value: 2.5) }
+
+    XCTAssertEqual(reader.forceFlush(), .success)
+
+    XCTAssertEqual((exporter.exportData.first { $0.name == "counter" }?.data.points.first as? LongPointData)?.value, 3)
+    XCTAssertEqual((exporter.exportData.first { $0.name == "gauge" }?.data.points.first as? DoublePointData)?.value, 2.5)
+    gauge.close()
+  }
 }

@@ -170,6 +170,19 @@ Logs are considered stable.
 
 Metrics is considered stable.
 
+An instrument that matches no registered View exports with the default aggregation for its kind, as the [specification](https://opentelemetry.io/docs/specs/otel/metrics/sdk/#measurement-processing) requires: a sum for counters, the last value for gauges and an explicit-bucket histogram for histograms. To export only what your Views select, also register a View that drops every instrument:
+
+```swift
+let meterProvider = MeterProviderSdk.builder()
+  .registerMetricReader(reader: reader)
+  .registerView(selector: InstrumentSelector.builder().setInstrument(name: "http.*").build(), view: View.builder().build())
+  .registerView(selector: InstrumentSelector.builder().setInstrument(name: ".*").build(),
+                view: View.builder().withAggregation(aggregation: Aggregations.drop()).build())
+  .build()
+```
+
+An instrument matched by a View keeps that View's stream; the drop View only removes the instruments no other View selects.
+
 ### Supported exporters and importers
 
 #### Traces
