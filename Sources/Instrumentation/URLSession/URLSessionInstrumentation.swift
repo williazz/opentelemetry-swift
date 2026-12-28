@@ -72,6 +72,9 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
   /// Whether `cls` is excluded from delegate instrumentation, either by the built in exclude list
   /// or by the caller's `ignoredClassPrefixes`.
   static func isExcludedFromInstrumentation(_ cls: AnyClass, ignoredPrefixes: [String]?) -> Bool {
+    if cls == TaskMetricsDelegate.self {
+      return true
+    }
     let name = NSStringFromClass(cls)
     if excludeList.contains(name) {
       return true
@@ -899,7 +902,9 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
     // concurrently and still needs to read the request.
     defer { queue.sync { requestMap[taskId] = nil } }
 
-    /// Code for instrumenting collection should be written here
+    if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *) {
+      URLSessionLogger.recordTransactionMetrics(metrics, sessionTaskId: taskId)
+    }
     if let error = task.error {
       let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
       URLSessionLogger.logError(error, dataOrFile: requestState?.dataProcessed, statusCode: status,
@@ -907,6 +912,38 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
     } else if let response = task.response {
       URLSessionLogger.logResponse(response, dataOrFile: requestState?.dataProcessed, request: requestState?.request,
                                    instrumentation: self, sessionTaskId: taskId)
+    }
+  }
+
+  /// Makes sure a task without a session delegate reports its metrics, so a completion handler or async task still
+  /// describes its connection: one that has no delegate gets one that only receives them, and one that has this
+  /// instrumentation's own already reads them. URLSession asks a task delegate before the session delegate and only
+  /// for the methods it implements, so nothing else about the task changes. Either way the metrics can come after the
+  /// completion handler, so the span waits for them.
+  private func collectMetricsIfUndelegated(_ task: URLSessionTask, sessionTaskId: String) {
+    guard #available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *),
+          (task.value(forKey: "session") as? URLSession)?.delegate == nil
+    else {
+      return
+    }
+    switch task.delegate {
+    case nil:
+      URLSessionLogger.expectMetrics(sessionTaskId: sessionTaskId)
+      task.delegate = TaskMetricsDelegate(instrumentation: self)
+    case is AsyncTaskDelegate, is FakeDelegate:
+      URLSessionLogger.expectMetrics(sessionTaskId: sessionTaskId)
+    default:
+      break
+    }
+  }
+
+  fileprivate func urlSession(_ session: URLSession, task: URLSessionTask,
+                              didCollectUndelegated metrics: URLSessionTaskMetrics) {
+    guard let taskId = objc_getAssociatedObject(task, &idKey) as? String else {
+      return
+    }
+    if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *) {
+      URLSessionLogger.recordTransactionMetrics(metrics, sessionTaskId: taskId)
     }
   }
 
@@ -938,6 +975,8 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
     }
 
     let taskId = idKeyForTask(task)
+    // Deferred so the delegate this adds doesn't feed the iOS 15 async-context check below.
+    defer { collectMetricsIfUndelegated(task, sessionTaskId: taskId) }
 
     // A session delegate that implements none of the selectors scanned in injectInNSURLClasses is
     // never discovered there, so it is instrumented here instead. Skipped for classes excluded by
@@ -1166,6 +1205,11 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
 final class FakeDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
   func urlSession(_ session: URLSession, task: URLSessionTask,
                   didCompleteWithError error: Error?) {}
+
+  func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+    guard let taskId = objc_getAssociatedObject(task, &idKey) as? String else { return }
+    URLSessionLogger.recordTransactionMetrics(metrics, sessionTaskId: taskId)
+  }
 }
 
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
@@ -1195,6 +1239,10 @@ final class AsyncTaskDelegate: NSObject, URLSessionTaskDelegate, @unchecked Send
                                    instrumentation: instrumentation, sessionTaskId: taskId)
     }
   }
+
+  func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+    URLSessionLogger.recordTransactionMetrics(metrics, sessionTaskId: sessionTaskId)
+  }
 }
 
 extension URLSessionTask {
@@ -1209,5 +1257,19 @@ extension URLSessionTask {
       "__NSCFBackgroundUploadTask"
     ]
     .contains(String(describing: type(of: self)))
+  }
+}
+
+/// The delegate `collectMetricsIfUndelegated` gives a task: it implements nothing but the metrics callback, and is
+/// never itself instrumented, which would end the span from that callback.
+final class TaskMetricsDelegate: NSObject, URLSessionTaskDelegate {
+  private weak var instrumentation: URLSessionInstrumentation?
+
+  init(instrumentation: URLSessionInstrumentation) {
+    self.instrumentation = instrumentation
+  }
+
+  func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+    instrumentation?.urlSession(session, task: task, didCollectUndelegated: metrics)
   }
 }
