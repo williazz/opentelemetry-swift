@@ -1,0 +1,89 @@
+groups:
+  - id: registry.swift.device_memory_pressure
+    type: attribute_group
+    brief: >
+      Attributes of the `device.memory.pressure` event.
+    stability: development
+    attributes:
+      - id: device.memory.pressure.level
+        type:
+          members:
+            - id: normal
+              value: normal
+              brief: Memory pressure is back to normal.
+              stability: development
+            - id: warning
+              value: warning
+              brief: Memory is short; the app should free what it can.
+              stability: development
+            - id: critical
+              value: critical
+              brief: Memory is critically short; the system is about to terminate processes.
+              stability: development
+        stability: development
+        brief: >
+          How short memory is, as the system reported it.
+        examples: [warning]
+        note: >
+          A UIKit memory warning carries no level and is reported as `warning`. Dispatch reports
+          the system's level, including the return to `normal`.
+      - id: device.memory.pressure.source
+        type:
+          members:
+            - id: memory_warning
+              value: memory_warning
+              brief: >
+                UIKit's `didReceiveMemoryWarningNotification`, which the system sends when the app
+                nears its own memory limit or memory is short on the device.
+              stability: development
+            - id: system
+              value: system
+              brief: >
+                A change of the system's memory pressure level, from a Dispatch memory pressure
+                source.
+              stability: development
+        stability: development
+        brief: >
+          Which system signal the event reports.
+        examples: [memory_warning]
+      - id: process.memory.available
+        type: int
+        stability: development
+        brief: >
+          What is left of the process's memory limit, in bytes.
+        examples: [104857600]
+        note: >
+          The limit minus `process.memory.usage`, from `os_proc_available_memory`. Past the limit
+          the system terminates the app. Absent on macOS, which sets no such limit, and in the
+          simulator, which reports none.
+
+  - id: event.device.memory.pressure
+    type: event
+    name: device.memory.pressure
+    stability: development
+    brief: >
+      The system told the app that memory is short, or that memory pressure changed.
+    note: |
+      **Event name** MUST be `device.memory.pressure`.
+
+      **Instrumentation scope** MUST be `io.opentelemetry.vitals`.
+
+      One event is emitted for each UIKit memory warning (`device.memory.pressure.source` is
+      `memory_warning`) and for each change of the system's memory pressure level that a Dispatch
+      memory pressure source reports (`system`). One episode of pressure can raise both, so count
+      memory warnings by their source.
+
+      The record's timestamp is when the signal was delivered to the app. Its memory attributes are
+      read at that moment, not taken from the readings `Vitals` caches for stamping. Severity is
+      `WARN`, or `INFO` for a return to `normal`.
+    attributes:
+      - ref: device.memory.pressure.level
+        requirement_level: required
+      - ref: device.memory.pressure.source
+        requirement_level: required
+      - ref: process.memory.usage
+        requirement_level:
+          conditionally_required: If the footprint could be read.
+      - ref: process.memory.available
+        requirement_level:
+          conditionally_required: If the system reports a memory limit.

@@ -54,6 +54,20 @@ extension FederatedSemanticConventions {
     case cpuUtilization = "process.cpu.utilization"
 
     /**
+     What is left of the process's memory limit, in bytes.
+
+      - Examples:
+      ```
+      attributes[FederatedSemanticConventions.Process.memoryAvailable.rawValue] = 104857600
+      ```
+
+     - Note: The limit minus `process.memory.usage`, from `os_proc_available_memory`. Past the limit the system terminates the app. Absent on macOS, which sets no such limit, and in the simulator, which reports none.
+
+     - Requires: Value type should be `Int`
+    */
+    case memoryAvailable = "process.memory.available"
+
+    /**
      The physical memory the process uses, in bytes.
 
       - Examples:

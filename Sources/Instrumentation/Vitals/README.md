@@ -132,6 +132,25 @@ The module doesn't add up `thread_info` over `task_threads`, as many CPU readers
 | Reading it                | `TASK_VM_INFO`            | Not documented: the field is in `mach/task_info.h`, with no description                                                                                                                                         |
 | Dirty pages in, clean out | Not counted until written | [Reducing your app's memory use](https://developer.apple.com/documentation/xcode/reducing-your-app-s-memory-use): "Dirty memory contributes to the memory-use metric". Unit test on macOS and the iOS simulator |
 
+### `device.memory.pressure`
+
+A log event, emitted as it happens, when the system tells the app memory is short. The stamped readings only exist when something else is recorded; this event records the moment itself ([open-telemetry/opentelemetry-swift#1350](https://github.com/open-telemetry/opentelemetry-swift/issues/1350): "actively capture high pressure events to memory").
+
+<dl>
+<dt>Triggers</dt>
+<dd>Each UIKit <a href="https://developer.apple.com/documentation/uikit/uiapplication/didreceivememorywarningnotification"><code>didReceiveMemoryWarningNotification</code></a> (<code>device.memory.pressure.source</code> <code>memory_warning</code>, level <code>warning</code>), and each change of the system's memory pressure level from a <a href="https://developer.apple.com/documentation/dispatch/dispatchsource/makememorypressuresource(eventmask:queue:)">Dispatch memory pressure source</a> (<code>system</code>, level <code>warning</code>, <code>critical</code> or <code>normal</code>). One episode can raise both, so count memory warnings by source.</dd>
+<dt>Attributes</dt>
+<dd><code>device.memory.pressure.level</code>, <code>device.memory.pressure.source</code>, <code>process.memory.usage</code> and, where the system sets a limit, <code>process.memory.available</code>: what is left of it, from <a href="https://developer.apple.com/documentation/os/os_proc_available_memory"><code>os_proc_available_memory</code></a>. Both memory values are read when the event happens, not taken from the cached readings.</dd>
+<dt>Record</dt>
+<dd>Scope <code>io.opentelemetry.vitals</code>; timestamp when the signal reached the app; severity <code>WARN</code>, or <code>INFO</code> for a return to <code>normal</code>.</dd>
+<dt>Starting</dt>
+<dd>Once per process, when the first <code>VitalsManager</code> is created with <code>init(configuration:)</code>, such as the default one the processors create. Signals before that are missed.</dd>
+<dt>Gaps</dt>
+<dd>A warning the system sends while the app is suspended arrives, if at all, when it resumes. No UIKit warning on watchOS or macOS, where only the Dispatch level is reported. The simulator reports no limit, so no <code>process.memory.available</code>.</dd>
+<dt>Opting out</dt>
+<dd><code>VitalsConfig(memory: false)</code></dd>
+</dl>
+
 ### `hw.battery.charge`
 
 <dl>
@@ -207,7 +226,7 @@ Metrics carry no readings. A metric of these would be aggregated across devices;
 
 <dl>
 <dt><code>init(configuration:)</code></dt>
-<dd>Starts the first CPU window. Reads nothing else, and leaves battery monitoring alone, until the first span, record or property read.</dd>
+<dd>Starts the first CPU window, and, unless memory readings are off, starts reporting <a href="#devicememorypressure"><code>device.memory.pressure</code></a> once per process. Reads nothing else, and leaves battery monitoring alone, until the first span, record or property read.</dd>
 </dl>
 
 ### `VitalsConfig`
