@@ -3,10 +3,17 @@
 This package creates `os_signpost` `begin` and `end` calls when spans are started or ended. It allows automatic integration of applications
 instrumented with opentelemetry to show their spans in a profiling app like `Instruments`. It also exports the `OSLog` it uses for posting so the user can add extra signpost events. This functionality is shown in `Simple Exporter` example
 
+## Intervals
+
+Each span becomes one signpost interval named `Span`, with the span name as its message and the span ID as
+its signpost ID, so overlapping spans stay separate. The interval begins at the span's start time and ends at
+its end time, also when those were set explicitly (for example `setStartTime(time:)` or `end(time:)`), through
+the `signpost.description:begin_time` and `end_time` format arguments.
+
 ## Version Notice
 
 - **iOS 15+, macOS 12+, tvOS 15+, watchOS 8+, visionOS 1+**:
-  Use **`OSSignposterIntegration`**, which utilizes the modern `OSSignposter` API for improved efficiency and compatibility.
+  Use **`OSSignposterIntegration`**, which exposes an `OSSignposter` for your own signposts.
 - **iOS 13-14, tvOS 13-14**:
   Use **`SignPostIntegration`**, which relies on the traditional `os_signpost` API.
 
