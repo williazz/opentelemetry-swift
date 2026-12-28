@@ -4,7 +4,7 @@ The fork's macOS CI jobs run on self-hosted GitHub Actions runners on Revyl Macs
 
 ## Pool
 
-There are nine Revyl persistent computers, `otel-ci-mac-1` through `otel-ci-mac-9`, labelled `purpose=otel-swift-fork-ci` in the Revyl Benchmarks org. Each one runs one runner under the same name. Nine runners fit a full Build and Test run (eight macOS jobs) and Integration Tests (one) side by side. Each Mac runs one runner because the workflows each pick "the first device of the newest runtime": two jobs on the same Mac could both pick the same simulator.
+The Revyl Benchmarks org has nine persistent computers, `otel-ci-mac-1` through `otel-ci-mac-9`, labelled `purpose=otel-swift-fork-ci`. `keep-alive.sh` manages only `otel-ci-mac-1` through `otel-ci-mac-N`, where `KEEP_ALIVE_POOL` sets N (1–9, default 3). Lowering N does not stop running Macs. Drain and stop excluded Macs one at a time, waiting for each save to become durable before stopping the next. Each Mac runs one job because two jobs could pick the same simulator. The remaining jobs queue.
 
 Each Mac has:
 - an M5 Pro host with 11 vCPU;
@@ -49,7 +49,7 @@ The fork is public, and a runner with the `macos-latest` label would also pick u
 
 A Revyl persistent computer runs for at most 72 hours. Then it saves its disk and stops, and `revyl computer start` boots the same disk again. The runner is a launchd agent (`./svc.sh install`), so it reconnects to GitHub on its own about two minutes after the Mac boots.
 
-`keep-alive.sh` runs every hour from the Capy automation "otel-swift fork runner keep-alive". It starts stopped Macs, deferring a start while the Mac's save is still being copied off its Mac, since until then no other Mac can start it. A start Revyl accepted that then failed is reported on the next sweep. A run lasts at most 72 hours, so it stops an idle Mac before its run ends and starts it on a later sweep. It stops at most one Mac early per sweep, picking from the runs ending soonest, which spreads out runs that would otherwise end together. It also restarts the runner service where GitHub reports the runner offline.
+When enabled, the Capy automation "otel-swift fork runner keep-alive" runs `keep-alive.sh` hourly. It starts stopped Macs in the configured pool, deferring a start while the Mac's save is still being copied off its Mac, since until then no other Mac can start it. A start Revyl accepted that then failed is reported on the next sweep. A run lasts at most 72 hours, so it stops an idle Mac before its run ends and starts it on a later sweep. It stops at most one Mac early per sweep, picking from the runs ending soonest, which spreads out runs that would otherwise end together. It also restarts the runner service where GitHub reports the runner offline.
 
 Only one sweep changes the Macs at a time, wherever it runs. A sweep holds a lease: the fork's `dev/keep-alive-lease` branch points at a commit naming the holder and an expiry, and a sweep takes or extends it only by compare-and-swap (creating the branch, or fast-forwarding it). Before each change it checks it still holds the lease for longer than the change can take. A sweep that finds the lease held leaves the Macs alone. One whose change gets no answer in time keeps the lease for two hours, since that change may still be running at Revyl, and every sweep in that window exits 2 naming it. The branch holds only a `LEASE` file and no workflows, so moving it runs no CI. Never delete it; to clear a stuck lease, wait for its expiry.
 

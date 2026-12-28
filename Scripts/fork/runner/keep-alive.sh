@@ -33,6 +33,11 @@
 set -uo pipefail
 REPO=williazz/opentelemetry-swift
 LABEL=purpose=otel-swift-fork-ci
+KEEP_ALIVE_POOL=${KEEP_ALIVE_POOL-3}
+if [[ ! $KEEP_ALIVE_POOL =~ ^[1-9]$ ]]; then
+  echo "KEEP_ALIVE_POOL must be an integer from 1 to 9" >&2
+  exit 2
+fi
 LEASE_REF=${LEASE_REF:-heads/dev/keep-alive-lease}
 LEASE_MIN=${LEASE_MIN:-30}
 CLOCK_SKEW_S=${CLOCK_SKEW_S:-120}
@@ -175,7 +180,9 @@ label() {
 }
 
 macs=$(revyl_retry 120 computer list --persistent --label "$LABEL" --json) &&
-  macs=$(jq -r '.computers[] | select(.labels.purpose == "otel-swift-fork-ci") |
+  macs=$(jq -r --argjson pool "$KEEP_ALIVE_POOL" '
+    [range(1; $pool + 1) | "otel-ci-mac-\(.)"] as $names |
+    .computers[] | select(.labels.purpose == "otel-swift-fork-ci" and (.name | IN($names[]))) |
     [.computer_id, .name, .state, (.durable // false), (.saved_at // "-"), (.run_session_id // "-")] | @tsv' <<<"$macs") ||
   { echo "listing the Macs failed: $(reason "$macs")"; exit 2; }
 runners=$(gha "repos/$REPO/actions/runners?per_page=100" --jq '.runners[] | [.name, .status, .busy, .id, any(.labels[]; .name == "macos-latest")] | @tsv') ||
@@ -400,8 +407,8 @@ if ((${#replacement[@]})); then
 fi
 
 total=$(grep -c . <<<"$macs")
-if [[ ${KEEP_ALIVE_REPLACE:-0} == 1 && $total -lt 9 ]]; then
-  echo "runner inventory failed: found $total of 9 labeled Macs; check for an incomplete replacement"
+if [[ ${KEEP_ALIVE_REPLACE:-0} == 1 && $total -lt $KEEP_ALIVE_POOL ]]; then
+  echo "runner inventory failed: found $total of $KEEP_ALIVE_POOL labeled Macs; check for an incomplete replacement"
   exit 1
 fi
 if [ ${#down[@]} -gt 0 ]; then
