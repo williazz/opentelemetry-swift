@@ -11,6 +11,20 @@ extension FederatedSemanticConventions {
   public enum Device: String, CaseIterable {
 
     /**
+     Seconds the hang reported as that ANR lasted in all, from the start of the work to its end.
+
+     - Requires: Value type should be `Double`
+    */
+    case anrDuration = "device.anr.duration"
+
+    /**
+     The `log.record.uid` of the `device.anr` event the main thread recovered from.
+
+     - Requires: Value type should be `String`
+    */
+    case anrRecordUid = "device.anr.record_uid"
+
+    /**
      The share of `device.jitter.period` the app configured as jitter, from 0 to 1.
 
      - Requires: Value type should be `Double`
