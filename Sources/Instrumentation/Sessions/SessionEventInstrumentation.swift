@@ -61,6 +61,11 @@ public final class SessionEventInstrumentation: @unchecked Sendable {
   /// Flag to track if the instrumentation has been applied.
   /// Controls whether new sessions are queued or immediately processed via notifications.
   nonisolated(unsafe) static var isApplied = false
+
+  /// Whether `install()` has run.
+  package static var isInstalled: Bool {
+    lock.withLock { isApplied }
+  }
   public static func install() {
     let shouldProcess: Bool = lock.withLock {
       guard !isApplied else { return false }

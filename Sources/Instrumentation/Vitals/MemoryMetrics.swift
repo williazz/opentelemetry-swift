@@ -12,7 +12,7 @@ import OpenTelemetryApi
 /// The instruments are registered once, at the first span, record or manager creation after the app registers a
 /// `MeterProvider` other than the default no-op one. Nothing is read until a metric reader collects, and every
 /// instrument of one collection shares one reading.
-final class MemoryMetrics: @unchecked Sendable {
+package final class MemoryMetrics: @unchecked Sendable {
   static let instrumentationScope = "io.opentelemetry.vitals"
 
   private static let lock = NSLock()
@@ -20,7 +20,7 @@ final class MemoryMetrics: @unchecked Sendable {
   nonisolated(unsafe) private static var shared: MemoryMetrics?
 
   /// Registers the instruments with the global `MeterProvider`, once, if the app has registered one.
-  static func registerIfReady() {
+  package static func registerIfReady() {
     guard !lock.withLock({ registered }) else { return }
     let provider = OpenTelemetry.instance.meterProvider
     guard !(provider is DefaultMeterProvider) else { return }

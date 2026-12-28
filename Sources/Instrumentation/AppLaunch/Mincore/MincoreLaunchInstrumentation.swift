@@ -4,6 +4,7 @@
  */
 
 @_exported import AppLaunchInstrumentationCore
+import Foundation
 import InstrumentationCommon
 import OpenTelemetryApi
 
@@ -38,8 +39,14 @@ import OpenTelemetryApi
     /// possible, before the app first becomes active, so the launch is recorded. Only the first
     /// call takes effect.
     public static func install(configuration: AppLaunchInstrumentationConfiguration = .init()) {
+      install(configuration: configuration, didFinishLaunchingAt: nil)
+    }
+
+    /// Installs from inside the app's `didFinishLaunching` notification, which has already been
+    /// posted to the observers registered before it: `didFinishLaunchingAt` stands in for it.
+    package static func install(configuration: AppLaunchInstrumentationConfiguration, didFinishLaunchingAt: Date?) {
       let pageSampler = KernelLaunchPageSampler()
-      install(dependencies: Dependencies(
+      var dependencies = Dependencies(
         configuration: validated(configuration),
         readPageIns: { pageSampler.readPageInsNow() },
         samplePagesAtBackground: { pageSampler.samplePagesAtBackground() },
@@ -52,7 +59,9 @@ import OpenTelemetryApi
           )
         },
         makeRecorder: { MincoreAppStartRecorder(dependencies: $0, pageSampler: pageSampler) }
-      ))
+      )
+      dependencies.didFinishLaunchingTime = didFinishLaunchingAt
+      install(dependencies: dependencies)
     }
 
     static func install(dependencies: Dependencies) {
@@ -98,5 +107,7 @@ import OpenTelemetryApi
 
     /// Does nothing on this platform.
     public static func install(configuration: AppLaunchInstrumentationConfiguration = .init()) {}
+
+    package static func install(configuration: AppLaunchInstrumentationConfiguration, didFinishLaunchingAt: Date?) {}
   }
 #endif

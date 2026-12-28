@@ -45,6 +45,14 @@ public final class SessionReplayInstrumentation: @unchecked Sendable {
 
   public var isRunning: Bool { lock.withLock { running } }
 
+  private static let runningLock = NSLock()
+  nonisolated(unsafe) private static var runningInstances = 0
+
+  /// Whether any instance is capturing, so the agent doesn't start a second one.
+  package static var isAnyRunning: Bool {
+    runningLock.withLock { runningInstances > 0 }
+  }
+
   /// Starts capturing, and a session if none is active. Walks run on the main thread; everything
   /// else runs on a background queue.
   public func start() {
@@ -53,6 +61,7 @@ public final class SessionReplayInstrumentation: @unchecked Sendable {
       return !running
     }
     guard shouldStart else { return }
+    Self.runningLock.withLock { Self.runningInstances += 1 }
     recordActivity()
     pipeline.start()
   }
@@ -68,7 +77,13 @@ public final class SessionReplayInstrumentation: @unchecked Sendable {
 
   /// Stops capturing. Records already emitted stay with the logger provider's processors.
   public func stop() {
-    lock.withLock { running = false }
+    let wasRunning: Bool = lock.withLock {
+      defer { running = false }
+      return running
+    }
+    if wasRunning {
+      Self.runningLock.withLock { Self.runningInstances -= 1 }
+    }
     pipeline.stop()
   }
 

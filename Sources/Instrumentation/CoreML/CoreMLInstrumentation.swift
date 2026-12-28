@@ -31,6 +31,11 @@
     private static let installLock = NSLock()
     private nonisolated(unsafe) static var installed: CoreMLInstrumentation?
 
+    /// Whether `install` has run.
+    package static var hasInstalled: Bool {
+      installLock.withLock { installed != nil }
+    }
+
     private let tracerProvider: TracerProvider?
     private let asyncLock = NSLock()
     private var asyncInFlight: [String: Int] = [:]

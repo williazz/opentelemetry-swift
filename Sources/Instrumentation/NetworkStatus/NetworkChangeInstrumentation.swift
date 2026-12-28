@@ -39,6 +39,11 @@
     private static let installLock = NSLock()
     private nonisolated(unsafe) static var installed: NetworkChangeInstrumentation?
 
+    /// Whether `install` has run.
+    package static var hasInstalled: Bool {
+      installLock.withLock { installed != nil }
+    }
+
     private let loggerProvider: LoggerProvider?
     private let lock = NSLock()
     private var limiter: NetworkChangeRateLimiter

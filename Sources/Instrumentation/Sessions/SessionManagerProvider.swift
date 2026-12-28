@@ -23,6 +23,11 @@ public class SessionManagerProvider {
   nonisolated(unsafe) private static var _instance: SessionManager?
   private static let lock = NSLock()
   
+  /// Whether a manager was registered or created, so the agent leaves the app's own alone.
+  package static var hasInstance: Bool {
+    lock.withLock { _instance != nil }
+  }
+
   /// Registers a SessionManager instance as the singleton.
   ///
   /// Call this early in your app lifecycle to ensure consistent session management.

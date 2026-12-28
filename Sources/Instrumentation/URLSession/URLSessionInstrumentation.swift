@@ -63,6 +63,11 @@ public final class URLSessionInstrumentation: @unchecked Sendable {
   nonisolated(unsafe) private static var hasInjectedIntoNSURLClasses = false
   private static let injectionLock = NSLock()
 
+  /// Whether an instrumentation has been created and has swizzled `URLSession`.
+  package static var hasInstalled: Bool {
+    injectionLock.withLock { hasInjectedIntoNSURLClasses }
+  }
+
   static let instrumentedKey = "io.opentelemetry.instrumentedCall"
 
   static let excludeList: [String] = [

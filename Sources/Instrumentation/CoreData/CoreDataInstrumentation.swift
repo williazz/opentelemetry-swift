@@ -22,6 +22,11 @@
     private static let installLock = NSLock()
     private nonisolated(unsafe) static var recorder: CoreDataRecorder?
 
+    /// Whether `install()` has run.
+    package static var hasInstalled: Bool {
+      installLock.withLock { recorder != nil }
+    }
+
     /// Starts recording, once per process; later calls do nothing.
     ///
     /// Spans go through the tracer provider registered at the time of each operation.

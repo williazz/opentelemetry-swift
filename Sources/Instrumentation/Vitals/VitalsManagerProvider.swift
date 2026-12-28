@@ -19,6 +19,11 @@ public enum VitalsManagerProvider {
     lock.withLock { _instance = vitalsManager }
   }
 
+  /// Whether a manager was registered or created, so the agent leaves the app's own alone.
+  package static var hasInstance: Bool {
+    lock.withLock { _instance != nil }
+  }
+
   /// Returns the shared manager, creating a default one on first use.
   public static func getInstance() -> VitalsManager {
     lock.withLock {
