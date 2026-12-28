@@ -9,6 +9,9 @@ import OpenTelemetryApi
 
 /// OpenTelemetry log record processor that adds session attributes to all log records
 public class SessionLogRecordProcessor: LogRecordProcessor {
+  private static let vitalsScope = "io.opentelemetry.vitals"
+  private static let passiveDeviceEvents: Set<String> = ["device.thermal", "device.power", "device.activity"]
+
   /// Reference to the session manager for retrieving current session
   private var sessionManager: SessionManager
   /// The next processor in the chain
@@ -38,7 +41,7 @@ public class SessionLogRecordProcessor: LogRecordProcessor {
     // session.previous_id from the current session would attach the wrong
     // session's predecessor.
     if logRecord.attributes[SemanticConventions.Session.id.rawValue] == nil {
-      guard let session = sessionManager.sessionForSignalAttribution() else {
+      guard let session = sessionForAttribution(of: logRecord) else {
         nextProcessor.onEmit(logRecord: enhancedRecord)
         return
       }
@@ -50,6 +53,15 @@ public class SessionLogRecordProcessor: LogRecordProcessor {
     }
 
     nextProcessor.onEmit(logRecord: enhancedRecord)
+  }
+
+  private func sessionForAttribution(of record: ReadableLogRecord) -> Session? {
+    if record.instrumentationScopeInfo.name == Self.vitalsScope,
+       let event = record.eventName, Self.passiveDeviceEvents.contains(event),
+       let session = sessionManager.peekSession(), !session.isExpired() {
+      return session
+    }
+    return sessionManager.sessionForSignalAttribution()
   }
 
   /// Shuts down the processor by delegating to the next processor in the chain
