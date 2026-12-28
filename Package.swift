@@ -637,7 +637,7 @@ extension Package {
         ),
         .package(
           url: "https://github.com/kstenerud/KSCrash.git",
-          .upToNextMinor(from: "2.6.0")
+          .upToNextMinor(from: "2.6.2-beta.1")
         ),
       ])
       products.append(contentsOf: [
