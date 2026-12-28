@@ -15,6 +15,8 @@
     private let dependencies: AppLaunchRuntime.Dependencies
     private let classification: @Sendable () -> LaunchClassification
     private let recorder: AppStartRecording
+    // Set when the configuration ends spans at the first commit, on a platform that reads frames.
+    private let firstCommitReader: FirstCommitReader?
     // Guards every `_` property below.
     private let lock = NSLock()
     private var _tracker: ActivationTracker
@@ -46,6 +48,9 @@
       self.classifier = classifier
       self.classification = classification
       recorder = dependencies.recorder
+      firstCommitReader = dependencies.configuration.firstFrame == .firstCommit && dependencies.firstFrameReader != nil
+        ? FirstCommitReader(afterCurrentEvent: dependencies.afterCurrentEvent, now: dependencies.now)
+        : nil
       _tracker = tracker
     }
 
@@ -80,11 +85,15 @@
       }
       observers.forEach(dependencies.notificationCenter.removeObserver)
       pendingRead?.cancel()
+      firstCommitReader?.disarm()
     }
 
     private func appDidFinishLaunching() {
       let time = dependencies.now()
       lock.withLock { _didFinishLaunchingTime = time }
+      // An app without scenes commits its first frame while UIKit finishes launching it. A
+      // scene-based app enters the foreground later, which takes the frame again.
+      firstCommitReader?.arm()
     }
 
     private func sceneWillConnect() {
@@ -104,6 +113,7 @@
       let time = dependencies.now()
       let pageIns = dependencies.readPageIns()
       lock.withLock { _tracker.willEnterForeground(at: time, pageIns: pageIns) }
+      firstCommitReader?.arm()
     }
 
     private func appDidEnterBackground() {
@@ -119,6 +129,7 @@
       // over whether or not it had started a start. Cancelled before the abandoned start is
       // recorded, so the completion can't race it.
       pendingRead?.cancel()
+      firstCommitReader?.disarm()
       abandon?(.abandoned(time))
       // Taken here rather than when the app returns, because it's one `mincore` call per sampled
       // page and that would land inside the window the resume is measured over.
@@ -152,10 +163,14 @@
       }
       guard let record = recorder.prepare(start) else { return }
 
-      guard let firstFrameReader = dependencies.firstFrameReader else {
+      guard let displayFrameReader = dependencies.firstFrameReader else {
         record(.firstFrame(didBecomeActiveTime))
         return
       }
+      let firstFrameReader: FirstFrameReader = firstCommitReader ?? displayFrameReader
+      // A first commit precedes `didBecomeActive`: a launch becomes active after its first frame,
+      // and a resume only after the app-switch animation. So that end isn't floored at it.
+      let floor: Date? = firstCommitReader == nil ? didBecomeActiveTime : nil
       // Publishing the callback and checking that the activation is still the current one happen
       // under one lock. An app that left the foreground while the start was being prepared found
       // no callback to abandon, so without this the assignment would leave a stale one for the
@@ -199,8 +214,9 @@
           InternalLogger.debug("dropped a \(start.launchType) start, because the app entered the background before the first frame.")
           return
         }
-        // A start never ends before the app became active, whatever the reader reports.
-        record(.firstFrame(max(firstFrameTime, didBecomeActiveTime)))
+        // Unless it ends at the first commit, a start never ends before the app became active,
+        // whatever the reader reports.
+        record(.firstFrame(floor.map { max(firstFrameTime, $0) } ?? firstFrameTime))
       }
       // A read that already completed, or an activation the app has left in the meantime, leaves
       // nothing to cancel, and cancelling a finished read does nothing.

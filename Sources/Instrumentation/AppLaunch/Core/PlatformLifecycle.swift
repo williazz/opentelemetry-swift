@@ -6,6 +6,7 @@
 #if canImport(Darwin) && ((canImport(UIKit) && !os(watchOS)) || canImport(AppKit))
   import Foundation
   import InstrumentationCommon
+  import OpenTelemetryApi
   #if canImport(UIKit)
     import UIKit
   #else
@@ -21,6 +22,14 @@
       static let defaultSceneWillConnectNotification: Notification.Name? = UIScene.willConnectNotification
       static let defaultDidFinishLaunchingNotification: Notification.Name? = UIApplication.didFinishLaunchingNotification
       static var defaultFirstFrameReader: FirstFrameReader? { DisplayLinkFirstFrameReader() }
+      private typealias AppState = SemanticConventions.Ios.AppStateValues
+      static let defaultLifecycleStates: [LifecycleState] = [
+        LifecycleState(notification: UIApplication.willEnterForegroundNotification, value: AppState.foreground.description),
+        LifecycleState(notification: UIApplication.didBecomeActiveNotification, value: AppState.active.description),
+        LifecycleState(notification: UIApplication.willResignActiveNotification, value: AppState.inactive.description),
+        LifecycleState(notification: UIApplication.didEnterBackgroundNotification, value: AppState.background.description),
+        LifecycleState(notification: UIApplication.willTerminateNotification, value: AppState.terminate.description),
+      ]
 
       /// Whether the app is active, or `false` if that can't be read off the main thread.
       package static func readIsAppActive() -> Bool {
@@ -39,6 +48,8 @@
       static let defaultSceneWillConnectNotification: Notification.Name? = nil
       static let defaultDidFinishLaunchingNotification: Notification.Name? = NSApplication.didFinishLaunchingNotification
       static var defaultFirstFrameReader: FirstFrameReader? { nil }
+      // `ios.app.state` describes UIKit's lifecycle, and the conventions define no AppKit one.
+      static let defaultLifecycleStates: [LifecycleState] = []
 
       /// Whether the app is active, or `false` if that can't be read off the main thread.
       package static func readIsAppActive() -> Bool {

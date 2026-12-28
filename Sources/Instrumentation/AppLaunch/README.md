@@ -37,6 +37,10 @@ MincoreLaunchInstrumentation.install(
 <dd>A number of seconds giving the longest launch to record, measured from process start, or from when app code first ran for a prewarmed launch. Defaults to <code>60</code>. The library <a href="docs/lifecycle.md#dropped-starts">drops</a> a longer launch.</dd>
 <dt><code>coldPageInRatio</code></dt>
 <dd>A number above 0 and at most 1 giving the share of sampled code a launch must page in from disk to count as <code>cold</code>. Defaults to <code>0.5</code>. Note that how high the ratio goes depends on the app, so check the ratios yours reports before changing this.</dd>
+<dt><code>firstFrame</code></dt>
+<dd>The frame that ends each <code>app.start</code> and <code>app.resume</code> span. Defaults to <code>.afterActivation</code>, the second display refresh after the app becomes active, which every earlier release used. <code>.firstCommit</code> ends it where Apple's launch measurement does, at the end of the first Core Animation commit after the app enters the foreground. A launch becomes active tens of milliseconds after that frame and a resume only after the app-switch animation, so on the iOS simulator <code>.afterActivation</code> ends a launch about 66 ms, and a resume about 449 ms, after it. See <a href="docs/accuracy.md#first-frame">First frame</a>.</dd>
+<dt><code>recordsLifecycleEvents</code></dt>
+<dd>A Boolean. When <code>true</code>, the library also emits a <a href="#deviceapplifecycle"><code>device.app.lifecycle</code></a> event on each lifecycle transition. Defaults to <code>false</code>.</dd>
 </dl>
 
 To see why the library recorded a start, or why it did not, turn on [debug logging](docs/lifecycle.md#debugging).
@@ -45,7 +49,7 @@ To see why the library recorded a start, or why it did not, turn on [debug loggi
 
 The [federated registry](../SemanticConventions/model/swift/spans.yaml) defines both spans and every attribute they carry. The schema follows W3C `PerformanceNavigationTiming`: a time origin, `xxxStart` and `xxxEnd` timestamps, a `type` and an `activationStart`. Each phase is a child span, because OpenTelemetry is deprecating span events.
 
-An `app.start` span runs from process start to the first frame displayed after the app first becomes active, read with a `CADisplayLink`. A prewarmed launch starts instead at the first timestamp app code recorded, because its process began before the user launched the app.
+An `app.start` span runs from process start to the first frame displayed after the app first becomes active, read with a `CADisplayLink`, or with `firstFrame: .firstCommit` to the end of the first Core Animation commit after the app entered the foreground. A prewarmed launch starts instead at the first timestamp app code recorded, because its process began before the user launched the app.
 
 | Child span              | Parent             | Runs from                                                            | To                                 |
 | ----------------------- | ------------------ | -------------------------------------------------------------------- | ---------------------------------- |
@@ -73,6 +77,20 @@ See [What the breakdown means](docs/lifecycle.md#what-the-breakdown-means) for w
 An `app.resume` span runs from `willEnterForeground`, or from `UIScene.willConnectNotification` when the system discarded the app's scene, to the first frame after the app becomes active. See [When a span is emitted](docs/lifecycle.md) for the lifecycle rules and the cases the library records nothing for.
 
 When the app becomes active and then leaves before its first frame, the span ends at that moment and `app.start.outcome` reads `abandoned`. The `app.start.duration` and `app.resume.duration` histograms record completed starts, in seconds.
+
+## `device.app.lifecycle`
+
+With `recordsLifecycleEvents` on, the library emits the [`device.app.lifecycle`](https://github.com/open-telemetry/semantic-conventions-client-side/blob/b445d40e030b453b480b8829a5755f5d02e04ef2/model/device/events.yaml) event from the client-side semantic conventions, as a log record in the `io.opentelemetry.lifecycle` scope through the logger provider registered when it's emitted. Each event carries one attribute, `ios.app.state`, and the time UIKit posted the notification.
+
+| `ios.app.state` | Notification |
+| --------------- | ------------ |
+| `foreground` | `UIApplication.willEnterForegroundNotification` |
+| `active` | `UIApplication.didBecomeActiveNotification` |
+| `inactive` | `UIApplication.willResignActiveNotification` |
+| `background` | `UIApplication.didEnterBackgroundNotification` |
+| `terminate` | `UIApplication.willTerminateNotification` |
+
+A scene-based app posts `foreground` before its first `active` at launch too, and a resume's `foreground` event comes within 0.02 ms of the `app.resume` span's start unless a scene reconnected. Only UIKit platforms emit the event; the conventions define no AppKit state. tvOS, visionOS and Mac Catalyst also report `ios.app.state`, although the conventions tie that attribute to `os.name` `ios`.
 
 ## Start types
 
