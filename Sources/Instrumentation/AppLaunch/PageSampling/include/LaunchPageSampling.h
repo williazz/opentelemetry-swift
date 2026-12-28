@@ -42,4 +42,10 @@ bool otel_app_launch_read_page_ins_now(int *pageIns);
 /// code couldn't be measured.
 bool otel_app_launch_read_text_page_total(int *total);
 
+/// How many libraries and frameworks from the app's bundle dyld had loaded when this module's
+/// initializer ran, not counting the main executable: the launch's own dynamic libraries, which
+/// dyld maps and binds one by one, unlike the system's, which come from the shared cache. Returns
+/// `false` if they couldn't be counted, or on watchOS.
+bool otel_app_launch_read_embedded_image_count(int *count);
+
 #endif

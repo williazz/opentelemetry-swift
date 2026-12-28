@@ -223,6 +223,19 @@ groups:
         stability: development
         brief: >
           The duration of `app.start.render` in seconds.
+      - id: app.start.dyld.embedded_images
+        type: int
+        stability: development
+        brief: >
+          How many libraries and frameworks from the app's bundle dyld loaded for the launch, not
+          counting the main executable.
+        note: >
+          Counted when this library's static initializer runs, by which time dyld has loaded every
+          library the launch links. These are the libraries dyld maps and binds one at a time, which
+          Instruments' dyld Activity instrument shows as Map Image intervals; the system's come
+          already bound from the shared cache. Merging them into the executable, or making them
+          static, removes that work. A library the app opens later with `dlopen` isn't counted.
+        examples: [3]
   - id: registry.swift.app_resume
     type: attribute_group
     brief: >

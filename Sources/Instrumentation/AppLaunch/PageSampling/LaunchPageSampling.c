@@ -41,6 +41,9 @@ static int samplablePageCount = 0;
 // The page-in counter when the baseline below was taken, so a launch can be split at the same
 // boundary the sample is measured from. `-1` until the initializer runs.
 static int pageInsAtTextSample = -1;
+// Libraries and frameworks dyld had loaded from the app's bundle when the initializer ran. `-1` until
+// it runs.
+static int embeddedImagesAtStart = -1;
 
 static int readPageIns(void) {
   task_events_info_data_t info;
@@ -130,6 +133,21 @@ static uint64_t samplablePages(uint64_t size, uint64_t pageSize) {
   return pageCount > 1 ? pageCount - 1 : 0;
 }
 
+// dyld loads every library a launch links before it runs any initializer, so at this one the count is
+// the launch's whole set.
+static int countEmbeddedImages(const char *root, size_t rootLength) {
+  int count = 0;
+  uint32_t imageCount = _dyld_image_count();
+  for (uint32_t image = 0; image < imageCount; image++) {
+    const struct mach_header *header = _dyld_get_image_header(image);
+    const char *name = _dyld_get_image_name(image);
+    if (header != NULL && header->filetype != MH_EXECUTE && name != NULL && strncmp(name, root, rootLength) == 0) {
+      count++;
+    }
+  }
+  return count;
+}
+
 __attribute__((constructor)) static void otel_app_launch_sample_pages_at_start(void) {
   pageInsAtTextSample = readPageIns();
   const char *root = NULL;
@@ -137,6 +155,7 @@ __attribute__((constructor)) static void otel_app_launch_sample_pages_at_start(v
   if (!appImageRoot(&root, &rootLength)) {
     return;
   }
+  embeddedImagesAtStart = countEmbeddedImages(root, rootLength);
   uint64_t pageSize = (uint64_t)getpagesize();
   uint32_t imageCount = _dyld_image_count();
   uint64_t candidates = 0;
@@ -265,6 +284,14 @@ bool otel_app_launch_read_text_page_total(int *total) {
   *total = samplablePageCount;
   return true;
 }
+
+bool otel_app_launch_read_embedded_image_count(int *count) {
+  if (embeddedImagesAtStart < 0) {
+    return false;
+  }
+  *count = embeddedImagesAtStart;
+  return true;
+}
 #else
 bool otel_app_launch_read_page_sample(int *sampled, int *residentAtEnd, int *pagedIn) {
   return false;
@@ -287,6 +314,10 @@ bool otel_app_launch_read_page_ins_now(int *pageIns) {
 }
 
 bool otel_app_launch_read_text_page_total(int *total) {
+  return false;
+}
+
+bool otel_app_launch_read_embedded_image_count(int *count) {
   return false;
 }
 #endif
