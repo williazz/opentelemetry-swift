@@ -1,8 +1,8 @@
 # App Hang Instrumentation
 
-Status: experimental. Names may change in any release. `device.hang`, `device.anr` and `device.jitter` are at `development` stability in the federated registry, in [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml), [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml) and [`jitter-events.yaml`](../SemanticConventions/model/swift/jitter-events.yaml).
+Status: experimental. Names may change in any release. `device.hang`, `device.anr`, `device.jitter` and the `ios.*` attributes on `app.jank` are at `development` stability in the federated registry, in [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml), [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml) and [`jitter-events.yaml`](../SemanticConventions/model/swift/jitter-events.yaml).
 
-The **`AppHangInstrumentation`** class reports when the app's main thread stops answering, with that thread's stack trace taken while it is still blocked. A hang the main thread recovers from is a [`device.hang`](#devicehang) span. A hang that lasts 5 s is reported while it is still going on, as a [`device.anr`](#deviceanr) event, and again by the next launch if the app is killed first. Optionally, many short stalls, or many late frames, that add up to a set share of a period are a [`device.jitter`](#devicejitter) event.
+The **`AppHangInstrumentation`** class reports when the app's main thread stops answering, with that thread's stack trace taken while it is still blocked. A hang the main thread recovers from is a [`device.hang`](#devicehang) span. A hang that lasts 5 s is reported while it is still going on, as a [`device.anr`](#deviceanr) event, and again by the next launch if the app is killed first. Frames the main thread made late are reported every 5 s they occur, as OpenTelemetry's [`app.jank`](#appjank) event. Optionally, many short stalls, or many late frames, that add up to a set share of a period are a [`device.jitter`](#devicejitter) event.
 
 ![Three passes of the main run loop that start alike at afterWaiting. The stack trace is captured at 0.17 s, two thirds of hangThreshold, and the pass becomes a hang at 0.25 s. A pass that ends at 1 s is one device.hang span. A pass still running at anrThreshold, 5 s, emits a device.anr event and stores it on disk; if the main thread recovers at 6 s, the file is deleted and no span is recorded. If the app is killed at 8 s, the file is kept and the next launch emits the same event, with the same log.record.uid.](img/hang-timeline.svg)
 
@@ -127,6 +127,29 @@ A `CADisplayLink` on the main run loop then times every frame. A callback that a
 <dd>The display link wakes the main thread once per frame, so the app's run loop no longer sleeps between frames while it is in the foreground. That is why hitches are counted only when asked. A display link doesn't fire in the background, and the frame before the app left is forgotten when it leaves and when it returns, so the gap is no hitch.</dd>
 <dt>Platforms</dt>
 <dd>Platforms with UIKit and <code>CADisplayLink</code>: iOS, iPadOS, tvOS, visionOS and Mac Catalyst. Not macOS or watchOS.</dd>
+</dl>
+
+### Jank
+
+Frames the app made late are reported by default as OpenTelemetry's [`app.jank`](#appjank) event, on iOS and tvOS 18 and visionOS 2 and later. Nothing needs setting.
+
+A `UIUpdateLink` on each window scene is called at the start of every UI update UIKit runs and around its Core Animation commit. Each update is for one display refresh, its model time, and the next is due one frame interval later. An update whose model time is more than one and a half intervals after the previous one came late, the same rule Apple's Hitches template reads from UIKit's update sequence. Its hitch time is the delay past one interval. The interval is UIKit's completion deadline less the model time, but never shorter than a 60 Hz frame: on a ProMotion iPhone the deadline is one 120 Hz refresh away even for an app held to 60 Hz, which is every app without `CADisableMinimumFrameDurationOnPhone`. An app drawing at 120 Hz has its lateness counted in 60 Hz frames, as OpenTelemetry Android counts a slow render past 16 ms.
+
+UIKit runs an update only when something asks for one, so a gap can also mean nothing changed. The hang detector's run loop observer also records when the main thread sleeps, and a gap counts only if the main thread was busy at every display refresh in it: a frame that was due runs at the first refresh that finds the main thread free.
+
+The late frames, their hitch time and the commit time are added up from the first late frame over the next 5 s, then reported once, so a janky screen reports every 5 s and a smooth one never.
+
+<dl>
+<dt>Cost</dt>
+<dd>The links leave <code>requiresContinuousUpdates</code> off, so they never ask for a frame: they ride the updates the app makes anyway. An idle screen gets no callbacks and keeps the low refresh rate a ProMotion display drops to, unlike a <code>CADisplayLink</code>. Each update adds three closure calls, three clock reads and two uncontended locks to the main thread; each sleep of the run loop adds two clock reads to the hang detector's observer.</dd>
+<dt>What it sees</dt>
+<dd>Frames held back by the main thread: by other work, or by the update's own layout, drawing and commit, which is counted as a commit hitch when that commit finished more than one frame interval after the update's model time and the update took more than half a frame. A render hitch, in the render server, is outside the app's process and is not seen.</dd>
+<dt>What it doesn't</dt>
+<dd>A change made at the end of work on a static screen is drawn at the next refresh, so it is not late by this rule even if the work kept the user waiting; a long one is a <a href="#hangs">hang</a>. Animations Core Animation runs in the render server, such as <code>UIView.animate</code>, need no update per frame and can't be held back by the main thread.</dd>
+<dt>When nothing is counted</dt>
+<dd>As for hangs: before the app first becomes active, in the background and, unless <code>recordsHangsWhileTraced</code> is set, while a debugger is attached. Leaving the foreground reports the open window early, with its shorter <code>app.jank.period</code>.</dd>
+<dt><code>device.jitter</code></dt>
+<dd>Unchanged and still off by default. <code>jitterHitchTimeRatio</code> keeps its own <code>CADisplayLink</code>.</dd>
 </dl>
 
 ### The live stack trace
@@ -291,6 +314,46 @@ One log record each time the window reaches `jitterBusyRate` × `jitterPeriod` o
 <dd>Added by <code>SessionLogRecordProcessor</code> when the app uses <a href="../Sessions/README.md"><code>Sessions</code></a>, as on any other log record.</dd>
 </dl>
 
+### `app.jank`
+
+OpenTelemetry's event for substandard UI rendering, at most two per 5 s window that opened at a late frame, emitted on the watchdog thread: one for slow frames and, if any frame took 0.7 s or longer, one for frozen frames, as [OpenTelemetry Android](https://github.com/open-telemetry/opentelemetry-android) reports its two thresholds. On by default where `UIUpdateLink` exists.
+
+#### Event properties
+
+<dl>
+<dt>Event name</dt>
+<dd><code>app.jank</code>.</dd>
+<dt>Instrumentation scope</dt>
+<dd><code>io.opentelemetry.apphang</code>.</dd>
+<dt>Timestamp</dt>
+<dd>When the window closed: within one <code>pollInterval</code> of 5 s after its first late frame, or when the app left the foreground.</dd>
+</dl>
+
+#### Attributes
+
+<dl>
+<dt><code>app.jank.frame_count</code></dt>
+<dd>Late frames, an int: those under 0.7 s on the slow event, the rest on the frozen one.</dd>
+<dt><code>app.jank.threshold</code></dt>
+<dd>The shortest frame counted, in seconds, a double: one and a half frame intervals on the slow event, 0.025 at 60 Hz; 0.7 on the frozen one.</dd>
+<dt><code>app.jank.period</code></dt>
+<dd>The window, in seconds, a double: 5, or less when the app left the foreground first.</dd>
+<dt><code>ios.jank.hitch_time</code>, <code>ios.jank.max_hitch_time</code></dt>
+<dd>Seconds the late frames came late, summed and the longest, doubles. Over <code>app.jank.period</code>, the sum is Apple's hitch time ratio. Slow event only, as are the rest.</dd>
+<dt><code>ios.jank.missed_frame_count</code></dt>
+<dd>Display refreshes the late frames held back, an int.</dd>
+<dt><code>ios.jank.commit_hitch_count</code></dt>
+<dd>Late frames after an update that took more than half a frame and whose Core Animation commit finished more than one frame interval after its model time, an int.</dd>
+<dt><code>ios.ui_update.count</code></dt>
+<dd>UI updates in the window, an int. Over <code>app.jank.period</code> while the app animates, the frame rate Core Animation FPS reports.</dd>
+<dt><code>ios.ui_update.commit_time</code></dt>
+<dd>Seconds the main thread spent in those updates' Core Animation commits, a double: layout, drawing and encoding, which Core Animation Commits times.</dd>
+<dt><code>ios.display.refresh_rate</code></dt>
+<dd>The fastest the display has refreshed the app, in hertz, a double: one over the shortest gap between its updates.</dd>
+<dt><code>session.id</code>, <code>session.previous_id</code>, <code>app.screen.name</code></dt>
+<dd>Added by <code>SessionLogRecordProcessor</code> and <code>ScreenLogRecordProcessor</code> when the app uses them, as on any other log record.</dd>
+</dl>
+
 ## Spans
 
 ### `device.hang`
@@ -338,6 +401,8 @@ OpenTelemetry has no convention for a hang, an ANR or jitter, so the span, both 
 | `device.hang` | Span | [`hang-spans.yaml`](../SemanticConventions/model/swift/hang-spans.yaml), from ADOT Swift |
 | `device.anr` | Event | [`anr-events.yaml`](../SemanticConventions/model/swift/anr-events.yaml), Swift only |
 | `device.jitter` | Event | [`jitter-events.yaml`](../SemanticConventions/model/swift/jitter-events.yaml), Swift only |
+| `app.jank`, `app.jank.frame_count`, `app.jank.threshold`, `app.jank.period` | Event, attribute | [OpenTelemetry semantic conventions](https://github.com/open-telemetry/semantic-conventions/blob/v1.38.0/model/app/events.yaml), moving to the client-side repository |
+| `ios.jank.hitch_time`, `ios.jank.max_hitch_time`, `ios.jank.missed_frame_count`, `ios.jank.commit_hitch_count`, `ios.ui_update.count`, `ios.ui_update.commit_time`, `ios.display.refresh_rate` | Attribute | [`registry.yaml`](../SemanticConventions/model/swift/registry.yaml), Swift only |
 | `device.jitter.busy_time`, `device.jitter.pass_count`, `device.jitter.busy_rate_threshold`, `device.jitter.hitch_time`, `device.jitter.hitch_count`, `device.jitter.hitch_time_ratio_threshold`, `device.jitter.period` | Attribute | [`registry.yaml`](../SemanticConventions/model/swift/registry.yaml), Swift only |
 | `exception.type`, `exception.message`, `exception.stacktrace` | Attribute | [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/exception/) |
 | `log.record.uid` | Attribute | [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/log/) |
@@ -355,15 +420,15 @@ OpenTelemetry has no convention for a hang, an ANR or jitter, so the span, both 
 
 Without it, `exception.message` is `Hang detected at unknown location`, `exception.stacktrace` is `No stack trace captured`, and the instrumentation says so once, through `OpenTelemetry.instance.feedbackHandler`.
 
-| Platform | Minimum | Hangs and ANRs | Stack trace | Waits for activation | Tested on |
-| --- | --- | :-: | :-: | :-: | --- |
-| iOS, iPadOS | 15 | ✓ | ✓ | ✓ | iPhone simulator, iOS 26.5: integration suite. Unit tests under macOS |
-| macOS | 12 | ✓ | ✓ | — | Unit tests, macOS 26.6 |
-| Mac Catalyst | 15 | ✓ | ✓ | ✓ | Not tested |
-| tvOS | 15 | ✓ | ✓ | ✓ | Not tested |
-| visionOS | 1 | ✓ | ✓ | ✓ | Not tested |
-| watchOS | 8 | ✓ | — | — | Not tested |
-| Linux | — | — | — | — | Not built |
+| Platform | Minimum | Hangs and ANRs | Stack trace | Waits for activation | `app.jank` | Tested on |
+| --- | --- | :-: | :-: | :-: | :-: | --- |
+| iOS, iPadOS | 15 | ✓ | ✓ | ✓ | 18 | iPhone simulator, iOS 26.5: integration suite. Unit tests under macOS |
+| macOS | 12 | ✓ | ✓ | — | — | Unit tests, macOS 26.6 |
+| Mac Catalyst | 15 | ✓ | ✓ | ✓ | — | Not tested |
+| tvOS | 15 | ✓ | ✓ | ✓ | 18 | Not tested |
+| visionOS | 1 | ✓ | ✓ | ✓ | 2 | Not tested |
+| watchOS | 8 | ✓ | — | — | — | Not tested |
+| Linux | — | — | — | — | — | Not built |
 
 Without UIKit's application state, on macOS and watchOS, recording starts at install. On watchOS no capture succeeds, because KSCrash suspends no thread there, so a hang carries its timing alone.
 
