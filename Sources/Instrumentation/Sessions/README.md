@@ -363,7 +363,9 @@ The session's end time is carried on the log record's `timestamp` field, not as 
 | `session.id`          | string | Current active session identifier            | `"550e8400-e29b-41d4-a716-446655440000"` |
 | `session.previous_id` | string | Previous session identifier (when available) | `"71260ACC-5286-455F-9955-5DA8C5109A07"`                  |
 
-**Special Handling**: For `session.start` and `session.end` log records, the processors preserve the existing session attributes rather than overriding them with current session data, ensuring historical accuracy of session events.
+**Special Handling**: A log record that already carries `session.id`, such as `session.start`, `session.end`, or a `device.anr` stored by an earlier launch, keeps its session attributes rather than taking the current session's, so it stays in the session it describes.
+
+**Contention**: The processors never wait for another thread that holds the session lock, such as one persisting a `resetSession()`. While another thread holds it, they attribute the signal to the current session as it stands, without extending it, and that session can be the one the reset is ending; they wait only if there is no session at all. Otherwise they extend the active session, or create one when none is active, as `getSession()` does. A thread that must not block, like the [AppHang](../AppHang/README.md) watchdog reporting while the main thread is stuck in session work, still delivers its telemetry.
 
 ## Best Practices
 
@@ -399,7 +401,7 @@ The default manager uses `UserDefaults.standard` and is intended to be the only 
 
 All components are designed for concurrent access:
 
-- `SessionManager` uses locks for thread-safe session access
+- `SessionManager` uses locks for thread-safe session access; span and log attribution doesn't wait on them while a session exists (see [Span and Log Attribution](#span-and-log-attribution))
 - Concurrent lifecycle effects are published in session order without making one caller wait on another thread's exporter or observer callbacks
 - `SessionManagerProvider` provides thread-safe singleton access
 - `SessionStore` handles concurrent persistence operations safely

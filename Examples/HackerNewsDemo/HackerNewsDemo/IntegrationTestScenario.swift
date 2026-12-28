@@ -136,7 +136,29 @@ enum IntegrationTestScenario {
     // presented over it, through every navigation type each front end detects. See
     // ScreenNavigationScenario for the steps.
     case screenNavigation = "screen-navigation"
+    // Blocks the main thread for a fixed `hangDuration`, which AppHang must report as one
+    // `device.hang` span with the main thread's stack trace.
+    case hang
+    // Blocks the main thread until the runner kills the app, which AppHang must report as a
+    // `device.anr` event while the main thread is still blocked.
+    case anr
+    // Next launch, in a new session. Reports the ANR the killed launch stored, again, with the
+    // same `log.record.uid` and the hung launch's session.
+    case anrReport = "anr-report"
+    // Blocks the main thread in short passes, none a hang, for long enough that AppHang must
+    // report at least one `device.jitter` event.
+    case jitter
   }
+
+  // How long the hang launch blocks the main thread. Four times the 250 ms threshold, so the
+  // assertion on the span's duration needs no tolerance for a slow simulator.
+  static let hangDuration: TimeInterval = 1
+
+  // The jitter launch's passes: 60 ms of work every 100 ms for 2 s, which is 60% busy against the
+  // demo's 50% `jitterBusyRate`, and each pass is well under the 250 ms hang threshold.
+  static let jitterPassDuration: TimeInterval = 0.06
+  static let jitterPassInterval: TimeInterval = 0.1
+  static let jitterPassCount = 20
 
   // Default session timeout for the main launch: short enough that the
   // scenario can let the first session expire and observe session.end /
@@ -169,6 +191,12 @@ enum IntegrationTestScenario {
   // app first became active.
   static var installsAppLaunchLate: Bool {
     isEnabled && launch == .appStartLateInstall
+  }
+
+  // A CI simulator drops frames while the app launches, which would report jitter in every launch,
+  // so only the jitter launch counts hitches.
+  static var countsHitches: Bool {
+    !isEnabled || launch == .jitter
   }
 
   static var httpSemanticConvention: HTTPSemanticConvention {
@@ -262,6 +290,75 @@ enum IntegrationTestScenario {
     case .appStartResume, .appStartLateInstall, .appStartUpdate, .appStartReinstall, .appStartMincore:
       // Completed from `recordLifecycle` once the expected activations have been displayed.
       break
+    case .hang:
+      DispatchQueue.global().async {
+        // Nothing is recorded before the app becomes active: until then the main thread is busy
+        // with the launch, which is not a hang. Waiting for the activation is what makes the
+        // blocked second below a hang the instrumentation reports.
+        waitUntilActive()
+        let probe = span(tracer, probeSpanName)
+        DispatchQueue.main.async {
+          Thread.sleep(forTimeInterval: hangDuration)
+        }
+        // The hang span is recorded on the watchdog thread once the main thread is free, so the
+        // completion marker waits for both the hang and that handoff.
+        Thread.sleep(forTimeInterval: hangDuration + 2)
+        probe.end()
+        complete(tracer: tracer)
+      }
+    case .anr:
+      DispatchQueue.global().async {
+        waitUntilActive()
+        span(tracer, probeSpanName).end()
+        DispatchQueue.main.async {
+          while true {
+            Thread.sleep(forTimeInterval: 1)
+          }
+        }
+        // Past the 5 s `anrThreshold`, with time for the watchdog to report the ANR. The main
+        // thread never recovers, so the stored ANR is still on disk when the runner kills the app.
+        Thread.sleep(forTimeInterval: 7)
+        complete(tracer: tracer)
+      }
+    case .jitter:
+      DispatchQueue.global().async {
+        waitUntilActive()
+        let probe = span(tracer, probeSpanName)
+        for _ in 0 ..< jitterPassCount {
+          DispatchQueue.main.async {
+            Thread.sleep(forTimeInterval: jitterPassDuration)
+          }
+          Thread.sleep(forTimeInterval: jitterPassInterval)
+        }
+        // Jitter is reported on the watchdog's next poll, a tenth of a second later.
+        Thread.sleep(forTimeInterval: 1)
+        probe.end()
+        complete(tracer: tracer)
+      }
+    case .anrReport:
+      DispatchQueue.global().async {
+        span(tracer, probeSpanName).end()
+        // The stored ANR is reported asynchronously on install; give its log record time to
+        // reach the batch processor before signalling completion.
+        Thread.sleep(forTimeInterval: 2)
+        complete(tracer: tracer)
+      }
+    }
+  }
+
+  /// Blocks the calling thread until the app is active, which a launch on a loaded machine can
+  /// take seconds to reach, and then lets the activation's own run loop pass finish.
+  private static func waitUntilActive(timeout: TimeInterval = 60) {
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline {
+      let isActive = DispatchQueue.main.sync {
+        MainActor.assumeIsolated { UIApplication.shared.applicationState == .active }
+      }
+      if isActive {
+        Thread.sleep(forTimeInterval: 0.5)
+        return
+      }
+      Thread.sleep(forTimeInterval: 0.1)
     }
   }
 
