@@ -1,0 +1,7 @@
+{
+  "repo": "https://github.com/wikimedia/wikipedia-ios.git",
+  "tag": "releases/2026.12.02",
+  "commit": "18391d6f582499b03f02a24f64f360bb408ced41",
+  "architecture": "UIKit, programmatic and storyboard, collection-view feeds",
+  "sdk_revision": "aba1ea75c04b3b3cfb73c526428c09ca7996d483"
+}

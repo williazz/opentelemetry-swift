@@ -1,0 +1,25 @@
+# Build profile for the app checkout's .revyl/config.yaml (never committed there). Merge it under
+# that file's `build:` key, with a `project: {id: <uuid>}` at the top, and set app_id to the
+# otel-replay-localsend app. Revyl's images have no Flutter SDK, so setup installs it and caches it.
+build:
+  framework: flutter
+  caches:
+    - key: flutter-3.47.1
+      paths:
+        - ~/flutter
+        - ~/.pub-cache
+        - ~/.cargo
+        - ~/.rustup
+  profiles:
+    replay-eval:
+      ios:
+        app_id: "APP_ID"
+        setup_commands:
+          - command -v rustup || (curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal)
+          - . "$HOME/.cargo/env" && rustup target add aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-ios
+          - test -x ~/flutter/bin/flutter || git clone --depth 1 --branch 3.47.1 https://github.com/flutter/flutter.git ~/flutter
+          - export PATH="$HOME/flutter/bin:$PATH" && flutter --version && cd app && flutter pub get
+        build_commands:
+          - . "$HOME/.cargo/env" && export PATH="$HOME/flutter/bin:$PATH" && cd app && flutter build ios --debug --simulator
+        output_path: app/build/ios/iphonesimulator/*.app
+        timeout_seconds: 3600

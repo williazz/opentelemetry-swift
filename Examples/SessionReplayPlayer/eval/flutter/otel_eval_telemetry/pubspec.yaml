@@ -1,0 +1,20 @@
+name: otel_eval_telemetry
+description: "Replay-eval harness for Flutter apps: OpenTelemetry Swift logs, sessions and session replay, Flutter capture and frame timings, configured from launch environment."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+  flutter: '>=3.32.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  opentelemetry_session_replay:
+    path: ../opentelemetry_session_replay
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: OtelEvalTelemetryPlugin

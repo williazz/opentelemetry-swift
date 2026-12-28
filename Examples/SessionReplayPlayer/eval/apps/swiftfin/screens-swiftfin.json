@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Same schema as eval/screens.json. Strings are the en values in Translations/en.lproj/Localizable.strings at the pinned commit (connectToJellyfinServerStart, connectToServer, localServers, noLocalServersFound, addUser, signInToServer, username, password, quickConnect, disclaimer, continue, recentlyAdded, latestWithString, genres, studios, castAndCrew, recommended, about, seeMore, media, favorites, letter, rating, sort, audio, tags), plus the server's name (Stable Demo) and its library names (Movies, Shows), which the demo server supplies. Section headers are title-cased by the views. The movies grid and search share filter pills (Audio, Genres, Letter, Sort); Rating is only on the grid, Tags only in search. The player has almost no text: Info shows only while its controls are up, so most player frames classify as unknown on both sides. The tab bar labels (Home, Media, Search) show on most screens and weigh little. screen_names is left empty: the SDK's scr values were not recorded for this app.",
+ "screens": {
+  "connect-start": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Connect to a Jellyfin server to get started", 3]]
+  },
+  "connect": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Connect to server", 2], ["Local servers", 2], ["No local servers found", 2], ["URL", 1]]
+  },
+  "select-user": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Add user", 3], ["Stable Demo", 1]]
+  },
+  "sign-in": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Sign in to Stable Demo", 2], ["Username", 1.5], ["Password", 1.5], ["Quick Connect", 2], ["Disclaimer", 2], ["demo instance", 1]]
+  },
+  "home": {
+   "priority": 1, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Continue", 1.5], ["Recently Added", 2], ["Latest Movies", 2], ["Home", 0.5]]
+  },
+  "item": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Studios", 2], ["Cast & Crew", 2], ["Recommended", 1.5], ["SEE MORE", 1.5], ["About", 1], ["Genres", 0.5]]
+  },
+  "player": {
+   "priority": 3, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Info", 2]]
+  },
+  "media": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Favorites", 1.5], ["Shows", 1.5], ["Movies", 0.5], ["Media", 0.5]]
+  },
+  "movies": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Rating", 2], ["Letter", 1], ["Movies", 0.5], ["Sort", 0.5], ["Audio", 0.5]]
+  },
+  "search": {
+   "priority": 3, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Tags", 2], ["Letter", 1], ["Search", 0.5], ["Sort", 0.5], ["Audio", 0.5]]
+  }
+ }
+}

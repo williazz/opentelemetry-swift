@@ -1,0 +1,10 @@
+[
+ {
+  "id": "sync",
+  "label": "sync fixture",
+  "logs": "e2e/fixtures/sync/logs.jsonl",
+  "video": "e2e/fixtures/sync/recording.webm",
+  "videoStartEpochMs": 1764999999500,
+  "sessionId": "sync-fixture"
+ }
+]

@@ -1,0 +1,35 @@
+name: Session Replay Player
+
+on:
+  push:
+    branches: ["dev/session-replay", "dev/session-replay-*"]
+    paths: ["Examples/SessionReplayPlayer/**", ".github/workflows/SessionReplayPlayer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Examples/SessionReplayPlayer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev/session-replay-viewer
+          path: viewer
+          persist-credentials: false
+      - name: Build the V1 renderer the head-to-head page imports
+        run: |
+          npx --yes -p typescript@5.9.3 tsc -p "$GITHUB_WORKSPACE/viewer/web/session-replay/packages/core/tsconfig.json"
+          cp -r "$GITHUB_WORKSPACE/viewer/web/session-replay/packages/core/dist" v1
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Live sync on Chromium and WebKit
+        run: npx playwright test

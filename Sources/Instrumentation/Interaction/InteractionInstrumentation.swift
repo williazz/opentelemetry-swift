@@ -21,6 +21,11 @@ import OpenTelemetryApi
   public final class InteractionInstrumentation {
     public static let instrumentationScopeName = "io.opentelemetry.interaction"
 
+    /// Whether an instance is recording taps, so other instrumentation that sees taps, such as
+    /// session replay, leaves the click events to this module.
+    public static var isRecording: Bool { recordingCount > 0 }
+    private static var recordingCount = 0
+
     public let configuration: InteractionConfiguration
     private let emitter: TapEmitter
     private let queue = DispatchQueue(label: "io.opentelemetry.interaction.emit", qos: .utility)
@@ -41,11 +46,13 @@ import OpenTelemetryApi
                            configuration: configuration)
       tracker = TapTracker(slop: configuration.tapSlop)
       token = UIEventHook.addObserver { [weak self] event in self?.handle(event) }
+      Self.recordingCount += 1
     }
 
     public func stop() {
       if let token {
         UIEventHook.removeObserver(token)
+        Self.recordingCount -= 1
       }
       token = nil
     }

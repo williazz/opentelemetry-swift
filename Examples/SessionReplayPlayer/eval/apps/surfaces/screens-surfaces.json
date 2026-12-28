@@ -1,0 +1,106 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight], scored as in eval/screens.json: each screen's title in the SessionReplaySurfaces tour. Every screen shares one view controller, so screen_names is empty.",
+ "screens": {
+  "map.uikit": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "MKMapView",
+     3
+    ]
+   ]
+  },
+  "map.swiftui": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "SwiftUI Map",
+     3
+    ]
+   ]
+  },
+  "video.layer": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "AVPlayerLayer",
+     3
+    ]
+   ]
+  },
+  "video.avkit": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "AVPlayerViewController",
+     3
+    ]
+   ]
+  },
+  "metal": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "MTKView",
+     3
+    ]
+   ]
+  },
+  "sprite": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "SpriteKit",
+     3
+    ]
+   ]
+  },
+  "scene": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "SceneKit",
+     3
+    ]
+   ]
+  },
+  "opengl": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "OpenGL ES",
+     3
+    ]
+   ]
+  },
+  "draw": {
+   "priority": 1,
+   "min_score": 3,
+   "screen_names": [],
+   "anchors": [
+    [
+     "draw(_:)",
+     3
+    ]
+   ]
+  }
+ }
+}

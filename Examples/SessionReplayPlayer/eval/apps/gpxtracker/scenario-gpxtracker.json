@@ -1,0 +1,26 @@
+{
+  "name": "gpxtracker-v1",
+  "flush_wait": 8,
+  "steps": [
+    {"name": "launch, standard map and location prompt", "action": "wait", "screen": "location-prompt", "wait": 11},
+    {"name": "allow location while using the app", "action": "tap", "x": 220, "y": 559, "screen": "map", "wait": 2},
+    {"name": "pan standard map east", "action": "swipe", "x": 330, "y": 520, "direction": "left", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "pan standard map south", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "pan standard map west", "action": "swipe", "x": 110, "y": 520, "direction": "right", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "pan standard map north", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "fling standard map west", "action": "swipe", "x": 110, "y": 600, "direction": "right", "duration": 250, "screen": "map", "wait": 3},
+    {"name": "open preferences", "action": "tap", "x": 78, "y": 103, "screen": "preferences", "wait": 2},
+    {"name": "pick Apple Satellite", "action": "tap", "x": 200, "y": 705, "screen": "preferences", "wait": 2},
+    {"name": "scroll preferences", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 500, "screen": "preferences", "wait": 2},
+    {"name": "close preferences to the satellite map", "action": "tap", "x": 383, "y": 104, "screen": "map", "wait": 3},
+    {"name": "pan satellite map west", "action": "swipe", "x": 110, "y": 520, "direction": "right", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "pan satellite map north", "action": "swipe", "x": 220, "y": 400, "direction": "down", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "pan satellite map east", "action": "swipe", "x": 330, "y": 520, "direction": "left", "duration": 600, "screen": "map", "wait": 2},
+    {"name": "open preferences again", "action": "tap", "x": 78, "y": 103, "screen": "preferences", "wait": 2},
+    {"name": "pick Apple Mapkit", "action": "tap", "x": 200, "y": 653, "screen": "preferences", "wait": 2},
+    {"name": "close preferences to the standard map", "action": "tap", "x": 383, "y": 104, "screen": "map", "wait": 3},
+    {"name": "open GPX files", "action": "tap", "x": 29, "y": 103, "screen": "files", "wait": 2},
+    {"name": "close GPX files", "action": "tap", "x": 383, "y": 103, "screen": "map", "wait": 3},
+    {"name": "pan standard map south again", "action": "swipe", "x": 220, "y": 700, "direction": "up", "duration": 600, "screen": "map", "wait": 3}
+  ]
+}

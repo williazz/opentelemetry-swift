@@ -1,0 +1,22 @@
+{
+ "run_id": "synthetic-fixture-1",
+ "arm": "replay",
+ "study": "replay-fidelity-synthetic",
+ "platform": "ios",
+ "env": "local",
+ "app": "HackerNewsDemo-fixture",
+ "measured": 0,
+ "video_start_epoch_ms": 1764999997650,
+ "steps": [
+  {
+   "t_epoch_ms": 1765000000000,
+   "action": "launch",
+   "screen_label": "home"
+  },
+  {
+   "t_epoch_ms": 1765000004600,
+   "action": "tap settings tab",
+   "screen_label": "settings"
+  }
+ ]
+}

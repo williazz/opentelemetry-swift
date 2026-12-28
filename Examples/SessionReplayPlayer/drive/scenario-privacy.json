@@ -1,0 +1,136 @@
+{
+ "name": "privacy-v1",
+ "flush_wait": 8,
+ "steps": [
+  {
+   "name": "home loads",
+   "action": "wait",
+   "screen": "home",
+   "wait": 6
+  },
+  {
+   "name": "lab tab",
+   "action": "tap",
+   "x": 306,
+   "y": 893,
+   "screen": "lab",
+   "wait": 2
+  },
+  {
+   "name": "uikit login",
+   "action": "tap",
+   "x": 220,
+   "y": 495,
+   "screen": "login-uikit",
+   "wait": 3
+  },
+  {
+   "name": "focus email",
+   "action": "tap",
+   "x": 220,
+   "y": 182,
+   "screen": "login-uikit",
+   "wait": 2
+  },
+  {
+   "name": "key q",
+   "action": "tap",
+   "x": 24,
+   "y": 683,
+   "screen": "login-uikit",
+   "wait": 1
+  },
+  {
+   "name": "key w",
+   "action": "tap",
+   "x": 67,
+   "y": 683,
+   "screen": "login-uikit",
+   "wait": 1
+  },
+  {
+   "name": "key e",
+   "action": "tap",
+   "x": 111,
+   "y": 683,
+   "screen": "login-uikit",
+   "wait": 2
+  },
+  {
+   "name": "focus code",
+   "action": "tap",
+   "x": 220,
+   "y": 350,
+   "screen": "login-uikit",
+   "wait": 2
+  },
+  {
+   "name": "tap while code edits",
+   "action": "tap",
+   "x": 220,
+   "y": 580,
+   "screen": "login-uikit",
+   "wait": 2
+  },
+  {
+   "name": "back from uikit login",
+   "action": "swipe",
+   "x": 2,
+   "y": 500,
+   "direction": "right",
+   "duration": 400,
+   "screen": "lab",
+   "wait": 2
+  },
+  {
+   "name": "swiftui login",
+   "action": "tap",
+   "x": 220,
+   "y": 548,
+   "screen": "login-swiftui",
+   "wait": 3
+  },
+  {
+   "name": "back from swiftui login",
+   "action": "swipe",
+   "x": 2,
+   "y": 500,
+   "direction": "right",
+   "duration": 400,
+   "screen": "lab",
+   "wait": 2
+  }
+ ],
+ "privacy": {
+  "never_sent": [
+   "hunter2-uikit",
+   "visible-pass-1",
+   "424242",
+   "4111111111111111",
+   "Balance $1,024",
+   "Account 5555",
+   "hunter2-swiftui",
+   "535353",
+   "Balance $2,048",
+   "Account 9876"
+  ],
+  "sent_unmasked_when_masking_is_none": [
+   "ada@example.com",
+   "grace@example.com"
+  ],
+  "typed_by_keyboard_taps": {
+   "field_text": "ada@example.comqwe",
+   "steps": [
+    "key q",
+    "key w",
+    "key e"
+   ]
+  },
+  "no_touches_during": [
+   "key q",
+   "key w",
+   "key e",
+   "tap while code edits"
+  ]
+ }
+}

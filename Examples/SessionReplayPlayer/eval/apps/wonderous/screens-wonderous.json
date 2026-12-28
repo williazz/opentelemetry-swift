@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "ignore_top_pt": 54,
+ "notes": "Anchors are [phrase, weight]; see eval/screens.json for the matching rules. Strings come from Wonderous at the pinned commit: lib/l10n/app_en.arb (intro, Petra and button strings) and the Met Museum artifact fields. screen_names is empty: the SDK reports FlutterViewController for every screen, because Flutter draws into one Metal layer. Photos has no text, so it is never classified.",
+ "screens": {
+  "intro": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Wonderous", 1], ["Journey to the past", 3], ["Navigate the intersection", 2], ["Explore places", 3],
+               ["Uncover remarkable human-made structures", 2], ["Discover artifacts", 3], ["cultures throughout time", 2],
+               ["Swipe left to continue", 2]]
+  },
+  "home": {
+   "priority": 1, "min_score": 2,
+   "screen_names": [],
+   "anchors": [["Great Wall", 2], ["Petra", 2]]
+  },
+  "details": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["The Lost City", 3], ["Jordan", 2], ["312 BCE to 100 CE", 1]]
+  },
+  "editorial": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Nabataeans", 2], ["inhabited", 1], ["trading business", 2], ["barren deserts", 2], ["mountainous terrain", 2],
+               ["John William Burgon", 2], ["harvesting rainwater", 2], ["Al-Khazneh", 2], ["flourished", 1]]
+  },
+  "photos": {
+   "priority": 1, "min_score": 1,
+   "screen_names": [],
+   "anchors": []
+  },
+  "artifacts": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Artifacts", 1], ["Browse all artifacts", 3], ["century", 1]]
+  },
+  "artifact": {
+   "priority": 3, "min_score": 4,
+   "screen_names": [],
+   "anchors": [["Nabataean", 1], ["Date", 1], ["Period", 1], ["Geography", 1], ["Medium", 1], ["Dimension", 1],
+               ["Classification", 1], ["Metropolitan Museum of Art", 2]]
+  },
+  "timeline": {
+   "priority": 2, "min_score": 3,
+   "screen_names": [],
+   "anchors": [["Open global timeline", 3], ["Classical Era", 2], ["First Edomites", 2], ["Roman province Arabia", 2]]
+  }
+ }
+}
