@@ -119,8 +119,9 @@ final class SessionConfigTests: XCTestCase {
 
   func testEveryLaunchTagsItsSpans() {
     for launch in [Scenario.Launch.maxLifetime, .restoreFirst, .restoreSecond, .noRestore] {
-      let completion = scenarioSpans(launch, named: Scenario.completionSpanName)
-      XCTAssertEqual(completion.count, 1, "launch \(launch.rawValue) should emit exactly one completion marker")
+      // A retried export can deliver the same span twice; see the OTLP/HTTP exporter README.
+      let completionSpanIds = Set(scenarioSpans(launch, named: Scenario.completionSpanName).map { [$0.span.traceID, $0.span.spanID] })
+      XCTAssertEqual(completionSpanIds.count, 1, "launch \(launch.rawValue) should emit exactly one completion marker")
     }
   }
 }

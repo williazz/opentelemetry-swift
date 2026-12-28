@@ -81,15 +81,28 @@ public final class OtlpHttpTraceExporter: SpanExporter, @unchecked Sendable {
       }
     let request = base.createRequest(body: body, endpoint: base.endpoint)
     let timeout = min(explicitTimeout ?? TimeInterval.greatestFiniteMagnitude, base.config.timeout)
-    let succeeded = base.send(request, timeout: timeout, metrics: exporterMetrics, count: sendingSpans.count,
-                              onFailure: { [weak self] in self?.base.requeue(sendingSpans) })
-    return succeeded ? .success : .failure
+
+    exporterMetrics?.addSeen(value: sendingSpans.count)
+    switch base.send(request, timeout: timeout) {
+    case .success:
+      exporterMetrics?.addSuccess(value: sendingSpans.count)
+      return .success
+    case let .failure(error, retryable):
+      exporterMetrics?.addFailed(value: sendingSpans.count)
+      if retryable {
+        base.requeue(sendingSpans)
+      }
+      OpenTelemetry.instance.feedbackHandler?("\(error)")
+      return .failure
+    }
   }
 
   public func flush(explicitTimeout: TimeInterval? = nil)
     -> SpanExporterResultCode {
     let pendingSpans = base.snapshotPending()
-    guard !pendingSpans.isEmpty else { return .success }
+    guard !pendingSpans.isEmpty else {
+      return .success
+    }
     let sentCount = pendingSpans.count
     let body =
       Opentelemetry_Proto_Collector_Trace_V1_ExportTraceServiceRequest.with {
@@ -98,9 +111,22 @@ public final class OtlpHttpTraceExporter: SpanExporter, @unchecked Sendable {
       }
     let request = base.createRequest(body: body, endpoint: base.endpoint)
     let timeout = min(explicitTimeout ?? TimeInterval.greatestFiniteMagnitude, base.config.timeout)
-    let succeeded = base.send(request, timeout: timeout, metrics: exporterMetrics, count: sentCount,
-                              onSuccess: { [weak self] in self?.base.dropFlushed(count: sentCount) })
-    return succeeded ? .success : .failure
+
+    exporterMetrics?.addSeen(value: sentCount)
+    switch base.send(request, timeout: timeout,
+                     onLateSuccess: { [base] in base.dropFlushed(count: sentCount) }) {
+    case .success:
+      exporterMetrics?.addSuccess(value: sentCount)
+      base.dropFlushed(count: sentCount)
+      return .success
+    case let .failure(error, retryable):
+      exporterMetrics?.addFailed(value: sentCount)
+      if !retryable {
+        base.dropFlushed(count: sentCount)
+      }
+      OpenTelemetry.instance.feedbackHandler?("\(error)")
+      return .failure
+    }
   }
 
   public func shutdown(explicitTimeout: TimeInterval? = nil) {}

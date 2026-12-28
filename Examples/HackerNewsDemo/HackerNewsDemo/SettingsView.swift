@@ -1070,191 +1070,295 @@ struct TelemetryGeneratorView: View {
   @State private var currentSessionId: String = "nil"
   @State private var batchHistory: [(id: String, fullId: String, type: String, count: Int, sessionId: String, fullSessionId: String, eventSizeKB: Int)] = []
   @State private var showingCopyToast = false
+  @State private var injectedFailure: ExportMonitor.InjectedFailure = .unavailable
+  @State private var failuresToInject: Int = 0
+  @ObservedObject private var exportMonitor = ExportMonitor.shared
+
+  private static let attemptTimeFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "HH:mm:ss.SSS"
+    return formatter
+  }()
 
   var body: some View {
     // TODO: no SwiftUI view instrumentation for TelemetryGeneratorView
     NavigationView {
-      VStack(spacing: 20) {
-        // Session Info
-        VStack(spacing: 8) {
-          Text("SESSION INFO")
-            .font(.system(.caption, design: .monospaced, weight: .bold))
-            .foregroundColor(.secondary)
+      ScrollView {
+        VStack(spacing: 20) {
+          // Session Info
+          VStack(spacing: 8) {
+            Text("SESSION INFO")
+              .font(.system(.caption, design: .monospaced, weight: .bold))
+              .foregroundColor(.secondary)
 
-          VStack(spacing: 4) {
-            HStack {
-              Text("ID:")
-                .font(.system(.caption2, design: .monospaced, weight: .medium))
-                .foregroundColor(.secondary)
-              Spacer()
-              Text(sessionId)
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundColor(.primary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            }
+            VStack(spacing: 4) {
+              HStack {
+                Text("ID:")
+                  .font(.system(.caption2, design: .monospaced, weight: .medium))
+                  .foregroundColor(.secondary)
+                Spacer()
+                Text(sessionId)
+                  .font(.system(.caption2, design: .monospaced))
+                  .foregroundColor(.primary)
+                  .lineLimit(1)
+                  .truncationMode(.middle)
+              }
 
-            HStack {
-              Text("EXPIRES:")
-                .font(.system(.caption2, design: .monospaced, weight: .medium))
-                .foregroundColor(.secondary)
-              Spacer()
-              Text(sessionExpiry)
-                .font(.system(.caption2, design: .monospaced, weight: .bold))
-                .foregroundColor(sessionExpiry.contains("Expired") ? .red : .orange)
+              HStack {
+                Text("EXPIRES:")
+                  .font(.system(.caption2, design: .monospaced, weight: .medium))
+                  .foregroundColor(.secondary)
+                Spacer()
+                Text(sessionExpiry)
+                  .font(.system(.caption2, design: .monospaced, weight: .bold))
+                  .foregroundColor(sessionExpiry.contains("Expired") ? .red : .orange)
+              }
             }
           }
-        }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(8)
-        .padding(.horizontal)
+          .padding()
+          .background(Color(.systemGray6))
+          .cornerRadius(8)
+          .padding(.horizontal)
 
-        // Batch History Section
-        VStack(spacing: 8) {
-          Text("BATCH HISTORY")
-            .font(.system(.caption, design: .monospaced, weight: .bold))
-            .foregroundColor(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
+          // Batch History Section
+          VStack(spacing: 8) {
+            Text("BATCH HISTORY")
+              .font(.system(.caption, design: .monospaced, weight: .bold))
+              .foregroundColor(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading)
 
-          VStack(spacing: 0) {
-            // Column Headers
-            HStack {
-              Text("SESSION")
-                .font(.system(.caption2, design: .monospaced, weight: .bold))
-                .foregroundColor(.secondary)
-                .frame(width: 60, alignment: .leading)
-              Text("BATCH ID")
-                .font(.system(.caption2, design: .monospaced, weight: .bold))
-                .foregroundColor(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-              Text("TYPE")
-                .font(.system(.caption2, design: .monospaced, weight: .bold))
-                .foregroundColor(.secondary)
-                .frame(width: 40, alignment: .center)
-              Text("SIZE")
-                .font(.system(.caption2, design: .monospaced, weight: .bold))
-                .foregroundColor(.secondary)
-                .frame(width: 35, alignment: .center)
-              Text("COUNT")
-                .font(.system(.caption2, design: .monospaced, weight: .bold))
-                .foregroundColor(.secondary)
-                .frame(width: 40, alignment: .trailing)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color(.systemGray5))
+            VStack(spacing: 0) {
+              // Column Headers
+              HStack {
+                Text("SESSION")
+                  .font(.system(.caption2, design: .monospaced, weight: .bold))
+                  .foregroundColor(.secondary)
+                  .frame(width: 60, alignment: .leading)
+                Text("BATCH ID")
+                  .font(.system(.caption2, design: .monospaced, weight: .bold))
+                  .foregroundColor(.secondary)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                Text("TYPE")
+                  .font(.system(.caption2, design: .monospaced, weight: .bold))
+                  .foregroundColor(.secondary)
+                  .frame(width: 40, alignment: .center)
+                Text("SIZE")
+                  .font(.system(.caption2, design: .monospaced, weight: .bold))
+                  .foregroundColor(.secondary)
+                  .frame(width: 35, alignment: .center)
+                Text("COUNT")
+                  .font(.system(.caption2, design: .monospaced, weight: .bold))
+                  .foregroundColor(.secondary)
+                  .frame(width: 40, alignment: .trailing)
+              }
+              .padding(.horizontal, 8)
+              .padding(.vertical, 4)
+              .background(Color(.systemGray5))
 
-            ScrollView {
-              if batchHistory.isEmpty {
-                VStack(spacing: 8) {
-                  Text("No batches sent yet")
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundColor(.secondary)
-                  Text("Batches will appear here after sending telemetry")
-                    .font(.system(.caption2, design: .monospaced))
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                }
-                .padding(.vertical, 20)
-              } else {
-                LazyVStack(spacing: 4) {
-                  ForEach(batchHistory.reversed(), id: \.id) { batch in
-                    HStack {
-                      Button(batch.sessionId) {
-                        UIPasteboard.general.string = batch.fullSessionId
-                        showingCopyToast = true
-                      }
-                      .font(.system(.caption2, design: .monospaced, weight: .medium))
-                      .foregroundColor(.blue)
-                      .frame(width: 60, alignment: .leading)
-
-                      Button(batch.id) {
-                        UIPasteboard.general.string = batch.fullId
-                        showingCopyToast = true
-                      }
-                      .font(.system(.caption2, design: .monospaced, weight: .medium))
-                      .foregroundColor(.blue)
-                      .frame(maxWidth: .infinity, alignment: .leading)
-
-                      Text(batch.type.uppercased())
-                        .font(.system(.caption2, design: .monospaced, weight: .bold))
-                        .foregroundColor(batch.type == "logs" ? .blue : .green)
-                        .frame(width: 40, alignment: .center)
-                      Text("\(batch.eventSizeKB)KB")
+              ScrollView {
+                if batchHistory.isEmpty {
+                  VStack(spacing: 8) {
+                    Text("No batches sent yet")
+                      .font(.system(.caption, design: .monospaced))
+                      .foregroundColor(.secondary)
+                    Text("Batches will appear here after sending telemetry")
+                      .font(.system(.caption2, design: .monospaced))
+                      .foregroundColor(.secondary)
+                      .multilineTextAlignment(.center)
+                  }
+                  .padding(.vertical, 20)
+                } else {
+                  LazyVStack(spacing: 4) {
+                    ForEach(batchHistory.reversed(), id: \.id) { batch in
+                      HStack {
+                        Button(batch.sessionId) {
+                          UIPasteboard.general.string = batch.fullSessionId
+                          showingCopyToast = true
+                        }
                         .font(.system(.caption2, design: .monospaced, weight: .medium))
-                        .foregroundColor(.secondary)
-                        .frame(width: 35, alignment: .center)
-                      Text("\(batch.count)")
-                        .font(.system(.caption2, design: .monospaced, weight: .bold))
-                        .foregroundColor(batch.type == "logs" ? .blue : .green)
-                        .frame(width: 40, alignment: .trailing)
+                        .foregroundColor(.blue)
+                        .frame(width: 60, alignment: .leading)
+
+                        Button(batch.id) {
+                          UIPasteboard.general.string = batch.fullId
+                          showingCopyToast = true
+                        }
+                        .font(.system(.caption2, design: .monospaced, weight: .medium))
+                        .foregroundColor(.blue)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Text(batch.type.uppercased())
+                          .font(.system(.caption2, design: .monospaced, weight: .bold))
+                          .foregroundColor(batch.type == "logs" ? .blue : .green)
+                          .frame(width: 40, alignment: .center)
+                        Text("\(batch.eventSizeKB)KB")
+                          .font(.system(.caption2, design: .monospaced, weight: .medium))
+                          .foregroundColor(.secondary)
+                          .frame(width: 35, alignment: .center)
+                        Text("\(batch.count)")
+                          .font(.system(.caption2, design: .monospaced, weight: .bold))
+                          .foregroundColor(batch.type == "logs" ? .blue : .green)
+                          .frame(width: 40, alignment: .trailing)
+                      }
+                      .padding(.horizontal, 8)
+                      .padding(.vertical, 2)
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
                   }
                 }
               }
+              .frame(maxHeight: 96)
             }
-            .frame(maxHeight: 96)
+            .background(Color(.systemGray6))
+            .cornerRadius(6)
           }
-          .background(Color(.systemGray6))
-          .cornerRadius(6)
+          .padding(.horizontal)
+
+          // Generator Section
+          VStack(spacing: 12) {
+            Text("GENERATOR")
+              .font(.system(.caption, design: .monospaced, weight: .bold))
+              .foregroundColor(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack {
+              Text("Logs:")
+                .font(.system(.body, design: .monospaced, weight: .medium))
+              Spacer()
+              Stepper(value: $logCount, in: 100 ... 10000, step: 100) {
+                Text("\(logCount)")
+                  .font(.system(.body, design: .monospaced))
+              }
+            }
+
+            HStack {
+              Text("Spans:")
+                .font(.system(.body, design: .monospaced, weight: .medium))
+              Spacer()
+              Stepper(value: $spanCount, in: 100 ... 10000, step: 100) {
+                Text("\(spanCount)")
+                  .font(.system(.body, design: .monospaced))
+              }
+            }
+
+            HStack {
+              Text("Event Size:")
+                .font(.system(.body, design: .monospaced, weight: .medium))
+              Spacer()
+              Stepper(value: $eventSizeKB, in: 1 ... 30, step: 1) {
+                Text("\(eventSizeKB) KB")
+                  .font(.system(.body, design: .monospaced))
+              }
+            }
+          }
+          .padding(.horizontal)
+
+          // Failure Injection Section
+          VStack(spacing: 12) {
+            Text("FAILURE INJECTION")
+              .font(.system(.caption, design: .monospaced, weight: .bold))
+              .foregroundColor(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading)
+
+            Picker("Failure", selection: $injectedFailure) {
+              ForEach(ExportMonitor.InjectedFailure.allCases) { failure in
+                Text(failure.rawValue).tag(failure)
+              }
+            }
+            .pickerStyle(.segmented)
+
+            HStack {
+              Text("Fail next:")
+                .font(.system(.body, design: .monospaced, weight: .medium))
+              Spacer()
+              Stepper(value: $failuresToInject, in: 0 ... 6) {
+                Text("\(failuresToInject) per signal")
+                  .font(.system(.body, design: .monospaced))
+              }
+            }
+          }
+          .padding(.horizontal)
+
+          Button("Send telemetry") {
+            sendBoth()
+          }
+          .foregroundColor(.white)
+          .padding(.horizontal, 24)
+          .padding(.vertical, 12)
+          .background(isGenerating ? Color.gray : Color.blue)
+          .cornerRadius(8)
+          .disabled(isGenerating)
+
+          // Export Attempts Section
+          VStack(spacing: 8) {
+            HStack {
+              Text("EXPORT ATTEMPTS")
+                .font(.system(.caption, design: .monospaced, weight: .bold))
+                .foregroundColor(.secondary)
+              Spacer()
+              Button("Clear") {
+                exportMonitor.clear()
+              }
+              .font(.system(.caption2, design: .monospaced, weight: .medium))
+            }
+
+            VStack(spacing: 0) {
+              HStack {
+                Text("TIME")
+                  .frame(width: 90, alignment: .leading)
+                Text("SIGNAL")
+                  .frame(width: 50, alignment: .leading)
+                Text("RESULT")
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                Text("WAIT")
+                  .frame(width: 60, alignment: .trailing)
+              }
+              .font(.system(.caption2, design: .monospaced, weight: .bold))
+              .foregroundColor(.secondary)
+              .padding(.horizontal, 8)
+              .padding(.vertical, 4)
+              .background(Color(.systemGray5))
+
+              ScrollView {
+                if exportMonitor.attempts.isEmpty {
+                  Text("No export attempts yet")
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundColor(.secondary)
+                    .padding(.vertical, 20)
+                } else {
+                  LazyVStack(spacing: 4) {
+                    ForEach(exportMonitor.attempts.reversed()) { attempt in
+                      HStack {
+                        Text(Self.attemptTimeFormatter.string(from: attempt.startedAt))
+                          .frame(width: 90, alignment: .leading)
+                        Text(attempt.signal.rawValue.uppercased())
+                          .foregroundColor(attempt.signal == .logs ? .blue : .green)
+                          .frame(width: 50, alignment: .leading)
+                        Text(attemptResult(attempt))
+                          .foregroundColor(attempt.succeeded ? .green : .red)
+                          .lineLimit(1)
+                          .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(attempt.sincePreviousAttempt.map { String(format: "+%.2fs", $0) } ?? "-")
+                          .foregroundColor(.secondary)
+                          .frame(width: 60, alignment: .trailing)
+                      }
+                      .font(.system(.caption2, design: .monospaced, weight: .medium))
+                      .padding(.horizontal, 8)
+                      .padding(.vertical, 2)
+                    }
+                  }
+                }
+              }
+              .frame(maxHeight: 160)
+            }
+            .background(Color(.systemGray6))
+            .cornerRadius(6)
+          }
+          .padding(.horizontal)
+
+          Spacer()
         }
-        .padding(.horizontal)
-
-        // Generator Section
-        VStack(spacing: 12) {
-          Text("GENERATOR")
-            .font(.system(.caption, design: .monospaced, weight: .bold))
-            .foregroundColor(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-          HStack {
-            Text("Logs:")
-              .font(.system(.body, design: .monospaced, weight: .medium))
-            Spacer()
-            Stepper(value: $logCount, in: 100 ... 10000, step: 100) {
-              Text("\(logCount)")
-                .font(.system(.body, design: .monospaced))
-            }
-          }
-
-          HStack {
-            Text("Spans:")
-              .font(.system(.body, design: .monospaced, weight: .medium))
-            Spacer()
-            Stepper(value: $spanCount, in: 100 ... 10000, step: 100) {
-              Text("\(spanCount)")
-                .font(.system(.body, design: .monospaced))
-            }
-          }
-
-          HStack {
-            Text("Event Size:")
-              .font(.system(.body, design: .monospaced, weight: .medium))
-            Spacer()
-            Stepper(value: $eventSizeKB, in: 1 ... 30, step: 1) {
-              Text("\(eventSizeKB) KB")
-                .font(.system(.body, design: .monospaced))
-            }
-          }
-        }
-        .padding(.horizontal)
-
-        Button("Send telemetry") {
-          sendBoth()
-        }
-        .foregroundColor(.white)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
-        .background(isGenerating ? Color.gray : Color.blue)
-        .cornerRadius(8)
-        .disabled(isGenerating)
-
-        Spacer()
+        .padding(.horizontal, 16)
       }
-      .padding(.horizontal, 16)
       .navigationTitle("Load Test")
       .otelScreen("Load Test")
       .navigationBarTitleDisplayMode(.inline)
@@ -1338,8 +1442,16 @@ struct TelemetryGeneratorView: View {
   }
 
   private func sendBoth() {
+    exportMonitor.inject(injectedFailure, count: failuresToInject)
     sendLogs()
     sendSpans()
+  }
+
+  private func attemptResult(_ attempt: ExportMonitor.Attempt) -> String {
+    if let statusCode = attempt.statusCode {
+      return attempt.injected ? "\(statusCode) injected" : "\(statusCode)"
+    }
+    return attempt.error ?? "no response"
   }
 
   private func loadSessionData() {
