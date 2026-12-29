@@ -1,10 +1,13 @@
 {
   "name": "bitkit-v1",
+  "screens": "screens-bitkit.json",
   "flush_wait": 8,
   "steps": [
-    {"name": "terms load", "action": "wait", "screen": "terms", "wait": 12},
+    {"name": "terms load", "action": "wait", "screen": "terms", "wait": 12,
+     "dismiss": {"title": "Update Available", "label": "Cancel", "id": "AppUpdateSheetCancel"},
+     "expect": {"screen": "terms", "required": true}},
     {"name": "scroll terms", "action": "swipe", "x": 220, "y": 450, "direction": "up", "duration": 500, "screen": "terms", "wait": 2},
-    {"name": "accept terms", "action": "tap", "x": 220, "y": 893, "screen": "welcome", "wait": 2},
+    {"name": "accept terms", "action": "tap", "label": "Continue", "screen": "welcome", "wait": 2},
     {"name": "get started", "action": "tap", "x": 121, "y": 893, "screen": "slides", "wait": 2},
     {"name": "slide instant payments", "action": "swipe", "x": 330, "y": 500, "direction": "left", "duration": 400, "screen": "slides", "wait": 2},
     {"name": "slide borderless", "action": "swipe", "x": 330, "y": 500, "direction": "left", "duration": 400, "screen": "slides", "wait": 2},

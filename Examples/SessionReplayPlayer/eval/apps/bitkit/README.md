@@ -70,7 +70,7 @@ about 13 minutes cold.
 `bitkit-v1`, 39 steps over 90 s of waits (about 150 s on a device with command latency) on an
 iPhone 18 Pro Max (440 × 956 pt): a launch wait, 1 typed address, 27 taps and 10 swipes.
 
-1. Launch on the terms of use (12 s), scroll them, and continue.
+1. Wait 12 s for launch. If **Update Available** appears, tap only [Cancel](https://github.com/synonymdev/bitkit-ios/blob/accbdd6f7c68fe16fe503f404b5c7a9d30bf5a63/Bitkit/Views/Sheets/AppUpdateSheet.swift#L14-L40) (`AppUpdateSheetCancel`). Verify the terms of use, scroll them, then tap **Continue** by label. A missing or ambiguous button stops the tour rather than opening the App Store.
 2. Get Started, then swipe the four onboarding slides to "Your keys, your coins".
 3. New Wallet: "Setting up your wallet" counts to 100 % and home opens; the New: USDT sheet
    appears two seconds later and is declined.

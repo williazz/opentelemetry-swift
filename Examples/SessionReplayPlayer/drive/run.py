@@ -10,6 +10,10 @@ device performance, stops the session, and downloads the Revyl recording and act
 A scenario may list app-specific launch settings as "launch_env": ["KEY=VALUE", ...], such as a
 flag that keeps a seasonal modal from covering the scripted taps; they go before --launch-env.
 
+After a step's wait, "dismiss": {"title": "...", "label": "...", "id": "..."} taps the unique
+enabled iOS button with that label and identifier only when the sheet title is present. The
+step's expectation still runs. A tap with "label" instead of coordinates requires an exact button.
+
 A scenario may list "prepare": commands (argv lists, run in the scenario's directory) that put the app's
 server in a fixed state before the session starts, such as clearing a shared demo account's resume
 positions. run.json records their output; a failing command fails the run before any session starts.
@@ -40,6 +44,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +55,32 @@ def revyl(*args, timeout=180):
     if result.returncode != 0:
         raise RuntimeError(f"revyl {' '.join(args[:3])} failed: {result.stderr.strip()[-400:]}")
     return result.stdout
+
+
+def tap_button(sid, spec):
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "hierarchy.json")
+        revyl("device", "hierarchy", "--session-id", sid, "--out", path, "--json")
+        with open(path) as source:
+            roots = json.load(source)
+
+    def descendants(nodes):
+        for node in nodes:
+            yield node
+            yield from descendants(node.get("children", []))
+
+    nodes = list(descendants(roots))
+    if "title" in spec and not any(n.get("AXLabel") == spec["title"] and n.get("type") == "StaticText" for n in nodes):
+        return False
+    matches = [n for n in nodes if n.get("type") == "Button" and n.get("enabled") is True
+               and n.get("AXLabel") == spec["label"] and ("id" not in spec or n.get("AXUniqueId") == spec["id"])]
+    if len(matches) != 1:
+        raise RuntimeError(f"expected one enabled {spec['label']} button, found {len(matches)}")
+    frame = matches[0]["frame"]
+    x = round(frame["x"] + frame["width"] / 2)
+    y = round(frame["y"] + frame["height"] / 2)
+    revyl("device", "tap", "--session-id", sid, "--x", str(x), "--y", str(y), "--json")
+    return True
 
 
 def now_ms():
@@ -166,7 +197,9 @@ def main():
     try:
         def act(step):
             action = step["action"]
-            if action == "tap":
+            if action == "tap" and "label" in step:
+                tap_button(sid, step)
+            elif action == "tap":
                 revyl("device", "tap", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]), "--json")
             elif action == "swipe":
                 revyl("device", "swipe", "--session-id", sid, "--x", str(step["x"]), "--y", str(step["y"]),
@@ -200,6 +233,8 @@ def main():
                      "screen_label": step["screen"]}
             record["steps"].append(entry)
             time.sleep(step.get("wait", 2))
+            if "dismiss" in step:
+                entry["dismissed"] = tap_button(sid, step["dismiss"])
             expect = step.get("expect")
             if expect:
                 entry["attempts"] = 1
