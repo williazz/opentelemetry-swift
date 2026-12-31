@@ -25069,6 +25069,1724 @@
    "privacy_failed": [
     "notesnook"
    ]
+  },
+  {
+   "out": "2026-12-31",
+   "sdk": "689b484d73e8de9945f7b536de39a7f9155b1035",
+   "viewer": "3a83e4e9e3b2326b103d4765a7ef2f84c8f0bd03",
+   "flags": [
+    [
+     "bluewallet",
+     "event_offset_p95_ms"
+    ],
+    [
+     "duckduckgo",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "lichess",
+     "screen_agreement"
+    ],
+    [
+     "medito",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "swiftfin",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "swiftfin",
+     "pixel_diff_still"
+    ],
+    [
+     "wikipedia",
+     "event_offset_p95_ms"
+    ]
+   ],
+   "scored": [
+    [
+     "amperfy",
+     "drift_p95_ms"
+    ],
+    [
+     "amperfy",
+     "event_offset_p50_ms"
+    ],
+    [
+     "amperfy",
+     "event_offset_p95_ms"
+    ],
+    [
+     "amperfy",
+     "pixel_diff_motion"
+    ],
+    [
+     "amperfy",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "amperfy",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "amperfy",
+     "pixel_diff_still"
+    ],
+    [
+     "amperfy",
+     "recovery_max_ms"
+    ],
+    [
+     "amperfy",
+     "replay_coverage"
+    ],
+    [
+     "amperfy",
+     "screen_agreement"
+    ],
+    [
+     "amperfy",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "amperfy",
+     "sdk_holes"
+    ],
+    [
+     "amperfy",
+     "text_recall"
+    ],
+    [
+     "bitkit",
+     "drift_p95_ms"
+    ],
+    [
+     "bitkit",
+     "event_offset_p50_ms"
+    ],
+    [
+     "bitkit",
+     "event_offset_p95_ms"
+    ],
+    [
+     "bitkit",
+     "pixel_diff_motion"
+    ],
+    [
+     "bitkit",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "bitkit",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "bitkit",
+     "pixel_diff_still"
+    ],
+    [
+     "bitkit",
+     "recovery_max_ms"
+    ],
+    [
+     "bitkit",
+     "replay_coverage"
+    ],
+    [
+     "bitkit",
+     "screen_agreement"
+    ],
+    [
+     "bitkit",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "bitkit",
+     "sdk_holes"
+    ],
+    [
+     "bitkit",
+     "text_recall"
+    ],
+    [
+     "bluewallet",
+     "drift_p95_ms"
+    ],
+    [
+     "bluewallet",
+     "event_offset_p50_ms"
+    ],
+    [
+     "bluewallet",
+     "event_offset_p95_ms"
+    ],
+    [
+     "bluewallet",
+     "pixel_diff_motion"
+    ],
+    [
+     "bluewallet",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "bluewallet",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "bluewallet",
+     "pixel_diff_still"
+    ],
+    [
+     "bluewallet",
+     "recovery_max_ms"
+    ],
+    [
+     "bluewallet",
+     "replay_coverage"
+    ],
+    [
+     "bluewallet",
+     "screen_agreement"
+    ],
+    [
+     "bluewallet",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "bluewallet",
+     "sdk_holes"
+    ],
+    [
+     "bluewallet",
+     "text_recall"
+    ],
+    [
+     "bwauth",
+     "drift_p95_ms"
+    ],
+    [
+     "bwauth",
+     "event_offset_p50_ms"
+    ],
+    [
+     "bwauth",
+     "event_offset_p95_ms"
+    ],
+    [
+     "bwauth",
+     "pixel_diff_motion"
+    ],
+    [
+     "bwauth",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "bwauth",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "bwauth",
+     "pixel_diff_still"
+    ],
+    [
+     "bwauth",
+     "recovery_max_ms"
+    ],
+    [
+     "bwauth",
+     "replay_coverage"
+    ],
+    [
+     "bwauth",
+     "screen_agreement"
+    ],
+    [
+     "bwauth",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "bwauth",
+     "sdk_holes"
+    ],
+    [
+     "bwauth",
+     "text_recall"
+    ],
+    [
+     "cashew",
+     "drift_p95_ms"
+    ],
+    [
+     "cashew",
+     "pixel_diff_motion"
+    ],
+    [
+     "cashew",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "cashew",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "cashew",
+     "pixel_diff_still"
+    ],
+    [
+     "cashew",
+     "recovery_max_ms"
+    ],
+    [
+     "cashew",
+     "replay_coverage"
+    ],
+    [
+     "cashew",
+     "screen_agreement"
+    ],
+    [
+     "cashew",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "cashew",
+     "sdk_holes"
+    ],
+    [
+     "cashew",
+     "text_recall"
+    ],
+    [
+     "dotnetconf",
+     "drift_p95_ms"
+    ],
+    [
+     "dotnetconf",
+     "event_offset_p50_ms"
+    ],
+    [
+     "dotnetconf",
+     "event_offset_p95_ms"
+    ],
+    [
+     "dotnetconf",
+     "pixel_diff_motion"
+    ],
+    [
+     "dotnetconf",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "dotnetconf",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "dotnetconf",
+     "pixel_diff_still"
+    ],
+    [
+     "dotnetconf",
+     "recovery_max_ms"
+    ],
+    [
+     "dotnetconf",
+     "replay_coverage"
+    ],
+    [
+     "dotnetconf",
+     "screen_agreement"
+    ],
+    [
+     "dotnetconf",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "dotnetconf",
+     "sdk_holes"
+    ],
+    [
+     "dotnetconf",
+     "text_recall"
+    ],
+    [
+     "duckduckgo",
+     "drift_p95_ms"
+    ],
+    [
+     "duckduckgo",
+     "event_offset_p50_ms"
+    ],
+    [
+     "duckduckgo",
+     "event_offset_p95_ms"
+    ],
+    [
+     "duckduckgo",
+     "pixel_diff_motion"
+    ],
+    [
+     "duckduckgo",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "duckduckgo",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "duckduckgo",
+     "pixel_diff_still"
+    ],
+    [
+     "duckduckgo",
+     "recovery_max_ms"
+    ],
+    [
+     "duckduckgo",
+     "replay_coverage"
+    ],
+    [
+     "duckduckgo",
+     "screen_agreement"
+    ],
+    [
+     "duckduckgo",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "duckduckgo",
+     "sdk_holes"
+    ],
+    [
+     "duckduckgo",
+     "text_recall"
+    ],
+    [
+     "firefox",
+     "drift_p95_ms"
+    ],
+    [
+     "firefox",
+     "event_offset_p50_ms"
+    ],
+    [
+     "firefox",
+     "event_offset_p95_ms"
+    ],
+    [
+     "firefox",
+     "pixel_diff_motion"
+    ],
+    [
+     "firefox",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "firefox",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "firefox",
+     "pixel_diff_still"
+    ],
+    [
+     "firefox",
+     "recovery_max_ms"
+    ],
+    [
+     "firefox",
+     "replay_coverage"
+    ],
+    [
+     "firefox",
+     "screen_agreement"
+    ],
+    [
+     "firefox",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "firefox",
+     "sdk_holes"
+    ],
+    [
+     "firefox",
+     "text_recall"
+    ],
+    [
+     "icecubes",
+     "drift_p95_ms"
+    ],
+    [
+     "icecubes",
+     "event_offset_p50_ms"
+    ],
+    [
+     "icecubes",
+     "event_offset_p95_ms"
+    ],
+    [
+     "icecubes",
+     "pixel_diff_motion"
+    ],
+    [
+     "icecubes",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "icecubes",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "icecubes",
+     "pixel_diff_still"
+    ],
+    [
+     "icecubes",
+     "recovery_max_ms"
+    ],
+    [
+     "icecubes",
+     "replay_coverage"
+    ],
+    [
+     "icecubes",
+     "screen_agreement"
+    ],
+    [
+     "icecubes",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "icecubes",
+     "sdk_holes"
+    ],
+    [
+     "icecubes",
+     "text_recall"
+    ],
+    [
+     "ignite",
+     "drift_p95_ms"
+    ],
+    [
+     "ignite",
+     "event_offset_p50_ms"
+    ],
+    [
+     "ignite",
+     "event_offset_p95_ms"
+    ],
+    [
+     "ignite",
+     "pixel_diff_motion"
+    ],
+    [
+     "ignite",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "ignite",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "ignite",
+     "pixel_diff_still"
+    ],
+    [
+     "ignite",
+     "recovery_max_ms"
+    ],
+    [
+     "ignite",
+     "replay_coverage"
+    ],
+    [
+     "ignite",
+     "screen_agreement"
+    ],
+    [
+     "ignite",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "ignite",
+     "sdk_holes"
+    ],
+    [
+     "ignite",
+     "text_recall"
+    ],
+    [
+     "joplin",
+     "drift_p95_ms"
+    ],
+    [
+     "joplin",
+     "event_offset_p50_ms"
+    ],
+    [
+     "joplin",
+     "event_offset_p95_ms"
+    ],
+    [
+     "joplin",
+     "pixel_diff_motion"
+    ],
+    [
+     "joplin",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "joplin",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "joplin",
+     "pixel_diff_still"
+    ],
+    [
+     "joplin",
+     "recovery_max_ms"
+    ],
+    [
+     "joplin",
+     "replay_coverage"
+    ],
+    [
+     "joplin",
+     "screen_agreement"
+    ],
+    [
+     "joplin",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "joplin",
+     "sdk_holes"
+    ],
+    [
+     "joplin",
+     "text_recall"
+    ],
+    [
+     "kiwix",
+     "drift_p95_ms"
+    ],
+    [
+     "kiwix",
+     "event_offset_p50_ms"
+    ],
+    [
+     "kiwix",
+     "event_offset_p95_ms"
+    ],
+    [
+     "kiwix",
+     "pixel_diff_motion"
+    ],
+    [
+     "kiwix",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "kiwix",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "kiwix",
+     "pixel_diff_still"
+    ],
+    [
+     "kiwix",
+     "recovery_max_ms"
+    ],
+    [
+     "kiwix",
+     "replay_coverage"
+    ],
+    [
+     "kiwix",
+     "screen_agreement"
+    ],
+    [
+     "kiwix",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "kiwix",
+     "sdk_holes"
+    ],
+    [
+     "kiwix",
+     "text_recall"
+    ],
+    [
+     "kotlinconf",
+     "drift_p95_ms"
+    ],
+    [
+     "kotlinconf",
+     "event_offset_p50_ms"
+    ],
+    [
+     "kotlinconf",
+     "event_offset_p95_ms"
+    ],
+    [
+     "kotlinconf",
+     "pixel_diff_motion"
+    ],
+    [
+     "kotlinconf",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "kotlinconf",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "kotlinconf",
+     "pixel_diff_still"
+    ],
+    [
+     "kotlinconf",
+     "recovery_max_ms"
+    ],
+    [
+     "kotlinconf",
+     "replay_coverage"
+    ],
+    [
+     "kotlinconf",
+     "screen_agreement"
+    ],
+    [
+     "kotlinconf",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "kotlinconf",
+     "sdk_holes"
+    ],
+    [
+     "kotlinconf",
+     "text_recall"
+    ],
+    [
+     "leather",
+     "drift_p95_ms"
+    ],
+    [
+     "leather",
+     "event_offset_p50_ms"
+    ],
+    [
+     "leather",
+     "event_offset_p95_ms"
+    ],
+    [
+     "leather",
+     "pixel_diff_motion"
+    ],
+    [
+     "leather",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "leather",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "leather",
+     "pixel_diff_still"
+    ],
+    [
+     "leather",
+     "recovery_max_ms"
+    ],
+    [
+     "leather",
+     "replay_coverage"
+    ],
+    [
+     "leather",
+     "screen_agreement"
+    ],
+    [
+     "leather",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "leather",
+     "sdk_holes"
+    ],
+    [
+     "leather",
+     "text_recall"
+    ],
+    [
+     "lichess",
+     "drift_p95_ms"
+    ],
+    [
+     "lichess",
+     "event_offset_p50_ms"
+    ],
+    [
+     "lichess",
+     "event_offset_p95_ms"
+    ],
+    [
+     "lichess",
+     "pixel_diff_motion"
+    ],
+    [
+     "lichess",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "lichess",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "lichess",
+     "pixel_diff_still"
+    ],
+    [
+     "lichess",
+     "recovery_max_ms"
+    ],
+    [
+     "lichess",
+     "replay_coverage"
+    ],
+    [
+     "lichess",
+     "screen_agreement"
+    ],
+    [
+     "lichess",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "lichess",
+     "sdk_holes"
+    ],
+    [
+     "lichess",
+     "text_recall"
+    ],
+    [
+     "medito",
+     "drift_p95_ms"
+    ],
+    [
+     "medito",
+     "event_offset_p50_ms"
+    ],
+    [
+     "medito",
+     "event_offset_p95_ms"
+    ],
+    [
+     "medito",
+     "pixel_diff_motion"
+    ],
+    [
+     "medito",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "medito",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "medito",
+     "pixel_diff_still"
+    ],
+    [
+     "medito",
+     "recovery_max_ms"
+    ],
+    [
+     "medito",
+     "replay_coverage"
+    ],
+    [
+     "medito",
+     "screen_agreement"
+    ],
+    [
+     "medito",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "medito",
+     "sdk_holes"
+    ],
+    [
+     "medito",
+     "text_recall"
+    ],
+    [
+     "netnewswire",
+     "drift_p95_ms"
+    ],
+    [
+     "netnewswire",
+     "event_offset_p50_ms"
+    ],
+    [
+     "netnewswire",
+     "event_offset_p95_ms"
+    ],
+    [
+     "netnewswire",
+     "pixel_diff_motion"
+    ],
+    [
+     "netnewswire",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "netnewswire",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "netnewswire",
+     "pixel_diff_still"
+    ],
+    [
+     "netnewswire",
+     "recovery_max_ms"
+    ],
+    [
+     "netnewswire",
+     "replay_coverage"
+    ],
+    [
+     "netnewswire",
+     "screen_agreement"
+    ],
+    [
+     "netnewswire",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "netnewswire",
+     "sdk_holes"
+    ],
+    [
+     "netnewswire",
+     "text_recall"
+    ],
+    [
+     "nmfearth",
+     "drift_p95_ms"
+    ],
+    [
+     "nmfearth",
+     "event_offset_p50_ms"
+    ],
+    [
+     "nmfearth",
+     "event_offset_p95_ms"
+    ],
+    [
+     "nmfearth",
+     "pixel_diff_motion"
+    ],
+    [
+     "nmfearth",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "nmfearth",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "nmfearth",
+     "pixel_diff_still"
+    ],
+    [
+     "nmfearth",
+     "recovery_max_ms"
+    ],
+    [
+     "nmfearth",
+     "replay_coverage"
+    ],
+    [
+     "nmfearth",
+     "screen_agreement"
+    ],
+    [
+     "nmfearth",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "nmfearth",
+     "sdk_holes"
+    ],
+    [
+     "nmfearth",
+     "text_recall"
+    ],
+    [
+     "notesnook",
+     "drift_p95_ms"
+    ],
+    [
+     "notesnook",
+     "event_offset_p50_ms"
+    ],
+    [
+     "notesnook",
+     "event_offset_p95_ms"
+    ],
+    [
+     "notesnook",
+     "pixel_diff_motion"
+    ],
+    [
+     "notesnook",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "notesnook",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "notesnook",
+     "pixel_diff_still"
+    ],
+    [
+     "notesnook",
+     "recovery_max_ms"
+    ],
+    [
+     "notesnook",
+     "replay_coverage"
+    ],
+    [
+     "notesnook",
+     "screen_agreement"
+    ],
+    [
+     "notesnook",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "notesnook",
+     "sdk_holes"
+    ],
+    [
+     "notesnook",
+     "text_recall"
+    ],
+    [
+     "openfoodfacts",
+     "drift_p95_ms"
+    ],
+    [
+     "openfoodfacts",
+     "event_offset_p50_ms"
+    ],
+    [
+     "openfoodfacts",
+     "event_offset_p95_ms"
+    ],
+    [
+     "openfoodfacts",
+     "pixel_diff_motion"
+    ],
+    [
+     "openfoodfacts",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "openfoodfacts",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "openfoodfacts",
+     "pixel_diff_still"
+    ],
+    [
+     "openfoodfacts",
+     "recovery_max_ms"
+    ],
+    [
+     "openfoodfacts",
+     "replay_coverage"
+    ],
+    [
+     "openfoodfacts",
+     "screen_agreement"
+    ],
+    [
+     "openfoodfacts",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "openfoodfacts",
+     "sdk_holes"
+    ],
+    [
+     "openfoodfacts",
+     "text_recall"
+    ],
+    [
+     "organicmaps",
+     "drift_p95_ms"
+    ],
+    [
+     "organicmaps",
+     "event_offset_p50_ms"
+    ],
+    [
+     "organicmaps",
+     "event_offset_p95_ms"
+    ],
+    [
+     "organicmaps",
+     "pixel_diff_motion"
+    ],
+    [
+     "organicmaps",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "organicmaps",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "organicmaps",
+     "pixel_diff_still"
+    ],
+    [
+     "organicmaps",
+     "recovery_max_ms"
+    ],
+    [
+     "organicmaps",
+     "replay_coverage"
+    ],
+    [
+     "organicmaps",
+     "screen_agreement"
+    ],
+    [
+     "organicmaps",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "organicmaps",
+     "sdk_holes"
+    ],
+    [
+     "organicmaps",
+     "text_recall"
+    ],
+    [
+     "pixy",
+     "drift_p95_ms"
+    ],
+    [
+     "pixy",
+     "event_offset_p50_ms"
+    ],
+    [
+     "pixy",
+     "event_offset_p95_ms"
+    ],
+    [
+     "pixy",
+     "pixel_diff_motion"
+    ],
+    [
+     "pixy",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "pixy",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "pixy",
+     "pixel_diff_still"
+    ],
+    [
+     "pixy",
+     "recovery_max_ms"
+    ],
+    [
+     "pixy",
+     "replay_coverage"
+    ],
+    [
+     "pixy",
+     "screen_agreement"
+    ],
+    [
+     "pixy",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "pixy",
+     "sdk_holes"
+    ],
+    [
+     "pixy",
+     "text_recall"
+    ],
+    [
+     "pocketcasts",
+     "drift_p95_ms"
+    ],
+    [
+     "pocketcasts",
+     "event_offset_p50_ms"
+    ],
+    [
+     "pocketcasts",
+     "event_offset_p95_ms"
+    ],
+    [
+     "pocketcasts",
+     "pixel_diff_motion"
+    ],
+    [
+     "pocketcasts",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "pocketcasts",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "pocketcasts",
+     "pixel_diff_still"
+    ],
+    [
+     "pocketcasts",
+     "recovery_max_ms"
+    ],
+    [
+     "pocketcasts",
+     "replay_coverage"
+    ],
+    [
+     "pocketcasts",
+     "screen_agreement"
+    ],
+    [
+     "pocketcasts",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "pocketcasts",
+     "sdk_holes"
+    ],
+    [
+     "pocketcasts",
+     "text_recall"
+    ],
+    [
+     "potatogame",
+     "drift_p95_ms"
+    ],
+    [
+     "potatogame",
+     "event_offset_p50_ms"
+    ],
+    [
+     "potatogame",
+     "event_offset_p95_ms"
+    ],
+    [
+     "potatogame",
+     "pixel_diff_motion"
+    ],
+    [
+     "potatogame",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "potatogame",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "potatogame",
+     "pixel_diff_still"
+    ],
+    [
+     "potatogame",
+     "recovery_max_ms"
+    ],
+    [
+     "potatogame",
+     "replay_coverage"
+    ],
+    [
+     "potatogame",
+     "screen_agreement"
+    ],
+    [
+     "potatogame",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "potatogame",
+     "sdk_holes"
+    ],
+    [
+     "potatogame",
+     "text_recall"
+    ],
+    [
+     "profitocracy",
+     "drift_p95_ms"
+    ],
+    [
+     "profitocracy",
+     "event_offset_p50_ms"
+    ],
+    [
+     "profitocracy",
+     "event_offset_p95_ms"
+    ],
+    [
+     "profitocracy",
+     "pixel_diff_motion"
+    ],
+    [
+     "profitocracy",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "profitocracy",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "profitocracy",
+     "pixel_diff_still"
+    ],
+    [
+     "profitocracy",
+     "recovery_max_ms"
+    ],
+    [
+     "profitocracy",
+     "replay_coverage"
+    ],
+    [
+     "profitocracy",
+     "screen_agreement"
+    ],
+    [
+     "profitocracy",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "profitocracy",
+     "sdk_holes"
+    ],
+    [
+     "profitocracy",
+     "text_recall"
+    ],
+    [
+     "standardnotes",
+     "drift_p95_ms"
+    ],
+    [
+     "standardnotes",
+     "pixel_diff_motion"
+    ],
+    [
+     "standardnotes",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "standardnotes",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "standardnotes",
+     "pixel_diff_still"
+    ],
+    [
+     "standardnotes",
+     "recovery_max_ms"
+    ],
+    [
+     "standardnotes",
+     "replay_coverage"
+    ],
+    [
+     "standardnotes",
+     "screen_agreement"
+    ],
+    [
+     "standardnotes",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "standardnotes",
+     "sdk_holes"
+    ],
+    [
+     "standardnotes",
+     "text_recall"
+    ],
+    [
+     "streamyfin",
+     "drift_p95_ms"
+    ],
+    [
+     "streamyfin",
+     "event_offset_p50_ms"
+    ],
+    [
+     "streamyfin",
+     "event_offset_p95_ms"
+    ],
+    [
+     "streamyfin",
+     "pixel_diff_motion"
+    ],
+    [
+     "streamyfin",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "streamyfin",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "streamyfin",
+     "pixel_diff_still"
+    ],
+    [
+     "streamyfin",
+     "recovery_max_ms"
+    ],
+    [
+     "streamyfin",
+     "replay_coverage"
+    ],
+    [
+     "streamyfin",
+     "screen_agreement"
+    ],
+    [
+     "streamyfin",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "streamyfin",
+     "sdk_holes"
+    ],
+    [
+     "streamyfin",
+     "text_recall"
+    ],
+    [
+     "swiftfin",
+     "drift_p95_ms"
+    ],
+    [
+     "swiftfin",
+     "event_offset_p50_ms"
+    ],
+    [
+     "swiftfin",
+     "event_offset_p95_ms"
+    ],
+    [
+     "swiftfin",
+     "pixel_diff_motion"
+    ],
+    [
+     "swiftfin",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "swiftfin",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "swiftfin",
+     "pixel_diff_still"
+    ],
+    [
+     "swiftfin",
+     "recovery_max_ms"
+    ],
+    [
+     "swiftfin",
+     "replay_coverage"
+    ],
+    [
+     "swiftfin",
+     "screen_agreement"
+    ],
+    [
+     "swiftfin",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "swiftfin",
+     "sdk_holes"
+    ],
+    [
+     "swiftfin",
+     "text_recall"
+    ],
+    [
+     "swiftfin-avplayer",
+     "drift_p95_ms"
+    ],
+    [
+     "swiftfin-avplayer",
+     "event_offset_p50_ms"
+    ],
+    [
+     "swiftfin-avplayer",
+     "event_offset_p95_ms"
+    ],
+    [
+     "swiftfin-avplayer",
+     "pixel_diff_motion"
+    ],
+    [
+     "swiftfin-avplayer",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "swiftfin-avplayer",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "swiftfin-avplayer",
+     "pixel_diff_still"
+    ],
+    [
+     "swiftfin-avplayer",
+     "recovery_max_ms"
+    ],
+    [
+     "swiftfin-avplayer",
+     "replay_coverage"
+    ],
+    [
+     "swiftfin-avplayer",
+     "screen_agreement"
+    ],
+    [
+     "swiftfin-avplayer",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "swiftfin-avplayer",
+     "sdk_holes"
+    ],
+    [
+     "swiftfin-avplayer",
+     "text_recall"
+    ],
+    [
+     "vlc",
+     "drift_p95_ms"
+    ],
+    [
+     "vlc",
+     "event_offset_p50_ms"
+    ],
+    [
+     "vlc",
+     "event_offset_p95_ms"
+    ],
+    [
+     "vlc",
+     "pixel_diff_motion"
+    ],
+    [
+     "vlc",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "vlc",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "vlc",
+     "pixel_diff_still"
+    ],
+    [
+     "vlc",
+     "recovery_max_ms"
+    ],
+    [
+     "vlc",
+     "replay_coverage"
+    ],
+    [
+     "vlc",
+     "screen_agreement"
+    ],
+    [
+     "vlc",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "vlc",
+     "sdk_holes"
+    ],
+    [
+     "vlc",
+     "text_recall"
+    ],
+    [
+     "wikipedia",
+     "drift_p95_ms"
+    ],
+    [
+     "wikipedia",
+     "event_offset_p50_ms"
+    ],
+    [
+     "wikipedia",
+     "event_offset_p95_ms"
+    ],
+    [
+     "wikipedia",
+     "pixel_diff_motion"
+    ],
+    [
+     "wikipedia",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "wikipedia",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "wikipedia",
+     "pixel_diff_still"
+    ],
+    [
+     "wikipedia",
+     "recovery_max_ms"
+    ],
+    [
+     "wikipedia",
+     "replay_coverage"
+    ],
+    [
+     "wikipedia",
+     "screen_agreement"
+    ],
+    [
+     "wikipedia",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "wikipedia",
+     "sdk_holes"
+    ],
+    [
+     "wikipedia",
+     "text_recall"
+    ],
+    [
+     "wonderous",
+     "drift_p95_ms"
+    ],
+    [
+     "wonderous",
+     "pixel_diff_motion"
+    ],
+    [
+     "wonderous",
+     "pixel_diff_nontext_motion"
+    ],
+    [
+     "wonderous",
+     "pixel_diff_nontext_still"
+    ],
+    [
+     "wonderous",
+     "pixel_diff_still"
+    ],
+    [
+     "wonderous",
+     "recovery_max_ms"
+    ],
+    [
+     "wonderous",
+     "replay_coverage"
+    ],
+    [
+     "wonderous",
+     "screen_agreement"
+    ],
+    [
+     "wonderous",
+     "sdk_gap_ms_max"
+    ],
+    [
+     "wonderous",
+     "sdk_holes"
+    ],
+    [
+     "wonderous",
+     "text_recall"
+    ]
+   ],
+   "failed": [],
+   "inputs": {
+    "amperfy": "c0306f822132c811",
+    "bitkit": "efb34a9f51e8390d",
+    "bluewallet": "57c314865bdf8a1b",
+    "bwauth": "0e0c71b4f7207bf2",
+    "cashew": "8b99f65f43ef890e",
+    "dotnetconf": "00b89ed9fdaf8a37",
+    "duckduckgo": "6bc2edcc64764c33",
+    "firefox": "38e8349f59bb6233",
+    "icecubes": "4c2fc232bf8a836b",
+    "ignite": "74066f9c82c923af",
+    "joplin": "4b71cf7d4fbb8537",
+    "kiwix": "38abc8dbbb2cda7c",
+    "kotlinconf": "3d867bb47a8a9680",
+    "leather": "176d778c6c2be66f",
+    "lichess": "5ac85859d7de087d",
+    "medito": "0192cf0d76a98d06",
+    "mlem": "6c91c850e524eac4",
+    "netnewswire": "72fde53ccc18b219",
+    "nmfearth": "a0a2c4e8ab866103",
+    "notesnook": "fcf4a1385b28564e",
+    "openfoodfacts": "b787539b782f9ac7",
+    "organicmaps": "59ad1fa90ed226c2",
+    "pixy": "3dad9941132e5d3f",
+    "pocketcasts": "e9739ef954283db3",
+    "potatogame": "70fe7d2b3bbe75fd",
+    "profitocracy": "34a017373d707973",
+    "standardnotes": "3e1cd918bf89cac3",
+    "streamyfin": "e54be00cdfc74f7e",
+    "swiftfin": "957750133c4624ab",
+    "swiftfin-avplayer": "c24043affcb604d9",
+    "vlc": "356a9c1ebfb2b0ac",
+    "voyager": "69efbbae07495e5c",
+    "wikipedia": "d7059a13580de744",
+    "wonderous": "cb113d1e96fc00ce"
+   },
+   "privacy_failed": [
+    "pixy",
+    "privacy-v1 none"
+   ]
   }
  ],
  "resolutions": [
@@ -25120,6 +26838,22 @@
    ],
    "baseline": 0.027,
    "reference": 0.0386
+  },
+  {
+   "night": "2026-12-31",
+   "sdk": "689b484d73e8de9945f7b536de39a7f9155b1035",
+   "viewer": "3a83e4e9e3b2326b103d4765a7ef2f84c8f0bd03",
+   "app": "streamyfin",
+   "metric": "screen_agreement",
+   "kind": "content drift",
+   "reference_sdk": "dd479d2944e5bc6067ae3451008dca468176dfc1",
+   "inputs": "e54be00cdfc74f7e",
+   "runs": [
+    "str770301",
+    "str770302"
+   ],
+   "baseline": 0.799,
+   "reference": 0.7095
   }
  ],
  "baselines": {
@@ -26568,6 +28302,782 @@
     "inputs": "c0306f822132c811",
     "metrics": [
      "pixel_diff_nontext_still"
+    ]
+   }
+  },
+  "streamyfin": {
+   "replay_coverage": {
+    "median": 0.9743,
+    "min": 0.9722,
+    "max": 0.9764,
+    "n": 2
+   },
+   "pixel_diff_motion": {
+    "median": 0.2721,
+    "min": 0.267,
+    "max": 0.2772,
+    "n": 2
+   },
+   "pixel_diff_still": {
+    "median": 0.1796,
+    "min": 0.1793,
+    "max": 0.18,
+    "n": 2
+   },
+   "pixel_diff_nontext_motion": {
+    "median": 0.2354,
+    "min": 0.2279,
+    "max": 0.243,
+    "n": 2
+   },
+   "pixel_diff_nontext_still": {
+    "median": 0.1536,
+    "min": 0.1527,
+    "max": 0.1545,
+    "n": 2
+   },
+   "text_recall": {
+    "median": 0.9091,
+    "min": 0.9091,
+    "max": 0.9091,
+    "n": 2
+   },
+   "text_recall_matched": {
+    "median": 0.8321,
+    "min": 0.8299,
+    "max": 0.8344,
+    "n": 2
+   },
+   "text_recall_native": {
+    "median": 0.9091,
+    "min": 0.9091,
+    "max": 0.9091,
+    "n": 2
+   },
+   "screen_agreement": {
+    "median": 0.7095,
+    "min": 0.7094,
+    "max": 0.7095,
+    "n": 2
+   },
+   "sdk_holes": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
+   },
+   "sdk_gap_ms_max": {
+    "median": 855.5,
+    "min": 844.0,
+    "max": 867.0,
+    "n": 2
+   },
+   "main_thread_gaps_over_1s": {
+    "median": 0.5,
+    "min": 0,
+    "max": 1,
+    "n": 2
+   },
+   "main_queue_stalls": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
+   },
+   "main_queue_stall_ms_max": {
+    "median": null,
+    "min": null,
+    "max": null,
+    "n": 0
+   },
+   "drift_p95_ms": {
+    "median": 4.65,
+    "min": 4.6,
+    "max": 4.7,
+    "n": 2
+   },
+   "recovery_max_ms": {
+    "median": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 2
+   },
+   "event_offset_p50_ms": {
+    "median": 84.0,
+    "min": 81.0,
+    "max": 87.0,
+    "n": 2
+   },
+   "event_offset_p95_ms": {
+    "median": 691.6,
+    "min": 528.0,
+    "max": 855.2,
+    "n": 2
+   },
+   "event_offset_transitions": {
+    "median": 20.0,
+    "min": 19,
+    "max": 21,
+    "n": 2
+   },
+   "touches_matched": {
+    "median": 22.5,
+    "min": 22,
+    "max": 23,
+    "n": 2
+   },
+   "runs": [
+    "str770301",
+    "str770302"
+   ],
+   "event_offset_pairs": {
+    "str770301": {
+     "chromium-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       284.2
+      ],
+      [
+       "03 connect, login screen",
+       122.2
+      ],
+      [
+       "04 type username demo",
+       284.6
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       254.6
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       14.0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0.0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0.0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       153.4
+      ],
+      [
+       "07 done, home hero carousel",
+       324.0
+      ],
+      [
+       "08 swipe hero carousel",
+       261.9
+      ],
+      [
+       "09 swipe hero carousel again",
+       32.7
+      ],
+      [
+       "10 scroll home down",
+       263.7
+      ],
+      [
+       "11 scroll suggested movies row",
+       275.9
+      ],
+      [
+       "12 library tab",
+       186.6
+      ],
+      [
+       "13 open movies grid",
+       147.8
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       0
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       0.0
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       230.3
+      ],
+      [
+       "15 scroll item detail down",
+       28.7
+      ],
+      [
+       "15 scroll item detail down",
+       65.0
+      ],
+      [
+       "15 scroll item detail down",
+       0.0
+      ],
+      [
+       "15 scroll item detail down",
+       16.9
+      ],
+      [
+       "15 scroll item detail down",
+       365.7
+      ],
+      [
+       "16 scroll item detail back to top",
+       0
+      ],
+      [
+       "16 scroll item detail back to top",
+       21.7
+      ],
+      [
+       "17 play about 10 s",
+       33.8
+      ],
+      [
+       "19 close player",
+       140.8
+      ],
+      [
+       "20 back to the movies grid, or close player if the first tap only showed controls",
+       104.3
+      ],
+      [
+       "21 scroll movies grid",
+       18.0
+      ],
+      [
+       "21 scroll movies grid",
+       0
+      ],
+      [
+       "22 search tab",
+       41.9
+      ],
+      [
+       "22 search tab",
+       850.1
+      ],
+      [
+       "23 search king lear",
+       76.9
+      ],
+      [
+       "24 open king lear result",
+       0.0
+      ],
+      [
+       "24 open king lear result",
+       503.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       322
+      ],
+      [
+       "03 connect, login screen",
+       97
+      ],
+      [
+       "03 connect, login screen",
+       40
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       724
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       277
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0
+      ],
+      [
+       "07 done, home hero carousel",
+       335
+      ],
+      [
+       "08 swipe hero carousel",
+       67
+      ],
+      [
+       "08 swipe hero carousel",
+       0
+      ],
+      [
+       "08 swipe hero carousel",
+       251
+      ],
+      [
+       "09 swipe hero carousel again",
+       455
+      ],
+      [
+       "10 scroll home down",
+       0
+      ],
+      [
+       "10 scroll home down",
+       163
+      ],
+      [
+       "11 scroll suggested movies row",
+       174
+      ],
+      [
+       "12 library tab",
+       182
+      ],
+      [
+       "13 open movies grid",
+       139
+      ],
+      [
+       "13 open movies grid",
+       160
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       0
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       223
+      ],
+      [
+       "15 scroll item detail down",
+       0
+      ],
+      [
+       "15 scroll item detail down",
+       0
+      ],
+      [
+       "15 scroll item detail down",
+       0
+      ],
+      [
+       "15 scroll item detail down",
+       87
+      ],
+      [
+       "16 scroll item detail back to top",
+       0
+      ],
+      [
+       "16 scroll item detail back to top",
+       85
+      ],
+      [
+       "17 play about 10 s",
+       0
+      ],
+      [
+       "19 close player",
+       125
+      ],
+      [
+       "20 back to the movies grid, or close player if the first tap only showed controls",
+       30
+      ],
+      [
+       "21 scroll movies grid",
+       0
+      ],
+      [
+       "21 scroll movies grid",
+       38
+      ],
+      [
+       "22 search tab",
+       96
+      ],
+      [
+       "22 search tab",
+       830
+      ],
+      [
+       "23 search king lear",
+       90
+      ],
+      [
+       "24 open king lear result",
+       0
+      ],
+      [
+       "24 open king lear result",
+       479
+      ]
+     ]
+    },
+    "str770302": {
+     "chromium-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       0
+      ],
+      [
+       "03 connect, login screen",
+       0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0.0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       1116.3
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0.0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       103.9
+      ],
+      [
+       "07 done, home hero carousel",
+       0
+      ],
+      [
+       "08 swipe hero carousel",
+       302.4
+      ],
+      [
+       "08 swipe hero carousel",
+       576.5
+      ],
+      [
+       "09 swipe hero carousel again",
+       81.5
+      ],
+      [
+       "09 swipe hero carousel again",
+       343.7
+      ],
+      [
+       "09 swipe hero carousel again",
+       942.8
+      ],
+      [
+       "10 scroll home down",
+       739.0
+      ],
+      [
+       "10 scroll home down",
+       184.4
+      ],
+      [
+       "11 scroll suggested movies row",
+       186.8
+      ],
+      [
+       "11 scroll suggested movies row",
+       413.4
+      ],
+      [
+       "12 library tab",
+       179.6
+      ],
+      [
+       "12 library tab",
+       268.3
+      ],
+      [
+       "13 open movies grid",
+       19.4
+      ],
+      [
+       "13 open movies grid",
+       171.3
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       214.0
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       0
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       180.9
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       200.7
+      ],
+      [
+       "15 scroll item detail down",
+       14.8
+      ],
+      [
+       "15 scroll item detail down",
+       56.1
+      ],
+      [
+       "15 scroll item detail down",
+       21.4
+      ],
+      [
+       "15 scroll item detail down",
+       0.0
+      ],
+      [
+       "15 scroll item detail down",
+       65.0
+      ],
+      [
+       "16 scroll item detail back to top",
+       36.7
+      ],
+      [
+       "16 scroll item detail back to top",
+       884.2
+      ],
+      [
+       "16 scroll item detail back to top",
+       201.8
+      ],
+      [
+       "17 play about 10 s",
+       593.0
+      ],
+      [
+       "19 close player",
+       73.5
+      ],
+      [
+       "20 back to the movies grid, or close player if the first tap only showed controls",
+       53.8
+      ],
+      [
+       "21 scroll movies grid",
+       44.4
+      ],
+      [
+       "21 scroll movies grid",
+       18.1
+      ],
+      [
+       "21 scroll movies grid",
+       0
+      ],
+      [
+       "21 scroll movies grid",
+       0
+      ],
+      [
+       "21 scroll movies grid",
+       107.1
+      ],
+      [
+       "22 search tab",
+       39.0
+      ],
+      [
+       "22 search tab",
+       0.0
+      ],
+      [
+       "24 open king lear result",
+       0
+      ],
+      [
+       "24 open king lear result",
+       0
+      ],
+      [
+       "24 open king lear result",
+       181.4
+      ]
+     ],
+     "webkit-1": [
+      [
+       "00 launch, connect screen under the notification prompt",
+       0
+      ],
+      [
+       "03 connect, login screen",
+       142
+      ],
+      [
+       "03 connect, login screen",
+       0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       1068
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       260
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       0
+      ],
+      [
+       "05 log in, welcome sheet over home",
+       88
+      ],
+      [
+       "07 done, home hero carousel",
+       0
+      ],
+      [
+       "08 swipe hero carousel",
+       411
+      ],
+      [
+       "09 swipe hero carousel again",
+       811
+      ],
+      [
+       "10 scroll home down",
+       0
+      ],
+      [
+       "10 scroll home down",
+       60
+      ],
+      [
+       "11 scroll suggested movies row",
+       0
+      ],
+      [
+       "11 scroll suggested movies row",
+       160
+      ],
+      [
+       "12 library tab",
+       187
+      ],
+      [
+       "12 library tab",
+       269
+      ],
+      [
+       "13 open movies grid",
+       83
+      ],
+      [
+       "13 open movies grid",
+       0
+      ],
+      [
+       "13 open movies grid",
+       166
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       114
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       0
+      ],
+      [
+       "14 open jungle book from the movies grid",
+       135
+      ],
+      [
+       "15 scroll item detail down",
+       0
+      ],
+      [
+       "15 scroll item detail down",
+       127
+      ],
+      [
+       "15 scroll item detail down",
+       395
+      ],
+      [
+       "16 scroll item detail back to top",
+       0
+      ],
+      [
+       "17 play about 10 s",
+       558
+      ],
+      [
+       "19 close player",
+       79
+      ],
+      [
+       "20 back to the movies grid, or close player if the first tap only showed controls",
+       0
+      ],
+      [
+       "21 scroll movies grid",
+       0
+      ],
+      [
+       "21 scroll movies grid",
+       0
+      ],
+      [
+       "21 scroll movies grid",
+       94
+      ],
+      [
+       "22 search tab",
+       56
+      ],
+      [
+       "22 search tab",
+       0
+      ],
+      [
+       "24 open king lear result",
+       0
+      ],
+      [
+       "24 open king lear result",
+       171
+      ],
+      [
+       "24 open king lear result",
+       104
+      ]
+     ]
+    }
+   },
+   "build_version_id": "6612ff80-a05f-4db9-a798-79b5b0e26725",
+   "reference_sdk": "dd479d2944e5bc6067ae3451008dca468176dfc1",
+   "rebaselined": {
+    "night": "2026-12-31",
+    "reason": "content drift",
+    "baseline_sdk": "f9fb0163d9a4cf307e2b73a3b3b082aec1a60702",
+    "viewer": "3a83e4e9e3b2326b103d4765a7ef2f84c8f0bd03",
+    "inputs": "e54be00cdfc74f7e",
+    "metrics": [
+     "screen_agreement"
     ]
    }
   }
